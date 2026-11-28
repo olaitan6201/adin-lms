@@ -107,6 +107,8 @@ export function SearchableSelect({
             </div>
             {combo.listVisible && position && createPortal(
                 <div
+                    role="region"
+                    aria-label={`${label} search results`}
                     data-flipped={position.flipped ? 'true' : undefined}
                     style={{
                         position: 'fixed',

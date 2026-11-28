@@ -5,6 +5,14 @@ import { verifyCourseEditorKeyboard } from './academic-core-accessibility';
 import { configureAcademicPathway } from './academic-core-structure-fixture';
 
 const workspace = '/admin/academic-core';
+const courseSection = 'Course register';
+const curriculumSection = 'Pathway curriculum';
+const adoptionSection = 'Cohorts and adoption';
+
+async function showSection(page: Page, label: string) {
+    await page.getByRole('tab', { name: label, exact: true }).click();
+    await expect(page.getByRole('tabpanel', { name: label, exact: true })).toBeVisible();
+}
 
 async function openEditor(page: Page, title: string) {
     const summary = page.locator('summary').filter({ hasText: new RegExp(`^${title}$`) });
@@ -38,9 +46,11 @@ test('reviews a revision, publishes a pathway curriculum and records adoption', 
     const suffix = info.project.name;
     await signIn(page, suffix);
     await page.goto(workspace);
+    await showSection(page, curriculumSection);
     if (suffix === 'desktop') {
         await expect(page.getByText('No curriculum version records are available.')).toBeVisible();
     }
+    await showSection(page, courseSection);
 
     const fixture = await configureAcademicPathway(page, suffix);
     await page.goto(workspace);
@@ -48,6 +58,7 @@ test('reviews a revision, publishes a pathway curriculum and records adoption', 
     const courseCode = `QA-CORE-${suffix}`;
     const title = `Confirmed course revision ${suffix}`;
 
+    await showSection(page, courseSection);
     const course = await openEditor(page, 'New course identity');
     await verifyCourseEditorKeyboard(page, course);
     await course.getByLabel('Department', { exact: true }).selectOption({ label: fixture.department });
@@ -72,6 +83,7 @@ test('reviews a revision, publishes a pathway curriculum and records adoption', 
     await expect(errors).toContainText(/already in use|already been taken/);
     await expect(errors).toBeFocused();
 
+    await showSection(page, curriculumSection);
     const curriculum = await openEditor(page, 'New pathway curriculum');
     const pathway = curriculum.getByLabel('Academic pathway');
     const pathwayOption = pathway.getByRole('option').filter({ hasText: fixture.specialization });
@@ -100,12 +112,14 @@ test('reviews a revision, publishes a pathway curriculum and records adoption', 
     await expect(page.getByRole('button', { name: 'Add assignment' })).toHaveCount(0);
 
     const versionUrl = page.url();
+    await showSection(page, adoptionSection);
     const cohort = await openEditor(page, 'New entry cohort');
     await cohort.getByLabel('Code', { exact: true }).fill(`INTAKE-${suffix}`);
     await cohort.getByLabel('Label', { exact: true }).fill(`Intake ${suffix}`);
     await cohort.getByRole('button', { name: 'Add cohort', exact: true }).click();
     await expect(page).toHaveURL(/\/admin\/academic-core/);
     await page.goto(versionUrl);
+    await showSection(page, adoptionSection);
     const adoption = await openEditor(page, 'New adoption decision');
     await adoption.getByLabel('Academic session').selectOption({ index: 1 });
     const cohorts = adoption.getByLabel('Entry cohort');
@@ -116,10 +130,12 @@ test('reviews a revision, publishes a pathway curriculum and records adoption', 
     await adoption.getByRole('button', { name: 'Record adoption' }).click();
     await expect(page.getByText(`DECISION-${suffix}`, { exact: true })).toBeVisible();
     await page.reload();
+    await showSection(page, adoptionSection);
     await expect(page.getByText(`DECISION-${suffix}`, { exact: true })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
     await page.screenshot({ path: info.outputPath('academic-core-adoption.png'), animations: 'disabled' });
 
+    await showSection(page, curriculumSection);
     const fork = await openEditor(page, 'Revise approved curriculum');
     await fork.getByRole('button', { name: 'Fork as draft' }).click();
     await expect(page).not.toHaveURL(versionUrl);
@@ -131,6 +147,8 @@ test('reviews a revision, publishes a pathway curriculum and records adoption', 
     await expect(page.getByText(`Updated the assignment for ${courseCode}.`)).toContainText('effective units: 3.25 → 4.125');
     await expect(page.getByRole('link', { name: 'Open source version 1' })).toHaveAttribute('href', new URL(versionUrl).pathname + new URL(versionUrl).search);
     await page.goto(versionUrl);
+    await showSection(page, curriculumSection);
     await expect(page.getByRole('row').filter({ hasText: title })).toContainText('3.25');
+    await showSection(page, adoptionSection);
     await expect(page.getByText(`DECISION-${suffix}`, { exact: true })).toBeVisible();
 });

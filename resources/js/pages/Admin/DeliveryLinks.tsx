@@ -8,8 +8,9 @@ import {
 } from '@/components/academics/DeliveryLinkDetails';
 import type { Choice } from '@/components/academics/RecordForm';
 import { RegistryPagination } from '@/components/academics/RegistryPagination';
-import { RegistryPanel } from '@/components/academics/RegistryPanel';
+import { RegistryPanel, RegistryTable } from '@/components/academics/RegistryPanel';
 import { EmptyState } from '@/components/ui/feedback/EmptyState';
+import { status } from '@/components/registry/Records';
 import { focusAfterRegistryNavigation } from '@/components/academics/registryFocus';
 import { PageHeader } from '@/components/ui/layout/PageHeader';
 
@@ -44,26 +45,28 @@ export default function DeliveryLinks({ offerings, candidates, selected, previou
                         title={previous ? 'No published offerings on this page.' : 'No published school offerings yet.'}
                     />
                 ) : (
-                    <ul className="divide-y rounded-md border">
+                    <RegistryTable title="Published offerings" columns={['Published offering', '']}>
                         {offerings.map(offering => {
                             const current = selected?.id === offering.id;
 
                             return (
-                                <li key={offering.id}>
-                                    <Link
-                                        id={`delivery-row-${offering.id}`}
-                                        href={offering.url}
-                                        aria-current={current ? 'page' : undefined}
-                                        className="register-row flex min-h-11 flex-wrap items-center justify-between gap-2 p-3 hover:underline"
-                                        onSuccess={() => focusAfterRegistryNavigation(deliveryDetailHeadingId)}
-                                    >
-                                        <span className="min-w-0 wrap-anywhere">{offering.name}</span>
-                                        {current && <span className="text-sm">Selected</span>}
-                                    </Link>
-                                </li>
+                                <tr key={offering.id}>
+                                    <th scope="row" className="px-4 py-3 text-left font-normal">
+                                        <Link
+                                            id={`delivery-row-${offering.id}`}
+                                            href={offering.url}
+                                            aria-current={current ? 'page' : undefined}
+                                            className="link min-w-0 wrap-anywhere"
+                                            onSuccess={() => focusAfterRegistryNavigation(deliveryDetailHeadingId)}
+                                        >
+                                            {offering.name}
+                                        </Link>
+                                    </th>
+                                    <td>{current && status('Selected', 'emerald')}</td>
+                                </tr>
                             );
                         })}
-                    </ul>
+                    </RegistryTable>
                 )}
                 <RegistryPagination
                     label="Published offering pages"

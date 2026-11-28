@@ -13,7 +13,6 @@ import { RegistryPanel } from '@/components/academics/RegistryPanel';
 import { EmptyState } from '@/components/ui/feedback/EmptyState';
 import { status } from '@/components/registry/Records';
 import { focusAfterRegistryNavigation } from '@/components/academics/registryFocus';
-import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/layout/PageHeader';
 
 type Props = {
@@ -81,12 +80,8 @@ export default function PlacementDesk({ updates, previous, next, selected, enrol
                     Uploading does not approve or change a placement.
                 </p>
                 <div className="flex flex-wrap gap-2">
-                    <Button variant="outline" asChild>
-                        <a href={actions.template} download>Download CSV template</a>
-                    </Button>
-                    <Button variant="outline" asChild>
-                        <a href={actions.references} download>Download reference IDs</a>
-                    </Button>
+                    <a className="btn btn-outline" href={actions.template} download>Download CSV template</a>
+                    <a className="btn btn-outline" href={actions.references} download>Download reference IDs</a>
                 </div>
                 <RecordForm
                     title="Send for review"

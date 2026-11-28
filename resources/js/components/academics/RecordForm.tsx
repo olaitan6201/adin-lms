@@ -1,5 +1,4 @@
 import { FormFeedback } from '@/components/forms/FormFeedback';
-import { Button } from '@/components/ui/button';
 import { RecordField } from './RecordField';
 import { Form } from '@inertiajs/react';
 
@@ -61,9 +60,14 @@ export default function RecordForm({
                     {fields.map((f) => (
                         <RecordField key={f.name} field={f} error={errors[f.name]} />
                     ))}
-                    <Button id={submitId} variant={method === 'delete' ? 'destructive' : 'default'} disabled={processing}>
+                    <button
+                        id={submitId}
+                        type="submit"
+                        className={`btn ${method === 'delete' ? 'btn-danger' : 'btn-primary'}`}
+                        disabled={processing}
+                    >
                         {title}
-                    </Button>
+                    </button>
                     {processing && <p role="status">Saving…</p>}
                     {!onSuccess && recentlySuccessful && <p role="status">Saved.</p>}
                 </FormFeedback>

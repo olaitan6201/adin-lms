@@ -18,15 +18,23 @@ export function ProgrammeVersions({
             rows={versions.map((p) => {
                 const revision = p.revisions[p.revisions.length - 1];
                 return [
-                    p.code,
-                    p.title,
+                    <code key="code" className="text-xs font-medium text-ink-700">
+                        {p.code}
+                    </code>,
+                    <span key="title" className="font-medium text-ink-800">
+                        {p.title}
+                    </span>,
                     status(`L${p.level}`),
-                    p.units,
+                    <span key="units" className="text-[13px] tnum">
+                        {p.units}
+                    </span>,
                     status(
                         `v${revision.number} ${revision.state}`,
                         revision.state === 'approved' ? 'emerald' : 'amber',
                     ),
-                    revision.approved ?? '—',
+                    <span key="approved" className="text-[13px] text-ink-500">
+                        {revision.approved ?? '—'}
+                    </span>,
                     <Action key="outcomes" size="sm" onClick={() => mapOutcomes(p)}>
                         Map outcomes
                     </Action>,

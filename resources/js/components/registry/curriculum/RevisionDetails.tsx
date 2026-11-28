@@ -1,5 +1,6 @@
 import { Field } from '@/components/registry/Desk';
 import { Card } from '@/components/ui/layout/Card';
+import { Note } from '@/components/ui/feedback/Note';
 import type { ProgrammeVersion, CurriculumRevision } from '@/types/registry/curriculum';
 
 export function RevisionDetails({
@@ -13,13 +14,13 @@ export function RevisionDetails({
         <>
             <Card title="Programme outcomes">
                 {revision.outcomes.length ? (
-                    <ol className="space-y-2 text-sm">
+                    <ul className="space-y-2">
                         {revision.outcomes.map((outcome, index) => (
-                            <li key={index}>
-                                <code>PO{index + 1}</code>　{outcome}
+                            <li key={index} className="rounded-lg border border-ink-100 p-3 text-[13px] text-ink-600">
+                                <span className="font-semibold text-ink-800">PO{index + 1}</span> {outcome}
                             </li>
                         ))}
-                    </ol>
+                    </ul>
                 ) : (
                     <p>No outcomes recorded for this programme.</p>
                 )}
@@ -32,6 +33,9 @@ export function RevisionDetails({
                     />
                 )}
             </Card>
+            <Note tone="emerald">
+                Each mapping change is versioned. QA reports the approved structure for the current session.
+            </Note>
             <Card title="Revision history">
                 <ul>
                     {programme.revisions.map((r) => (

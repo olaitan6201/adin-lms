@@ -61,10 +61,13 @@ export function DefinitionFields({
             />
             {course?.code === selectedCourse.definition.code && (
                 <section className="rounded-xl border border-ink-100 p-4">
-                    <p className="mb-2 text-[13px] font-semibold">Learning outcomes</p>
-                    <ul className="list-disc space-y-2 pl-5 text-sm">
+                    <p className="text-[13px] font-semibold text-ink-800">Learning outcomes</p>
+                    <ul className="mt-2 space-y-1.5">
                         {accountingOutcomes.map((text) => (
-                            <li key={text}>{text}</li>
+                            <li key={text} className="flex gap-2 text-[13px] text-ink-600">
+                                <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-brand-500" />
+                                {text}
+                            </li>
                         ))}
                     </ul>
                 </section>

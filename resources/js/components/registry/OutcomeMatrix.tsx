@@ -18,7 +18,7 @@ export function OutcomeMatrix({
                             <div
                                 role="columnheader"
                                 key={c}
-                                className="px-1 pb-2 text-center text-[10px] font-semibold tracking-wide text-ink-400"
+                                className="px-1 pb-2 text-center text-[10px] font-semibold uppercase tracking-wide text-ink-400"
                             >
                                 {c}
                             </div>
@@ -40,7 +40,7 @@ export function OutcomeMatrix({
                                     role="cell"
                                     key={columns[i]}
                                     title={`${outcome} / ${columns[i]}: ${value}`}
-                                    className="grid h-9 place-items-center rounded-md text-[11px] font-semibold"
+                                    className="grid h-9 place-items-center rounded-md text-[11px] font-semibold tnum"
                                     style={{
                                         background: `rgba(16,185,129,${0.08 + value * 0.26})`,
                                         color: value > 1 ? 'white' : '#22344C',
@@ -53,7 +53,7 @@ export function OutcomeMatrix({
                     </div>
                 ))}
             </div>
-            <div className="mt-4 flex flex-wrap gap-3 text-xs text-ink-500">
+            <div className="mt-4 flex flex-wrap items-center gap-4 border-t border-ink-100 pt-4 text-[11.5px] text-ink-500">
                 {['Mastered (3)', 'Reinforced (2)', 'Introduced (1)', 'Not covered (0)'].map((label, i) => (
                     <span key={label} className="inline-flex items-center gap-1.5">
                         <i

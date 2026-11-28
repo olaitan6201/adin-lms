@@ -16,7 +16,7 @@ export function DefinitionRegister({
             subtitle="Approved and draft course definitions with credit units, prerequisites and level placement"
             actions={
                 <>
-                    {status(`${new Set(courses.map((course) => course.code)).size} courses`)}
+                    {status(`${courses.length} courses`)}
                     <Action
                         size="sm"
                         variant="primary"
@@ -35,7 +35,7 @@ export function DefinitionRegister({
                 <span key="title" className="font-medium text-ink-800">
                     {course.title}
                 </span>,
-                <span key="units" className="text-[13px]">
+                <span key="units" className="text-[13px] tnum">
                     {course.units}
                 </span>,
                 <span key="semester" className="text-[13px] text-ink-500">

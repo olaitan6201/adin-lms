@@ -7,6 +7,8 @@ use App\Http\Controllers\Admin\AcademicCourseRevisionController;
 use App\Http\Controllers\Admin\AccountDirectoryController;
 use App\Http\Controllers\Admin\AccountGrantReferenceController;
 use App\Http\Controllers\Admin\AccountGrantsController;
+use App\Http\Controllers\Admin\ClassroomDeskController;
+use App\Http\Controllers\Admin\ClassroomOfferingOptions;
 use App\Http\Controllers\Admin\CurriculumAdoptionController;
 use App\Http\Controllers\Admin\DeliveryLinksController;
 use App\Http\Controllers\Admin\OverviewController;
@@ -63,7 +65,15 @@ Route::middleware(['auth', 'admin'])->group(function (): void {
             Route::inertia('delivery', 'Admin/Delivery')->middleware('can:manage-delivery-links')->name('admin.delivery');
             Route::inertia('content', 'Admin/Content')->middleware('can:view-admin-content')->name('admin.content');
             Route::inertia('course', 'Admin/Course')->middleware('can:view-admin-content')->name('admin.course');
-            Route::inertia('classroom', 'Admin/Classroom')->middleware('can:manage-delivery-links')->name('admin.classroom');
+            Route::prefix('classroom')
+                ->name('admin.classroom')
+                ->controller(ClassroomDeskController::class)
+                ->middleware('can:manage-delivery-links')
+                ->group(function (): void {
+                    Route::get('/', 'index')->name('');
+                    Route::get('offerings', ClassroomOfferingOptions::class)->middleware('throttle:60,1')->name('.offerings');
+                    Route::post('/{session?}', 'store')->whereUuid('session')->middleware('throttle:30,1')->name('.store');
+                });
             Route::inertia('communication', 'Admin/Communication')->middleware('can:view-admin-communication')->name('admin.communication');
             Route::inertia('calendar', 'Admin/Calendar')->middleware('can:view-admin-calendar')->name('admin.calendar');
             Route::inertia('reports', 'Admin/Reports')->middleware('can:view-admin-reports')->name('admin.reports');

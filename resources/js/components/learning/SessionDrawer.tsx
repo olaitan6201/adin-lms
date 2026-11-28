@@ -15,9 +15,11 @@ type Props = {
     open: boolean;
     closeSession: () => void;
     save: (draft: SessionDraft) => void;
+    offeringLookup?: string;
+    persisted?: boolean;
 };
 
-export function SessionDrawer({ selection, session, open, closeSession, save }: Props) {
+export function SessionDrawer({ selection, session, open, closeSession, save, offeringLookup, persisted }: Props) {
     const scheduling = selection.kind === 'schedule';
     const editable = scheduling || Boolean(session?.details);
     const title = scheduling ? 'Schedule class' : (session?.title ?? 'Session unavailable');
@@ -69,7 +71,14 @@ export function SessionDrawer({ selection, session, open, closeSession, save }: 
                 data-scroll
             >
                 {!editable && <p>No session definition is available for this class.</p>}
-                {open && editable && <SessionDefinition session={session} save={save} />}
+                {open && editable && (
+                    <SessionDefinition
+                        session={session}
+                        save={save}
+                        offeringLookup={offeringLookup}
+                        persisted={persisted}
+                    />
+                )}
                 {session?.details?.checkin && (
                     <Card title="Attendance capture">
                         <div className="flex items-center gap-3 rounded-xl border border-ink-100 p-3.5">
@@ -92,7 +101,7 @@ export function SessionDrawer({ selection, session, open, closeSession, save }: 
                 </button>
                 {editable && (
                     <button type="submit" form="classroom-definition" className="btn btn-primary">
-                        Save locally
+                        {persisted ? 'Save' : 'Save locally'}
                     </button>
                 )}
             </div>

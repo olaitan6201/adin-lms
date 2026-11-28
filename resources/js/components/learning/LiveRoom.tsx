@@ -26,22 +26,28 @@ export function LiveRoom({ room }: { room: Room }) {
                                     <StudyIcon name="monitor" className="w-6 h-6" />
                                 </div>
                                 <p className="mt-3 text-[13px] font-medium text-white">{room.presenter}</p>
-                                <p className="mt-1 text-[11.5px] text-ink-400">{room.slide}</p>
+                                {room.slide && (
+                                    <p className="mt-1 text-[11.5px] text-ink-400">{room.slide}</p>
+                                )}
                             </div>
                         </div>
                     </div>
                     <div className="flex flex-col gap-3">
-                        <div className="learning-room-panel rounded-lg p-3">
-                            <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-400">Questions</p>
-                            <ul className="mt-2 space-y-2">
-                                <li className="learning-room-panel rounded-md p-2 text-[12px] leading-relaxed text-ink-200">
-                                    {room.dividendQuestion}
-                                </li>
-                                <li className="learning-room-panel rounded-md p-2 text-[12px] leading-relaxed text-ink-200">
-                                    {room.eliminationQuestion}
-                                </li>
-                            </ul>
-                        </div>
+                        {(room.dividendQuestion || room.eliminationQuestion) && (
+                            <div className="learning-room-panel rounded-lg p-3">
+                                <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-400">Questions</p>
+                                <ul className="mt-2 space-y-2">
+                                    {[room.dividendQuestion, room.eliminationQuestion].filter(Boolean).map((question) => (
+                                        <li
+                                            key={question}
+                                            className="learning-room-panel rounded-md p-2 text-[12px] leading-relaxed text-ink-200"
+                                        >
+                                            {question}
+                                        </li>
+                                    ))}
+                                </ul>
+                            </div>
+                        )}
                         <div className="learning-room-panel rounded-lg p-3">
                             <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-400">Present</p>
                             <p className="mt-1 text-lg font-semibold text-white tnum">{room.joined}</p>

@@ -34,8 +34,8 @@ export function SessionTable({
                 ? `${session.attendees} joined`
                 : `${session.attendees} / ${session.capacity}`}
         </span>,
-        <Badge key="state" tone={session.state === 'completed' ? 'emerald' : 'amber'}>
-            {session.state === 'completed' ? 'Completed' : 'Scheduled'}
+        <Badge key="state" tone={session.state === 'completed' ? 'emerald' : session.state === 'cancelled' ? 'rose' : 'amber'}>
+            {session.state === 'completed' ? 'Completed' : session.state === 'cancelled' ? 'Cancelled' : 'Scheduled'}
         </Badge>,
         <div key="actions" className="flex justify-end gap-1.5">
             {session.state === 'completed' ? (

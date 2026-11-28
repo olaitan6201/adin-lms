@@ -4,13 +4,12 @@ namespace App\Http\Controllers\Learning;
 
 use App\Http\Requests\Learning\ClassRequest;
 use App\Models\ClassSession;
-use App\Models\LearningMaterial;
 use App\Models\Offering;
 use App\Policies\LearningPolicy;
 use App\Services\Learning\ClassroomWorkspace;
+use App\Services\Learning\ClassSessionWriter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -33,27 +32,10 @@ final class ClassroomController
     public function save(
         ClassRequest $request,
         Offering $offering,
+        ClassSessionWriter $writer,
         ?ClassSession $session = null,
     ): RedirectResponse {
-        abort_if($session && $session->offering_id !== $offering->id, 404);
-        if (
-            $request->filled('recording_material_id') &&
-            ! LearningMaterial::whereKey($request->validated('recording_material_id'))
-                ->whereHas('module', fn ($m) => $m->where('offering_id', $offering->id))
-                ->exists()
-        ) {
-            throw ValidationException::withMessages([
-                'recording_material_id' => 'Choose a resource from this offering.',
-            ]);
-        }
-        ($session ?? new ClassSession)
-            ->forceFill([
-                ...$request->validated(),
-                'starts_at' => $request->date('starts_at')->utc(),
-                'ends_at' => $request->date('ends_at')->utc(),
-                'offering_id' => $offering->id,
-            ])
-            ->save();
+        $writer->save($offering, $request->validated(), $session);
 
         return to_route('learning.classes', $offering);
     }

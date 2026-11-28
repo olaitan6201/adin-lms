@@ -85,9 +85,9 @@ export type Room = {
     title: string;
     elapsed: string;
     presenter: string;
-    slide: string;
-    dividendQuestion: string;
-    eliminationQuestion: string;
+    slide?: string;
+    dividendQuestion?: string;
+    eliminationQuestion?: string;
     joined: string;
     enrolled: string;
 };
@@ -98,7 +98,7 @@ export type Recording = {
     course: string;
     date: string;
     length: string;
-    views: number;
+    views: string | number;
     transcript: string | null;
     modules: {
         id: string;
@@ -117,6 +117,8 @@ export type SessionDetails = {
 };
 
 export type SessionDraft = {
+    sessionId?: string;
+    offering?: string;
     title: string;
     course: string;
     date: string;

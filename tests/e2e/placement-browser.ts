@@ -71,6 +71,7 @@ export async function verifySecondPageReturn(page: Page, register: 'placements' 
     await expect(heading).toBeFocused();
     await expect(row).toHaveAttribute('aria-current', 'page');
     await expect(row).toContainText('Selected');
+    expect(await row.evaluate(node => getComputedStyle(node).boxShadow)).toContain('inset');
     const back = page.getByRole('link', {
         name: isPlacement ? 'Back to placement updates' : 'Back to published offerings',
         exact: true,

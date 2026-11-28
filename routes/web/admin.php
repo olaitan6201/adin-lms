@@ -236,6 +236,10 @@ Route::prefix('admin')->middleware(['auth', 'cache.headers:private;no_store'])->
                 ->whereUuid('session')
                 ->middleware('throttle:30,1')
                 ->name('.store');
+            Route::post('{session}/code', 'rotateCode')
+                ->whereUuid('session')
+                ->middleware('throttle:30,1')
+                ->name('.code');
         });
     Route::inertia('assignments', 'Admin/Assignments')->middleware('can:view-admin-assessments')->name('admin.assignments');
     Route::inertia('cbt', 'Admin/Cbt')->middleware('can:view-admin-assessments')->name('admin.cbt');

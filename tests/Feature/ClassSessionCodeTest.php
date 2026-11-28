@@ -1,0 +1,93 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\Learning\ClassStatus;
+use App\Models\ClassSession;
+use App\Models\Offering;
+use Database\Seeders\DemoCampusSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia;
+use Tests\Support\AcademicAccess;
+use Tests\TestCase;
+
+final class ClassSessionCodeTest extends TestCase
+{
+    use AcademicAccess, RefreshDatabase;
+
+    private Offering $offering;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(DemoCampusSeeder::class);
+        $this->offering = Offering::whereExternalOfferingId('DEMO-CSC101-2026-1')->firstOrFail();
+        $this->actingAs($this->academicUser('examination_officer'));
+    }
+
+    public function test_opening_a_register_allocates_one_code_that_later_visits_keep(): void
+    {
+        $class = $this->lesson();
+
+        $this->get($this->registerUrl($class))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('register.code', $this->codeUrl($class))
+            ->where('register.session.code', fn (string $code) => preg_match('/^DEMOCSC101-[A-Z0-9]{6}$/', $code) === 1));
+
+        $code = $class->fresh()->session_code;
+
+        $this->get($this->registerUrl($class))->assertInertia(
+            fn (AssertableInertia $page) => $page->where('register.session.code', $code),
+        );
+    }
+
+    public function test_rotating_the_code_replaces_it_and_returns_to_the_register(): void
+    {
+        $class = $this->lesson();
+        $this->get($this->registerUrl($class));
+        $original = $class->fresh()->session_code;
+
+        $this->post($this->codeUrl($class))
+            ->assertRedirect($this->registerUrl($class))
+            ->assertSessionHasNoErrors();
+
+        $rotated = $class->fresh()->session_code;
+        $this->assertNotSame($original, $rotated);
+        $this->assertMatchesRegularExpression('/^DEMOCSC101-[A-Z0-9]{6}$/', (string) $rotated);
+    }
+
+    public function test_a_cancelled_class_has_no_code_and_cannot_rotate_one(): void
+    {
+        $class = $this->lesson(ClassStatus::Cancelled);
+
+        $this->get($this->registerUrl($class))->assertInertia(
+            fn (AssertableInertia $page) => $page->where('register.session.code', null),
+        );
+        $this->assertNull($class->fresh()->session_code);
+
+        $this->post($this->codeUrl($class))->assertStatus(409);
+        $this->assertNull($class->fresh()->session_code);
+    }
+
+    private function lesson(ClassStatus $status = ClassStatus::Scheduled): ClassSession
+    {
+        $starts = now()->subDays(1)->setTime(9, 0);
+
+        return ClassSession::forceCreate([
+            'offering_id' => $this->offering->id,
+            'title' => 'Week 5 seminar',
+            'status' => $status,
+            'starts_at' => $starts,
+            'ends_at' => $starts->copy()->addHour(),
+        ]);
+    }
+
+    private function registerUrl(ClassSession $class): string
+    {
+        return "/admin/attendance/{$class->id}/register";
+    }
+
+    private function codeUrl(ClassSession $class): string
+    {
+        return "/admin/attendance/{$class->id}/code";
+    }
+}

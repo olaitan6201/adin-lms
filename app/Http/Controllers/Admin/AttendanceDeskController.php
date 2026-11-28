@@ -6,6 +6,7 @@ use App\Http\Requests\Admin\SaveClassRegisterRequest;
 use App\Models\ClassSession;
 use App\Services\Admin\AttendanceDeskPage;
 use App\Services\Learning\RegisterSaver;
+use App\Services\Learning\SessionCodes;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -17,9 +18,18 @@ final class AttendanceDeskController
         return Inertia::render('Admin/Attendance', $page->read());
     }
 
-    public function register(AttendanceDeskPage $page, ClassSession $session): Response
+    public function register(AttendanceDeskPage $page, ClassSession $session, SessionCodes $codes): Response
     {
+        $codes->ensure($session);
+
         return Inertia::render('Admin/Attendance', $page->read($session));
+    }
+
+    public function rotateCode(ClassSession $session, SessionCodes $codes): RedirectResponse
+    {
+        $codes->rotate($session);
+
+        return to_route('admin.attendance.register', ['session' => $session->id]);
     }
 
     public function store(

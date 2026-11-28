@@ -56,6 +56,23 @@ export default function AdminAttendance({
         );
     }
 
+    function rotateCode() {
+        if (!register) {
+            return;
+        }
+
+        router.post(
+            register.code,
+            {},
+            {
+                preserveScroll: true,
+                onStart: () => setBusy(true),
+                onFinish: () => setBusy(false),
+                onSuccess: () => notify('Session code refreshed.'),
+            },
+        );
+    }
+
     return (
         <AttendanceDesk
             attendanceSessions={attendanceSessions}
@@ -67,6 +84,7 @@ export default function AdminAttendance({
             errors={errors}
             openRegister={open}
             closeRegister={close}
+            rotateCode={rotateCode}
             submit={persist}
         />
     );

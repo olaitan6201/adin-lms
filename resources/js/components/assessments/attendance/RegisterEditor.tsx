@@ -98,6 +98,7 @@ interface RegisterProps {
     persisted?: boolean;
     busy?: boolean;
     errors?: Record<string, string>;
+    rotateCode?: () => void;
     close: () => void;
     save: (marks: Marks, reasons: Reasons) => void;
 }
@@ -110,6 +111,7 @@ export function RegisterEditor({
     persisted = false,
     busy = false,
     errors = {},
+    rotateCode,
     close,
     save,
 }: RegisterProps) {
@@ -174,19 +176,25 @@ export function RegisterEditor({
                     ))}
                 </div>
             </Card>
+            {(!persisted || session.code) && (
+                <SessionVerification
+                    course={session.course}
+                    code={persisted ? (session.code ?? '') : `${session.course}-${codeSuffix ?? ''}`}
+                    persisted={persisted}
+                    rotate={rotateCode}
+                    busy={busy}
+                />
+            )}
             {persisted ? (
                 <Note tone="sky">
                     Saving records each change against this class with your name and the time, and correcting a
                     marked learner requires a reason.
                 </Note>
             ) : (
-                <>
-                    <SessionVerification course={session.course} codeSuffix={codeSuffix ?? ''} />
-                    <Note tone="sky">
-                        A student marked excused keeps the session in their history but it does not count against
-                        their percentage.
-                    </Note>
-                </>
+                <Note tone="sky">
+                    A student marked excused keeps the session in their history but it does not count against
+                    their percentage.
+                </Note>
             )}
             <div className="flex justify-end gap-2">
                 <Action onClick={close}>Close</Action>

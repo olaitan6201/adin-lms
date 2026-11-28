@@ -72,6 +72,7 @@ final class AttendanceDeskPage
             ),
             'participants' => $this->participants($session),
             'store' => route('admin.attendance.store', ['session' => $session->id], absolute: false),
+            'code' => route('admin.attendance.code', ['session' => $session->id], absolute: false),
             'close' => route('admin.attendance', absolute: false),
         ];
     }
@@ -109,6 +110,7 @@ final class AttendanceDeskPage
             'time' => $starts->format('H:i').' - '.$ends->format('H:i'),
             'method' => $this->method($tally),
             'state' => $this->state($session),
+            'code' => $session->session_code,
             'present' => $tally['present'],
             'absent' => $tally['absent'],
             'excused' => $tally['excused'],

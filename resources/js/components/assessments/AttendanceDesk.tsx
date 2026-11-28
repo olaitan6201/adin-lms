@@ -36,6 +36,7 @@ interface AttendanceDeskProps {
     errors?: Record<string, string>;
     openRegister?: (session: Session) => void;
     closeRegister?: () => void;
+    rotateCode?: () => void;
     submit?: (changes: MarkChange[]) => void;
 }
 
@@ -52,6 +53,7 @@ export default function AttendanceDesk({
     errors = {},
     openRegister,
     closeRegister,
+    rotateCode,
     submit,
 }: AttendanceDeskProps) {
     const [tab, setTab] = useState(0);
@@ -147,6 +149,7 @@ export default function AttendanceDesk({
                     persisted={register !== null}
                     busy={busy}
                     errors={errors}
+                    rotateCode={rotateCode}
                     close={close}
                     save={save}
                 />

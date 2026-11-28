@@ -65,7 +65,7 @@ export default function Quality({ approvedCount, reviewedCount, catalogueHref, e
                     >
                         {evidence.map((row) => (
                             <tr key={row.href}>
-                                <th scope="row" className="px-4 py-3 text-left font-normal">
+                                <th scope="row">
                                     <VersionLink row={row} />
                                 </th>
                                 <td>{row.framework || 'Not recorded'}</td>
@@ -85,7 +85,7 @@ export default function Quality({ approvedCount, reviewedCount, catalogueHref, e
                     <RegistryTable title="Versions awaiting approval" columns={['Programme version', 'State']}>
                         {queue.map((row) => (
                             <tr key={row.href}>
-                                <th scope="row" className="px-4 py-3 text-left font-normal">
+                                <th scope="row">
                                     <VersionLink row={row} />
                                 </th>
                                 <td>{status('Awaiting approval', 'amber')}</td>

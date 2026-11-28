@@ -55,7 +55,7 @@ export default function DeliveryLinks({ offerings, candidates, selected, previou
                                         id={`delivery-row-${offering.id}`}
                                         href={offering.url}
                                         aria-current={current ? 'page' : undefined}
-                                        className="register-row flex min-h-11 flex-wrap items-center justify-between gap-2 py-3"
+                                        className="register-row flex min-h-11 flex-wrap items-center justify-between gap-2 py-3 transition-colors hover:bg-ink-50/70"
                                         onSuccess={() => focusAfterRegistryNavigation(deliveryDetailHeadingId)}
                                     >
                                         <span className="link min-w-0 wrap-anywhere">{offering.name}</span>

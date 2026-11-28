@@ -27,7 +27,7 @@ type Props = {
 
 export default function PlacementDesk({ updates, previous, next, selected, enrolments, actions, listUrl }: Props) {
     return (
-        <main className="academic-core academic-register min-w-0 space-y-5">
+        <main className="registry-desk registry-detail min-w-0 space-y-5">
             <Head title={selected ? 'Review placement update — Student placements' : 'Student placements'} />
             <PageHeader
                 title="Student placements"

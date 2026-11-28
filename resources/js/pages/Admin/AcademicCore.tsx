@@ -62,7 +62,7 @@ export default function AcademicCore(props: AcademicCoreProps) {
     ];
 
     return (
-        <main className="academic-core min-w-0">
+        <main className="registry-desk min-w-0">
             <Head title="Academic core" />
             <PageHeader
                 eyebrow="Curriculum and catalogue"

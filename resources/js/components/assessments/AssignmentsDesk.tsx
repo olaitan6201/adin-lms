@@ -127,7 +127,7 @@ export default function AssignmentsDesk({
                 />
             )}
             {tab === 2 && (
-                <div className="grid gap-5 lg:grid-cols-2">
+                <div className="grid gap-5 xl:grid-cols-2">
                     <Card
                         title="Submission rules"
                         subtitle="Applied per assignment unless the lecturer overrides them"

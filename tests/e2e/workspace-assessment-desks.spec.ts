@@ -23,7 +23,7 @@ test('renaming an assignment to a duplicate title does not borrow another course
     await expect(dialog).toHaveAccessibleName('Blessing Okonkwo');
     await dialog.getByRole('button', { name: 'Return to student' }).click();
     await expect(accounting).toContainText('66%');
-    await expect(page.getByText(/they do not create an institutional audit record/)).toBeVisible();
+    await expect(page.getByText(/every score change is retained with the reason and the author/)).toBeVisible();
     await expect(english).toContainText('0%');
     await page.getByRole('button', { name: /Marking queue/ }).click();
     await expect(page.getByText('33 awaiting')).toBeVisible();

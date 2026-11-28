@@ -19,6 +19,7 @@ export function ScriptRubric({
     const total = values?.every((value) => value !== '')
         ? values.reduce((sum, value) => sum + Number(value), 0)
         : undefined;
+    const possible = maximum.reduce((sum, limit) => sum + limit, 0);
 
     return (
         <Card title="Rubric" subtitle="Weighted criteria applied to this submission">
@@ -29,31 +30,39 @@ export function ScriptRubric({
                 </>
             ) : (
                 <>
-                    {rubric.map((criterion, index) => (
-                        <label
-                            key={criterion}
-                            className="flex items-center justify-between gap-4 border-b py-2 text-sm"
-                        >
-                            {criterion}
-                            <span className="flex items-center gap-2">
-                                <input
-                                    type="number"
-                                    min={0}
-                                    max={maximum[index]}
-                                    step={1}
-                                    value={values[index]}
-                                    aria-label={criterion}
-                                    className="w-16 rounded border p-1"
-                                    onChange={(event) => change(index, event.target.value)}
-                                />
-                                / {maximum[index]}
-                            </span>
-                        </label>
-                    ))}
-                    <p className="mt-3 flex justify-between border-t pt-3 font-semibold">
-                        <span>Total</span>
-                        <span>
-                            {total ?? '—'} / {maximum.reduce((sum, limit) => sum + limit, 0)}
+                    <div className="divide-y divide-ink-100">
+                        {rubric.map((criterion, index) => (
+                            <label
+                                key={criterion}
+                                className="flex items-center justify-between gap-3 py-2.5"
+                            >
+                                <span className="text-[13px] text-ink-700">
+                                    {criterion}
+                                </span>
+                                <span className="flex items-center gap-3">
+                                    <input
+                                        type="number"
+                                        min={0}
+                                        max={maximum[index]}
+                                        step={1}
+                                        value={values[index]}
+                                        aria-label={criterion}
+                                        className="tnum w-16 rounded-lg border border-ink-200 px-2 py-1 text-[13px] text-ink-800"
+                                        onChange={(event) => change(index, event.target.value)}
+                                    />
+                                    <span className="tnum text-[13px] text-ink-500">
+                                        / {maximum[index]}
+                                    </span>
+                                </span>
+                            </label>
+                        ))}
+                    </div>
+                    <p className="mt-3 flex items-center justify-between border-t border-ink-100 pt-3">
+                        <span className="text-[13px] font-semibold text-ink-800">
+                            Total
+                        </span>
+                        <span className="tnum text-[15px] font-semibold text-ink-900">
+                            {total ?? '—'} / {possible}
                         </span>
                     </p>
                 </>

@@ -10,6 +10,7 @@ interface FieldsProps {
     fields: FieldSpec[];
     values: Values;
     change: (values: Values) => void;
+    columns?: 1 | 2;
 }
 
 function FieldInput({
@@ -58,9 +59,9 @@ function FieldInput({
     );
 }
 
-export function Fields({ fields, values, change }: FieldsProps) {
+export function Fields({ fields, values, change, columns = 1 }: FieldsProps) {
     return (
-        <div className="grid gap-4">
+        <div className={columns === 2 ? 'grid grid-cols-2 gap-3' : 'grid gap-4'}>
             {fields.map((field) => (
                 <label
                     key={field.label}
@@ -140,18 +141,19 @@ export function Checks({
     }
 
     return (
-        <div className="space-y-2">
+        <div className="space-y-3">
             {labels.map((label) => (
                 <label
                     key={label}
-                    className="flex items-start gap-3 rounded-lg border border-slate-200 p-3 text-sm"
+                    className="flex items-start gap-2.5 rounded-lg border border-ink-100 p-3"
                 >
                     <input
                         type="checkbox"
+                        className="mt-0.5 size-4 rounded border-ink-300 accent-brand-600"
                         checked={selected.includes(label)}
                         onChange={(e) => toggle(label, e.currentTarget.checked)}
                     />
-                    {label}
+                    <span className="text-[13px] text-ink-700">{label}</span>
                 </label>
             ))}
         </div>

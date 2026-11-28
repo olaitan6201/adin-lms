@@ -3,6 +3,7 @@ import { ScriptRubric } from '../ScriptRubric';
 import { Action } from '@/components/ui/controls/Action';
 import { Badge } from '@/components/ui/data-display/Badge';
 import { Card } from '@/components/ui/layout/Card';
+import { Icon } from '@/components/icons/Icon';
 import type { MarkingGuide, Submission } from '@/types/assessments/assignments';
 import { Drawer } from '../Drawer';
 import { inputClass } from '../Editor';
@@ -69,14 +70,27 @@ export function MarkingPanel({
                 <Badge>Receipt issued</Badge>
             </div>
             <Card title="Submitted work">
-                <strong>{row.file ?? assignmentTitle}</strong>
-                <p className="text-sm text-slate-500">
-                    {row.size ?? 'PDF'} · uploaded {row.submitted}
-                </p>
-                <Action size="sm" onClick={() => setView(!view)}>
-                    {view ? 'Hide' : 'View'}
-                </Action>
-                {view && <p className="mt-3 rounded-lg bg-slate-50 p-4">{scriptPreview}</p>}
+                <div className="flex items-center gap-3 rounded-xl border border-ink-100 p-3.5">
+                    <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-rose-50 text-rose-700">
+                        <Icon name="document" className="h-4 w-4" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                        <p className="truncate text-[13px] font-medium text-ink-800">
+                            {row.file ?? assignmentTitle}
+                        </p>
+                        <p className="mt-0.5 text-xs text-ink-500">
+                            {row.size ?? 'PDF'} · uploaded {row.submitted}
+                        </p>
+                    </div>
+                    <Action size="sm" onClick={() => setView(!view)}>
+                        {view ? 'Hide' : 'View'}
+                    </Action>
+                </div>
+                {view && (
+                    <p className="mt-3 rounded-lg bg-slate-50 p-4">
+                        {scriptPreview}
+                    </p>
+                )}
             </Card>
             <ScriptRubric
                 rubric={rubric}
@@ -88,8 +102,8 @@ export function MarkingPanel({
             />
             <Card title="Written feedback">
                 <textarea
-                    className={inputClass}
-                    rows={4}
+                    className={`${inputClass} h-28 resize-none`}
+                    placeholder="Written feedback returned to the student"
                     aria-label="Written feedback"
                     value={feedback}
                     onChange={(e) => setFeedback(e.target.value)}

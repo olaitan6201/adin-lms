@@ -74,6 +74,7 @@ export function AssignmentEditor({
                         )}
                         values={values}
                         change={setValues}
+                        columns={2}
                     />
                 </Card>
                 <Note amber>

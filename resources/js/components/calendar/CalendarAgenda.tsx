@@ -11,7 +11,7 @@ type Props = {
 export function CalendarAgenda({ upcoming, calendarKinds, milestones, onSelect }: Props) {
     return (
         <div className="min-w-0 space-y-5">
-            <Card title="Upcoming dates" subtitle="All times in West Africa Time (UTC+01:00)" bodyClassName="p-0">
+            <Card title="Upcoming dates" subtitle="From today onwards, in date order" bodyClassName="p-0">
                 {upcoming.map((e) => (
                     <button
                         key={e.id}

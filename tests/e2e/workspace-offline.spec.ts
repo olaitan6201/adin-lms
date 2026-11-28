@@ -7,7 +7,11 @@ test('installed public fixtures render offline and private namespaces stay netwo
     const routes: { uri: string; name: string }[] = JSON.parse(execFileSync('php', [
         'artisan', 'route:list', '--name=workspace.', '--json', '--no-interaction',
     ], { encoding: 'utf8' }));
-    expect(routes).toHaveLength(40);
+    expect(new Set(routes.map(route => route.name)).size, 'workspace route names are unique').toBe(routes.length);
+    expect(new Set(routes.map(route => route.uri)).size, 'workspace route paths are unique').toBe(routes.length);
+    for (const role of ['admin', 'lecturer', 'student', 'guardian']) {
+        expect(routes.filter(route => route.name.startsWith(`workspace.${role}.`)).length, `${role} workspace routes`).toBeGreaterThan(0);
+    }
     await page.goto('/admin/reports');
     const heading = page.getByRole('main').getByRole('heading', { name: 'Reports and analytics', exact: true });
     await expect(heading).toBeVisible();

@@ -28,6 +28,7 @@ export default function DeliveryLinks({ offerings, candidates, selected, previou
         <main className="registry-desk registry-detail min-w-0 space-y-5">
             <Head title={selected ? 'Review offering — Delivery links' : 'Delivery links'} />
             <PageHeader
+                eyebrow="Course delivery"
                 title="Delivery links"
                 description="Confirm which approved course revision a published school offering actually teaches."
             />

@@ -12,8 +12,8 @@ class WorkspaceRoutingTest extends TestCase
     {
         $routes = collect(Route::getRoutes()->getRoutesByName())
             ->filter(fn ($route, string $name) => str_starts_with($name, 'workspace.'));
-        $this->assertCount(39, $routes);
-        $this->assertCount(39, $routes->map(fn ($route) => $route->defaults['component'])->unique());
+        $this->assertCount(35, $routes);
+        $this->assertCount(35, $routes->map(fn ($route) => $route->defaults['component'])->unique());
         foreach ($routes as $name => $route) {
             $key = str_replace('.', '/', substr($name, strlen('workspace.')));
             $this->get(route($name))->assertInertia(fn (AssertableInertia $page) => $page
@@ -23,6 +23,15 @@ class WorkspaceRoutingTest extends TestCase
                 ->where('portalIdentity', null)
                 ->has('academicLinks', 0));
         }
+    }
+
+    public function test_live_desks_own_their_screens_and_leave_no_demo_duplicate(): void
+    {
+        foreach (['admin.classroom', 'admin.communication', 'admin.calendar', 'lecturer.classroom'] as $screen) {
+            $this->assertFalse(Route::has("workspace.{$screen}"), "{$screen} still registers a demo route.");
+        }
+
+        $this->get('/demo/admin/calendar')->assertNotFound();
     }
 
     public function test_demo_auth_routes_are_removed_and_account_routes_remain_available(): void

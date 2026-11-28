@@ -5,12 +5,12 @@ use Illuminate\Support\Str;
 
 $screens = [
     'admin' => [
-        'curriculum', 'delivery', 'content', 'course', 'classroom',
-        'assignments', 'cbt', 'gradebook', 'attendance', 'communication', 'calendar', 'reports', 'qa',
+        'curriculum', 'delivery', 'content', 'course',
+        'assignments', 'cbt', 'gradebook', 'attendance', 'reports', 'qa',
         'administration', 'settings/notifications',
     ],
     'lecturer' => [
-        'overview', 'courses', 'course', 'classroom', 'assignments', 'cbt', 'gradebook', 'attendance',
+        'overview', 'courses', 'course', 'assignments', 'cbt', 'gradebook', 'attendance',
         'communication', 'calendar', 'reports', 'settings/notifications',
     ],
     'student' => [
@@ -30,12 +30,7 @@ foreach ($screens as $role => $pages) {
                 'student/downloads' => 'offline-downloads',
                 default => $page,
             };
-            $component = match ($screen) {
-                'admin/calendar' => 'Demo/Admin/Calendar',
-                'admin/classroom' => 'Demo/Admin/Classroom',
-                'admin/communication' => 'Demo/Admin/Communication',
-                default => collect(explode('/', $screen))->map(fn (string $segment) => Str::studly($segment))->implode('/'),
-            };
+            $component = collect(explode('/', $screen))->map(fn (string $segment) => Str::studly($segment))->implode('/');
             Route::inertia($path, $screen === 'guardian/progress' ? 'Guardian/ApprovedProgress' : $component, [
                 'screenKey' => $screen,
                 'branding' => null,

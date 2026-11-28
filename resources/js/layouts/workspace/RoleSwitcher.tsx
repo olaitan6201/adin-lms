@@ -50,7 +50,7 @@ export function RoleSwitcher({
                     <strong className={compact ? 'block text-[12.5px] font-medium text-ink-800' : undefined}>
                         {person}
                     </strong>
-                    <small className={compact ? 'block text-[11px] text-ink-400' : undefined}>{label}</small>
+                    <small className={compact ? 'block text-[11px] text-ink-500' : undefined}>{label}</small>
                 </span>
                 {!compact && <Icon name="chevronDown" className="size-4 shrink-0 text-ink-400" />}
             </Popover.Trigger>

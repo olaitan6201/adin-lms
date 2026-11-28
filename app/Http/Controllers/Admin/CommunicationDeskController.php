@@ -1,0 +1,30 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Requests\Admin\StoreInstitutionAnnouncementRequest;
+use App\Services\Admin\CommunicationDeskPage;
+use App\Services\Community\InstitutionAnnouncements;
+use Illuminate\Http\RedirectResponse;
+use Inertia\Inertia;
+use Inertia\Response;
+
+final class CommunicationDeskController
+{
+    public function index(CommunicationDeskPage $page): Response
+    {
+        return Inertia::render('Admin/Communication', [
+            ...$page->read(),
+            'store' => route('admin.communication.store', absolute: false),
+        ]);
+    }
+
+    public function store(
+        StoreInstitutionAnnouncementRequest $request,
+        InstitutionAnnouncements $announcements,
+    ): RedirectResponse {
+        $announcements->publish($request->user(), $request->validated('body'));
+
+        return to_route('admin.communication');
+    }
+}

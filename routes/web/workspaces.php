@@ -32,6 +32,7 @@ foreach ($screens as $role => $pages) {
             };
             $component = match ($screen) {
                 'admin/classroom' => 'Demo/Admin/Classroom',
+                'admin/communication' => 'Demo/Admin/Communication',
                 default => collect(explode('/', $screen))->map(fn (string $segment) => Str::studly($segment))->implode('/'),
             };
             Route::inertia($path, $screen === 'guardian/progress' ? 'Guardian/ApprovedProgress' : $component, [

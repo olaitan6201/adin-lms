@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Forum extends DomainModel
 {
@@ -18,5 +19,10 @@ class Forum extends DomainModel
     public function group(): BelongsTo
     {
         return $this->belongsTo(StudyGroup::class, 'group_id');
+    }
+
+    public function posts(): HasMany
+    {
+        return $this->hasMany(Post::class, 'forum_id');
     }
 }

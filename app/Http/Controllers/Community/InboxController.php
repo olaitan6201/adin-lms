@@ -6,14 +6,13 @@ use App\Enums\PermissionCode;
 use App\Http\Requests\Community\CommunityBodyRequest;
 use App\Http\Requests\Community\UpdateReadStateRequest;
 use App\Http\Resources\Community\PrivateMessageResource;
-use App\Models\Announcement;
 use App\Models\Notification;
 use App\Models\PrivateMessage;
 use App\Services\Authority\ScopedAuthority;
 use App\Services\Community\CommunityBoard;
+use App\Services\Community\InstitutionAnnouncements;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -40,14 +39,13 @@ class InboxController
         ]);
     }
 
-    public function announce(CommunityBodyRequest $request, ScopedAuthority $authority): RedirectResponse
-    {
+    public function announce(
+        CommunityBodyRequest $request,
+        ScopedAuthority $authority,
+        InstitutionAnnouncements $announcements,
+    ): RedirectResponse {
         abort_unless($authority->institutionAllows($request->user(), PermissionCode::AccountsManage), 403);
-        DB::transaction(fn () => Announcement::forceCreate([
-            'author_id' => $request->user()->id,
-            'body' => $request->body(),
-            'published_at' => now(),
-        ]));
+        $announcements->publish($request->user(), $request->body());
 
         return back();
     }

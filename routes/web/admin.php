@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\AccountGrantReferenceController;
 use App\Http\Controllers\Admin\AccountGrantsController;
 use App\Http\Controllers\Admin\ClassroomDeskController;
 use App\Http\Controllers\Admin\ClassroomOfferingOptions;
+use App\Http\Controllers\Admin\CommunicationDeskController;
 use App\Http\Controllers\Admin\CurriculumAdoptionController;
 use App\Http\Controllers\Admin\DeliveryLinksController;
 use App\Http\Controllers\Admin\OverviewController;
@@ -74,7 +75,14 @@ Route::middleware(['auth', 'admin'])->group(function (): void {
                     Route::get('offerings', ClassroomOfferingOptions::class)->middleware('throttle:60,1')->name('.offerings');
                     Route::post('/{session?}', 'store')->whereUuid('session')->middleware('throttle:30,1')->name('.store');
                 });
-            Route::inertia('communication', 'Admin/Communication')->middleware('can:view-admin-communication')->name('admin.communication');
+            Route::prefix('communication')
+                ->name('admin.communication')
+                ->controller(CommunicationDeskController::class)
+                ->middleware('can:view-admin-communication')
+                ->group(function (): void {
+                    Route::get('/', 'index')->name('');
+                    Route::post('announcements', 'store')->middleware('throttle:20,1')->name('.store');
+                });
             Route::inertia('calendar', 'Admin/Calendar')->middleware('can:view-admin-calendar')->name('admin.calendar');
             Route::inertia('reports', 'Admin/Reports')->middleware('can:view-admin-reports')->name('admin.reports');
             Route::inertia('administration', 'Admin/Administration')->middleware('can:view-admin-administration')->name('admin.administration');

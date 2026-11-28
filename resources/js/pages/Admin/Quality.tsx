@@ -3,6 +3,7 @@ import { PageHeader } from '@/components/ui/layout/PageHeader';
 import { RegistryFigures, RegistryPanel, RegistryTable } from '@/components/academics/RegistryPanel';
 import { status } from '@/components/registry/Records';
 import { EmptyState } from '@/components/ui/feedback/EmptyState';
+import { Note } from '@/components/ui/feedback/Note';
 
 type Version = {
     programme: string;
@@ -38,6 +39,10 @@ export default function Quality({ approvedCount, reviewedCount, catalogueHref, e
                 title="QA and compliance"
                 description="Inspect outcome coverage in approved curricula and track versions awaiting approval."
             />
+            <Note>
+                This desk reads the institutional compliance record. Nothing here publishes a curriculum, grades an
+                attempt or releases a result.
+            </Note>
             <RegistryPanel
                 title="Catalogue overview"
                 subtitle="Institution-wide curriculum versions"
@@ -60,7 +65,7 @@ export default function Quality({ approvedCount, reviewedCount, catalogueHref, e
                     >
                         {evidence.map((row) => (
                             <tr key={row.href}>
-                                <th scope="row" className="px-4 py-3 text-left">
+                                <th scope="row" className="px-4 py-3 text-left font-normal">
                                     <VersionLink row={row} />
                                 </th>
                                 <td>{row.framework || 'Not recorded'}</td>
@@ -77,14 +82,16 @@ export default function Quality({ approvedCount, reviewedCount, catalogueHref, e
                 subtitle={`Showing ${queue.length} of ${reviewedCount} reviewed versions awaiting approval.`}
             >
                 {queue.length ? (
-                    <ul className="divide-y divide-ink-100">
+                    <RegistryTable title="Versions awaiting approval" columns={['Programme version', 'State']}>
                         {queue.map((row) => (
-                            <li key={row.href} className="flex flex-wrap items-center justify-between gap-2 py-3">
-                                <VersionLink row={row} />
-                                {status('Awaiting approval', 'amber')}
-                            </li>
+                            <tr key={row.href}>
+                                <th scope="row" className="px-4 py-3 text-left font-normal">
+                                    <VersionLink row={row} />
+                                </th>
+                                <td>{status('Awaiting approval', 'amber')}</td>
+                            </tr>
                         ))}
-                    </ul>
+                    </RegistryTable>
                 ) : (
                     <EmptyState title="No reviewed versions are awaiting approval." />
                 )}

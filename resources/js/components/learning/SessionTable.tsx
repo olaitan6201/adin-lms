@@ -3,6 +3,7 @@ import { Badge } from '@/components/ui/data-display/Badge';
 import { Card } from '@/components/ui/layout/Card';
 import { Action } from '@/components/ui/controls/Action';
 import { Table } from '@/components/ui/data-display/Table';
+import { useWorkspaceOverlays } from '@/layouts/workspace/WorkspaceOverlays';
 
 export function SessionTable({
     liveClasses,
@@ -13,6 +14,7 @@ export function SessionTable({
     openDetails: (sessionId: string) => void;
     openSchedule: () => void;
 }) {
+    const { notify } = useWorkspaceOverlays();
     const rows = liveClasses.map((session) => [
         <div key="session" className="min-w-0">
             <p className="truncate font-medium text-ink-800">{session.title}</p>
@@ -37,7 +39,7 @@ export function SessionTable({
         </Badge>,
         <div key="actions" className="flex justify-end gap-1.5">
             {session.state === 'completed' ? (
-                <button type="button" className="btn btn-outline btn-sm" onClick={() => openDetails(session.id)}>
+                <button type="button" className="btn btn-outline btn-sm" onClick={() => notify('Recording opened')}>
                     Recording
                 </button>
             ) : (

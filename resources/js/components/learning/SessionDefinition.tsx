@@ -95,6 +95,7 @@ export function SessionDefinition({ session, save }: {
                     <span className="label">Meeting link</span>
                     <input
                         className="input"
+                        readOnly={Boolean(session)}
                         value={draft.meetingLink}
                         onChange={(e) => update('meetingLink', e.target.value)}
                     />

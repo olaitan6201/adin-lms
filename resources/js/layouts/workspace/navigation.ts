@@ -1,6 +1,5 @@
 const modules = {
     overview: ['Dashboard', 'dashboard'],
-    people: ['People and roles', 'users'],
     curriculum: ['Curriculum catalogue', 'layers'],
     delivery: ['Course delivery', 'book'],
     content: ['Content library', 'document'],
@@ -41,7 +40,7 @@ export const roles: Record<RoleKey, Role> = {
         short: 'ICT',
         home: 'reports',
         groups: {
-            Academic: ['people', 'curriculum', 'delivery'],
+            Academic: ['curriculum', 'delivery'],
             Content: ['content', 'course', 'classroom'],
             Assessment: assessment,
             Engagement: engagement,

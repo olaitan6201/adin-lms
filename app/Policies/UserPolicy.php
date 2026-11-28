@@ -34,4 +34,10 @@ final class UserPolicy
     {
         return ! $actor->is($account) && $this->viewAccess($actor);
     }
+
+    public function linkStudentAccount(User $actor): bool
+    {
+        return $this->authority->institutionAllows($actor, PermissionCode::AccountsManage)
+            && $this->authority->institutionAllows($actor, PermissionCode::AcademicsManage);
+    }
 }

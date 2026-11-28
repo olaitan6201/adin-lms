@@ -18,7 +18,9 @@ export type Field = {
     multiple?: boolean;
     min?: number;
     max?: number;
-    inputMode?: 'decimal' | 'numeric';
+    maxLength?: number;
+    autoComplete?: string;
+    inputMode?: 'decimal' | 'numeric' | 'email';
     showSelectedOption?: boolean;
     description?: string;
 };

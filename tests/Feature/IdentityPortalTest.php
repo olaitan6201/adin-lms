@@ -30,24 +30,41 @@ class IdentityPortalTest extends TestCase
         $this->post('/accounts', $data)->assertForbidden();
         $super = $this->academicUser('super_admin');
         $admin = $this->academicUser();
-        $this->post('/accounts', $data)->assertSessionHasNoErrors();
+        $this->post('/accounts', $data)
+            ->assertSessionHasNoErrors()
+            ->assertSessionHas('status', 'Account created for student@example.test.')
+            ->assertRedirect(route('accounts.index', ['q' => $data['email']]));
         $user = User::where('email', $data['email'])->sole();
         Notification::assertSentTo($user, AccountResetLink::class);
         $this->get('/accounts?q=student@example.test')
+            ->assertRedirect(route('accounts.index', ['q' => 'student@example.test']));
+        $this->get('/admin/people?q=student@example.test')
             ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('Admin/People/Index')
                 ->has('accounts', 1)
                 ->where('accounts.0.id', $user->id)
                 ->where('accounts.0.status', 'active')
+                ->where('permissions.inspect_roles', false)
+                ->missing('accounts.0.roles')
+                ->missing('accounts.0.access_href')
                 ->missing('accounts.0.password_hash'));
         $this->patch("/accounts/$user->id", ['status' => 'unknown'])
             ->assertSessionHasErrors('status');
         $this->patch("/accounts/$user->id", ['status' => AccountStatus::Disabled->value])
             ->assertSessionHasErrors('status');
         foreach ([AccountStatus::Suspended, AccountStatus::Active] as $status) {
+            $message = $status === AccountStatus::Suspended
+                ? 'Suspended Test Student. Their active sessions were signed out.'
+                : 'Reactivated Test Student.';
             $this->patch("/accounts/$user->id", ['status' => $status->value])
-                ->assertSessionHasNoErrors();
+                ->assertSessionHasNoErrors()
+                ->assertSessionHas('status', $message)
+                ->assertSessionHas('focus', $user->id);
             $this->assertSame($status, $user->fresh()->status);
         }
+        $this->patch("/accounts/$user->id", ['status' => AccountStatus::Active->value])
+            ->assertSessionMissing('status')
+            ->assertSessionMissing('focus');
 
         foreach ([$admin, $super] as $protected) {
             $this->patch("/accounts/$protected->id", ['status' => 'suspended'])->assertSessionHasErrors('status');
@@ -62,6 +79,7 @@ class IdentityPortalTest extends TestCase
         $path = "/accounts/$user->id/access";
         $data = ['role' => 'head_of_department', 'reference' => $department->code];
         $admin = $this->academicUser();
+        $this->get($path)->assertForbidden();
         $this->post($path, $data)->assertForbidden();
         $super = $this->academicUser('super_admin');
         $this->post("/accounts/$super->id/access", $data)->assertForbidden();

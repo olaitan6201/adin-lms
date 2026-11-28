@@ -14,9 +14,10 @@ type TabsProps = {
     active?: string;
     defaultActive?: string;
     onChange?: (id: string) => void;
+    notice?: ReactNode;
 };
 
-export function Tabs({ label, items, active, defaultActive, onChange }: TabsProps) {
+export function Tabs({ label, items, active, defaultActive, onChange, notice }: TabsProps) {
     return (
         <TabPrimitive.Root value={active} defaultValue={defaultActive ?? items[0]?.id} onValueChange={onChange}>
             <div className="overflow-x-auto border-b border-ink-100" data-scroll>
@@ -37,6 +38,7 @@ export function Tabs({ label, items, active, defaultActive, onChange }: TabsProp
                     ))}
                 </TabPrimitive.List>
             </div>
+            {notice}
             {items.map(({ id, content }) => (
                 <TabPrimitive.Content key={id} value={id}>
                     {content}

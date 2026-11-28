@@ -1,9 +1,11 @@
 <?php
 
+use App\Enums\ReferenceKind;
 use App\Enums\StructureRegisterKind;
 use App\Http\Controllers\Admin\AcademicCoreController;
 use App\Http\Controllers\Admin\AcademicCourseRevisionController;
 use App\Http\Controllers\Admin\AccountDirectoryController;
+use App\Http\Controllers\Admin\AccountGrantReferenceController;
 use App\Http\Controllers\Admin\AccountGrantsController;
 use App\Http\Controllers\Admin\CurriculumAdoptionController;
 use App\Http\Controllers\Admin\DeliveryLinksController;
@@ -18,6 +20,7 @@ use App\Http\Controllers\Admin\StructureRegisterImportController;
 use App\Http\Middleware\BindAcademicDeskRecords;
 use App\Models\User;
 use App\Services\Academics\HierarchyChanges;
+use Illuminate\Http\Request;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Support\Facades\Route;
 
@@ -42,6 +45,11 @@ Route::prefix('admin/delivery-links')->name('admin.delivery-links.')
     });
 
 Route::middleware(['auth', 'admin'])->group(function (): void {
+    Route::get('admin/people', [AccountDirectoryController::class, 'index'])
+        ->can('viewAny', User::class)
+        ->middleware('cache.headers:private;no_store')
+        ->name('accounts.index');
+
     Route::prefix('admin')->group(function (): void {
         Route::get('overview', OverviewController::class)
             ->middleware(['can:view-admin-overview', 'cache.headers:private;no_store'])
@@ -139,11 +147,12 @@ Route::middleware(['auth', 'admin'])->group(function (): void {
     Route::prefix('accounts')
         ->name('accounts.')
         ->group(function (): void {
+            Route::get('/', fn (Request $request) => redirect()->route('accounts.index', $request->query()))
+                ->middleware('cache.headers:private;no_store')
+                ->name('redirect');
+
             Route::controller(AccountDirectoryController::class)
                 ->group(function (): void {
-                    Route::get('/', 'index')
-                        ->can('viewAny', User::class)
-                        ->name('index');
                     Route::post('/', 'store')
                         ->can('create', User::class)
                         ->middleware('throttle:20,1')
@@ -165,6 +174,12 @@ Route::middleware(['auth', 'admin'])->group(function (): void {
                         ->whereUuid('account')
                         ->can('manageGrants', 'account')
                         ->name('access.grant');
+                    Route::get('references/{kind}', AccountGrantReferenceController::class)
+                        ->whereUuid('account')
+                        ->whereIn('kind', ReferenceKind::cases())
+                        ->can('manageGrants', 'account')
+                        ->middleware('throttle:60,1')
+                        ->name('access.references');
                     Route::delete('{grant}', 'destroy')
                         ->whereUuid(['account', 'grant'])
                         ->can('manageGrants', 'account')

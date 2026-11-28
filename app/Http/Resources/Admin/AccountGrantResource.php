@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\Admin;
 
+use App\Services\Lookups\OfferingLabels;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -19,10 +20,11 @@ final class AccountGrantResource extends JsonResource
 
         return [
             'id' => $grant->id,
+            'revoke_href' => route('accounts.access.revoke', [$grant->user_id, $grant->id], absolute: false),
             'role' => $grant->role->code->value,
             'scope' => $scope->faculty?->name
                 ?? $scope->department?->name
-                ?? $scope->offering?->external_offering_id
+                ?? ($scope->offering ? OfferingLabels::label($scope->offering) : null)
                 ?? 'Institution',
             'permissions' => $this->resource['permissions'],
         ];

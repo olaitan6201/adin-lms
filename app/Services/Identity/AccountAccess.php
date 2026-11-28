@@ -22,8 +22,16 @@ final class AccountAccess
 
     public function details(User $actor, User $target): array
     {
+        Gate::forUser($actor)->authorize('viewAccess', User::class);
+
         $grants = RoleGrant::where('user_id', $target->id)
-            ->with(['role', 'accessScope.faculty', 'accessScope.department', 'accessScope.offering'])
+            ->with([
+                'role',
+                'accessScope.faculty',
+                'accessScope.department',
+                'accessScope.offering.curriculumCourse.course',
+                'accessScope.offering.semester.session',
+            ])
             ->get();
         $permissions = DB::table('role_permissions')
             ->join('permissions', 'permission_id', '=', 'permissions.id')

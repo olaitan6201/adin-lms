@@ -71,6 +71,7 @@ class AcademicNavigation
                     ? ['label' => 'Delivery', 'href' => route('academics.delivery', [], false)]
                     : null,
                 $this->link('Delivery links', 'admin.delivery-links.index', $user->can('manage-delivery-links')),
+                $this->link('People and roles', 'accounts.index', $institution->contains('accounts.manage')),
                 $this->link('Student directory', 'students.index', $institution->contains('roster.read')),
                 $this->link('Staff directory', 'staff.index', $institution->contains('staff.manage')),
                 $this->link('Guardian progress', 'guardian.index', $institution->contains('progress.read_approved')),

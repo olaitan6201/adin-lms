@@ -11,6 +11,7 @@ final class AccountDirectory
     public function search(string $term): Paginator
     {
         return User::query()
+            ->with('roleGrants.role')
             ->when($term !== '', function (Builder $accounts) use ($term): void {
                 $accounts->where(function (Builder $matching) use ($term): void {
                     $matching->whereLike('full_name', "%$term%")

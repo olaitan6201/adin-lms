@@ -76,15 +76,15 @@ test('holding the shortcut keeps the palette and its current query until a fresh
 });
 
 test('native modal retains the draft and focus without queuing a palette underneath', async ({ page }) => {
-    await page.goto('/admin/people');
-    const add = page.getByRole('button', { name: 'Add person' });
+    await page.goto('/admin/curriculum');
+    const add = page.getByRole('button', { name: 'Add course' });
     await add.press('Enter');
-    const dialog = page.getByRole('dialog', { name: 'Add person' });
-    const field = dialog.getByRole('textbox', { name: 'Name', exact: true });
-    await field.fill('Arts');
+    const dialog = page.getByRole('dialog', { name: 'Add course' });
+    const field = dialog.getByRole('textbox', { name: 'Course code' });
+    await field.fill('CSC101');
     await field.press('Control+k');
     await expect(field).toBeFocused();
-    await expect(field).toHaveValue('Arts');
+    await expect(field).toHaveValue('CSC101');
     // The native top layer can hide an incorrectly mounted palette from role locators.
     await expect(page.getByPlaceholder('Search screens, courses, students...')).toHaveCount(0);
     await field.press('Escape');

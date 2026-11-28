@@ -7,7 +7,7 @@ import { RegistryPanel } from '@/components/academics/RegistryPanel';
 export function ReconcileStudentFeeds() {
     return (
         <RegistryPanel title="Reconcile registrar feeds">
-            <p>Use an authorised upstream export. Corrections to official registration belong with the registrar.</p>
+            <p>Use an authorised registrar export. Corrections to official registration belong with the registrar.</p>
             {(['registrations', 'profiles'] as const).map((kind) => (
                 <Collapsible key={kind} className="border-b py-3">
                     <CollapsibleTrigger asChild>

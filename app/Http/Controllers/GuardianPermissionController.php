@@ -26,6 +26,7 @@ class GuardianPermissionController extends Controller
                 'fields' => $access->allowed_fields,
             ]),
             'previous' => $page->previousPageUrl(), 'next' => $page->nextPageUrl(),
+            'student_options_href' => route('guardian.permissions.student-options', absolute: false),
         ]);
     }
 

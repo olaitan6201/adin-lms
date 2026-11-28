@@ -1,19 +1,28 @@
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Button } from '@/components/ui/button';
 import { Head, Link } from '@inertiajs/react';
-import { ChangeAllocation, RegisterLecturer, type DepartmentOption } from '@/components/staff/StaffForms';
+import { ChangeAllocation, RegisterLecturer } from '@/components/staff/StaffForms';
 import { DeskHeading } from '@/components/academics/DeskHeading';
 import { RegistryPanel, RegistryTable } from '@/components/academics/RegistryPanel';
 import { LecturerRow, type Staff } from '@/components/staff/LecturerRow';
 
 type Props = {
     staff: Staff[];
-    departments: DepartmentOption[];
+    offering_options_href: string;
+    department_options_href: string;
+    staff_options_href: string;
     previous: string | null;
     next: string | null;
 };
 
-export default function StaffDirectory({ staff, departments, previous, next }: Props) {
+export default function StaffDirectory({
+    staff,
+    offering_options_href,
+    department_options_href,
+    staff_options_href,
+    previous,
+    next,
+}: Props) {
     return (
         <main className="w-full min-w-0 space-y-5 wrap-anywhere">
             <Head title="Lecturer directory" />
@@ -28,7 +37,11 @@ export default function StaffDirectory({ staff, departments, previous, next }: P
                     {staff.length ? (
                         <RegistryTable title="Registered staff records" columns={['Lecturer', 'Department', 'Actions']}>
                             {staff.map((s) => (
-                                <LecturerRow key={s.staff_number} lecturer={s} departments={departments} />
+                                <LecturerRow
+                                    key={s.staff_number}
+                                    lecturer={s}
+                                    departmentOptionsHref={department_options_href}
+                                />
                             ))}
                         </RegistryTable>
                     ) : (
@@ -44,7 +57,7 @@ export default function StaffDirectory({ staff, departments, previous, next }: P
                             </Button>
                         </CollapsibleTrigger>
                         <CollapsibleContent forceMount className="space-y-3 pt-3 data-[state=closed]:hidden">
-                            <RegisterLecturer departments={departments} />
+                            <RegisterLecturer departmentOptionsHref={department_options_href} />
                         </CollapsibleContent>
                     </Collapsible>
                     <Collapsible>
@@ -54,7 +67,7 @@ export default function StaffDirectory({ staff, departments, previous, next }: P
                             </Button>
                         </CollapsibleTrigger>
                         <CollapsibleContent forceMount className="space-y-3 pt-3 data-[state=closed]:hidden">
-                            <ChangeAllocation />
+                            <ChangeAllocation offeringOptionsHref={offering_options_href} staffOptionsHref={staff_options_href} />
                         </CollapsibleContent>
                     </Collapsible>
                 </RegistryPanel>

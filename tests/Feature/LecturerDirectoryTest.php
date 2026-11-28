@@ -79,11 +79,15 @@ class LecturerDirectoryTest extends TestCase
         $this->assertDatabaseHas('audit_logs', ['action' => 'staff.transferred', 'actor_id' => $admin->id]);
         $this->get('/staff')->assertInertia(
             fn (AssertableInertia $page) => $page->where(
-                'staff.0.offerings.0',
+                'staff.0.offerings.0.value',
                 $offering->external_offering_id,
-            ),
+            )->where('staff.0.offerings.0.label', 'Offering without course record'),
         );
+        $this->getJson(route('staff.offerings', ['q' => $offering->external_offering_id]))
+            ->assertOk()
+            ->assertJsonPath('options.0.value', $offering->external_offering_id);
         $this->actingAs($teacher->fresh())->withSession(['security.mfa_user' => $teacher->id]);
+        $this->getJson(route('staff.offerings', ['q' => $offering->external_offering_id]))->assertForbidden();
         $this->patch("/staff/$registered->id/department", ['department_id' => $department->id])->assertForbidden();
         $this->getJson(route('offerings.roster', $offering))->assertOk();
         $this->patch('/profile', [

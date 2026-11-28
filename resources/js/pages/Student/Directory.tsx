@@ -20,10 +20,20 @@ type Props = {
     previous: string | null;
     manage: boolean;
     link: boolean;
+    student_options_href: string;
     receipt: string | null;
 };
 
-export default function StudentDirectory({ students, q, previous, next, manage, link, receipt }: Props) {
+export default function StudentDirectory({
+    students,
+    q,
+    previous,
+    next,
+    manage,
+    link,
+    student_options_href,
+    receipt,
+}: Props) {
     return (
         <main className="w-full min-w-0 space-y-5 wrap-anywhere">
             <Head title="Student records" />
@@ -33,7 +43,7 @@ export default function StudentDirectory({ students, q, previous, next, manage, 
             <RegistryPanel title="Student directory" subtitle="Registrar profiles and registration status">
                 <Form action="/students" method="get" className="flex flex-wrap items-end gap-3 border-b border-ink-100 pb-4">
                     <label className="grid gap-2 text-sm font-medium">
-                        Find by name, matric number or upstream ID <Input name="q" defaultValue={q} />
+                        Find by name, matric number or student reference <Input name="q" defaultValue={q} />
                     </label>
                     <Button>Search</Button>
                 </Form>
@@ -56,7 +66,11 @@ export default function StudentDirectory({ students, q, previous, next, manage, 
                 {previous && <Link href={previous}>Previous page</Link>} {next && <Link href={next}>Next page</Link>}
             </RegistryPanel>
             {receipt && <p role="status">{receipt}</p>}
-            {link && <LinkStudentAccount />}
+            {link && (
+                <RegistryPanel title="Account linking" subtitle="Connect a verified LMS account to a student record">
+                    <LinkStudentAccount optionsHref={student_options_href} />
+                </RegistryPanel>
+            )}
             {manage && <ReconcileStudentFeeds />}
         </main>
     );

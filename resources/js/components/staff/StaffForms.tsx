@@ -2,15 +2,11 @@ import { VerifiedRecord } from '@/components/shared/records/VerifiedRecord';
 import { FormFeedback } from '@/components/forms/FormFeedback';
 import { Button } from '@/components/ui/button';
 import { PortalField } from '@/components/forms/PortalForm';
+import { SearchableSelect } from '@/components/forms/SearchableSelect';
 import { RecordField } from '../academics/RecordField';
 import { Form } from '@inertiajs/react';
 
-export type DepartmentOption = {
-    id: string;
-    name: string;
-};
-
-export function RegisterLecturer({ departments }: { departments: DepartmentOption[] }) {
+export function RegisterLecturer({ departmentOptionsHref }: { departmentOptionsHref: string }) {
     return (
         <Form action="/staff" method="post" className="grid gap-3 rounded border p-4">
             {({ errors, processing, recentlySuccessful }) => (
@@ -32,7 +28,14 @@ export function RegisterLecturer({ departments }: { departments: DepartmentOptio
                         error={errors.account_email}
                         announceError={false}
                     />
-                    <RecordField field={{ name: 'department_id', label: 'Department', options: departments }} error={errors.department_id} />
+                    <SearchableSelect
+                        href={departmentOptionsHref}
+                        name="department_id"
+                        required
+                        error={errors.department_id}
+                        label="Department"
+                        hint="Search by department name or code."
+                    />
                     <VerifiedRecord error={errors.verified}>I verified this account against the staff record.</VerifiedRecord>
                     <Button disabled={processing}>
                         Register lecturer
@@ -44,25 +47,33 @@ export function RegisterLecturer({ departments }: { departments: DepartmentOptio
     );
 }
 
-export function ChangeAllocation() {
+export function ChangeAllocation({
+    offeringOptionsHref,
+    staffOptionsHref,
+}: {
+    offeringOptionsHref: string;
+    staffOptionsHref: string;
+}) {
     return (
         <Form action="/staff/allocations" method="post" className="grid gap-3 rounded border p-4">
             {({ errors, processing, recentlySuccessful }) => (
                 <FormFeedback errors={errors}>
                     <h2 className="text-xl font-semibold">Teaching allocation</h2>
-                    <PortalField
-                        label="Staff number"
+                    <SearchableSelect
+                        href={staffOptionsHref}
                         name="staff_number"
                         required
                         error={errors.staff_number}
-                        announceError={false}
+                        label="Lecturer"
+                        hint="Search by name or staff number."
                     />
-                    <PortalField
-                        label="Upstream offering ID"
+                    <SearchableSelect
+                        href={offeringOptionsHref}
                         name="offering"
                         required
                         error={errors.offering}
-                        announceError={false}
+                        label="Course offering"
+                        hint="Search by course code or course title."
                     />
                     <RecordField field={{ name: 'operation', label: 'Action', initial: 'assign', options: [
                         { id: 'assign', name: 'Assign' }, { id: 'remove', name: 'Remove' },

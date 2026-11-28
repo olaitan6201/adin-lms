@@ -25,7 +25,7 @@ export default function Delivery({
                 My courses
             </Link>
             <DeskHeading area="Course delivery" title="Offering delivery">
-                Prepare an upstream section, assign its lecturer in the staff directory, then publish.
+                Prepare a section, assign its lecturer in the staff directory, then publish.
             </DeskHeading>
             <RegistryPanel title="Delivery pipeline" subtitle="Offerings by publication state">
                 <RegistryFigures

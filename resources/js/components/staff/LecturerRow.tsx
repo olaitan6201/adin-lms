@@ -1,20 +1,22 @@
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Button } from '@/components/ui/button';
 import { Link } from '@inertiajs/react';
-import RecordForm, { field } from '@/components/academics/RecordForm';
-import { type DepartmentOption } from '@/components/staff/StaffForms';
+import { TransferDepartment } from '@/components/staff/TransferDepartment';
 
 export type Staff = {
     id: string;
     staff_number: string;
     full_name: string;
     department: string;
-    offerings: string[];
+    offerings: {
+        value: string;
+        label: string;
+    }[];
 };
 
-export function LecturerRow({ lecturer, departments }: {
+export function LecturerRow({ lecturer, departmentOptionsHref }: {
     lecturer: Staff;
-    departments: DepartmentOption[]
+    departmentOptionsHref: string;
 }) {
     return (
         <tr>
@@ -36,11 +38,9 @@ export function LecturerRow({ lecturer, departments }: {
                         </Button>
                     </CollapsibleTrigger>
                     <CollapsibleContent forceMount className="space-y-3 pt-3 data-[state=closed]:hidden">
-                        <RecordForm
-                            method="patch"
-                            title="Save department"
+                        <TransferDepartment
                             action={`/staff/${lecturer.id}/department`}
-                            fields={[field('department_id', 'New department', departments)]}
+                            departmentOptionsHref={departmentOptionsHref}
                         />
                     </CollapsibleContent>
                 </Collapsible>
@@ -53,8 +53,8 @@ export function LecturerRow({ lecturer, departments }: {
                     <CollapsibleContent forceMount className="space-y-3 pt-3 data-[state=closed]:hidden">
                         {lecturer.offerings.length ? (
                             <ul className="list-inside list-disc">
-                                {lecturer.offerings.map((id) => (
-                                    <li key={id}>{id}</li>
+                                {lecturer.offerings.map((offering) => (
+                                    <li key={offering.value}>{offering.label}</li>
                                 ))}
                             </ul>
                         ) : (

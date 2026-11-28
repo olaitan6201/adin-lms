@@ -15,6 +15,7 @@ type Props = {
     entries: Entry[];
     previous: string | null;
     next: string | null;
+    student_options_href: string;
 };
 
 function PermissionEntry({ entry }: { entry: Entry }) {
@@ -48,7 +49,7 @@ function PermissionEntry({ entry }: { entry: Entry }) {
     );
 }
 
-export default function Permissions({ entries, previous, next }: Props) {
+export default function Permissions({ entries, previous, next, student_options_href }: Props) {
     return (
         <main className="grid min-w-0 gap-5">
             <Head title="Guardian permissions" />
@@ -81,7 +82,7 @@ export default function Permissions({ entries, previous, next }: Props) {
                         )}
                     </nav>
                 </RecordPanel>
-                <ApproveSharing />
+                <ApproveSharing optionsHref={student_options_href} />
             </div>
         </main>
     );

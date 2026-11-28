@@ -1,12 +1,13 @@
 import { Label } from '@/components/ui/label';
 import { RecordPanel } from '@/components/shared/records/WorkspaceRecord';
 import { FormFeedback } from '@/components/forms/FormFeedback';
+import { SearchableSelect } from '@/components/forms/SearchableSelect';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Form } from '@inertiajs/react';
 
-export function ApproveSharing() {
+export function ApproveSharing({ optionsHref }: { optionsHref: string }) {
     return (
         <RecordPanel title="Approve sharing">
             <Form
@@ -21,10 +22,14 @@ export function ApproveSharing() {
                             Guardian account email
                             <Input type="email" name="guardian_email" required />
                         </Label>
-                        <Label className="grid gap-2">
-                            Upstream student reference
-                            <Input name="student_reference" required />
-                        </Label>
+                        <SearchableSelect
+                            href={optionsHref}
+                            name="student_reference"
+                            required
+                            error={errors.student_reference}
+                            label="Student record"
+                            hint="Search by name, matric number or student reference."
+                        />
                         <p className="text-sm text-muted-foreground">
                             The account must already hold the guardian role. Only lesson completion totals will be shared.
                         </p>

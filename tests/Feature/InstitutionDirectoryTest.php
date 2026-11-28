@@ -32,7 +32,9 @@ class InstitutionDirectoryTest extends TestCase
         $this->post('/students/link', $identity + ['verified' => true])->assertSessionHasNoErrors();
         $this->post('/students/link', ['account' => User::factory()->create()->email, 'verified' => true] + $identity)->assertSessionHasErrors('account');
         $this->assertSame($user->id, $student->fresh()->user_id);
-        $this->get('/students?q=S1')->assertInertia(fn (AssertableInertia $p) => $p->where('students.0.id', $student->id));
+        $this->get('/students?q=S1')->assertInertia(fn (AssertableInertia $p) => $p
+            ->where('students.0.id', $student->id)
+            ->where('link', true));
         $this->get(route('students.history', $student))->assertInertia(fn (AssertableInertia $p) => $p
             ->where('records.0.status', 'registered')->where('records.1.status', 'withdrawn'));
 

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\AuditLog;
 use App\Models\Student;
+use App\Models\User;
 use App\Services\Authority\ScopedAuthority;
 use App\Services\Roster\ImportRosterFile;
 use App\Services\Roster\ImportStudentProfiles;
@@ -30,7 +31,8 @@ class StudentDirectoryController extends Controller
             'students' => $students->items(), 'q' => $search,
             'next' => $students->nextPageUrl(), 'previous' => $students->previousPageUrl(),
             'manage' => $authority->institutionAllows($request->user(), 'academics.manage'),
-            'link' => $authority->institutionAllows($request->user(), 'accounts.manage') && $authority->institutionAllows($request->user(), 'academics.manage'),
+            'link' => $request->user()->can('linkStudentAccount', User::class),
+            'student_options_href' => route('students.link.options', absolute: false),
             'receipt' => $request->session()->get('roster_receipt'),
         ]);
     }

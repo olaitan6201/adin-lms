@@ -3,9 +3,10 @@ import { Button } from '@/components/ui/button';
 import { VerifiedRecord } from '@/components/shared/records/VerifiedRecord';
 import { PortalField } from '@/components/forms/PortalForm';
 import { FormFeedback } from '@/components/forms/FormFeedback';
+import { SearchableSelect } from '@/components/forms/SearchableSelect';
 import { Form } from '@inertiajs/react';
 
-export function LinkStudentAccount() {
+export function LinkStudentAccount({ optionsHref }: { optionsHref: string }) {
     return (
         <Collapsible>
             <CollapsibleTrigger asChild>
@@ -17,12 +18,13 @@ export function LinkStudentAccount() {
                 <Form action="/students/link" method="post" className="grid gap-3">
                     {({ errors, processing }) => (
                         <FormFeedback errors={errors}>
-                            <PortalField
-                                label="Upstream student ID"
+                            <SearchableSelect
+                                href={optionsHref}
                                 name="student"
                                 required
                                 error={errors.student}
-                                announceError={false}
+                                label="Student record"
+                                hint="Search by name, matric number or student reference."
                             />
                             <PortalField
                                 label="Existing LMS account email"

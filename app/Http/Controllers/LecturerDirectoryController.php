@@ -6,9 +6,10 @@ use App\Enums\PermissionCode;
 use App\Enums\StaffAuditEvent;
 use App\Http\Requests\StoreLecturerRequest;
 use App\Models\AuditLog;
-use App\Models\Department;
 use App\Models\Lecturer;
+use App\Models\TeachingAllocation;
 use App\Services\Authority\ScopedAuthority;
+use App\Services\Lookups\OfferingLabels;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -25,7 +26,13 @@ class LecturerDirectoryController extends Controller
         $staff = Lecturer::join('departments', 'departments.id', '=', 'lecturers.department_id')
             ->join('users', 'users.id', '=', 'lecturers.user_id')
             ->orderBy('lecturers.staff_number')
-            ->with(['allocations:id,lecturer_id,offering_id', 'allocations.offering:id,external_offering_id'])
+            ->with([
+                'allocations:id,lecturer_id,offering_id',
+                'allocations.offering:id,external_offering_id,curriculum_course_id,semester_id,section',
+                'allocations.offering.curriculumCourse.course:id,code',
+                'allocations.offering.curriculumCourse:id,title,course_id',
+                'allocations.offering.semester.session:id,label',
+            ])
             ->simplePaginate(50, [
                 'lecturers.id',
                 'staff_number',
@@ -37,14 +44,19 @@ class LecturerDirectoryController extends Controller
             'staff' => $staff->getCollection()->map(
                 fn (Lecturer $lecturer) => $lecturer->only('id', 'staff_number', 'full_name', 'department') + [
                     'offerings' => $lecturer->allocations
-                        ->pluck('offering.external_offering_id')
-                        ->sort()
+                        ->sortBy(fn (TeachingAllocation $allocation): string => (string) $allocation->offering?->external_offering_id)
+                        ->map(fn (TeachingAllocation $allocation): array => [
+                            'value' => (string) $allocation->offering?->external_offering_id,
+                            'label' => OfferingLabels::label($allocation->offering),
+                        ])
                         ->values(),
                 ],
             ),
+            'offering_options_href' => route('staff.offerings', absolute: false),
+            'department_options_href' => route('staff.departments', absolute: false),
+            'staff_options_href' => route('staff.lecturers', absolute: false),
             'previous' => $staff->previousPageUrl(),
             'next' => $staff->nextPageUrl(),
-            'departments' => Department::orderBy('name')->get(['id', 'name']),
         ]);
     }
 

@@ -44,7 +44,7 @@ html:has(.registry-detail) {
     outline-offset: 3px;
 }
 
-.registry-detail .tbl tbody tr:has([aria-current='page']) {
+.registry-detail .register-row[aria-current='page'] {
     box-shadow: inset 3px 0 var(--color-brand-800);
     background-color: var(--color-muted);
     font-weight: 600;

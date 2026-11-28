@@ -9,7 +9,7 @@ import {
 import type { PlacementEnrolment } from '@/components/academics/PlacementEnrolmentReview';
 import RecordForm, { field } from '@/components/academics/RecordForm';
 import { RegistryPagination } from '@/components/academics/RegistryPagination';
-import { RegistryPanel, RegistryTable } from '@/components/academics/RegistryPanel';
+import { RegistryPanel } from '@/components/academics/RegistryPanel';
 import { EmptyState } from '@/components/ui/feedback/EmptyState';
 import { status } from '@/components/registry/Records';
 import { focusAfterRegistryNavigation } from '@/components/academics/registryFocus';
@@ -59,14 +59,11 @@ export default function PlacementDesk({ updates, previous, next, selected, enrol
                         )}
                     />
                 ) : (
-                    <RegistryTable
-                        title="Placement updates"
-                        columns={['School registration', 'Update', 'Status', '']}
-                    >
+                    <ul className="divide-y divide-ink-100">
                         {updates.map(row => (
                             <PlacementUpdate key={row.id} row={row} current={selected?.id === row.id} />
                         ))}
-                    </RegistryTable>
+                    </ul>
                 )}
                 <RegistryPagination
                     label="Placement update pages"
@@ -111,21 +108,20 @@ function updateStatus(row: PlacementRow) {
 
 function PlacementUpdate({ row, current }: { row: PlacementRow; current: boolean }) {
     return (
-        <tr>
-            <th scope="row" className="px-4 py-3 text-left font-normal">
-                <Link
-                    id={`placement-row-${row.id}`}
-                    href={row.url}
-                    aria-current={current ? 'page' : undefined}
-                    className="link min-w-0 wrap-anywhere"
-                    onSuccess={() => focusAfterRegistryNavigation(placementDetailHeadingId)}
-                >
-                    {row.registration}
-                </Link>
-            </th>
-            <td className="tnum">{row.number}</td>
-            <td>{status(updateStatus(row))}</td>
-            <td>{current && status('Selected', 'emerald')}</td>
-        </tr>
+        <li>
+            <Link
+                id={`placement-row-${row.id}`}
+                href={row.url}
+                aria-current={current ? 'page' : undefined}
+                className="register-row link flex min-h-11 flex-wrap items-center justify-between gap-2 py-3"
+                onSuccess={() => focusAfterRegistryNavigation(placementDetailHeadingId)}
+            >
+                <span className="link tnum min-w-0 wrap-anywhere">
+                    {row.registration} · Update {row.number}
+                </span>
+                {status(updateStatus(row))}
+                {current && <span className="text-sm">Selected</span>}
+            </Link>
+        </li>
     )
 }

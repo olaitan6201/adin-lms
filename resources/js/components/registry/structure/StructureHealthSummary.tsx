@@ -1,5 +1,6 @@
 import { Icon } from '@/components/icons/Icon';
 import { Action } from '@/components/ui/controls/Action';
+import { Details } from '@/components/registry/Records';
 import { Card } from '@/components/ui/layout/Card';
 import type { Selection, StructureProps } from './liveRecords';
 
@@ -32,6 +33,24 @@ function HealthCheck({ title, count, total, complete, empty }: {
     );
 }
 
+type Level = HealthRecords['levels'][number];
+
+function LevelChips({ levels, edit }: { levels: Level[]; edit: (selection: Selection) => void }) {
+    const choose = (level?: Level) => edit({ kind: 'levels', record: level });
+
+    return (
+        <span className="flex flex-wrap items-center justify-end gap-1">
+            {levels.length === 0 && <span className="font-normal text-ink-600">No levels configured.</span>}
+            {levels.map(level => (
+                <Action key={level.id} size="sm" onClick={() => choose(level)}>
+                    {level.label}
+                </Action>
+            ))}
+            <Action size="sm" onClick={() => choose()}>Add level</Action>
+        </span>
+    );
+}
+
 type HealthRecords = Pick<StructureProps, 'faculties' | 'departments' | 'programmes' | 'levels' | 'sessions' | 'semesters' | 'health'>;
 
 export function StructureHealthSummary({ records, edit }: {
@@ -61,34 +80,14 @@ export function StructureHealthSummary({ records, edit }: {
                     empty="No programmes to check."
                 />
             </ul>
-            <div className="mt-4 space-y-3 rounded-xl border border-ink-100 p-3.5">
-                <dl className="space-y-2 text-sm text-ink-700">
-                    <div className="flex justify-between gap-3">
-                        <dt>Faculties without departments</dt>
-                        <dd className="font-medium tnum">{emptyFaculties}</dd>
-                    </div>
-                    <div className="flex justify-between gap-3">
-                        <dt>Sessions without semesters</dt>
-                        <dd className="font-medium tnum">{emptySessions}</dd>
-                    </div>
-                </dl>
-                <div className="space-y-2 border-t border-ink-100 pt-3">
-                    <h3 className="text-sm font-semibold">Legacy academic levels</h3>
-                    {records.levels.length === 0 ? (
-                        <p className="text-sm text-ink-600">No levels configured.</p>
-                    ) : (
-                        <ul className="flex flex-wrap gap-1 [&_.btn]:max-w-full [&_.btn]:wrap-anywhere">
-                            {records.levels.map(level => (
-                                <li key={level.id} className="max-w-full">
-                                    <Action size="sm" onClick={() => edit({ kind: 'levels', record: level })}>
-                                        {level.label}
-                                    </Action>
-                                </li>
-                            ))}
-                        </ul>
-                    )}
-                    <Action size="sm" onClick={() => edit({ kind: 'levels' })}>Add level</Action>
-                </div>
+            <div className="mt-4 rounded-xl border border-ink-100 p-3.5">
+                <Details
+                    entries={[
+                        ['Faculties without departments', emptyFaculties],
+                        ['Sessions without semesters', emptySessions],
+                        ['Legacy academic levels', <LevelChips key="levels" levels={records.levels} edit={edit} />],
+                    ]}
+                />
             </div>
         </Card>
     );

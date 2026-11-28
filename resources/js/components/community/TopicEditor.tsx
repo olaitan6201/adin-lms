@@ -47,12 +47,25 @@ export function TopicEditor({ topic, forums, student, close, save }: Props) {
                 {!student && (
                     <Card title="Moderation">
                         <div className="space-y-3">
-                            <label className="block">
-                                <input name="pin" type="checkbox" defaultChecked={topic.pinned} /> Pin this thread to the top of the
-                                forum
+                            <label className="flex items-start gap-2.5 rounded-lg border border-ink-100 p-3">
+                                <input
+                                    name="pin"
+                                    type="checkbox"
+                                    className="mt-0.5 h-4 w-4 rounded border-ink-300 text-brand-600"
+                                    defaultChecked={topic.pinned}
+                                />
+                                <span className="text-[13px] text-ink-700">
+                                    Pin this thread to the top of the forum
+                                </span>
                             </label>
-                            <label className="block">
-                                <input name="allow" type="checkbox" defaultChecked={topic.allowReplies} /> Allow student replies
+                            <label className="flex items-start gap-2.5 rounded-lg border border-ink-100 p-3">
+                                <input
+                                    name="allow"
+                                    type="checkbox"
+                                    className="mt-0.5 h-4 w-4 rounded border-ink-300 text-brand-600"
+                                    defaultChecked={topic.allowReplies}
+                                />
+                                <span className="text-[13px] text-ink-700">Allow student replies</span>
                             </label>
                             <Field label="Move thread">
                                 <select className="select" name="forum" defaultValue={topic.forum}>

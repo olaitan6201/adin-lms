@@ -61,11 +61,12 @@ export function Groups({
     return (
         <div className="space-y-5">
             <Card
+                className="[&_th:last-child]:w-[100px]"
                 title="Groups"
                 subtitle="Course groups, their members and the space each one works in"
                 actions={
                     <>
-                        <Badge>{groups.length} groups</Badge>
+                        <Badge tone="emerald">{groups.length} groups</Badge>
                         {!student && (
                             <Action
                                 variant="primary"
@@ -85,17 +86,27 @@ export function Groups({
                     rowKeys={groups.map((group) => group.id)}
                     columns={['Group', 'Members', 'Posts', 'Files', 'Last activity', '']}
                     rows={groups.map((g) => [
-                        <span key="group">
-                            <strong>{g.name}</strong>
-                            <small className="block">{g.course}</small>
+                        <div key="group" className="min-w-0">
+                            <p className="truncate font-medium text-ink-800">{g.name}</p>
+                            <p className="truncate text-[11.5px] text-ink-400">{g.course}</p>
+                        </div>,
+                        <span key="members" className="text-[12.5px] text-ink-600">
+                            {g.members.length} members
                         </span>,
-                        `${g.members.length} members`,
-                        g.posts,
-                        g.sharedFiles,
-                        g.lastActivity,
-                        <Action key="actions" size="sm" onClick={() => setActive(g.id)}>
-                            Open
-                        </Action>,
+                        <span key="posts" className="text-[13px] tnum">
+                            {g.posts}
+                        </span>,
+                        <span key="files" className="text-[13px] tnum">
+                            {g.sharedFiles}
+                        </span>,
+                        <span key="activity" className="text-[12.5px] text-ink-500">
+                            {g.lastActivity}
+                        </span>,
+                        <div key="actions" className="flex justify-end">
+                            <Action size="sm" onClick={() => setActive(g.id)}>
+                                Open
+                            </Action>
+                        </div>,
                     ])}
                 />
             </Card>

@@ -19,6 +19,9 @@ export function Communication({ role, data }: {
     role: TeachingRole;
 }) {
     const student = role === 'student';
+    const settings = role === 'admin'
+        ? '/admin/settings/notifications'
+        : workspaceUrl(`${role}/settings/notifications`);
     const [tab, setTab] = useState<Section>('forums');
     const [compose, setCompose] = useState(false);
     const [notice, setNotice] = useState('');
@@ -84,7 +87,7 @@ export function Communication({ role, data }: {
                 }
                 actions={
                     <>
-                        <Action icon="bell" href={workspaceUrl(`${role}/settings/notifications`)}>
+                        <Action icon="bell" href={settings}>
                             Notification settings
                         </Action>
                         <Action variant="primary" icon="send" onClick={composeNew}>

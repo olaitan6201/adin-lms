@@ -42,6 +42,7 @@ export function Announcements({
 
     return (
         <Card
+            className="[&_th:last-child]:w-[90px]"
             title="Announcements and notices"
             subtitle="Publishing adds a sample notice to this workspace. No email, SMS or push notification is sent."
             actions={
@@ -59,16 +60,24 @@ export function Announcements({
                 columns={['Notice', 'Audience', 'Date', 'Channels', 'Status', '']}
                 rowKeys={list.map((notice) => notice.id)}
                 rows={list.map((n) => [
-                    n.title,
+                    <span key="notice" className="font-medium text-ink-800">
+                        {n.title}
+                    </span>,
                     <Badge key="audience">{n.audience}</Badge>,
-                    n.date,
-                    n.channels.join(' and '),
+                    <span key="date" className="text-[13px] text-ink-500">
+                        {n.date}
+                    </span>,
+                    <span key="channels" className="text-[13px] text-ink-600">
+                        {n.channels.join(' and ')}
+                    </span>,
                     <Badge key="status" tone={n.status === 'Draft' ? 'amber' : 'emerald'}>
                         {n.status}
                     </Badge>,
-                    <Action key="actions" size="sm" onClick={() => select(n.id)}>
-                        Edit
-                    </Action>,
+                    <div key="actions" className="flex justify-end">
+                        <Action size="sm" onClick={() => select(n.id)}>
+                            Edit
+                        </Action>
+                    </div>,
                 ])}
             />
             {selected && (
@@ -102,19 +111,20 @@ export function Announcements({
                                 required
                             />
                         </Field>
-                        <fieldset className="space-y-2 rounded-xl border p-4">
-                            <legend>Sample delivery channels</legend>
+                        <fieldset className="space-y-2 rounded-xl border border-ink-100 p-4">
+                            <legend className="text-[13px] font-semibold text-ink-800">Sample delivery channels</legend>
                             {options.map((o) => (
-                                <label key={o} className="block">
+                                <label key={o} className="flex items-center gap-2.5 text-[13px] text-ink-700">
                                     <input
                                         type="checkbox"
                                         name="channel"
                                         value={o}
+                                        className="h-4 w-4 rounded border-ink-300 text-brand-600"
                                         disabled={o === 'In-platform'}
                                         defaultChecked={
                                             o === 'In-platform' || (item?.channels ?? ['Email']).includes(o)
                                         }
-                                    />{' '}
+                                    />
                                     {o}
                                 </label>
                             ))}

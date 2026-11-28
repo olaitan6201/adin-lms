@@ -56,6 +56,11 @@ it rather than substituting another copy or claiming compliance.
 - Keep illustrative records in `resources/js/data/<domain>/`. Route/page
   composition supplies them to views through typed inputs. Reusable components,
   hooks and layouts must not import sample records or contain substitute records.
+- Never ask a person to type an institutional ID or code from memory. Use
+  `SearchableSelect` with a scoped, server-backed lookup endpoint for offering,
+  faculty, department, student and lecturer references; the server revalidates
+  the chosen reference on submit. Registering a new lecturer is the sole
+  exemption: that staff number does not exist yet, so it stays typed input.
 - Keep page components in their functional or role directory under
   `resources/js/pages/`, and shared SVGs in `resources/js/components/icons/`.
 

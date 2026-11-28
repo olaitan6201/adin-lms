@@ -2,7 +2,11 @@
 
 use App\Http\Controllers\LecturerActivityController;
 use App\Http\Controllers\LecturerDirectoryController;
+use App\Http\Controllers\StaffDepartmentOptionsController;
+use App\Http\Controllers\StaffLecturerOptionsController;
+use App\Http\Controllers\StaffOfferingOptionsController;
 use App\Http\Controllers\StudentAccountLinkController;
+use App\Http\Controllers\StudentAccountOptionsController;
 use App\Http\Controllers\StudentDirectoryController;
 use App\Http\Controllers\StudentHistoryController;
 use App\Http\Controllers\StudentPhotoController;
@@ -18,6 +22,15 @@ Route::middleware('auth')->group(function (): void {
         });
 
         Route::post('allocations', TeachingAllocationController::class)->name('allocations');
+        Route::get('offerings', StaffOfferingOptionsController::class)
+            ->middleware('throttle:60,1')
+            ->name('offerings');
+        Route::get('departments', StaffDepartmentOptionsController::class)
+            ->middleware('throttle:60,1')
+            ->name('departments');
+        Route::get('lecturers', StaffLecturerOptionsController::class)
+            ->middleware('throttle:60,1')
+            ->name('lecturers');
         Route::get('{lecturer}/activity', LecturerActivityController::class)->whereUuid('lecturer')->name('activity');
     });
 
@@ -34,5 +47,8 @@ Route::middleware('auth')->group(function (): void {
         });
 
         Route::post('link', StudentAccountLinkController::class)->name('link');
+        Route::get('link/options', StudentAccountOptionsController::class)
+            ->middleware('throttle:60,1')
+            ->name('link.options');
     });
 });

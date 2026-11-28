@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\GuardianPermissionController;
 use App\Http\Controllers\GuardianProgressController;
+use App\Http\Controllers\GuardianStudentOptionsController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('auth')->prefix('guardian')->name('guardian.')->group(function (): void {
@@ -14,4 +15,7 @@ Route::middleware('auth')->prefix('guardian')->name('guardian.')->group(function
         Route::post('/', 'store')->name('permissions.store');
         Route::delete('{access}', 'destroy')->whereUuid('access')->name('permissions.destroy');
     });
+    Route::get('permissions/student-options', GuardianStudentOptionsController::class)
+        ->middleware('throttle:60,1')
+        ->name('permissions.student-options');
 });

@@ -45,7 +45,7 @@ export function ClassRegisters({ sessions, open }: ClassRegistersProps) {
         <Card
             className="session-list"
             title="Class registers"
-            subtitle="One register per scheduled class. Open a register to record attendance manually."
+            subtitle="One register per scheduled class, with the source of the mark recorded"
             actions={
                 <>
                     <Badge>{sessions.length} sessions this week</Badge>

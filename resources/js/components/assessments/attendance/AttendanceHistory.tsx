@@ -22,12 +22,22 @@ interface HistoryProps {
 }
 
 export function AttendanceHistory({ learners, sessionCount }: HistoryProps) {
-    const rows = learners.map(({ name, matric, percent }) => [
-        <RecordName key="student" name={name} meta={matric} />,
-        `${percent}%`,
-        `${Math.round((percent * sessionCount) / 100)} / ${sessionCount}`,
-        standing(percent),
-    ]);
+    const rows = learners.map(({ name, matric, percent }) => {
+        const percentTone = percent < 50
+            ? 'tnum text-[13px] font-semibold text-rose-700'
+            : 'tnum text-[13px] text-ink-600';
+
+        return [
+            <RecordName key="student" name={name} meta={matric} />,
+            <span key="percent" className={percentTone}>
+                {percent}%
+            </span>,
+            <span key="sessions" className="tnum text-[13px]">
+                {Math.round((percent * sessionCount) / 100)} / {sessionCount}
+            </span>,
+            standing(percent),
+        ];
+    });
 
     return (
         <Card title="Per-student history" subtitle="Attendance across all registered courses this semester">

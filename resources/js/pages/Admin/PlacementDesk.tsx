@@ -121,7 +121,7 @@ function PlacementUpdate({ row, current }: { row: PlacementRow; current: boolean
                 className="register-row flex min-h-11 flex-wrap items-center justify-between gap-2 p-3 hover:underline"
                 onSuccess={() => focusAfterRegistryNavigation(placementDetailHeadingId)}
             >
-                <span className="min-w-0 wrap-anywhere">{row.registration} · Update {row.number}</span>
+                <span className="tnum min-w-0 wrap-anywhere">{row.registration} · Update {row.number}</span>
                 {status(updateStatus(row))}
                 {current && <span className="text-sm">Selected</span>}
             </Link>

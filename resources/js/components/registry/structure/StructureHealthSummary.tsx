@@ -65,11 +65,11 @@ export function StructureHealthSummary({ records, edit }: {
                 <dl className="space-y-2 text-sm text-ink-700">
                     <div className="flex justify-between gap-3">
                         <dt>Faculties without departments</dt>
-                        <dd className="font-medium tabular-nums">{emptyFaculties}</dd>
+                        <dd className="font-medium tnum">{emptyFaculties}</dd>
                     </div>
                     <div className="flex justify-between gap-3">
                         <dt>Sessions without semesters</dt>
-                        <dd className="font-medium tabular-nums">{emptySessions}</dd>
+                        <dd className="font-medium tnum">{emptySessions}</dd>
                     </div>
                 </dl>
                 <div className="space-y-2 border-t border-ink-100 pt-3">

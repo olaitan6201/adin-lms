@@ -62,7 +62,7 @@ export default function Quality({ approvedCount, reviewedCount, catalogueHref, e
                                     <VersionLink row={row} />
                                 </th>
                                 <td>{row.framework || 'Not recorded'}</td>
-                                <td>{row.outcomes ? `${row.mapped} of ${row.outcomes}` : 'No outcomes recorded'}</td>
+                                <td className="tnum">{row.outcomes ? `${row.mapped} of ${row.outcomes}` : 'No outcomes recorded'}</td>
                             </tr>
                         ))}
                     </RegistryTable>

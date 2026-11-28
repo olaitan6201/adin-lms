@@ -16,6 +16,7 @@ export default function AcademicCore(props: AcademicCoreProps) {
         {
             id: 'course-register',
             label: 'Course register',
+            count: props.courses.length,
             panel: (
                 <CourseRegister
                     workspace={links.workspace}
@@ -32,6 +33,7 @@ export default function AcademicCore(props: AcademicCoreProps) {
         {
             id: 'pathway-curriculum',
             label: 'Pathway curriculum',
+            count: props.curricula.length,
             panel: (
                 <PathwayCurriculumRegister
                     workspace={links.workspace}

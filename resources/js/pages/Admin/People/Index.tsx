@@ -1,6 +1,6 @@
 import { Head } from '@inertiajs/react';
 import { useEffect, useRef } from 'react';
-import { DeskHeading } from '@/components/academics/DeskHeading';
+import { PageHeader } from '@/components/ui/layout/PageHeader';
 import { RegistryPanel } from '@/components/academics/RegistryPanel';
 import { Tabs } from '@/components/ui/navigation/Tabs';
 import { AccountsTab } from '@/components/people/AccountsTab';
@@ -103,10 +103,11 @@ export default function People({
     return (
         <main className="w-full min-w-0 space-y-5 wrap-anywhere">
             <Head title="People" />
-            <DeskHeading area="Identity and access" title="People">
-                Find an institutional account, inspect the roles it has been granted, and change its LMS access
-                status.
-            </DeskHeading>
+            <PageHeader
+                eyebrow="Identity and access"
+                title="People"
+                description="Find an institutional account, inspect the roles it has been granted, and change its LMS access status."
+            />
             <Tabs
                 label="People sections"
                 items={items}

@@ -1,5 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
-import { DeskHeading } from '@/components/academics/DeskHeading';
+import { PageHeader } from '@/components/ui/layout/PageHeader';
 import { RegistryFigures, RegistryPanel, RegistryTable } from '@/components/academics/RegistryPanel';
 import { status } from '@/components/registry/Records';
 import { EmptyState } from '@/components/ui/feedback/EmptyState';
@@ -33,9 +33,11 @@ export default function Quality({ approvedCount, reviewedCount, catalogueHref, e
     return (
         <main className="w-full min-w-0 space-y-5 wrap-anywhere">
             <Head title="QA and compliance" />
-            <DeskHeading area="Quality assurance" title="QA and compliance">
-                Inspect outcome coverage in approved curricula and track versions awaiting approval.
-            </DeskHeading>
+            <PageHeader
+                eyebrow="Quality assurance"
+                title="QA and compliance"
+                description="Inspect outcome coverage in approved curricula and track versions awaiting approval."
+            />
             <RegistryPanel
                 title="Catalogue overview"
                 subtitle="Institution-wide curriculum versions"

@@ -102,10 +102,10 @@ export default function People({
 
     return (
         <main className="w-full min-w-0 space-y-5 wrap-anywhere">
-            <Head title="People" />
+            <Head title="People and roles" />
             <PageHeader
                 eyebrow="Identity and authority"
-                title="People"
+                title="People and roles"
                 description="Find an institutional account, inspect the roles it has been granted, and change its LMS access status."
             />
             <Tabs

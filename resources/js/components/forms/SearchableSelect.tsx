@@ -107,7 +107,15 @@ export function SearchableSelect({
             </div>
             {combo.listVisible && position && createPortal(
                 <div
-                    style={{ position: 'fixed', top: position.top, left: position.left, width: position.width, zIndex: 60 }}
+                    data-flipped={position.flipped ? 'true' : undefined}
+                    style={{
+                        position: 'fixed',
+                        top: position.top,
+                        bottom: position.bottom,
+                        left: position.left,
+                        width: position.width,
+                        zIndex: 60,
+                    }}
                     onMouseDown={(event) => event.preventDefault()}
                 >
                     <ReferenceOptionList

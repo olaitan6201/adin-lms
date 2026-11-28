@@ -4,6 +4,7 @@ import { CurriculumAdoptions } from '@/components/academics/CurriculumAdoptions'
 import { PathwayCurriculumRegister } from '@/components/academics/PathwayCurriculumRegister';
 import type { AcademicCoreProps } from '@/components/academics/academicCoreTypes';
 import { Button } from '@/components/ui/button';
+import { Note } from '@/components/ui/feedback/Note';
 import { PageHeader } from '@/components/ui/layout/PageHeader';
 
 const sections = [
@@ -48,7 +49,7 @@ export default function AcademicCore(props: AcademicCoreProps) {
                     ))}
                 </nav>
                 {!edit && !approve && (
-                    <p className="text-sm text-muted-foreground">You have read-only access to this register.</p>
+                    <Note>You have read-only access to this register.</Note>
                 )}
                 <CourseRegister
                     workspace={links.workspace}

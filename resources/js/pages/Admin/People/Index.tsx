@@ -6,6 +6,7 @@ import { Tabs } from '@/components/ui/navigation/Tabs';
 import { AccountsTab } from '@/components/people/AccountsTab';
 import { RoleMatrix } from '@/components/people/RoleMatrix';
 import { StudentsTab } from '@/components/people/StudentsTab';
+import { Note } from '@/components/ui/feedback/Note';
 import type { PeopleProps } from '@/components/people/types';
 
 function focusStatusTrigger(accountId: string): boolean {
@@ -55,15 +56,15 @@ export default function People({
     }, [flash, flash_focus]);
 
     const notice = flash ? (
-        <p
+        <Note
             ref={flashRef}
             role="status"
             aria-live="polite"
             tabIndex={-1}
-            className="rounded-md border border-brand-200 bg-brand-50 px-4 py-3 text-sm text-brand-900"
+            tone="emerald"
         >
             {flash}
-        </p>
+        </Note>
     ) : undefined;
     const items = [
         {

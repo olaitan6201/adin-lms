@@ -42,6 +42,17 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('view-academic-core', fn (User $actor): bool => $authority->institutionAllows($actor, PermissionCode::CurriculumEdit)
             || $authority->institutionAllows($actor, PermissionCode::CurriculumApprove)
             || $authority->institutionAllows($actor, PermissionCode::ComplianceRead));
+        Gate::define('view-admin-content', fn (User $actor): bool => $authority->institutionAllows($actor, PermissionCode::CurriculumEdit)
+            || $authority->institutionAllows($actor, PermissionCode::OfferingsManage));
+        Gate::define('view-admin-assessments', fn (User $actor): bool => $authority->institutionAllows($actor, PermissionCode::ExaminationsManage));
+        Gate::define('view-admin-communication', fn (User $actor): bool => $authority->institutionAllows($actor, PermissionCode::RosterRead)
+            || $authority->institutionAllows($actor, PermissionCode::OperationsManage));
+        Gate::define('view-admin-calendar', fn (User $actor): bool => $authority->institutionAllows($actor, PermissionCode::RosterRead)
+            || $authority->institutionAllows($actor, PermissionCode::OperationsManage));
+        Gate::define('view-admin-reports', fn (User $actor): bool => $authority->institutionAllows($actor, PermissionCode::RosterRead)
+            || $authority->institutionAllows($actor, PermissionCode::ComplianceRead));
+        Gate::define('view-admin-administration', fn (User $actor): bool => $authority->institutionAllows($actor, PermissionCode::AccountsManage)
+            || $authority->institutionAllows($actor, PermissionCode::OperationsManage));
 
         Inertia::share('branding', Inertia::always(fn () => app(InstitutionBranding::class)->display()));
         View::composer('scorm-runtime.layout', fn ($view) => $view->with('branding', app(InstitutionBranding::class)->display()));

@@ -57,6 +57,20 @@ Route::middleware(['auth', 'admin'])->group(function (): void {
         Route::get('qa', QualityController::class)
             ->middleware('can:view-quality-assurance')
             ->name('quality.index');
+
+        Route::middleware('cache.headers:private;no_store')->group(function (): void {
+            Route::inertia('curriculum', 'Admin/Curriculum')->middleware('can:view-academic-core')->name('admin.curriculum');
+            Route::inertia('delivery', 'Admin/Delivery')->middleware('can:manage-delivery-links')->name('admin.delivery');
+            Route::inertia('content', 'Admin/Content')->middleware('can:view-admin-content')->name('admin.content');
+            Route::inertia('course', 'Admin/Course')->middleware('can:view-admin-content')->name('admin.course');
+            Route::inertia('classroom', 'Admin/Classroom')->middleware('can:manage-delivery-links')->name('admin.classroom');
+            Route::inertia('communication', 'Admin/Communication')->middleware('can:view-admin-communication')->name('admin.communication');
+            Route::inertia('calendar', 'Admin/Calendar')->middleware('can:view-admin-calendar')->name('admin.calendar');
+            Route::inertia('reports', 'Admin/Reports')->middleware('can:view-admin-reports')->name('admin.reports');
+            Route::inertia('administration', 'Admin/Administration')->middleware('can:view-admin-administration')->name('admin.administration');
+            Route::inertia('settings/notifications', 'Admin/Settings/Notifications')->name('admin.settings.notifications');
+        });
+
         Route::prefix('structure')
             ->name('admin.structure')
             ->controller(StructureController::class)
@@ -186,4 +200,11 @@ Route::middleware(['auth', 'admin'])->group(function (): void {
                         ->name('access.revoke');
                 });
         });
+});
+
+Route::prefix('admin')->middleware(['auth', 'cache.headers:private;no_store'])->group(function (): void {
+    Route::inertia('assignments', 'Admin/Assignments')->middleware('can:view-admin-assessments')->name('admin.assignments');
+    Route::inertia('cbt', 'Admin/Cbt')->middleware('can:view-admin-assessments')->name('admin.cbt');
+    Route::inertia('gradebook', 'Admin/Gradebook')->middleware('can:view-admin-assessments')->name('admin.gradebook');
+    Route::inertia('attendance', 'Admin/Attendance')->middleware('can:view-admin-assessments')->name('admin.attendance');
 });

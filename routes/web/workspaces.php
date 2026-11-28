@@ -21,7 +21,8 @@ $screens = [
 ];
 
 foreach ($screens as $role => $pages) {
-    Route::prefix($role)->name("workspace.$role.")->group(function () use ($role, $pages): void {
+    $prefix = $role === 'admin' ? 'demo/admin' : $role;
+    Route::prefix($prefix)->name("workspace.$role.")->group(function () use ($role, $pages): void {
         foreach ($pages as $page) {
             $screen = "$role/$page";
             $path = match ($screen) {

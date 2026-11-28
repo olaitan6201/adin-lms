@@ -58,6 +58,7 @@ export function RegistryTable({
     return (
         <div
             className="overflow-x-auto"
+            data-scroll
             tabIndex={0}
             role="region"
             aria-label={title}

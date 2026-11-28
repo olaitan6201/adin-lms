@@ -13,7 +13,7 @@ interface ClassRegistersProps {
 
 export function ClassRegisters({ sessions, open }: ClassRegistersProps) {
     const rows = sessions.map((session) => {
-        const { title, course, date, time, method, present, absent, late, state } = session;
+        const { title, course, date, time, method, present, absent, excused, state } = session;
         const tone = state === 'closed' ? 'emerald' : state === 'open' ? 'amber' : 'slate';
 
         return [
@@ -27,14 +27,14 @@ export function ClassRegisters({ sessions, open }: ClassRegistersProps) {
             <span key="absent" className="tnum text-[13px] text-ink-500">
                 {absent}
             </span>,
-            <span key="late" className="tnum text-[13px] text-amber-700">
-                {late}
+            <span key="excused" className="tnum text-[13px] text-ink-500">
+                {excused}
             </span>,
             <Badge key="state" tone={tone}>
                 {state.charAt(0).toUpperCase() + state.slice(1)}
             </Badge>,
             <div key="actions" className="flex justify-end gap-1.5">
-                <Action size="sm" onClick={() => open(session)}>
+                <Action size="sm" disabled={state === 'cancelled'} onClick={() => open(session)}>
                     {state === 'scheduled' ? 'Plan' : 'Register'}
                 </Action>
             </div>,
@@ -48,13 +48,13 @@ export function ClassRegisters({ sessions, open }: ClassRegistersProps) {
             subtitle="One register per scheduled class, with the source of the mark recorded"
             actions={
                 <>
-                    <Badge>{sessions.length} sessions this week</Badge>
+                    <Badge>{sessions.length} sessions in view</Badge>
                     <AttendanceReport sessions={sessions} size="sm" />
                 </>
             }
         >
             <Table
-                columns={['Class', 'Method', 'Present', 'Absent', 'Late', 'State', '']}
+                columns={['Class', 'Method', 'Present', 'Absent', 'Excused', 'State', '']}
                 rows={rows}
                 rowKeys={sessions.map((session) => session.id)}
             />

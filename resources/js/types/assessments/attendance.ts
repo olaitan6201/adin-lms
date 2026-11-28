@@ -8,19 +8,29 @@ export interface Session {
     state: string;
     present: number;
     absent: number;
-    late: number;
+    excused: number;
 }
-export const registerStatuses = ['present', 'late', 'absent', 'excused'] as const;
+
+export const registerStatuses = ['present', 'absent', 'excused'] as const;
 
 export type RegisterStatus = typeof registerStatuses[number];
 
 export type RegisterMark = RegisterStatus | '';
 
+export interface RosterLearner {
+    value: string;
+    name: string;
+    matric: string;
+    mark: RegisterMark;
+}
+
 export interface Learner {
+    value: string;
     name: string;
     matric: string;
     percent: number;
-    mark: RegisterMark;
+    counted: number;
+    total: number;
 }
 
 export type AttendanceBand = {
@@ -28,4 +38,11 @@ export type AttendanceBand = {
     count: number;
     color: string;
     upperExclusive: number | null;
+};
+
+export type Register = {
+    session: Session;
+    participants: RosterLearner[];
+    store: string;
+    close: string;
 };

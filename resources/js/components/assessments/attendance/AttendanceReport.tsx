@@ -9,13 +9,13 @@ interface ReportProps {
 
 export function AttendanceReport({ sessions, size }: ReportProps) {
     function download() {
-        const columns = ['Class', 'Date', 'Present', 'Absent', 'Late'];
-        const rows = sessions.map(({ title, date, present, absent, late }) => [
+        const columns = ['Class', 'Date', 'Present', 'Absent', 'Excused'];
+        const rows = sessions.map(({ title, date, present, absent, excused }) => [
             title,
             date,
             present,
             absent,
-            late,
+            excused,
         ]);
         exportSheet('attendance', columns, rows);
     }

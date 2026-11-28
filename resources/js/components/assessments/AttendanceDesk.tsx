@@ -1,14 +1,27 @@
 import { useState } from 'react';
 import { Action } from '@/components/ui/controls/Action';
 import { PageHeader } from '@/components/ui/layout/PageHeader';
-import type { AttendanceBand, Learner, Session } from '@/types/assessments/attendance';
+import type {
+    AttendanceBand,
+    Learner,
+    Register,
+    RosterLearner,
+    Session,
+} from '@/types/assessments/attendance';
 import { Sections } from './Sections';
 import { AttendanceDistribution } from './attendance/AttendanceDistribution';
 import { AttendanceHistory } from './attendance/AttendanceHistory';
 import { AttendanceReport } from './attendance/AttendanceReport';
 import { ClassRegisters } from './attendance/ClassRegisters';
 import { RegisterEditor } from './attendance/RegisterEditor';
-import { applyMarks, initialMarks, type Marks } from './attendance/registerMarks';
+import {
+    applyMarks,
+    initialMarks,
+    markChanges,
+    type MarkChange,
+    type Marks,
+    type Reasons,
+} from './attendance/registerMarks';
 
 interface AttendanceDeskProps {
     lecturer?: boolean;
@@ -16,8 +29,14 @@ interface AttendanceDeskProps {
     learners: Learner[];
     bands: readonly AttendanceBand[];
     sessionCount: number;
-    roster: Learner[];
-    codeSuffix: string;
+    roster?: RosterLearner[];
+    codeSuffix?: string;
+    register?: Register | null;
+    busy?: boolean;
+    errors?: Record<string, string>;
+    openRegister?: (session: Session) => void;
+    closeRegister?: () => void;
+    submit?: (changes: MarkChange[]) => void;
 }
 
 export default function AttendanceDesk({
@@ -26,31 +45,62 @@ export default function AttendanceDesk({
     learners,
     bands,
     sessionCount,
-    roster,
+    roster = [],
     codeSuffix,
+    register = null,
+    busy = false,
+    errors = {},
+    openRegister,
+    closeRegister,
+    submit,
 }: AttendanceDeskProps) {
     const [tab, setTab] = useState(0);
     const [sessions, setSessions] = useState(attendanceSessions);
-    const [session, selectSession] = useState<Session>();
+    const [draft, selectSession] = useState<Session>();
     const [registers, setRegisters] = useState<Record<string, Marks>>({});
     const description = lecturer
         ? 'Take a register for your classes and keep an eye on students whose attendance is slipping.'
         : 'Institution-wide attendance monitoring with per-student history and threshold alerts.';
+    const open = register?.session ?? draft;
+    const rows = register ? register.participants : roster;
+    const current = open ? registers[open.id] ?? initialMarks(open, rows) : {};
 
-    function closeRegister() {
-        selectSession(undefined);
-    }
+    function close() {
+        if (register && closeRegister) {
+            closeRegister();
 
-    function saveRegister(marks: Marks) {
-        if (!session) {
             return;
         }
 
-        const original = registers[session.id] ?? initialMarks(session, roster);
-        const updated = applyMarks(session, original, marks);
-        setRegisters((previous) => ({ ...previous, [session.id]: marks }));
-        setSessions((previous) => previous.map((row) => (row.id === session.id ? updated : row)));
-        closeRegister();
+        selectSession(undefined);
+    }
+
+    function save(selected: Marks, reasons: Reasons) {
+        if (!open) {
+            return;
+        }
+
+        if (register && submit) {
+            submit(markChanges(initialMarks(open, rows), selected, reasons));
+
+            return;
+        }
+
+        const original = registers[open.id] ?? initialMarks(open, roster);
+        const updated = applyMarks(open, original, selected);
+        setRegisters((previous) => ({ ...previous, [open.id]: selected }));
+        setSessions((previous) => previous.map((row) => (row.id === open.id ? updated : row)));
+        selectSession(undefined);
+    }
+
+    function show(session: Session) {
+        if (register && openRegister) {
+            openRegister(session);
+
+            return;
+        }
+
+        selectSession(session);
     }
 
     return (
@@ -66,7 +116,7 @@ export default function AttendanceDesk({
                             variant="primary"
                             icon="calendarCheck"
                             disabled={!sessions.length}
-                            onClick={() => selectSession(sessions[0])}
+                            onClick={() => sessions[0] && show(sessions[0])}
                         >
                             Open register
                         </Action>
@@ -81,21 +131,24 @@ export default function AttendanceDesk({
             />
             {tab === 0 ? (
                 <>
-                    <ClassRegisters sessions={sessions} open={selectSession} />
+                    <ClassRegisters sessions={sessions} open={show} />
                     <AttendanceDistribution bands={bands} />
                 </>
             ) : (
                 <AttendanceHistory learners={learners} sessionCount={sessionCount} />
             )}
-            {session && (
+            {open && (
                 <RegisterEditor
-                    key={session.id}
-                    session={session}
-                    roster={roster}
+                    key={open.id}
+                    session={open}
+                    roster={rows}
                     codeSuffix={codeSuffix}
-                    initial={registers[session.id] ?? initialMarks(session, roster)}
-                    close={closeRegister}
-                    save={saveRegister}
+                    initial={current}
+                    persisted={register !== null}
+                    busy={busy}
+                    errors={errors}
+                    close={close}
+                    save={save}
                 />
             )}
         </div>

@@ -4,18 +4,17 @@ import { Note } from '@/components/ui/feedback/Note';
 import { Card } from '@/components/ui/layout/Card';
 import {
     registerStatuses,
-    type Learner,
     type RegisterMark,
     type RegisterStatus,
+    type RosterLearner,
     type Session,
 } from '@/types/assessments/attendance';
 import { Drawer } from '../Drawer';
 import { SessionVerification } from './SessionVerification';
-import type { Marks } from './registerMarks';
+import { needsReason, type Marks, type Reasons } from './registerMarks';
 
 const selectedTone: Record<RegisterStatus, string> = {
     present: 'bg-brand-600 text-white',
-    late: 'bg-amber-500 text-white',
     absent: 'bg-rose-600 text-white',
     excused: 'bg-ink-700 text-white',
 };
@@ -23,76 +22,116 @@ const selectedTone: Record<RegisterStatus, string> = {
 function LearnerRow({
     learner,
     value,
+    correction,
+    reason,
+    error,
     change,
+    explain,
 }: {
-    learner: Learner;
+    learner: RosterLearner;
     value: RegisterMark;
-    change: (matric: string, status: RegisterStatus) => void;
+    correction: boolean;
+    reason: string;
+    error?: string;
+    change: (learner: string, status: RegisterStatus) => void;
+    explain: (learner: string, reason: string) => void;
 }) {
     return (
-        <div
-            role="radiogroup"
-            aria-label={learner.name}
-            className="flex items-center gap-3 py-2"
-        >
-            <span
-                aria-hidden="true"
-                className="min-w-0 flex-1 truncate text-[13px] text-ink-700"
+        <div className="py-2">
+            <div
+                role="radiogroup"
+                aria-label={learner.name}
+                className="flex items-center gap-3"
             >
-                {learner.name}
-            </span>
-            <div className="flex items-center gap-1">
-                {registerStatuses.map((status) => {
-                    const checked = value === status;
-                    const tone = checked
-                        ? selectedTone[status]
-                        : 'bg-white text-ink-500 hover:bg-ink-50';
+                <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[13px] text-ink-700">{learner.name}</span>
+                    <span className="block truncate text-[11px] text-ink-500">{learner.matric}</span>
+                </span>
+                <div className="flex items-center gap-1">
+                    {registerStatuses.map((status) => {
+                        const checked = value === status;
+                        const tone = checked
+                            ? selectedTone[status]
+                            : 'bg-white text-ink-500 hover:bg-ink-50';
 
-                    return (
-                        <label
-                            key={status}
-                            className={`cursor-pointer rounded-md px-2 py-1 text-[11px] font-semibold capitalize transition-colors focus-within:ring-2 focus-within:ring-brand-500 ${tone}`}
-                        >
-                            <input
-                                type="radio"
-                                className="sr-only"
-                                name={learner.matric}
-                                checked={checked}
-                                onChange={() => change(learner.matric, status)}
-                            />
-                            {status}
-                        </label>
-                    );
-                })}
+                        return (
+                            <label
+                                key={status}
+                                className={`cursor-pointer rounded-md px-2 py-1 text-[11px] font-semibold capitalize transition-colors focus-within:ring-2 focus-within:ring-brand-500 ${tone}`}
+                            >
+                                <input
+                                    type="radio"
+                                    className="sr-only"
+                                    name={learner.value}
+                                    checked={checked}
+                                    onChange={() => change(learner.value, status)}
+                                />
+                                {status}
+                            </label>
+                        );
+                    })}
+                </div>
             </div>
+            {correction && (
+                <label className="mt-2 block">
+                    <span className="text-[11px] font-semibold text-amber-800">
+                        Reason for correcting {learner.name.split(' ')[0]}'s mark
+                    </span>
+                    <input
+                        className="mt-1 w-full rounded-lg border border-amber-300 bg-amber-50/60 px-2.5 py-1.5 text-[13px]"
+                        aria-label={`Reason for correcting ${learner.name}`}
+                        value={reason}
+                        onChange={(event) => explain(learner.value, event.target.value)}
+                    />
+                </label>
+            )}
+            {error && <p className="mt-1 text-[12px] text-rose-700">{error}</p>}
         </div>
     );
 }
 
 interface RegisterProps {
     session: Session;
-    roster: Learner[];
-    codeSuffix: string;
+    roster: RosterLearner[];
+    codeSuffix?: string;
     initial: Marks;
+    persisted?: boolean;
+    busy?: boolean;
+    errors?: Record<string, string>;
     close: () => void;
-    save: (marks: Marks) => void;
+    save: (marks: Marks, reasons: Reasons) => void;
 }
 
-export function RegisterEditor({ session, roster, codeSuffix, initial, close, save }: RegisterProps) {
+export function RegisterEditor({
+    session,
+    roster,
+    codeSuffix,
+    initial,
+    persisted = false,
+    busy = false,
+    errors = {},
+    close,
+    save,
+}: RegisterProps) {
     const [marks, setMarks] = useState(initial);
+    const [reasons, setReasons] = useState<Reasons>({});
 
     function markAllPresent() {
         setMarks((previous) =>
-            Object.fromEntries(Object.keys(previous).map((matric) => [matric, 'present'])),
+            Object.fromEntries(Object.keys(previous).map((learner) => [learner, 'present'])),
         );
     }
 
     function saveRegister() {
-        save(marks);
+        save(marks, reasons);
     }
 
-    function changeMark(matric: string, status: RegisterStatus) {
-        setMarks((previous) => ({ ...previous, [matric]: status }));
+    function changeMark(learner: string, status: RegisterStatus) {
+        setMarks((previous) => ({ ...previous, [learner]: status }));
+    }
+
+    function explainMark(learner: string, reason: string) {
+        setReasons((previous) => ({ ...previous, [learner]: reason }));
     }
 
     return (
@@ -109,7 +148,12 @@ export function RegisterEditor({ session, roster, codeSuffix, initial, close, sa
                         <Action size="sm" variant="ghost" onClick={markAllPresent}>
                             All present
                         </Action>
-                        <Action size="sm" variant="primary" onClick={saveRegister}>
+                        <Action
+                            size="sm"
+                            variant="primary"
+                            disabled={busy}
+                            onClick={saveRegister}
+                        >
                             Save register
                         </Action>
                     </>
@@ -118,22 +162,36 @@ export function RegisterEditor({ session, roster, codeSuffix, initial, close, sa
                 <div className="divide-y divide-ink-100">
                     {roster.map((learner) => (
                         <LearnerRow
-                            key={learner.matric}
+                            key={learner.value}
                             learner={learner}
-                            value={marks[learner.matric]}
+                            value={marks[learner.value]}
+                            correction={needsReason(initial, marks, learner.value)}
+                            reason={reasons[learner.value] ?? ''}
+                            error={errors[`marks.${learner.value}.reason`]}
                             change={changeMark}
+                            explain={explainMark}
                         />
                     ))}
                 </div>
             </Card>
-            <SessionVerification course={session.course} codeSuffix={codeSuffix} />
-            <Note tone="sky">
-                A student marked excused keeps the session in their history but it does not count against their percentage.
-            </Note>
+            {persisted ? (
+                <Note tone="sky">
+                    Saving records each change against this class with your name and the time, and correcting a
+                    marked learner requires a reason.
+                </Note>
+            ) : (
+                <>
+                    <SessionVerification course={session.course} codeSuffix={codeSuffix ?? ''} />
+                    <Note tone="sky">
+                        A student marked excused keeps the session in their history but it does not count against
+                        their percentage.
+                    </Note>
+                </>
+            )}
             <div className="flex justify-end gap-2">
                 <Action onClick={close}>Close</Action>
-                <Action variant="primary" onClick={saveRegister}>
-                    Save register
+                <Action variant="primary" disabled={busy} onClick={saveRegister}>
+                    {busy ? 'Saving…' : 'Save register'}
                 </Action>
             </div>
         </Drawer>

@@ -22,7 +22,7 @@ interface HistoryProps {
 }
 
 export function AttendanceHistory({ learners, sessionCount }: HistoryProps) {
-    const rows = learners.map(({ name, matric, percent }) => {
+    const rows = learners.map(({ name, matric, percent, counted, total }) => {
         const percentTone = percent < 50
             ? 'tnum text-[13px] font-semibold text-rose-700'
             : 'tnum text-[13px] text-ink-600';
@@ -33,18 +33,21 @@ export function AttendanceHistory({ learners, sessionCount }: HistoryProps) {
                 {percent}%
             </span>,
             <span key="sessions" className="tnum text-[13px]">
-                {Math.round((percent * sessionCount) / 100)} / {sessionCount}
+                {counted} / {total}
             </span>,
             standing(percent),
         ];
     });
 
     return (
-        <Card title="Per-student history" subtitle="Attendance across all registered courses this semester">
+        <Card
+            title="Per-student history"
+            subtitle={`Present of counted attendance across ${sessionCount} sessions this semester`}
+        >
             <Table
                 columns={['Student', 'Percentage', 'Sessions', 'Standing']}
                 rows={rows}
-                rowKeys={learners.map((learner) => learner.matric)}
+                rowKeys={learners.map((learner) => learner.value)}
             />
         </Card>
     );

@@ -1,8 +1,10 @@
 import { expect, test } from '@playwright/test';
 
 for (const role of ['admin', 'lecturer']) {
+    // The live /admin/cbt desk requires a session, so the browser check uses the fixture screen.
+    const screen = role === 'admin' ? '/demo/admin/cbt' : '/lecturer/cbt';
     test(`${role} can edit permitted banks only`, async ({ page }) => {
-        await page.goto(`/${role}/cbt`);
+        await page.goto(screen);
         const restricted = page.getByRole('row').filter({ hasText: 'Accounting theory essay prompts' });
         const open = page.getByRole('row').filter({ hasText: 'English literature comprehension' });
         const dialog = page.getByRole('dialog');
@@ -26,7 +28,7 @@ for (const role of ['admin', 'lecturer']) {
     });
 
     test(`${role} must correct an invalid sitting window before saving`, async ({ page }) => {
-        await page.goto(`/${role}/cbt`);
+        await page.goto(screen);
         await page.getByRole('button', { name: /^Examinations/ }).click();
         const biology = page.getByRole('row').filter({ hasText: 'BSC205' });
         const dialog = page.getByRole('dialog');

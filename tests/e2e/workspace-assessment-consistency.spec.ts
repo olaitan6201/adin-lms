@@ -90,12 +90,13 @@ test('register population label stays independent of first present and excused m
     const scheduled = page.getByRole('row').filter({ hasText: 'BSC205' });
     const dialog = page.getByRole('dialog');
     await scheduled.getByRole('button').click();
+    const marks = dialog.getByRole('radiogroup', { name: 'Aisha Bello' });
     for (const mark of ['present', 'excused']) {
         await expect(dialog).toContainText('6 editable learners');
-        await dialog.getByRole('group', { name: 'Aisha Bello' }).getByLabel(mark, { exact: true }).check();
+        await marks.getByText(mark, { exact: true }).click();
         await dialog.getByRole('button', { name: 'Save register' }).first().click();
         await scheduled.getByRole('button').click();
-        await expect(dialog.getByRole('group', { name: 'Aisha Bello' }).getByLabel(mark, { exact: true })).toBeChecked();
+        await expect(marks.getByRole('radio', { name: mark, exact: true })).toBeChecked();
     }
     await expect(dialog).toContainText('6 editable learners');
 });

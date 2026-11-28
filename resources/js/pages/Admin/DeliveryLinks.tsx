@@ -9,6 +9,7 @@ import {
 import type { Choice } from '@/components/academics/RecordForm';
 import { RegistryPagination } from '@/components/academics/RegistryPagination';
 import { RegistryPanel } from '@/components/academics/RegistryPanel';
+import { EmptyState } from '@/components/ui/feedback/EmptyState';
 import { focusAfterRegistryNavigation } from '@/components/academics/registryFocus';
 import { PageHeader } from '@/components/ui/layout/PageHeader';
 
@@ -39,7 +40,9 @@ export default function DeliveryLinks({ offerings, candidates, selected, previou
             )}
             <RegistryPanel title="Published offerings" headingId={deliveryListHeadingId}>
                 {offerings.length === 0 ? (
-                    <p>{previous ? 'No published offerings on this page.' : 'No published school offerings yet.'}</p>
+                    <EmptyState
+                        title={previous ? 'No published offerings on this page.' : 'No published school offerings yet.'}
+                    />
                 ) : (
                     <ul className="divide-y rounded-md border">
                         {offerings.map(offering => {

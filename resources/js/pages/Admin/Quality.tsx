@@ -2,6 +2,7 @@ import { Head, Link } from '@inertiajs/react';
 import { DeskHeading } from '@/components/academics/DeskHeading';
 import { RegistryFigures, RegistryPanel, RegistryTable } from '@/components/academics/RegistryPanel';
 import { status } from '@/components/registry/Records';
+import { EmptyState } from '@/components/ui/feedback/EmptyState';
 
 type Version = {
     programme: string;
@@ -66,7 +67,7 @@ export default function Quality({ approvedCount, reviewedCount, catalogueHref, e
                         ))}
                     </RegistryTable>
                 ) : (
-                    <p>No approved curriculum versions to inspect.</p>
+                    <EmptyState title="No approved curriculum versions to inspect." />
                 )}
             </RegistryPanel>
             <RegistryPanel
@@ -83,7 +84,7 @@ export default function Quality({ approvedCount, reviewedCount, catalogueHref, e
                         ))}
                     </ul>
                 ) : (
-                    <p>No reviewed versions are awaiting approval.</p>
+                    <EmptyState title="No reviewed versions are awaiting approval." />
                 )}
             </RegistryPanel>
         </main>

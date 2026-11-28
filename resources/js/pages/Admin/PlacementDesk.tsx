@@ -10,6 +10,7 @@ import type { PlacementEnrolment } from '@/components/academics/PlacementEnrolme
 import RecordForm, { field } from '@/components/academics/RecordForm';
 import { RegistryPagination } from '@/components/academics/RegistryPagination';
 import { RegistryPanel } from '@/components/academics/RegistryPanel';
+import { EmptyState } from '@/components/ui/feedback/EmptyState';
 import { status } from '@/components/registry/Records';
 import { focusAfterRegistryNavigation } from '@/components/academics/registryFocus';
 import { Button } from '@/components/ui/button';
@@ -49,14 +50,15 @@ export default function PlacementDesk({ updates, previous, next, selected, enrol
                 headingId={placementListHeadingId}
             >
                 {updates.length === 0 ? (
-                    <>
-                        <p>{previous ? 'No placement updates on this page.' : 'No placement updates yet.'}</p>
-                        {!previous && (
-                            <a href="#placement-upload" className="btn btn-outline btn-sm">
+                    <EmptyState
+                        icon="users"
+                        title={previous ? 'No placement updates on this page.' : 'No placement updates yet.'}
+                        action={!previous && (
+                            <a href="#placement-upload" className="btn btn-primary btn-sm">
                                 Go to CSV upload
                             </a>
                         )}
-                    </>
+                    />
                 ) : (
                     <ul className="divide-y rounded-md border">
                         {updates.map(row => (

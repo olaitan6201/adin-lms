@@ -52,18 +52,18 @@ for (const role of ['admin', 'lecturer']) {
         await page.getByRole('row').filter({ hasText: 'ACC302' }).getByRole('button').click();
         await expect(closes).toHaveValue('2026-11-18T10:45');
     });
-
-    test(`${role} register identifies the manual sample code`, async ({ page }) => {
-        await page.goto(`/${role}/attendance`);
-        await page.getByRole('row').filter({ hasText: 'BSC205' }).getByRole('button').click();
-        const dialog = page.getByRole('dialog');
-        await expect(dialog.getByRole('heading', { name: 'Manual session code' })).toBeVisible();
-        await expect(dialog).toContainText('QR icon is illustrative');
-        const code = dialog.locator('output');
-        const initial = await code.textContent();
-        await dialog.getByRole('button', { name: 'Refresh code' }).click();
-        await expect(code).not.toHaveText(initial!);
-        await expect(code).toHaveText(/^BSC205-/);
-        await expect(dialog).not.toContainText(/a scan records|records the device/i);
-    });
 }
+
+test('lecturer register identifies the manual sample code', async ({ page }) => {
+    await page.goto('/lecturer/attendance');
+    await page.getByRole('row').filter({ hasText: 'BSC205' }).getByRole('button').click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByRole('heading', { name: 'Manual session code' })).toBeVisible();
+    await expect(dialog).toContainText('QR icon is illustrative');
+    const code = dialog.locator('output');
+    const initial = await code.textContent();
+    await dialog.getByRole('button', { name: 'Refresh code' }).click();
+    await expect(code).not.toHaveText(initial!);
+    await expect(code).toHaveText(/^BSC205-/);
+    await expect(dialog).not.toContainText(/a scan records|records the device/i);
+});

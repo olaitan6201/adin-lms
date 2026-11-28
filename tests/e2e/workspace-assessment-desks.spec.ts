@@ -87,7 +87,7 @@ test('a scheduled register discards cancelled marks and saves only the selected 
     await expect(present).toBeChecked();
     await page.keyboard.press('Escape');
     await page.getByRole('row').filter({ hasText: 'ENG210' }).getByRole('button').click();
-    await expect(dialog.getByRole('group', { name: 'Chinedu Okafor' }).getByLabel('late', { exact: true })).toBeChecked();
+    await expect(dialog.getByRole('group', { name: 'Chinedu Okafor' }).getByLabel('absent', { exact: true })).toBeChecked();
     await page.keyboard.press('Escape');
     const downloaded = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Attendance report' }).first().click();

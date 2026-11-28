@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\AcademicCourseRevisionController;
 use App\Http\Controllers\Admin\AccountDirectoryController;
 use App\Http\Controllers\Admin\AccountGrantReferenceController;
 use App\Http\Controllers\Admin\AccountGrantsController;
+use App\Http\Controllers\Admin\AttendanceDeskController;
 use App\Http\Controllers\Admin\CalendarDeskController;
 use App\Http\Controllers\Admin\ClassroomDeskController;
 use App\Http\Controllers\Admin\ClassroomOfferingOptions;
@@ -224,8 +225,19 @@ Route::middleware(['auth', 'admin'])->group(function (): void {
 });
 
 Route::prefix('admin')->middleware(['auth', 'cache.headers:private;no_store'])->group(function (): void {
+    Route::prefix('attendance')
+        ->name('admin.attendance')
+        ->controller(AttendanceDeskController::class)
+        ->middleware('can:view-admin-assessments')
+        ->group(function (): void {
+            Route::get('/', 'index')->name('');
+            Route::get('{session}/register', 'register')->whereUuid('session')->name('.register');
+            Route::post('{session}/register', 'store')
+                ->whereUuid('session')
+                ->middleware('throttle:30,1')
+                ->name('.store');
+        });
     Route::inertia('assignments', 'Admin/Assignments')->middleware('can:view-admin-assessments')->name('admin.assignments');
     Route::inertia('cbt', 'Admin/Cbt')->middleware('can:view-admin-assessments')->name('admin.cbt');
     Route::inertia('gradebook', 'Admin/Gradebook')->middleware('can:view-admin-assessments')->name('admin.gradebook');
-    Route::inertia('attendance', 'Admin/Attendance')->middleware('can:view-admin-assessments')->name('admin.attendance');
 });

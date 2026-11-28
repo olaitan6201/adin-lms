@@ -119,11 +119,11 @@
   }
 
   .label {
-    @apply mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-400;
+    @apply mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-500;
   }
 
   .hint {
-    @apply mt-1 text-xs leading-relaxed text-ink-400;
+    @apply mt-1 text-xs leading-relaxed text-ink-500;
   }
 
   .badge {
@@ -189,7 +189,7 @@
   }
 
   .kpi-label {
-    @apply text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-400;
+    @apply text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-500;
   }
 
   .kpi-value {

@@ -1,14 +1,31 @@
 import { useState } from 'react';
 import { Action } from '@/components/ui/controls/Action';
+import { Badge } from '@/components/ui/data-display/Badge';
 import { Card } from '@/components/ui/layout/Card';
 import { Table } from '@/components/ui/data-display/Table';
 import type { Bank, Question } from '@/types/assessments/cbt';
 import { Drawer } from '../Drawer';
-import { Status } from '../RecordDetails';
 import { Note } from '@/components/ui/feedback/Note';
 import { type Values, Editor } from '../Editor';
 
 const types = ['MCQ', 'True/False', 'Matching', 'Gap-fill', 'Short answer', 'Essay', 'Programming'];
+
+function typeTone(type: string) {
+    if (type === 'MCQ') {
+        return 'sky';
+    }
+
+    return type === 'Essay' ? 'amber' : 'slate';
+}
+
+function levelTone(level: string) {
+    if (level === 'Easy') {
+        return 'emerald';
+    }
+
+    return level === 'Hard' ? 'rose' : 'amber';
+}
+
 export function BankPanel({
     bank,
     items,
@@ -40,16 +57,24 @@ export function BankPanel({
             subtitle={`${bank.questions} questions · ${bank.security === 'restricted' ? 'restricted to examination officers' : 'open to lecturer'}`}
             close={close}
         >
-            <Card title="Questions in this bank">
+            <Card title="Questions in this bank" bodyClassName="p-0">
                 <Table
                     columns={['#', 'Type', 'Stem', 'Marks', 'Level']}
                     rowKeys={items.map((question) => question.id)}
-                    rows={items.map((q, i) => [
-                        i + 1,
-                        <Status key="type" value={q.type} />,
-                        q.stem,
-                        q.marks,
-                        <Status key="level" value={q.difficulty} />,
+                    rows={items.map((question) => [
+                        <span key="no" className="font-mono text-[12px] text-ink-500">
+                            {question.no}
+                        </span>,
+                        <Badge key="type" tone={typeTone(question.type)}>
+                            {question.type}
+                        </Badge>,
+                        question.stem,
+                        <span key="marks" className="tnum text-[13px]">
+                            {question.marks}
+                        </span>,
+                        <Badge key="level" tone={levelTone(question.difficulty)}>
+                            {question.difficulty}
+                        </Badge>,
                     ])}
                 />
             </Card>

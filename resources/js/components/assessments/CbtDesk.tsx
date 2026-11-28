@@ -69,11 +69,10 @@ export default function CbtDesk({
         );
     }
 
-    const schedule = (
-        <Action variant="primary" icon="plus" onClick={() => setExam('new')}>
-            Schedule examination
-        </Action>
-    );
+    function openScheduler() {
+        setExam('new');
+    }
+
     return (
         <div className="assessment-view space-y-5">
             <PageHeader
@@ -85,7 +84,13 @@ export default function CbtDesk({
                         <Action icon="chart" onClick={exportExaminations}>
                             Examination report
                         </Action>
-                        {schedule}
+                        <Action
+                            variant="primary"
+                            icon="plus"
+                            onClick={openScheduler}
+                        >
+                            Schedule examination
+                        </Action>
                     </>
                 }
             />
@@ -103,7 +108,7 @@ export default function CbtDesk({
                     open={setBankId}
                 />
             )}
-            {tab === 1 && <SittingList sittings={sittings} schedule={schedule} open={setExam} />}
+            {tab === 1 && <SittingList sittings={sittings} open={setExam} onSchedule={openScheduler} />}
             {tab === 2 && (
                 <SecurityPanel invigilationLog={invigilationLog} selected={selected} change={setSelected} />
             )}

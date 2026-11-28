@@ -3,16 +3,28 @@ import { Badge } from '@/components/ui/data-display/Badge';
 import { Card } from '@/components/ui/layout/Card';
 import { Table } from '@/components/ui/data-display/Table';
 import type { Exam } from '@/types/assessments/cbt';
-import { RecordName, Status } from '../RecordDetails';
+import { RecordName } from '../RecordDetails';
+
+function stateTone(state: string) {
+    return state === 'completed' ? 'emerald' : 'sky';
+}
+
+function releaseTone(release: string) {
+    return release === 'Released' ? 'emerald' : 'amber';
+}
+
+function sentenceCase(value: string) {
+    return value.charAt(0).toUpperCase() + value.slice(1);
+}
 
 export function SittingList({
     sittings,
-    schedule,
     open,
+    onSchedule,
 }: {
     sittings: Exam[];
-    schedule: React.ReactNode;
     open: (exam: Exam) => void;
+    onSchedule: () => void;
 }) {
     return (
         <Card
@@ -21,25 +33,44 @@ export function SittingList({
             actions={
                 <>
                     <Badge tone="sky">
-                        {sittings.filter((e) => e.state === 'scheduled').length} scheduled
+                        {sittings.filter((sitting) => sitting.state === 'scheduled').length} scheduled
                     </Badge>
-                    {schedule}
+                    <Action
+                        size="sm"
+                        icon="plus"
+                        variant="primary"
+                        onClick={onSchedule}
+                    >
+                        Schedule examination
+                    </Action>
                 </>
             }
         >
             <Table
                 columns={['Examination', 'Date', 'Duration', 'Attempts', 'State', 'Result release', '']}
                 rowKeys={sittings.map((sitting) => sitting.id)}
-                rows={sittings.map((e) => [
-                    <RecordName key="exam" name={e.title} meta={e.course} />,
-                    e.date,
-                    e.duration,
-                    `${e.attempts} / ${e.candidates}`,
-                    <Status key="state" value={e.state} />,
-                    e.release,
-                    <Action key="blueprint" size="sm" onClick={() => open(e)}>
-                        Blueprint
-                    </Action>,
+                rows={sittings.map((exam) => [
+                    <RecordName key="exam" name={exam.title} meta={exam.course} />,
+                    <span key="date" className="text-[13px] text-ink-600">
+                        {exam.date}
+                    </span>,
+                    <span key="duration" className="tnum text-[13px]">
+                        {exam.duration}
+                    </span>,
+                    <span key="attempts" className="tnum text-[13px]">
+                        {exam.attempts} / {exam.candidates}
+                    </span>,
+                    <Badge key="state" tone={stateTone(exam.state)}>
+                        {sentenceCase(exam.state)}
+                    </Badge>,
+                    <Badge key="release" tone={releaseTone(exam.release)}>
+                        {exam.release}
+                    </Badge>,
+                    <div key="actions" className="flex justify-end">
+                        <Action size="sm" onClick={() => open(exam)}>
+                            Blueprint
+                        </Action>
+                    </div>,
                 ])}
             />
         </Card>

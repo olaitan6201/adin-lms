@@ -28,22 +28,24 @@ export function Sections<Id extends string>({
     return (
         <Tabs.Root value={active} onValueChange={select} className="space-y-5">
             <Card bodyClassName="p-0">
-                <Tabs.List aria-label="Sections" className="flex gap-1 overflow-x-auto border-b border-ink-100">
-                    {items.map(({ id, label, count }) => (
-                        <Tabs.Trigger
-                            key={id}
-                            value={id}
-                            className="shrink-0 border-b-2 border-transparent px-3.5 py-2.5 text-sm font-medium text-ink-500 hover:text-ink-800 data-[state=active]:border-brand-600 data-[state=active]:text-brand-800"
-                        >
-                            {label}
-                            {count !== undefined && (
-                                <span className="ml-1.5 rounded-full bg-ink-100 px-1.5 py-0.5 text-[11px] leading-5 font-semibold tnum">
-                                    {count}
-                                </span>
-                            )}
-                        </Tabs.Trigger>
-                    ))}
-                </Tabs.List>
+                <div className="overflow-x-auto border-b border-ink-100" data-scroll>
+                    <Tabs.List aria-label="Sections" className="flex min-w-max gap-1">
+                        {items.map(({ id, label, count }) => (
+                            <Tabs.Trigger
+                                key={id}
+                                value={id}
+                                className="whitespace-nowrap border-b-2 border-transparent px-3.5 py-2.5 text-sm font-medium text-ink-500 transition-colors hover:text-ink-800 focus-visible:ring-inset data-[state=active]:border-brand-600 data-[state=active]:text-brand-800"
+                            >
+                                {label}
+                                {count !== undefined && (
+                                    <span className="tnum ml-1.5 rounded-full bg-ink-100 px-1.5 py-0.5 text-[11px] font-semibold text-ink-600">
+                                        {count}
+                                    </span>
+                                )}
+                            </Tabs.Trigger>
+                        ))}
+                    </Tabs.List>
+                </div>
             </Card>
             {items.map(({ id, panel }) => (
                 <Tabs.Content

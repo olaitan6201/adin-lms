@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Assignment extends DomainModel
 {
@@ -26,5 +27,10 @@ class Assignment extends DomainModel
     public function item(): BelongsTo
     {
         return $this->belongsTo(AssessmentItem::class, 'item_id');
+    }
+
+    public function references(): HasMany
+    {
+        return $this->hasMany(AssignmentReference::class);
     }
 }

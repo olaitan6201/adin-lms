@@ -67,3 +67,57 @@ export interface WindowedAssignment extends Assignment {
     opensAt: number;
     closesAt: number;
 }
+
+export interface RubricLevel {
+    id: string;
+    label: string;
+    points: number;
+    description?: string;
+}
+
+export interface RubricCriterion {
+    id: string;
+    title: string;
+    description?: string;
+    levels: RubricLevel[];
+}
+
+export interface DeskAssignment extends Assignment {
+    opensAt: string;
+    dueAt: string;
+    closesAt: string;
+    formats: string[];
+    maxBytes: number;
+    editable: boolean;
+    groupWork: boolean;
+    allowLate: boolean;
+    maximum: number;
+    rubric: RubricCriterion[];
+    update: string;
+}
+
+export interface DeskSubmission extends Submission {
+    maximum: number;
+    rubric: RubricCriterion[];
+    mark: string;
+}
+
+export interface AssignmentDefaults {
+    formats: string[];
+    maxBytes: number;
+    editable: boolean;
+    groupWork: boolean;
+    allowLate: boolean;
+    opensAt: string;
+    closesAt: string;
+}
+
+export interface AssignmentDeskData {
+    assignments: DeskAssignment[];
+    queue: DeskSubmission[];
+    awaiting: number;
+    defaults: AssignmentDefaults;
+    formats: string[];
+    itemLookup: string;
+    store: string;
+}

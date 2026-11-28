@@ -2,21 +2,29 @@
 
 namespace App\Services\Assessment;
 
+use App\Enums\Assessment\AssessmentEvent;
 use App\Models\AssessmentItem;
 use App\Models\Assignment;
 use App\Models\AssignmentReference;
+use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 
 class ConfigureAssignment
 {
-    public function __construct(private PrivateScripts $files) {}
+    public function __construct(
+        private PrivateScripts $files,
+        private ScoreLedger $ledger,
+    ) {}
 
-    public function run(AssessmentItem $item, array $data, ?UploadedFile $reference): void
+    public function run(AssessmentItem $item, array $data, ?UploadedFile $reference, ?User $actor = null): Assignment
     {
-        DB::transaction(function () use ($item, $data, $reference) {
+        return DB::transaction(function () use ($actor, $data, $item, $reference): Assignment {
             AssessmentItem::lockForUpdate()->findOrFail($item->id);
             abort_if(Assignment::where('item_id', $item->id)->exists(), 409);
+            if (isset($data['title'])) {
+                $item->forceFill(['title' => $data['title']])->save();
+            }
             $assignment = Assignment::forceCreate([
                 'item_id' => $item->id,
                 'instructions' => $data['instructions'],
@@ -35,6 +43,14 @@ class ConfigureAssignment
                     'file_id' => $this->files->store($reference)->id,
                 ]);
             }
+            if ($actor !== null) {
+                $this->ledger->audit(AssessmentEvent::AssignmentConfigured, $assignment->id, $actor->id, [
+                    'item' => $item->id,
+                    'title' => $item->title,
+                ]);
+            }
+
+            return $assignment;
         });
     }
 }

@@ -49,7 +49,6 @@ test('unknown, ambiguous and wrong-role selections stay on the unselected desk',
     for (const url of [
         '/lecturer/assignments#submission=unknown',
         '/lecturer/assignments#submission=sub-2&submission=sub-1',
-        '/demo/admin/assignments#submission=sub-1',
         '/student/assignments#submission=sub-2',
         '/student/assignments#assignment=unknown',
         '/student/assignments#assignment=as-3',

@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\AcademicCourseRevisionController;
 use App\Http\Controllers\Admin\AccountDirectoryController;
 use App\Http\Controllers\Admin\AccountGrantReferenceController;
 use App\Http\Controllers\Admin\AccountGrantsController;
+use App\Http\Controllers\Admin\AssignmentDeskController;
 use App\Http\Controllers\Admin\AttendanceDeskController;
 use App\Http\Controllers\Admin\CalendarDeskController;
 use App\Http\Controllers\Admin\ClassroomDeskController;
@@ -241,7 +242,20 @@ Route::prefix('admin')->middleware(['auth', 'cache.headers:private;no_store'])->
                 ->middleware('throttle:30,1')
                 ->name('.code');
         });
-    Route::inertia('assignments', 'Admin/Assignments')->middleware('can:view-admin-assessments')->name('admin.assignments');
+    Route::prefix('assignments')
+        ->name('admin.assignments')
+        ->controller(AssignmentDeskController::class)
+        ->middleware('can:view-admin-assessments')
+        ->group(function (): void {
+            Route::get('/', 'index')->name('');
+            Route::get('items', 'items')->middleware('throttle:60,1')->name('.items');
+            Route::post('/', 'store')->middleware('throttle:30,1')->name('.store');
+            Route::put('{assignment}', 'update')->whereUuid('assignment')->middleware('throttle:30,1')->name('.update');
+            Route::post('versions/{version}/mark', 'mark')
+                ->whereUuid('version')
+                ->middleware('throttle:60,1')
+                ->name('.mark');
+        });
     Route::inertia('cbt', 'Admin/Cbt')->middleware('can:view-admin-assessments')->name('admin.cbt');
     Route::inertia('gradebook', 'Admin/Gradebook')->middleware('can:view-admin-assessments')->name('admin.gradebook');
 });

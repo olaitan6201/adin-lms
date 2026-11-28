@@ -50,9 +50,11 @@ export function CourseDeliveryRecord({
                             n={percent}
                             label={`Materials uploaded (${present} of ${required})`}
                         />
-                        <p className="mt-2 text-[12px] text-amber-700">
-                            {outstanding} required materials outstanding
-                        </p>
+                        {outstanding > 0 && (
+                            <p className="mt-2 text-[12px] text-amber-700">
+                                {outstanding} required materials outstanding
+                            </p>
+                        )}
                     </div>
                 </Card>
             </div>

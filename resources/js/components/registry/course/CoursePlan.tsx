@@ -23,6 +23,8 @@ export function CoursePlan({
     }[];
     overview: Overview;
 }) {
+    const totalWeight = gradeWeights.reduce((total, weight) => total + weight.weight, 0);
+
     return (
         <>
             {' '}
@@ -78,7 +80,7 @@ export function CoursePlan({
             <Records
                 title="Assessment plan"
                 subtitle="An example policy, not a mandated default"
-                actions={status(`Total ${gradeWeights.reduce((total, w) => total + w.weight, 0)}%`, 'emerald')}
+                actions={status(`Total ${totalWeight}%`, totalWeight === 100 ? 'emerald' : 'rose')}
                 columns={['Component', 'Source', 'Weight', 'Policy']}
                 rows={gradeWeights.map((w) => [
                     <span key="item" className="text-[13px] font-medium text-ink-800">

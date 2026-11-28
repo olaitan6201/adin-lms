@@ -4,7 +4,7 @@ const aliases: Record<string, string> = {
 };
 
 export function workspaceUrl(screen: string): string {
-    if (screen.startsWith('admin/')) {
+    if (screen.startsWith('admin/') && document.body.dataset.shell !== 'live') {
         return `/${aliases[screen] ?? `demo/${screen}`}`;
     }
 

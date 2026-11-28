@@ -5,7 +5,10 @@ import type { WorkspaceShellModel } from '@/types/navigation/shell';
 let fixtureShell: Promise<WorkspaceShellModel> | undefined;
 
 export function resolvePortalLayout(_: string, page: Page) {
-    if (typeof page.props.screenKey !== 'string') {
+    const fixture = typeof page.props.screenKey === 'string';
+    document.body.dataset.shell = fixture ? 'fixture' : 'live';
+
+    if (!fixture) {
         return PortalLayout;
     }
 

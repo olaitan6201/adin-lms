@@ -17,9 +17,9 @@ class AcademicAuthorityTest extends TestCase
     public static function roles(): array
     {
         return [
-            ['institutional_admin', ['Academic structure', 'Academic core', 'Curriculum', 'Delivery', 'Delivery links', 'People and roles', 'Student directory', 'Staff directory', 'Calendar', 'Notification settings'], true, false],
-            ['super_admin', ['Academic structure', 'Academic core', 'Curriculum', 'Delivery', 'Delivery links', 'People and roles', 'Student directory', 'Staff directory', 'Calendar', 'Notification settings'], true, true],
-            ['quality_assurance_officer', ['Academic core', 'Curriculum', 'Calendar', 'Quality review', 'Notification settings'], false, false],
+            ['institutional_admin', ['Academic structure', 'Academic core', 'Curriculum', 'Curriculum catalogue', 'Delivery', 'Course delivery', 'Delivery links', 'Content library', 'Course overview', 'Live classroom', 'Communication', 'Calendar', 'Reports and analytics', 'Administration', 'People and roles', 'Student directory', 'Staff directory', 'Notification settings'], true, false],
+            ['super_admin', ['Academic structure', 'Academic core', 'Curriculum', 'Curriculum catalogue', 'Delivery', 'Course delivery', 'Delivery links', 'Content library', 'Course overview', 'Live classroom', 'Communication', 'Calendar', 'Reports and analytics', 'Administration', 'People and roles', 'Student directory', 'Staff directory', 'Notification settings'], true, true],
+            ['quality_assurance_officer', ['Academic core', 'Curriculum', 'Curriculum catalogue', 'Calendar', 'Reports and analytics', 'Quality review', 'Notification settings'], false, false],
             ['dean', ['Organisation', 'Calendar', 'Notification settings'], false, false],
             ['head_of_department', ['Organisation', 'Calendar', 'Notification settings'], false, false],
             ['student', ['Calendar', 'Notification settings'], false, false],

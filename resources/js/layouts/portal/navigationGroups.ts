@@ -2,18 +2,26 @@ import {
     Bell,
     BookOpen,
     Building2,
+    CalendarCheck,
     CalendarDays,
     ChartNoAxesCombined,
     ClipboardList,
     Download,
+    FileText,
+    GraduationCap,
     Home,
     Layers,
     LayoutDashboard,
     LogIn,
     Mail,
+    MessageSquare,
     Search,
+    Settings,
     ShieldCheck,
+    Timer,
     UserRound,
+    Video,
+    type LucideIcon,
 } from 'lucide-react';
 
 export type Destination = {
@@ -21,10 +29,49 @@ export type Destination = {
     href: string
 };
 
+const deskSections: Record<string, string> = {
+    '/admin/curriculum': 'Academic',
+    '/admin/delivery': 'Academic',
+    '/admin/content': 'Content',
+    '/admin/course': 'Content',
+    '/admin/classroom': 'Content',
+    '/admin/assignments': 'Assessment',
+    '/admin/cbt': 'Assessment',
+    '/admin/gradebook': 'Assessment',
+    '/admin/attendance': 'Assessment',
+    '/admin/communication': 'Engagement',
+    '/admin/calendar': 'Engagement',
+    '/admin/reports': 'Engagement',
+    '/admin/administration': 'System',
+};
+
+const deskIcons: Record<string, LucideIcon> = {
+    '/admin/curriculum': Layers,
+    '/admin/delivery': BookOpen,
+    '/admin/content': FileText,
+    '/admin/course': GraduationCap,
+    '/admin/classroom': Video,
+    '/admin/assignments': ClipboardList,
+    '/admin/cbt': Timer,
+    '/admin/gradebook': ChartNoAxesCombined,
+    '/admin/attendance': CalendarCheck,
+    '/admin/communication': MessageSquare,
+    '/admin/calendar': CalendarDays,
+    '/admin/reports': ChartNoAxesCombined,
+    '/admin/administration': Settings,
+};
+
+function deskLinks(links: Destination[], section: string) {
+    return links
+        .filter(link => deskSections[link.href] === section)
+        .map(link => ({ ...link, Icon: deskIcons[link.href] }));
+}
+
 export function navigationGroups(signedIn: boolean, academicLinks: Destination[], home: string) {
     const routes = document.body.dataset;
     const supplied = (path: string) => academicLinks.find(link => link.href === path)?.href;
     const registrarHome = supplied('/admin/placements');
+    const academic = academicLinks.filter(link => !(link.href in deskSections));
     const grouped = new Set([
         '/calendar',
         '/student/downloads',
@@ -32,7 +79,7 @@ export function navigationGroups(signedIn: boolean, academicLinks: Destination[]
         '/community/notification-settings',
         '/examinations-office',
     ]);
-    return signedIn
+    const groups = signedIn
         ? [
               {
                   label: 'Overview',
@@ -48,30 +95,44 @@ export function navigationGroups(signedIn: boolean, academicLinks: Destination[]
               },
               {
                   label: 'Academic',
-                  links: academicLinks
-                      .filter(link => !grouped.has(link.href))
-                      .map(link => ({
-                          ...link,
-                          Icon: ['/academics', '/admin/structure'].includes(link.href) ? Building2 : Layers,
-                      })),
+                  links: [
+                      ...academic
+                          .filter(link => !grouped.has(link.href))
+                          .map(link => ({
+                              ...link,
+                              Icon: ['/academics', '/admin/structure'].includes(link.href) ? Building2 : Layers,
+                          })),
+                      ...deskLinks(academicLinks, 'Academic'),
+                  ],
+              },
+              {
+                  label: 'Content',
+                  links: deskLinks(academicLinks, 'Content'),
               },
               {
                   label: 'Assessment',
                   links: [
                       { label: 'Examinations office', href: supplied('/examinations-office'), Icon: ClipboardList },
+                      ...deskLinks(academicLinks, 'Assessment'),
                   ],
               },
               {
                   label: 'Engagement',
                   links: [
                       { label: 'Inbox', href: routes.inbox, Icon: Mail },
-                      { label: 'Calendar', href: supplied('/calendar'), Icon: CalendarDays },
+                      ...deskLinks(academicLinks, 'Engagement'),
+                      ...(supplied('/calendar')
+                          ? [{ label: 'Calendar', href: supplied('/calendar'), Icon: CalendarDays }]
+                          : []),
                       { label: 'Reports', href: routes.reports, Icon: ChartNoAxesCombined },
                   ],
               },
               {
                   label: 'System',
-                  links: [{ label: 'QA and compliance', href: supplied('/admin/qa'), Icon: ShieldCheck }],
+                  links: [
+                      { label: 'QA and compliance', href: supplied('/admin/qa'), Icon: ShieldCheck },
+                      ...deskLinks(academicLinks, 'System'),
+                  ],
               },
               {
                   label: 'Personal',
@@ -94,4 +155,6 @@ export function navigationGroups(signedIn: boolean, academicLinks: Destination[]
                   ],
               },
           ];
+
+    return groups.filter(group => group.links.length > 0);
 }

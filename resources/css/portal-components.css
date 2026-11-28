@@ -164,10 +164,6 @@
     @apply border-t border-ink-100 px-4 py-3 align-middle text-ink-700;
   }
 
-  .tbl tbody th {
-    @apply border-t border-ink-100 px-4 py-3 text-left align-middle font-normal text-ink-700;
-  }
-
   .tbl tbody tr:hover {
     @apply bg-ink-50/70;
   }

@@ -20,6 +20,11 @@ test('QA can inspect an approved version from its mapping evidence with the keyb
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.screenshot({ path: info.outputPath('quality-desk.png'), fullPage: true });
     const evidence = main.getByRole('region', { name: 'Approved curriculum evidence' });
+    const rowHeader = evidence.getByRole('rowheader').first();
+    await expect(rowHeader).toHaveCSS('border-top-width', '1px');
+    await expect(rowHeader).toHaveCSS('padding-left', '16px');
+    await expect(rowHeader).toHaveCSS('text-align', 'left');
+    await expect(rowHeader).toHaveCSS('font-weight', '400');
     await evidence.focus();
     await page.keyboard.press('Tab');
     const version = evidence.getByRole('link', { name: 'BSc Computing · v1' });

@@ -22,6 +22,8 @@ type Props = {
     queue: Version[];
 };
 
+const rowHeader = 'border-t border-ink-100 px-4 py-3 text-left align-middle font-normal text-ink-700';
+
 function VersionLink({ row }: { row: Version }) {
     return (
         <Link className="link" href={row.href}>
@@ -65,7 +67,7 @@ export default function Quality({ approvedCount, reviewedCount, catalogueHref, e
                     >
                         {evidence.map((row) => (
                             <tr key={row.href}>
-                                <th scope="row">
+                                <th scope="row" className={rowHeader}>
                                     <VersionLink row={row} />
                                 </th>
                                 <td>{row.framework || 'Not recorded'}</td>
@@ -85,7 +87,7 @@ export default function Quality({ approvedCount, reviewedCount, catalogueHref, e
                     <RegistryTable title="Versions awaiting approval" columns={['Programme version', 'State']}>
                         {queue.map((row) => (
                             <tr key={row.href}>
-                                <th scope="row">
+                                <th scope="row" className={rowHeader}>
                                     <VersionLink row={row} />
                                 </th>
                                 <td>{status('Awaiting approval', 'amber')}</td>

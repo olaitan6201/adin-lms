@@ -87,7 +87,7 @@
   }
 
   .btn-primary {
-    @apply bg-brand-600 text-white shadow-sm hover:bg-brand-700;
+    @apply bg-brand-700 text-white shadow-sm hover:bg-brand-800;
   }
 
   .btn-outline {

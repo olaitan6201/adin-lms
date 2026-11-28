@@ -64,7 +64,7 @@
     --card-foreground: var(--foreground);
     --popover: var(--background);
     --popover-foreground: var(--foreground);
-    --primary: var(--color-brand-600);
+    --primary: var(--color-brand-700);
     --primary-foreground: #fff;
     --secondary: var(--color-ink-50);
     --secondary-foreground: var(--foreground);

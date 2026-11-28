@@ -1,6 +1,7 @@
 import { Head, Link } from '@inertiajs/react';
 import { DeskHeading } from '@/components/academics/DeskHeading';
 import { RegistryFigures, RegistryPanel, RegistryTable } from '@/components/academics/RegistryPanel';
+import { status } from '@/components/registry/Records';
 
 type Version = {
     programme: string;
@@ -21,7 +22,7 @@ type Props = {
 
 function VersionLink({ row }: { row: Version }) {
     return (
-        <Link className="font-semibold text-brand-700 underline underline-offset-4" href={row.href}>
+        <Link className="link" href={row.href}>
             {row.programme} · v{row.version}
         </Link>
     );
@@ -77,7 +78,7 @@ export default function Quality({ approvedCount, reviewedCount, catalogueHref, e
                         {queue.map((row) => (
                             <li key={row.href} className="flex flex-wrap items-center justify-between gap-2 py-3">
                                 <VersionLink row={row} />
-                                <span className="badge bg-amber-50 text-amber-800">Awaiting approval</span>
+                                {status('Awaiting approval', 'amber')}
                             </li>
                         ))}
                     </ul>

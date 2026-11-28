@@ -10,8 +10,8 @@ import type { PlacementEnrolment } from '@/components/academics/PlacementEnrolme
 import RecordForm, { field } from '@/components/academics/RecordForm';
 import { RegistryPagination } from '@/components/academics/RegistryPagination';
 import { RegistryPanel } from '@/components/academics/RegistryPanel';
+import { status } from '@/components/registry/Records';
 import { focusAfterRegistryNavigation } from '@/components/academics/registryFocus';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/layout/PageHeader';
 
@@ -52,7 +52,7 @@ export default function PlacementDesk({ updates, previous, next, selected, enrol
                     <>
                         <p>{previous ? 'No placement updates on this page.' : 'No placement updates yet.'}</p>
                         {!previous && (
-                            <a href="#placement-upload" className="inline-flex min-h-11 items-center underline">
+                            <a href="#placement-upload" className="btn btn-outline btn-sm">
                                 Go to CSV upload
                             </a>
                         )}
@@ -120,7 +120,7 @@ function PlacementUpdate({ row, current }: { row: PlacementRow; current: boolean
                 onSuccess={() => focusAfterRegistryNavigation(placementDetailHeadingId)}
             >
                 <span className="min-w-0 wrap-anywhere">{row.registration} · Update {row.number}</span>
-                <Badge variant="outline">{updateStatus(row)}</Badge>
+                {status(updateStatus(row))}
                 {current && <span className="text-sm">Selected</span>}
             </Link>
         </li>

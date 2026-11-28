@@ -30,13 +30,19 @@ export function ResourceHistory({
                     const size = i === 0 ? file.size : previous?.size;
                     const current = file.version === `v${version}`;
                     return (
-                        <li key={version} className="flex items-center justify-between gap-3 py-2">
+                        <li key={version} className="flex items-start justify-between gap-3 py-3">
                             <div>
-                                <b className="text-sm">
+                                <p
+                                    className={
+                                        current
+                                            ? 'text-[13px] font-medium text-ink-800'
+                                            : 'text-[13px] font-medium text-ink-700'
+                                    }
+                                >
                                     v{version}
                                     {current ? ' · current' : ''}
-                                </b>
-                                <p className="text-xs text-ink-500">
+                                </p>
+                                <p className="mt-0.5 text-xs text-ink-500">
                                     {date} · {resourceAuthor} · {size}
                                 </p>
                             </div>

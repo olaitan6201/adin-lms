@@ -11,6 +11,8 @@ export function ModuleFields({
     contentSummary: ContentSummary;
     contents: string[];
 }) {
+    const isManuscript = module?.id === contentSummary.manuscriptModule;
+
     return (
         <>
             <Card title="Module definition">
@@ -20,25 +22,19 @@ export function ModuleFields({
                     <Field label="Estimated study time" value={module?.time} />
                 </div>
             </Card>
-            {module && (
-                <Card
-                    title="Contents"
-                    subtitle={
-                        module.id === contentSummary.manuscriptModule
-                            ? 'Nine items in publication order'
-                            : `${module.items} learning items`
-                    }
-                >
-                    {module.id === contentSummary.manuscriptModule && (
-                        <ol className="divide-y divide-ink-100">
-                            {contents.map((c, i) => (
-                                <li className="flex gap-2 py-2 text-sm" key={c}>
-                                    {i + 1}　{c}
-                                    <small className="ml-auto">Published</small>
-                                </li>
-                            ))}
-                        </ol>
-                    )}
+            {isManuscript && (
+                <Card title="Contents" subtitle="Nine items in publication order">
+                    <ul className="divide-y divide-ink-100">
+                        {contents.map((item, index) => (
+                            <li key={item} className="flex items-center gap-3 py-2.5">
+                                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-ink-50 font-mono text-[10px] text-ink-500">
+                                    {index + 1}
+                                </span>
+                                <span className="min-w-0 flex-1 truncate text-[13px] text-ink-700">{item}</span>
+                                <span className="text-[11px] text-ink-400">Published</span>
+                            </li>
+                        ))}
+                    </ul>
                 </Card>
             )}
         </>

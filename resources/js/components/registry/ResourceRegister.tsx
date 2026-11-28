@@ -67,7 +67,7 @@ function ResourceDropZone({ browse, upload }: Pick<Props, 'browse' | 'upload'>) 
     return (
         <button
             type="button"
-            className="mb-4 flex w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-ink-200 bg-ink-50/50 px-6 py-8 text-center hover:border-brand-400 hover:bg-brand-50/40"
+            className="mb-4 flex w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-ink-200 bg-ink-50/50 px-6 py-8 text-center transition-colors hover:border-brand-400 hover:bg-brand-50/40"
             onClick={browse}
             onDragOver={(event) => event.preventDefault()}
             onDrop={dropFiles}
@@ -76,7 +76,9 @@ function ResourceDropZone({ browse, upload }: Pick<Props, 'browse' | 'upload'>) 
                 <Icon name="upload" className="size-5" />
             </span>
             <span className="text-sm font-medium text-ink-700">Drop files to upload</span>
-            <span className="text-xs text-ink-400">File types permitted by the upload allow-list, up to 200 MB</span>
+            <span className="text-xs text-ink-400">
+                PDF, DOCX, PPTX, XLSX, images, audio, video, ZIP and source code up to 200 MB
+            </span>
         </button>
     );
 }

@@ -41,13 +41,25 @@ export function ResourcePanel({
                             <div className="space-y-3">
                                 <Field label="Visible from" type="date" value={file.from} />
                                 <Field label="Visible until" type="date" value={file.until} />
-                                <label className="block text-sm">
-                                    <input type="checkbox" name="download" defaultChecked={file.download} /> Allow
-                                    download on mobile and desktop
+                                <label className="flex items-start gap-2.5 rounded-lg border border-ink-100 p-3">
+                                    <input
+                                        type="checkbox"
+                                        className="mt-0.5 h-4 w-4 rounded border-ink-300 text-brand-600"
+                                        name="download"
+                                        defaultChecked={file.download}
+                                    />
+                                    <span className="text-[13px] text-ink-700">Allow download on mobile and desktop</span>
                                 </label>
-                                <label className="block text-sm">
-                                    <input type="checkbox" name="source" defaultChecked={file.source} /> Allow download
-                                    of the source file, not only the reader view
+                                <label className="flex items-start gap-2.5 rounded-lg border border-ink-100 p-3">
+                                    <input
+                                        type="checkbox"
+                                        className="mt-0.5 h-4 w-4 rounded border-ink-300 text-brand-600"
+                                        name="source"
+                                        defaultChecked={file.source}
+                                    />
+                                    <span className="text-[13px] text-ink-700">
+                                        Allow download of the source file, not only the reader view
+                                    </span>
                                 </label>
                             </div>
                         </Card>

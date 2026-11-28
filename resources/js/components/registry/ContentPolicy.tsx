@@ -50,8 +50,10 @@ export function ContentPolicy({
                 }
                 columns={['Group', 'Accepted types', 'Validation']}
                 rows={groups.map(({ id, label, extensions, description, validation }) => [
-                    label,
-                    extensions ? labels(id) || 'None' : description,
+                    <span key="label" className="text-[13px] font-medium text-ink-800">{label}</span>,
+                    <span key="types" className="font-mono text-[11.5px] text-ink-600">
+                        {extensions ? labels(id) || 'None' : description}
+                    </span>,
                     status(
                         validation,
                         validation === 'Media probed' ? 'sky' : validation === 'Type checked' ? 'slate' : 'emerald',
@@ -70,8 +72,8 @@ export function Checklist({ items }: { items: string[][] }) {
         >
             <ul className="divide-y divide-ink-100">
                 {items.map(([label, value], i) => (
-                    <li key={label} className="flex items-center justify-between gap-2 py-2 text-[13px]">
-                        <span className="flex items-center gap-2">
+                    <li key={label} className="flex items-center justify-between gap-3 py-2.5">
+                        <span className="flex items-center gap-2 text-[13px] text-ink-700">
                             <Icon name="check" className="size-4 text-brand-600" />
                             {label}
                         </span>

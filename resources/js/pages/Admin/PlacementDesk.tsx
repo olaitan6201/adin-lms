@@ -30,6 +30,7 @@ export default function PlacementDesk({ updates, previous, next, selected, enrol
         <main className="registry-desk registry-detail min-w-0 space-y-5">
             <Head title={selected ? 'Review placement update — Student placements' : 'Student placements'} />
             <PageHeader
+                eyebrow="Student records"
                 title="Student placements"
                 description="Review numbered school records and link approved placements to enrolments."
             />
@@ -53,7 +54,7 @@ export default function PlacementDesk({ updates, previous, next, selected, enrol
                         icon="users"
                         title={previous ? 'No placement updates on this page.' : 'No placement updates yet.'}
                         action={!previous && (
-                            <a href="#placement-upload" className="btn btn-primary btn-sm">
+                            <a href="#placement-upload" className="btn btn-primary">
                                 Go to CSV upload
                             </a>
                         )}

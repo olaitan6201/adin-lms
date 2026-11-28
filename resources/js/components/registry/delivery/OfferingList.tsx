@@ -2,6 +2,12 @@ import { Records, Progress, status } from '@/components/registry/Records';
 import { Action } from '@/components/ui/controls/Action';
 import type { Offering } from '@/types/registry/delivery';
 
+const stateTones = new Map([
+    ['approved', 'amber'],
+    ['draft', 'slate'],
+    ['archived', 'sky'],
+]);
+
 export function OfferingList({
     list,
     filter,
@@ -58,11 +64,12 @@ export function OfferingList({
                     <span key="students" className="text-[13px] tnum">
                         {offering.students}
                     </span>,
-                    offering.completion ? <Progress n={offering.completion} /> : '-',
-                    status(
-                        offering.state,
-                        offering.state === 'approved' ? 'amber' : offering.state === 'draft' ? 'slate' : undefined,
+                    offering.completion ? (
+                        <Progress n={offering.completion} />
+                    ) : (
+                        <span className="text-[12px] text-ink-400">-</span>
                     ),
+                    status(offering.state, stateTones.get(offering.state)),
                     <div key="actions" className="flex justify-end gap-1.5">
                         <Action size="sm" onClick={() => manage(offering)}>
                             Manage

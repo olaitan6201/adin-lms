@@ -94,9 +94,9 @@ export function DeliveryRegister({
                     subtitle="Reusable structures and materials, with formats verified by round trip before commitment"
                     columns={['Format', 'Support', 'Verification']}
                     rows={formats.map(([format, support, detail]) => [
-                        format,
+                        <span key="format" className="font-medium text-ink-800">{format}</span>,
                         status(support, support === 'Planned' ? 'slate' : undefined),
-                        detail,
+                        <span key="detail" className="text-[13px] text-ink-500">{detail}</span>,
                     ])}
                 />
             )}

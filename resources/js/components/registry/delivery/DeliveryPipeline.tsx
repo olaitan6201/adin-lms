@@ -26,7 +26,7 @@ export function DeliveryPipeline({
                         type="button"
                         key={name}
                         aria-pressed={filter === name}
-                        className="rounded-xl border border-ink-100 p-3.5 text-left hover:bg-ink-50"
+                        className="rounded-xl border border-ink-100 p-3.5 text-left transition-all hover:-translate-y-0.5 hover:shadow-soft"
                         onClick={() => setFilter(filter === name ? '' : name)}
                     >
                         <span className="flex items-center justify-between gap-2">
@@ -37,7 +37,7 @@ export function DeliveryPipeline({
                                 className={`size-2 rounded-full ${name === 'Draft' ? 'bg-ink-300' : name === 'Approved' ? 'bg-amber-500' : name === 'Published' ? 'bg-brand-500' : 'bg-sky-500'}`}
                             />
                         </span>
-                        <p className="mt-2 text-2xl font-semibold">
+                        <p className="mt-2 text-2xl font-semibold tracking-[-0.02em] text-ink-900 tnum">
                             {count +
                                 list.filter((o) => o.state === name.toLowerCase()).length -
                                 offerings.filter((o) => o.state === name.toLowerCase()).length}

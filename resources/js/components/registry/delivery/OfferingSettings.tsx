@@ -1,7 +1,7 @@
 import { ReusableStructure } from './ReusableStructure';
 import type { FixtureStructure, Offering } from '@/types/registry/delivery';
 import { Field } from '@/components/registry/Desk';
-import { Details, status } from '@/components/registry/Records';
+import { status } from '@/components/registry/Records';
 import { Action } from '@/components/ui/controls/Action';
 import { Card } from '@/components/ui/layout/Card';
 export function OfferingSettings({
@@ -48,35 +48,46 @@ export function OfferingSettings({
             </Card>
             <ReusableStructure {...{ offering, previousSessions, structureSources }} />
             <Card title="Publication">
-                <Details
-                    entries={[
-                        ['Approved by HoD', status(offering.state === 'draft' ? 'Pending' : 'Done')],
-                        ['Instructor allocated', status(offering.instructor === 'Unassigned' ? 'Pending' : 'Done')],
-                        ['Roster consumed', status(`${offering.students} enrolled`, 'emerald')],
-                        [
-                            'Published to students',
-                            status(
-                                offering.state === 'published' ? 'Live' : 'Not live',
-                                offering.state === 'published' ? 'emerald' : 'slate',
-                            ),
-                        ],
-                    ]}
-                />
+                <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-3 rounded-lg bg-ink-50 p-3">
+                        <span className="text-[13px] text-ink-700">Approved by HoD</span>
+                        {status(offering.state === 'draft' ? 'Pending' : 'Done')}
+                    </div>
+                    <div className="flex items-center justify-between gap-3 rounded-lg bg-ink-50 p-3">
+                        <span className="text-[13px] text-ink-700">Instructor allocated</span>
+                        {status(offering.instructor === 'Unassigned' ? 'Pending' : 'Done')}
+                    </div>
+                    <div className="flex items-center justify-between gap-3 rounded-lg bg-ink-50 p-3">
+                        <span className="text-[13px] text-ink-700">Roster consumed</span>
+                        {status(`${offering.students} enrolled`, 'emerald')}
+                    </div>
+                    <div className="flex items-center justify-between gap-3 rounded-lg bg-ink-50 p-3">
+                        <span className="text-[13px] text-ink-700">Published to students</span>
+                        {status(
+                            offering.state === 'published' ? 'Live' : 'Not live',
+                            offering.state === 'published' ? 'emerald' : 'slate',
+                        )}
+                    </div>
+                </div>
             </Card>
             {offering.state === 'published' && (
                 <Card
                     title="Unpublish this offering"
                     subtitle="Withdraws the course from students who are not yet enrolled"
                 >
-                    <p className="mb-3 text-sm">
+                    <p className="text-[13px] leading-relaxed text-ink-600">
                         Unpublishing keeps the existing registrations, submissions and results. Students already
                         enrolled keep access to the material they have been given, and the offering returns to the
                         approved state rather than to draft.
                     </p>
-                    <Action variant="danger" onClick={() => unpublish(offering)}>
-                        Unpublish {offering.code}
-                    </Action>
-                    <small> Requires an authorised officer and is written to the audit log.</small>
+                    <div className="mt-3 flex flex-wrap items-center gap-2">
+                        <Action size="sm" variant="danger" onClick={() => unpublish(offering)}>
+                            Unpublish {offering.code}
+                        </Action>
+                        <span className="text-[12px] text-ink-500">
+                            Requires an authorised officer and is written to the audit log.
+                        </span>
+                    </div>
                 </Card>
             )}
         </>

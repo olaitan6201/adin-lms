@@ -31,11 +31,16 @@ export function RosterIngestion({
             actions={status('Feed: nightly CSV', 'sky')}
             columns={['Matric number', 'Student', 'Programme', 'Status', '']}
             rows={roster.map((s) => [
-                s.matric,
-                s.name,
-                s.programme,
+                <span key="matric" className="font-mono text-[12px] text-ink-700">{s.matric}</span>,
+                <span key="name" className="font-medium text-ink-800">{s.name}</span>,
+                <span key="programme" className="text-[13px] text-ink-600">{s.programme}</span>,
                 status(s.status === 'active' ? 'Enrolled' : 'Pending', s.status === 'active' ? 'emerald' : 'amber'),
-                <Action key="remove" size="sm" onClick={() => remove(s.id)}>
+                <Action
+                    key="remove"
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => remove(s.id)}
+                >
                     Remove
                 </Action>,
             ])}

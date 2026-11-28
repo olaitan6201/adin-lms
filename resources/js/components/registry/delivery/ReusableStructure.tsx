@@ -25,24 +25,26 @@ export function ReusableStructure({
     return (
         <Card
             title="Reusable structure"
-            subtitle="Only modules and resources are copied; grades, submissions and registrations are excluded."
+            subtitle="Copy a previous session without grades or registrations"
         >
-            <select
-                className="select"
-                aria-label="Previous session"
-                value={term}
-                onChange={(event) => changeTerm(event.target.value)}
-            >
-                {previousSessions.map((session) => (
-                    <option key={session} value={session}>
-                        {offering.code} · {session}
-                    </option>
-                ))}
-            </select>
-            <Action size="sm" disabled={!available || copied?.term === term} onClick={() => setPending(available)}>
-                Copy structure
-            </Action>
-            <p className="mt-2 text-xs">
+            <div className="flex flex-wrap items-center gap-3">
+                <select
+                    className="select flex-1"
+                    aria-label="Previous session"
+                    value={term}
+                    onChange={(event) => changeTerm(event.target.value)}
+                >
+                    {previousSessions.map((session) => (
+                        <option key={session} value={session}>
+                            {offering.code} · {session}
+                        </option>
+                    ))}
+                </select>
+                <Action disabled={!available || copied?.term === term} onClick={() => setPending(available)}>
+                    Copy structure
+                </Action>
+            </div>
+            <p className="mt-2 text-xs text-ink-500">
                 {available
                     ? `Sample source · Modules: ${available.modules.length} · Resources: ${available.resources.length}`
                     : `No reusable structure is available for ${offering.code} · ${term}.`}

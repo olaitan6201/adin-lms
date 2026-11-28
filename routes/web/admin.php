@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\AcademicCourseRevisionController;
 use App\Http\Controllers\Admin\AccountDirectoryController;
 use App\Http\Controllers\Admin\AccountGrantReferenceController;
 use App\Http\Controllers\Admin\AccountGrantsController;
+use App\Http\Controllers\Admin\CalendarDeskController;
 use App\Http\Controllers\Admin\ClassroomDeskController;
 use App\Http\Controllers\Admin\ClassroomOfferingOptions;
 use App\Http\Controllers\Admin\CommunicationDeskController;
@@ -83,7 +84,9 @@ Route::middleware(['auth', 'admin'])->group(function (): void {
                     Route::get('/', 'index')->name('');
                     Route::post('announcements', 'store')->middleware('throttle:20,1')->name('.store');
                 });
-            Route::inertia('calendar', 'Admin/Calendar')->middleware('can:view-admin-calendar')->name('admin.calendar');
+            Route::get('calendar', CalendarDeskController::class)
+                ->middleware('can:view-admin-calendar')
+                ->name('admin.calendar');
             Route::inertia('reports', 'Admin/Reports')->middleware('can:view-admin-reports')->name('admin.reports');
             Route::inertia('administration', 'Admin/Administration')->middleware('can:view-admin-administration')->name('admin.administration');
             Route::inertia('settings/notifications', 'Admin/Settings/Notifications')->name('admin.settings.notifications');

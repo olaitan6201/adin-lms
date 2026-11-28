@@ -31,6 +31,7 @@ foreach ($screens as $role => $pages) {
                 default => $page,
             };
             $component = match ($screen) {
+                'admin/calendar' => 'Demo/Admin/Calendar',
                 'admin/classroom' => 'Demo/Admin/Classroom',
                 'admin/communication' => 'Demo/Admin/Communication',
                 default => collect(explode('/', $screen))->map(fn (string $segment) => Str::studly($segment))->implode('/'),

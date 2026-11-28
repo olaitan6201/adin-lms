@@ -79,7 +79,7 @@ export function Records({
                     columns={columns}
                     rows={displayRows}
                     rowKeys={rowKeys}
-                    empty="No matching records."
+                    empty="No records to display."
                     scrollLabel={keyboardScroll ? title : undefined}
                 />
             </div>

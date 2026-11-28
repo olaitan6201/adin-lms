@@ -46,10 +46,10 @@ export function Metrics({ rows }: { rows: [string, string, string?][] }) {
     return (
         <div className={`mb-4 grid gap-3 ${rows.length === 4 ? 'sm:grid-cols-4' : 'sm:grid-cols-3'}`}>
             {rows.map(([label, value, hint]) => (
-                <div key={label} className="rounded-xl border border-slate-100 p-3.5">
-                    <p className="text-[11px] font-semibold uppercase text-slate-500">{label}</p>
-                    <p className="mt-1 font-semibold">{value}</p>
-                    <small className="text-slate-500">{hint}</small>
+                <div key={label} className="rounded-xl border border-ink-100 bg-ink-50/60 p-3.5">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-400">{label}</p>
+                    <p className="tnum mt-1 text-[15px] font-semibold text-ink-900">{value}</p>
+                    {hint && <small className="text-[13px] text-ink-500">{hint}</small>}
                 </div>
             ))}
         </div>

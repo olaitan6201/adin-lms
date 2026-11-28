@@ -34,7 +34,7 @@ function RegisterTabs({ tabs, title }: RegisterTabsProps) {
                         <Tabs.Trigger
                             key={label}
                             value={String(index)}
-                            className="whitespace-nowrap border-b-2 border-transparent px-3.5 py-2.5 text-sm font-medium text-ink-500 data-[state=active]:border-brand-600 data-[state=active]:text-brand-800"
+                            className="whitespace-nowrap border-b-2 border-transparent px-3.5 py-2.5 text-sm font-medium text-ink-500 hover:text-ink-800 data-[state=active]:border-brand-600 data-[state=active]:text-brand-800"
                         >
                             {label}
                             {count !== undefined && (

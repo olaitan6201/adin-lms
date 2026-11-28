@@ -2,7 +2,7 @@ import { expect, type Locator, type Page } from '@playwright/test';
 
 export async function verifyEmptyAcademicRegister(page: Page) {
     const register = page.locator('.structure-register');
-    await expect(register.getByText('No matching records.', { exact: true })).toHaveCount(4);
+    await expect(register.getByText('No records to display.', { exact: true })).toHaveCount(4);
     await expect(register.getByRole('button', { name: 'Add programme level' })).toBeDisabled();
     await expect(register.getByRole('button', { name: 'Add pathway' })).toBeDisabled();
     await expect(register.getByText('Add a shared programme before configuring its levels.')).toBeVisible();

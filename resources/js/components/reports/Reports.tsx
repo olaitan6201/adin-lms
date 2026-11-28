@@ -1,23 +1,15 @@
-import type { ReportsData, ReportScopeId, ReportTableData } from '@/types/reports/analytics';
+import type { ReportsData, ReportScopeId } from '@/types/reports/analytics';
 import { useState, type ReactNode } from 'react';
 import { Action } from '@/components/ui/controls/Action';
 import { Badge } from '@/components/ui/data-display/Badge';
 import { Card } from '@/components/ui/layout/Card';
 import { PageHeader } from '@/components/ui/layout/PageHeader';
-import { Table } from '@/components/ui/data-display/Table';
 import { Bars, DepartmentHeatmap } from './ReportCharts';
 import { Note } from '@/components/ui/feedback/Note';
 import { Sections } from '@/components/ui/navigation/Sections';
 import { appendExportAudit, deliverReport, type ExportFormat } from './reportExport';
 import { Institution } from './Institution';
-
-function DataTable({ data }: { data: ReportTableData }) {
-    return (
-        <Card title={data.title} subtitle={data.subtitle}>
-            <Table columns={data.columns} rows={data.rows} />
-        </Card>
-    );
-}
+import { ReportDataTable } from './ReportDataTable';
 
 export function Reports({ data }: { data: ReportsData }) {
     const { institution, scopes, faculty, heatmap, course, attention, progress, courseProgress } = data;
@@ -31,18 +23,18 @@ export function Reports({ data }: { data: ReportsData }) {
                 <Card title={heatmap.title} subtitle={heatmap.subtitle}>
                     <DepartmentHeatmap heatmap={heatmap} />
                 </Card>
-                <DataTable data={faculty} />
+                <ReportDataTable data={faculty} />
             </>
         ),
         course: (
             <>
-                <DataTable data={course} />
-                <DataTable data={attention} />
+                <ReportDataTable data={course} />
+                <ReportDataTable data={attention} />
             </>
         ),
         student: (
             <>
-                <DataTable data={progress} />
+                <ReportDataTable data={progress} />
                 <Card title="Progress by course" subtitle="Completed lessons against the published total">
                     <Bars items={courseProgress} />
                 </Card>

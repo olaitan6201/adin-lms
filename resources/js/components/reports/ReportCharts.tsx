@@ -29,7 +29,7 @@ export function Mix({ items: engagementMix }: { items: Breakdown }) {
                         <span className="min-w-0 flex-1 truncate text-ink-600" title={d.label}>
                             {d.label}
                         </span>
-                        <strong className="font-semibold tnum">{d.value}</strong>
+                        <strong className="font-semibold text-ink-800 tnum">{d.value}</strong>
                     </li>
                 ))}
             </ul>

@@ -20,7 +20,7 @@ export function LiveHierarchy({ records, edit }: {
         <Card
             title="Institution hierarchy"
             subtitle="Faculties, departments and legacy programme assignments"
-            className="@container [&>.card-head]:flex-col @2xl:[&>.card-head]:flex-row"
+            className="@container"
             actions={
                 <>
                     <Badge tone="emerald">{faculties.length} faculties</Badge>

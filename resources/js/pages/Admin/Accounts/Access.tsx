@@ -48,7 +48,7 @@ export default function Access({
             >
                 Account directory
             </Link>
-            <DeskHeading area="Identity and access" title={`${account.full_name}: roles and permissions`}>
+            <DeskHeading area="Identity and authority" title={`${account.full_name}: roles and permissions`}>
                 {account.email}
             </DeskHeading>
             <div className="grid items-start gap-5 xl:grid-cols-[2fr_1fr]">

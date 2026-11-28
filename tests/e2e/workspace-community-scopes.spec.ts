@@ -40,7 +40,7 @@ test('moving a topic and then replying updates only the affected forum totals', 
 });
 
 test('faculty scope exports its visible measures and denied audit storage blocks both formats', async ({ page }, info) => {
-    await page.goto('/admin/reports');
+    await page.goto('/demo/admin/reports');
     await page.getByRole('tab', { name: 'Faculty and department' }).click();
     const title = 'Engagement heatmap by department';
     await expect(page.getByRole('heading', { name: title })).toBeVisible();

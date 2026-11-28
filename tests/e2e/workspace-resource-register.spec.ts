@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 
 test('admin manuscript history downloads the authored v1 PDF', async ({ page }) => {
-    await page.goto('/admin/content');
+    await page.goto('/demo/admin/content');
     const row = page.getByRole('row').filter({ hasText: 'Week 3 manuscript: journals and ledgers' });
     await row.getByRole('button', { name: 'Versions' }).click();
     const event = page.waitForEvent('download');
@@ -15,7 +15,7 @@ test('admin manuscript history downloads the authored v1 PDF', async ({ page }) 
 });
 
 test('restoring a version commits immediately but access changes wait for Save', async ({ page }) => {
-    await page.goto('/admin/content');
+    await page.goto('/demo/admin/content');
     const resource = page.getByRole('row').filter({ hasText: 'Trial balance template' });
     const versions = resource.getByRole('button', { name: 'Versions' });
     const dialog = page.getByRole('dialog', { name: 'Trial balance template' });
@@ -55,7 +55,7 @@ test('restoring a version commits immediately but access changes wait for Save',
 });
 
 test('picker rejects a mixed batch; picker and drop each add an independent resource', async ({ page }) => {
-    await page.goto('/admin/content');
+    await page.goto('/demo/admin/content');
     const payload = (name: string) => ({ name, mimeType: 'text/plain', buffer: Buffer.from('sample') });
     await page.getByLabel('Select resources').setInputFiles([payload('rejected.txt'), payload('bad.exe')]);
     await expect(page.getByRole('status').filter({ hasText: 'Upload rejected' })).toBeVisible();
@@ -85,7 +85,7 @@ test('picker rejects a mixed batch; picker and drop each add an independent reso
 });
 
 test('saved policy controls the picker, drops and report across tabs and reload', async ({ page }) => {
-    await page.goto('/admin/content');
+    await page.goto('/demo/admin/content');
     const tab = page.getByRole('tab', { name: 'Resource register' });
     await tab.click();
     await page.getByRole('button', { name: 'Edit allow-list' }).click();

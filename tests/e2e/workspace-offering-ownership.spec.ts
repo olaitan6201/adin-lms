@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 
 test('only the selected fixture structure is applied on save', async ({ page }) => {
-    await page.goto('/admin/delivery');
+    await page.goto('/demo/admin/delivery');
     const manage = page.getByRole('row').filter({ hasText: 'ACC302' }).getByRole('button', { name: 'Manage' });
     const dialog = page.getByRole('dialog');
     const copy = dialog.getByRole('button', { name: 'Copy structure' });
@@ -34,7 +34,7 @@ test('only the selected fixture structure is applied on save', async ({ page }) 
 test('BSC205 source preview, scope, publication and current total agree with local offerings', async ({
     page,
 }) => {
-    await page.goto('/admin/delivery');
+    await page.goto('/demo/admin/delivery');
     const row = page.getByRole('row').filter({ hasText: 'BSC205' });
     await row.getByRole('button', { name: 'Manage' }).click();
     const dialog = page.getByRole('dialog');

@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 
 test('the downloaded QA report records the run shown after checking again', async ({ page }, info) => {
-    await page.goto('/admin/qa-review');
+    await page.goto('/demo/admin/qa-review');
     const main = page.getByRole('main');
     const badge = main.getByText(/^Last run /);
     const initial = await badge.innerText();

@@ -43,7 +43,7 @@ test('pinning a moved topic gives it priority in both moderation entry points', 
 });
 
 test('printed student report contains the selected measures without workspace controls', async ({ page }) => {
-    await page.goto('/admin/reports');
+    await page.goto('/demo/admin/reports');
     await page.getByRole('tab', { name: 'Student' }).click();
     await page.emulateMedia({ media: 'print' });
     await expect(page.getByRole('heading', { name: 'Student', exact: true })).toBeVisible();

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test('an unavailable course keeps offering creation open until a valid selection is submitted', async ({ page }) => {
-    await page.goto('/admin/delivery');
+    await page.goto('/demo/admin/delivery');
     await page.getByRole('tabpanel').getByRole('button', { name: 'New offering' }).click();
     const dialog = page.getByRole('dialog');
     const course = dialog.getByLabel('Course', { exact: true });
@@ -17,7 +17,7 @@ test('an unavailable course keeps offering creation open until a valid selection
 });
 
 test('restore preview explicitly reports that no restore was scheduled', async ({ page }) => {
-    await page.goto('/admin/administration');
+    await page.goto('/demo/admin/administration');
     await page.getByRole('tab', { name: 'Backup and recovery' }).click();
     await page.getByRole('button', { name: 'Restore', exact: true }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Schedule restore' }).click();

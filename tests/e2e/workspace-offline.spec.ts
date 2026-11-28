@@ -12,7 +12,7 @@ test('installed public fixtures render offline and private namespaces stay netwo
     for (const role of ['admin', 'lecturer', 'student', 'guardian']) {
         expect(routes.filter(route => route.name.startsWith(`workspace.${role}.`)).length, `${role} workspace routes`).toBeGreaterThan(0);
     }
-    await page.goto('/admin/reports');
+    await page.goto('/demo/admin/reports');
     const heading = page.getByRole('main').getByRole('heading', { name: 'Reports and analytics', exact: true });
     await expect(heading).toBeVisible();
     await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));

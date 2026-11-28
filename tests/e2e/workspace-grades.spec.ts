@@ -7,7 +7,7 @@ test('same-name second marking never unlocks the published learner', async ({ pa
         const body = (await response.text()).replaceAll('Chinedu Okafor', 'Blessing Okonkwo');
         await route.fulfill({ response, body });
     });
-    await page.goto('/admin/gradebook');
+    await page.goto('/demo/admin/gradebook');
     const locked = page.getByRole('row').filter({ hasText: 'AOU/2023/0412' });
     const eligible = page.getByRole('row').filter({ hasText: 'AOU/2024/1187' });
     await expect(eligible).toContainText('Blessing Okonkwo');
@@ -23,7 +23,7 @@ test('same-name second marking never unlocks the published learner', async ({ pa
 });
 
 test('score edits validate, regrade and enter moderation with one history entry', async ({ page }) => {
-    await page.goto('/admin/gradebook');
+    await page.goto('/demo/admin/gradebook');
     const row = page.getByRole('row').filter({ hasText: 'AOU/2023/0901' });
     const score = row.getByRole('spinbutton').first();
     await expect(page.getByRole('columnheader', { name: 'Grade', exact: true })).toBeVisible();
@@ -60,7 +60,7 @@ test('only the officer can confirm release and only approved rows are released',
     await page.keyboard.press('Escape');
     await page.getByRole('button', { name: 'Second marker' }).click();
     await expect(page.getByRole('option', { name: 'Approve', exact: true })).toHaveCount(0);
-    await page.goto('/admin/gradebook');
+    await page.goto('/demo/admin/gradebook');
     await page.getByRole('button', { name: 'Publish results' }).first().click();
     await expect(page.getByRole('dialog')).toContainText('75 total. Recorded grade: B. Boundary preview: A.');
     await page.getByRole('button', { name: 'Confirm publication' }).click();
@@ -72,7 +72,7 @@ test('only the officer can confirm release and only approved rows are released',
 });
 
 test('an officer cannot mark or release another result once all results are published', async ({ page }) => {
-    await page.goto('/admin/gradebook');
+    await page.goto('/demo/admin/gradebook');
     const dialog = page.getByRole('dialog');
     for (const matric of ['AOU/2024/1187', 'AOU/2022/0067', 'AOU/2024/1322']) {
         await page.getByRole('button', { name: 'Second marker' }).click();

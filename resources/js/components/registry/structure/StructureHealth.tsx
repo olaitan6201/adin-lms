@@ -35,7 +35,7 @@ export function StructureHealth({
                         </div>
                     </div>
                 ))}
-                <div className="rounded-xl border border-ink-100 p-3.5 [&_dt]:text-ink-500">
+                <div className="rounded-xl border border-ink-100 p-3.5">
                     <Details entries={healthScope} />
                 </div>
             </div>

@@ -45,7 +45,7 @@ export function Records({
     rowKeys,
     actions,
     children,
-    tableClass,
+    tableClass = '',
     keyboardScroll = false,
     footer,
     bodyClassName,
@@ -74,7 +74,7 @@ export function Records({
     return (
         <Card {...{ title, subtitle, actions, bodyClassName }}>
             {children}
-            <div className={`[&_.tbl]:leading-[1.25rem] [&_.tbl_.btn-sm]:leading-[1.25rem] ${tableClass ?? ''}`}>
+            <div className={tableClass}>
                 <Table
                     columns={columns}
                     rows={displayRows}

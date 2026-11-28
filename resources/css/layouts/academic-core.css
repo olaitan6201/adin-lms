@@ -44,7 +44,7 @@ html:has(.academic-register) {
     outline-offset: 3px;
 }
 
-.academic-register .register-row[aria-current='page'] {
+.academic-register .tbl tbody tr:has([aria-current='page']) {
     box-shadow: inset 3px 0 var(--color-brand-800);
     background-color: var(--color-muted);
     font-weight: 600;

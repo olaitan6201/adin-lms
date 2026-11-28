@@ -26,7 +26,7 @@ export function ScoreFilters({
             </Action>
             {tool === 'state' && (
                 <select
-                    className="select"
+                    className="select w-auto"
                     aria-label="Filter by state"
                     value={state}
                     onChange={(e) => filter(e.target.value)}
@@ -42,7 +42,7 @@ export function ScoreFilters({
             {tool === 'search' && (
                 <input
                     autoFocus
-                    className="input"
+                    className="input w-auto max-w-[16rem]"
                     aria-label="Find student"
                     placeholder="Find student"
                     value={search}

@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Action } from '@/components/ui/controls/Action';
 import { Card } from '@/components/ui/layout/Card';
 import { PageHeader } from '@/components/ui/layout/PageHeader';
-import { Table } from '@/components/ui/data-display/Table';
 import { Sections } from './Sections';
 import { Drawer } from './Drawer';
 import { Note } from '@/components/ui/feedback/Note';
@@ -14,6 +13,7 @@ import { Weights } from './gradebook/Weights';
 import { ScoreFilters } from './gradebook/ScoreFilters';
 import { ScoreTable } from './gradebook/ScoreTable';
 import { PublicationReview } from './gradebook/PublicationReview';
+import { HistoryPanel } from './gradebook/HistoryPanel';
 import { useScoreSheet } from './gradebook/useScoreSheet';
 
 type Props = {
@@ -114,17 +114,7 @@ export default function GradebookDesk({
             )}
             {tab === 1 && <Weights policy={policy} saved={weights} save={setWeights} />}
             {tab === 2 && <Moderation rows={rows} filter={showStage} />}
-            {tab === 3 && (
-                <Card
-                    title="Score and result history"
-                    subtitle="Every change keeps the previous value, the reason and the author"
-                >
-                    <Table
-                        columns={['When', 'Who', 'Change', 'Reason']}
-                        rows={history.map((h) => [h.when, h.who, h.change, h.reason])}
-                    />
-                </Card>
-            )}
+            {tab === 3 && <HistoryPanel entries={history} />}
             <Note amber>
                 Published results are immutable in place. Any correction is applied as an approved version
                 with its own reason and audit trail.

@@ -1,3 +1,4 @@
+import { Disclosure } from './Disclosure';
 import { Link } from '@inertiajs/react';
 import type { Choice } from './RecordForm';
 
@@ -16,10 +17,7 @@ export function CoreSelection({ workspace, kind, records, selected, other }: {
     }
 
     return (
-        <details>
-            <summary className="min-h-11 cursor-pointer py-3 text-sm font-medium hover:underline focus-visible:outline-ring">
-                Choose {kind === 'course' ? 'a course' : 'a curriculum version'}
-            </summary>
+        <Disclosure label={`Choose ${kind === 'course' ? 'a course' : 'a curriculum version'}`}>
             <ul className="max-h-64 divide-y divide-border overflow-y-auto rounded-md border border-border">
                 {records.map((record) => {
                     const query = new URLSearchParams({ [kind]: record.id });
@@ -42,6 +40,6 @@ export function CoreSelection({ workspace, kind, records, selected, other }: {
                     );
                 })}
             </ul>
-        </details>
+        </Disclosure>
     );
 }

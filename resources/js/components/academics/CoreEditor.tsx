@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import RecordForm, { type Field } from './RecordForm';
+import { Disclosure } from './Disclosure';
 
 export function CoreEditor({ title, submit, action, fields, method, description }: {
     title: string;
@@ -10,10 +11,7 @@ export function CoreEditor({ title, submit, action, fields, method, description 
     description?: ReactNode;
 }) {
     return (
-        <details className="min-w-0 border-t border-border">
-            <summary className="min-h-11 cursor-pointer py-3 text-sm font-medium hover:underline focus-visible:outline-ring">
-                {title}
-            </summary>
+        <Disclosure label={title} className="min-w-0 border-t border-border">
             {description && <p className="mb-2 text-sm text-muted-foreground">{description}</p>}
             <RecordForm
                 title={submit}
@@ -23,6 +21,6 @@ export function CoreEditor({ title, submit, action, fields, method, description 
                 resetOnSuccess={method !== 'patch'}
                 preserveScroll
             />
-        </details>
+        </Disclosure>
     );
 }

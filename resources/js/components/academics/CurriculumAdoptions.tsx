@@ -1,3 +1,4 @@
+import { Disclosure } from './Disclosure';
 import { CoreEditor } from './CoreEditor';
 import { field, type Choice } from './RecordForm';
 import { RegistryPanel, RegistryTable } from './RegistryPanel';
@@ -18,16 +19,13 @@ export function CurriculumAdoptions({ curriculum, sessions, cohorts, edit, appro
             subtitle="Record which approved version applies to a pathway, academic session and entry cohort."
         >
             {cohorts.length > 0 ? (
-                <details>
-                    <summary className="min-h-11 cursor-pointer py-3 text-sm font-medium hover:underline focus-visible:outline-ring">
-                        Registered entry cohorts
-                    </summary>
+                <Disclosure label="Registered entry cohorts">
                     <ul className="list-disc space-y-1 pl-5 text-sm">
                         {cohorts.map((cohort) => (
                             <li key={cohort.id} className="wrap-anywhere">{cohort.name}</li>
                         ))}
                     </ul>
-                </details>
+                </Disclosure>
             ) : (
                 <p className="text-sm text-muted-foreground">No entry cohorts have been registered.</p>
             )}

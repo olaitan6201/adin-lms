@@ -34,6 +34,7 @@ const personal: ModuleKey[] = ['settings/notifications'];
 const engagement: ModuleKey[] = ['communication', 'calendar', 'reports'];
 const adminEngagement: ModuleKey[] = ['reports'];
 const assessment: ModuleKey[] = ['assignments', 'cbt', 'gradebook', 'attendance'];
+const adminAssessment: ModuleKey[] = ['assignments', 'cbt', 'gradebook'];
 
 export const roles: Record<RoleKey, Role> = {
     admin: {
@@ -43,7 +44,7 @@ export const roles: Record<RoleKey, Role> = {
         groups: {
             Academic: ['curriculum', 'delivery'],
             Content: ['content', 'course'],
-            Assessment: assessment,
+            Assessment: adminAssessment,
             Engagement: adminEngagement,
             System: ['qa', 'administration'],
             Personal: personal,

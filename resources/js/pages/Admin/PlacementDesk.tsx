@@ -114,7 +114,7 @@ function PlacementUpdate({ row, current }: { row: PlacementRow; current: boolean
                 id={`placement-row-${row.id}`}
                 href={row.url}
                 aria-current={current ? 'page' : undefined}
-                className="register-row link flex min-h-11 flex-wrap items-center justify-between gap-2 py-3"
+                className="register-row flex min-h-11 flex-wrap items-center justify-between gap-2 py-3"
                 onSuccess={() => focusAfterRegistryNavigation(placementDetailHeadingId)}
             >
                 <span className="link tnum min-w-0 wrap-anywhere">

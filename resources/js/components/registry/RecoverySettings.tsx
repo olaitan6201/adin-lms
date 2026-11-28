@@ -1,6 +1,6 @@
 import { Action } from '@/components/ui/controls/Action';
 import { type Desk, Field } from './Desk';
-import { Metrics, Records, status } from './Records';
+import { Records, status } from './Records';
 
 type Props = {
     backups: string[][];
@@ -9,6 +9,19 @@ type Props = {
     runBackup: () => void;
     desk: Desk;
 };
+
+function BackupMetrics({ rows }: { rows: [string, string, string?][] }) {
+    return (
+        <div className="mb-4 grid gap-3 sm:grid-cols-4">
+            {rows.map(([label, value]) => (
+                <div key={label} className="rounded-xl border border-ink-100 bg-ink-50/60 p-3.5">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-400">{label}</p>
+                    <p className="mt-1 text-[15px] font-semibold text-ink-900 tnum">{value}</p>
+                </div>
+            ))}
+        </div>
+    );
+}
 
 export function RecoverySettings({ backups, metrics, drillDate, runBackup, desk }: Props) {
     function restore() {
@@ -43,17 +56,25 @@ export function RecoverySettings({ backups, metrics, drillDate, runBackup, desk 
             }
             columns={['Job', 'When', 'Size', 'Verification', 'Recovery point', '']}
             rows={backups.map(([name, when, size, verification, point]) => [
-                name,
-                when,
-                size,
+                <span key="name" className="font-medium text-ink-800">
+                    {name}
+                </span>,
+                <span key="when" className="text-[13px] text-ink-600">
+                    {when}
+                </span>,
+                <span key="size" className="text-[13px] tnum">
+                    {size}
+                </span>,
                 status(verification, verification === 'Passed' ? 'emerald' : 'amber'),
-                point,
+                <span key="point" className="text-[12.5px] text-ink-500">
+                    {point}
+                </span>,
                 <Action key="restore" size="sm" onClick={() => desk.notify(`Restore drill scheduled for ${drillDate}`)}>
                     Restore drill
                 </Action>,
             ])}
         >
-            <Metrics rows={metrics} />
+            <BackupMetrics rows={metrics} />
         </Records>
     );
 }

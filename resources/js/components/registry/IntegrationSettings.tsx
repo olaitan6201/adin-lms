@@ -59,7 +59,7 @@ export function IntegrationSettings({ connections, portability, update, desk }: 
                     {connections.map((connection) => (
                         <div key={connection.id} className="rounded-xl border border-ink-100 p-4">
                             <div className="flex items-start justify-between gap-3">
-                                <div>
+                                <div className="min-w-0">
                                     <p className="text-[13.5px] font-semibold">{connection.name}</p>
                                     <p className="mt-0.5 text-xs text-ink-500">{connection.type}</p>
                                 </div>
@@ -88,9 +88,13 @@ export function IntegrationSettings({ connections, portability, update, desk }: 
                 subtitle="Formats verified by round trip before migration scope is committed"
                 columns={['Format', 'Support', 'Verification']}
                 rows={portability.map((item) => [
-                    item.format,
+                    <span key="format" className="font-medium text-ink-800">
+                        {item.format}
+                    </span>,
                     status(item.state, item.state === 'planned' ? 'slate' : undefined),
-                    item.detail,
+                    <span key="detail" className="text-[13px] text-ink-500">
+                        {item.detail}
+                    </span>,
                 ])}
             />
         </>

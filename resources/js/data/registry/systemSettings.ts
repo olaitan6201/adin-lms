@@ -13,7 +13,7 @@ export const privacy = [
 ] as const;
 export const features = [['manifest.webmanifest','Name, icons, colours and shortcuts for the installed application.'],['Service worker','Caches the application shell so a cold start works without a network.'],['Icon set','192, 512 and maskable PNG icons rendered from the institutional crest.'],['Install control','In the navigation footer, with a plain explanation when the browser cannot offer a prompt.']];
 export const identity = { name:'Adin Open University', system:'AdinOpen LMS', email:'helpdesk@adin-u.com', logo:'/brand/adin/crest.svg' };
-export const accessibilitySummary: [string,string,string?][] = [['Automated checks in this build','8 areas'],['Items still to test','6 areas'],['Conformance report published','No']];
+export const accessibilitySummary: [string,string,string?][] = [['Automated checks in this build','8 areas','text-brand-700'],['Items still to test','6 areas','text-amber-700'],['Conformance report published','No','text-rose-700']];
 export const shortcuts = [['Ctrl K','Open the command palette'],['Tab','Move between the rail, the top bar and the main region'],['Escape','Close the palette, the drawer and any open panel'],['Enter or Space','Activate the focused control']];
 export const initialBackups = [
     ['Nightly full','26 Nov 2026, 02:00','41.2 GB','Passed','24 hours'],

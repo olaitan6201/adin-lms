@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { AccessibilityPanel } from '@/components/registry/AccessibilityPanel';
 import { exportRecords, Register, useDesk, type Tab } from '@/components/registry/Desk';
-import { InstitutionSettings, Privacy } from '@/components/registry/InstitutionSettings';
+import { InstitutionSettings } from '@/components/registry/InstitutionSettings';
 import { IntegrationSettings } from '@/components/registry/IntegrationSettings';
+import { Privacy } from '@/components/registry/PrivacySettings';
 import { RecoverySettings } from '@/components/registry/RecoverySettings';
-import { Records, status } from '@/components/registry/Records';
 import { SecurityAudit } from '@/components/registry/SecurityAudit';
+import { ServicePerformance } from '@/components/registry/ServicePerformance';
 import { Action } from '@/components/ui/controls/Action';
 import { targets, verified } from '@/data/registry/accessibility';
 import {
@@ -51,19 +52,7 @@ export default function Administration() {
         setBackups((current) => [['Manual snapshot', when, '—', 'Queued', 'Point in time'], ...current]);
     }
 
-    const performance = (
-        <Records
-            title="Service performance"
-            subtitle="Measured against the agreed targets"
-            columns={['Metric', 'Observed', 'Target', 'Status']}
-            rows={performanceMetrics.map((metric) => [
-                metric.metric,
-                metric.value,
-                metric.target,
-                metric.state === 'good' ? status('On target', 'emerald') : status('Watch', 'amber'),
-            ])}
-        />
-    );
+    const performance = <ServicePerformance metrics={performanceMetrics} />;
 
     function exportAudit() {
         exportRecords('audit-export', auditLog);

@@ -47,15 +47,17 @@ export function SecurityAudit({ events, audit, desk }: SecurityAuditProps) {
                 actions={status(`${events.length} in 24 hours`, 'amber')}
                 columns={['Event', 'Severity', 'When', '']}
                 rows={events.map((event) => [
-                    <div key="event">
-                        {event.title}
-                        <p className="text-xs text-ink-500">{event.detail}</p>
+                    <div key="event" className="min-w-0">
+                        <p className="truncate font-medium text-ink-800">{event.title}</p>
+                        <p className="truncate text-[11.5px] text-ink-400">{event.detail}</p>
                     </div>,
                     status(
-                        cap(event.level),
+                        event.level === 'high' ? 'High' : event.level === 'medium' ? 'Medium' : 'Info',
                         event.level === 'high' ? 'rose' : event.level === 'medium' ? 'amber' : 'slate',
                     ),
-                    event.time,
+                    <span key="time" className="text-[12.5px] text-ink-500">
+                        {event.time}
+                    </span>,
                     <Action key="investigate" size="sm" onClick={() => investigate(event)}>
                         Investigate
                     </Action>,
@@ -70,7 +72,21 @@ export function SecurityAudit({ events, audit, desk }: SecurityAuditProps) {
                     </Action>
                 }
                 columns={['When', 'Who', 'Action', 'Detail', 'Source']}
-                rows={audit.map((entry) => [entry.when, entry.who, status(entry.action), entry.detail, entry.ip])}
+                rows={audit.map((entry) => [
+                    <span key="when" className="whitespace-nowrap text-[12.5px] text-ink-500">
+                        {entry.when}
+                    </span>,
+                    <span key="who" className="font-medium text-ink-800">
+                        {entry.who}
+                    </span>,
+                    status(entry.action, 'slate'),
+                    <span key="detail" className="text-[13px] text-ink-600">
+                        {entry.detail}
+                    </span>,
+                    <span key="ip" className="font-mono text-[11.5px] text-ink-400">
+                        {entry.ip}
+                    </span>,
+                ])}
             />
         </>
     );

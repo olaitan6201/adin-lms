@@ -10,8 +10,9 @@ const curriculumSection = 'Pathway curriculum';
 const adoptionSection = 'Cohorts and adoption';
 
 async function showSection(page: Page, label: string) {
-    await page.getByRole('tab', { name: label, exact: true }).click();
-    await expect(page.getByRole('tabpanel', { name: label, exact: true })).toBeVisible();
+    const pattern = new RegExp(`^${label}`);
+    await page.getByRole('tab', { name: pattern }).click();
+    await expect(page.getByRole('tabpanel', { name: pattern })).toBeVisible();
 }
 
 async function openEditor(page: Page, title: string) {

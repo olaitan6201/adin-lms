@@ -50,8 +50,15 @@ html:has(.registry-detail) {
     font-weight: 600;
 }
 
-.registry-detail :is(input, select) {
+.registry-detail :is([data-slot='button'], input, select) {
     min-height: 2.75rem;
+}
+
+.registry-detail :is([data-slot='button'], [data-slot='badge']) {
+    height: auto;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    white-space: normal;
 }
 
 .registry-detail .card :is(.card-head, .card-head + div) {

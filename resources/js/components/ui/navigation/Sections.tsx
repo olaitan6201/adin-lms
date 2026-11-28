@@ -37,6 +37,7 @@ export function Sections<Id extends string>({
                                 className="whitespace-nowrap border-b-2 border-transparent px-3.5 py-2.5 text-sm font-medium text-ink-500 transition-colors hover:text-ink-800 focus-visible:ring-inset data-[state=active]:border-brand-600 data-[state=active]:text-brand-800"
                             >
                                 {label}
+                                {' '}
                                 {count !== undefined && (
                                     <span className="tnum ml-1.5 rounded-full bg-ink-100 px-1.5 py-0.5 text-[11px] font-semibold text-ink-600">
                                         {count}

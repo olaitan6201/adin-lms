@@ -47,8 +47,7 @@ final class AttendanceStanding
     {
         return ClassSession::query()
             ->where('starts_at', '>=', $since)
-            ->where('ends_at', '<=', now())
-            ->where('status', '!=', ClassStatus::Cancelled->value);
+            ->where('status', ClassStatus::Held->value);
     }
 
     /** @return Builder<Attendance> */
@@ -57,8 +56,7 @@ final class AttendanceStanding
         $query = Attendance::query()
             ->join('classes', 'classes.id', '=', 'attendance.class_id')
             ->where('classes.starts_at', '>=', $since)
-            ->where('classes.ends_at', '<=', now())
-            ->where('classes.status', '!=', ClassStatus::Cancelled->value)
+            ->where('classes.status', ClassStatus::Held->value)
             ->groupBy('attendance.user_id')
             ->selectRaw('attendance.user_id as value')
             ->selectRaw('sum(case when attendance.status = ? then 1 else 0 end) as counted', [AttendanceStatus::Present->value])

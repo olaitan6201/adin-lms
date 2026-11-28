@@ -93,7 +93,7 @@ test('reviews numbered placements and confirms delivery by keyboard without expo
     await expect(enrolment.locator('option:checked')).toHaveText(`${offering} · A`);
     const link = page.getByRole('button', { name: 'Link enrolment' });
     await activate(page, link);
-    await checkedError(page, enrolment, /offering needs an exact course link/i);
+    await checkedError(page, enrolment, /The offering needs an exact course link to the approved curriculum\. Ask the academic delivery team to verify the link in Delivery links, then try again once it is confirmed\./);
 
     await signIn(delivery, `structure-${project}`, /\/admin\/overview$/);
     await activate(delivery, (await primary(delivery)).getByRole('link', { name: 'Delivery links', exact: true }));

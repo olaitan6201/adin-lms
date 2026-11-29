@@ -50,7 +50,7 @@ export function MarkingQueue({
         >
             <Table
                 columns={['Student', 'Submitted', 'Timing', 'Status', 'Score', '']}
-                empty="No submissions for this assignment."
+                empty={filterTitle ? 'No submissions for this assignment.' : 'No submissions are awaiting marking.'}
                 rowKeys={rows.map((script) => script.id)}
                 rows={rows.map((r) => [
                     <RecordName key="student" name={r.student} meta={r.matric} />,

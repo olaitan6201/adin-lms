@@ -3,7 +3,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 
 // Explicit public workspace route names. Never infer eligibility from a role prefix.
 const modules = {
-    admin: 'curriculum delivery content course assignments cbt gradebook reports qa administration settings.notifications',
+    admin: 'curriculum delivery content course reports qa administration settings.notifications',
     lecturer: 'overview courses course assignments cbt gradebook attendance communication calendar reports settings.notifications',
     student: 'overview courses course assignments exam results downloads communication calendar settings.notifications',
     guardian: 'progress settings.notifications',

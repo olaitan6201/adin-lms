@@ -4,8 +4,6 @@ const drawerCounts: Readonly<Partial<Record<string, 1 | 2>>> = {
     'admin/curriculum': 2,
     'admin/delivery': 1,
     'admin/content': 2,
-    'admin/assignments': 2,
-    'admin/cbt': 2,
     'lecturer/assignments': 2,
     'lecturer/cbt': 2,
     'lecturer/attendance': 1,

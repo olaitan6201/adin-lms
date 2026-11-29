@@ -74,8 +74,8 @@ test('separates slot controls, adds exact points and persists the UTC interval f
     }
 });
 
-test('officer can choose between same-title offering links by their accessible names', async ({ page }) => {
-    await signIn(page, 'exam-office');
+test('officer can choose between same-title offering links by their accessible names', async ({ page }, info) => {
+    await signIn(page, `exam-office-${info.project.name}`);
     await page.goto('/examinations-office');
     const name = 'Introduction to Computing · DEMO-CSC101-2026-';
     await expect(page.getByRole('link', { name: `${name}1`, exact: true })).toBeVisible();

@@ -18,14 +18,17 @@ final class CbtBankRows
     /** @return list<array<string, mixed>> */
     public function rows(): array
     {
-        $banks = QuestionBank::query()->with('course:id,code,title')->orderBy('topic')->get();
+        $banks = QuestionBank::query()
+            ->with('course:id,code', 'course.curriculumCourses:id,course_id,title')
+            ->orderBy('topic')
+            ->get();
         $versions = $this->latestVersions($banks->pluck('id')->all());
 
         return $banks->map(fn (QuestionBank $bank): array => [
             'id' => $bank->id,
             'topic' => $bank->topic,
             'course' => $bank->course?->code ?? 'No course code',
-            'courseTitle' => $bank->course?->title ?? 'No curriculum course',
+            'courseTitle' => $bank->course?->curriculumCourses->first()?->title ?? 'No curriculum course',
             'questions' => $versions->get($bank->id, collect())->count(),
             'types' => $versions->get($bank->id, collect())
                 ->pluck('kind')

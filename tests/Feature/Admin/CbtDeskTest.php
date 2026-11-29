@@ -25,6 +25,8 @@ class CbtDeskTest extends AssessmentCase
                 ->component('Admin/Cbt')
                 ->has('banks', 1)
                 ->where('banks.0.topic', 'Basics')
+                ->where('banks.0.course', $this->offering->curriculumCourse->course->code)
+                ->where('banks.0.courseTitle', $this->offering->curriculumCourse->title)
                 ->where('banks.0.questions', 1)
                 ->where('banks.0.types', 'mcq')
                 ->has('exams', 1)

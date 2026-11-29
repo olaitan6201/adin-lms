@@ -1,20 +1,8 @@
-import { execFileSync } from 'node:child_process';
-import { join } from 'node:path';
+import { signInTo } from './officer-login';
 import { expect, type Browser, type Locator, type Page } from '@playwright/test';
 
 export async function signIn(page: Page, role: string, destination: RegExp) {
-    await page.goto('/login');
-    await page.locator('[name=email]').fill(`${role}@demo.example.test`);
-    await page.locator('[name=password]').fill('password');
-    await page.getByRole('button', { name: /sign in/i }).click();
-    const code = execFileSync('php', [
-        '-r',
-        'require "vendor/autoload.php"; echo (new PragmaRX\\Google2FA\\Google2FA)->getCurrentOtp(file_get_contents($argv[1]));',
-        join(process.env.PORTAL_E2E_RUN!, `${role}.factor`),
-    ], { encoding: 'utf8' });
-    await page.getByLabel('Authenticator code').fill(code);
-    await page.getByRole('button', { name: /verify code/i }).click();
-    await expect(page).toHaveURL(destination);
+    await signInTo(page, role, destination);
 }
 
 export async function tabTo(page: Page, target: Locator, limit = 40) {

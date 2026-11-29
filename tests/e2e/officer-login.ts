@@ -1,4 +1,4 @@
-import { type Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -47,15 +47,24 @@ async function restoreSession(role: string, page: Page): Promise<boolean> {
     return !/\/login|\/security\/challenge$/.test(page.url());
 }
 
-async function submitCode(page: Page, role: string): Promise<boolean> {
+/**
+ * Returns a code from a step the server has not accepted yet for this account and records the step as
+ * spent, so two specs sharing one fixture factor cannot each hand the same window to the server.
+ */
+export async function authenticatorCode(role: string): Promise<string> {
     let otp = currentStepAndOtp(role);
     if (otp.step === lastAcceptedStep(role)) {
         otp = await waitForNewStep(role);
     }
     writeFileSync(marker(role), otp.step, { mode: 0o600 });
+
+    return otp.code;
+}
+
+async function submitCode(page: Page, role: string): Promise<boolean> {
     const code = page.getByLabel('Authenticator code');
     await code.waitFor({ timeout: 20_000 });
-    await code.fill(otp.code);
+    await code.fill(await authenticatorCode(role));
     await page.getByRole('button', { name: /verify code/i }).click();
 
     return page.waitForURL((url) => !url.pathname.endsWith('/security/challenge'), { timeout: 10_000 })
@@ -100,4 +109,17 @@ export async function loginAs(page: Page, role: string) {
 
 export async function loginOffice(page: Page) {
     await loginAs(page, 'exam-office');
+}
+
+/**
+ * Signs a fixture account in from the form instead of a cached session so a spec can read the workspace
+ * landing the server gives that role. The code still comes from a step no other spec has spent.
+ */
+export async function signInTo(page: Page, role: string, destination: RegExp) {
+    await openSignInForm(page, role);
+    const code = page.getByLabel('Authenticator code');
+    await code.waitFor({ timeout: 20_000 });
+    await code.fill(await authenticatorCode(role));
+    await page.getByRole('button', { name: /verify code/i }).click();
+    await expect(page).toHaveURL(destination);
 }

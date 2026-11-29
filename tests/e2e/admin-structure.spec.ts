@@ -1,6 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { execFileSync } from 'node:child_process';
-import { join } from 'node:path';
+import { signInTo } from './officer-login';
 import { verifyNarrowHierarchy, verifyOversight } from './structure-layout-assertions';
 import { verifyAcademicRegister } from './structure-register-assertions';
 import { verifySharedRegisterImport } from './structure-register-import-assertions';
@@ -11,20 +10,9 @@ const structureUrl = '/admin/structure';
 test('structure imports and manual changes persist after reload', async ({ page }, info) => {
     test.setTimeout(95_000);
     const role = `structure-${info.project.name}`;
-    const secret = join(process.env.PORTAL_E2E_RUN!, `${role}.factor`);
-    const factor = execFileSync('php', [
-        '-r',
-        'require "vendor/autoload.php"; echo (new PragmaRX\\Google2FA\\Google2FA)->getCurrentOtp(file_get_contents($argv[1]));',
-        secret,
-    ], { encoding: 'utf8' });
     await page.goto(structureUrl);
     await expect(page).toHaveURL(/\/login$/);
-    await page.locator('[name=email]').fill(`${role}@demo.example.test`);
-    await page.locator('[name=password]').fill('password');
-    await page.getByRole('button', { name: /sign in/i }).click();
-    await page.getByLabel('Authenticator code').fill(factor);
-    await page.getByRole('button', { name: /verify code/i }).click();
-    await expect(page).toHaveURL(/\/admin\/overview$/);
+    await signInTo(page, role, /\/admin\/overview$/);
     await page.goto(structureUrl);
     await expect(page.getByRole('heading', { name: 'Academic structure', exact: true, level: 1 })).toBeVisible();
     await expect(page.getByRole('banner').getByText('Academic structure')).toBeVisible();

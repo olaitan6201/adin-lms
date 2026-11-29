@@ -14,7 +14,11 @@ use App\Http\Controllers\Admin\CbtDeskController;
 use App\Http\Controllers\Admin\ClassroomDeskController;
 use App\Http\Controllers\Admin\ClassroomOfferingOptions;
 use App\Http\Controllers\Admin\CommunicationDeskController;
+use App\Http\Controllers\Admin\ContentDeskController;
+use App\Http\Controllers\Admin\CourseDeskController;
 use App\Http\Controllers\Admin\CurriculumAdoptionController;
+use App\Http\Controllers\Admin\CurriculumDeskController;
+use App\Http\Controllers\Admin\DeliveryDeskController;
 use App\Http\Controllers\Admin\DeliveryLinksController;
 use App\Http\Controllers\Admin\GradebookDeskController;
 use App\Http\Controllers\Admin\OverviewController;
@@ -67,10 +71,10 @@ Route::middleware(['auth', 'admin'])->group(function (): void {
             ->name('quality.index');
 
         Route::middleware('cache.headers:private;no_store')->group(function (): void {
-            Route::inertia('curriculum', 'Admin/Curriculum')->middleware('can:view-academic-core')->name('admin.curriculum');
-            Route::inertia('delivery', 'Admin/Delivery')->middleware('can:manage-delivery-links')->name('admin.delivery');
-            Route::inertia('content', 'Admin/Content')->middleware('can:view-admin-content')->name('admin.content');
-            Route::inertia('course', 'Admin/Course')->middleware('can:view-admin-content')->name('admin.course');
+            Route::get('curriculum', [CurriculumDeskController::class, 'index'])->middleware('can:view-academic-core')->name('admin.curriculum');
+            Route::get('delivery', [DeliveryDeskController::class, 'index'])->middleware('can:manage-delivery-links')->name('admin.delivery');
+            Route::get('content', [ContentDeskController::class, 'index'])->middleware('can:view-admin-content')->name('admin.content');
+            Route::get('course', [CourseDeskController::class, 'index'])->middleware('can:view-admin-content')->name('admin.course');
             Route::prefix('classroom')
                 ->name('admin.classroom')
                 ->controller(ClassroomDeskController::class)

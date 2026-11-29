@@ -96,7 +96,7 @@ export default function AttendanceDesk({
     }
 
     function show(session: Session) {
-        if (register && openRegister) {
+        if (openRegister) {
             openRegister(session);
 
             return;

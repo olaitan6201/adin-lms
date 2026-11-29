@@ -6,7 +6,7 @@ use Illuminate\Support\Str;
 $screens = [
     'admin' => [
         'curriculum', 'delivery', 'content', 'course',
-        'gradebook', 'reports', 'qa',
+        'reports', 'qa',
         'administration', 'settings/notifications',
     ],
     'lecturer' => [

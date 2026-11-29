@@ -1,0 +1,109 @@
+import { examDatabase } from './exam-fixture';
+import { loginOffice } from './officer-login';
+import { expect, test, type Page } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
+
+// The officer sign-in can wait for the next authenticator step, which outlasts the default test budget.
+test.describe.configure({ timeout: 90_000 });
+
+const offering = 'DEMO-CSC101-2026-1';
+
+type SheetFixture = { item: string; score: string; learner: string; matric: string; title: string };
+
+/**
+ * Marks one learner of the seeded offering with a record this spec owns and removes afterwards.
+ */
+function seedMark(db: ReturnType<typeof examDatabase>, project: string): SheetFixture {
+    const item = randomUUID();
+    const score = randomUUID();
+    const title = `Officer sheet ${project}`;
+    const book = db.prepare(`SELECT g.id, o.id AS offering FROM gradebooks g
+        JOIN offerings o ON o.id = g.offering_id WHERE o.external_offering_id = ?`).get(offering) as {
+        id: string; offering: string;
+    };
+    const learner = db.prepare(`SELECT e.id, s.matric_number AS matric FROM enrolments e
+        JOIN students s ON s.id = e.student_id JOIN users u ON u.id = s.user_id
+        WHERE e.offering_id = ? AND e.status = 'registered' AND u.full_name IS NOT NULL
+        ORDER BY e.id LIMIT 1`).get(book.offering) as { id: string; matric: string };
+    const officer = db.prepare("SELECT id FROM users WHERE email = 'exam-office@demo.example.test'")
+        .get() as { id: string };
+    db.prepare(`INSERT INTO assessment_items (id, gradebook_id, title, kind, weight_percent, maximum_score)
+        VALUES (?, ?, ?, 'manual', 100, 10)`).run(item, book.id, title);
+    db.prepare(`INSERT INTO assessment_scores (id, item_id, enrolment_id, revision, points, changed_by, changed_at, reason)
+        VALUES (?, ?, ?, 1, 8, ?, datetime('now'), 'Marked against the guide')`).run(score, item, learner.id, officer.id);
+
+    return { item, score, learner: learner.id, matric: learner.matric, title };
+}
+
+function dropMark(db: ReturnType<typeof examDatabase>, fixture: SheetFixture) {
+    db.prepare('DELETE FROM assessment_scores WHERE id = ?').run(fixture.score);
+    db.prepare('DELETE FROM assessment_items WHERE id = ?').run(fixture.item);
+}
+
+async function openSheet(page: Page, reference: string) {
+    await page.goto('/admin/gradebook');
+    await expect(page.getByRole('heading', { name: 'Gradebook', exact: true, level: 1 })).toBeVisible();
+    await page.getByLabel('Find a course').fill('DEMO-CSC101');
+    // Lookup results portal to document.body, so they are outside the field subtree.
+    await page.getByRole('option', { name: new RegExp(reference) }).click();
+    await expect(page.getByText(`reference ${reference}`)).toBeVisible();
+}
+
+test('the officer reads a recorded mark and filters the standing', async ({ page }, info) => {
+    const db = examDatabase();
+    const mark = seedMark(db, info.project.name);
+    try {
+        await loginOffice(page);
+        await openSheet(page, offering);
+        const row = page.getByRole('row').filter({ hasText: mark.matric });
+        await expect(row).toContainText('Not computed');
+        await expect(row.getByRole('cell', { name: '8', exact: true })).toBeVisible();
+        await expect(row.getByRole('button', { name: 'Moderation' })).toHaveCount(0);
+
+        await page.getByLabel('Standing').selectOption('published');
+        await expect(page.getByText('No learner matches this filter.')).toBeVisible();
+        await page.getByLabel('Standing').selectOption('');
+        await expect(row).toBeVisible();
+    } finally {
+        dropMark(db, mark);
+        db.close();
+    }
+});
+
+test('the officer reads the policy, the history and downloads the sheet', async ({ page }, info) => {
+    const db = examDatabase();
+    const mark = seedMark(db, info.project.name);
+    try {
+        await loginOffice(page);
+        await openSheet(page, offering);
+        await page.getByRole('button', { name: 'Weights and rubric' }).click();
+        await expect(page.getByRole('heading', { name: 'Assessment weights and grading policy' })).toBeVisible();
+        await expect(page.getByRole('cell', { name: mark.title, exact: true })).toBeVisible();
+        await expect(page.getByText('from 70% upwards')).toBeVisible();
+
+        await page.getByRole('button', { name: 'Change history' }).click();
+        const change = page.getByRole('row').filter({ hasText: mark.matric });
+        await expect(change).toContainText('new → 8');
+        await expect(change).toContainText('Marked against the guide');
+
+        await page.getByRole('button', { name: 'Score sheet' }).click();
+        const downloaded = page.waitForEvent('download');
+        await page.getByRole('button', { name: 'Result sheet' }).click();
+        const file = await downloaded;
+        expect(file.suggestedFilename()).toBe('demo-csc101-gradebook.csv');
+        const path = info.outputPath(file.suggestedFilename());
+        await file.saveAs(path);
+        const csv = await readFile(path, 'utf8');
+        const cells = (line: string) => line.match(/"[^"]*"/g)?.map((cell) => cell.slice(1, -1)) ?? [];
+        const headings = cells(csv.split('\r\n')[0]);
+        const learnerLine = csv.split('\r\n').find((line) => line.includes(mark.matric)) ?? '';
+        const learnerCells = cells(learnerLine);
+        expect(headings).toContain(`${mark.title} /10`);
+        expect(learnerCells[headings.indexOf(`${mark.title} /10`)]).toBe('8');
+        expect(learnerCells.at(-1)).toBe('Not computed');
+    } finally {
+        dropMark(db, mark);
+        db.close();
+    }
+});

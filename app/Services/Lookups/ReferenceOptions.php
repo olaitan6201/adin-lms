@@ -52,14 +52,18 @@ final class ReferenceOptions
         return Course::query()
             ->where(function (Builder $builder) use ($query): void {
                 LikeSearch::contains($builder, 'code', $query);
-                LikeSearch::contains($builder, 'title', $query, or: true);
+                $builder->orWhereHas(
+                    'curriculumCourses',
+                    fn (Builder $curriculum) => LikeSearch::contains($curriculum, 'title', $query),
+                );
             })
+            ->with('curriculumCourses:id,course_id,title')
             ->orderBy('code')
             ->limit(20)
-            ->get(['id', 'code', 'title'])
+            ->get(['id', 'code'])
             ->map(fn (Course $course): array => [
                 'value' => $course->id,
-                'label' => $course->code.' · '.$course->title,
+                'label' => trim($course->code.' · '.$course->curriculumCourses->first()?->title, ' ·'),
                 'description' => $course->code,
             ])
             ->all();

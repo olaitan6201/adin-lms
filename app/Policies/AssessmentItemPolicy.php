@@ -27,8 +27,10 @@ class AssessmentItemPolicy
     }
 
     /**
-     * The institution-wide examination authority may administer any item; a lecturer may administer
-     * only the offerings they teach.
+     * The authority a desk write acts under: the institution-scoped examination permission, which reaches
+     * any item, or the teaching ownership of the offering the item belongs to. The examination permission
+     * is matched on the institution scope only, so a faculty or department scoped grant qualifies for
+     * neither and is answered at the route gate before this method runs.
      */
     public function administers(User $user, AssessmentItem $item): bool
     {

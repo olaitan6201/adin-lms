@@ -24,9 +24,9 @@ export function PortalTopbar({ path, title, menu }: {
                     <p className="truncate text-[11px] font-medium tracking-[0.1em] text-ink-500 uppercase">
                         {context}
                     </p>
-                    <h2 className="truncate text-[15px] font-semibold tracking-[-0.01em] text-ink-900">
+                    <p className="truncate text-[15px] font-semibold tracking-[-0.01em] text-ink-900">
                         {title}
-                    </h2>
+                    </p>
                 </div>
                 <div className="portal-tools" key={path}>
                     <PortalSearch />

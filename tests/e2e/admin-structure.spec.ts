@@ -27,7 +27,7 @@ test('structure imports and manual changes persist after reload', async ({ page 
     await expect(page).toHaveURL(/\/admin\/overview$/);
     await page.goto(structureUrl);
     await expect(page.getByRole('heading', { name: 'Academic structure', exact: true, level: 1 })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Academic structure', exact: true, level: 2 })).toBeVisible();
+    await expect(page.getByRole('banner').getByText('Academic structure')).toBeVisible();
     await expect(page.getByRole('main')).toHaveCount(1);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(info.project.use.viewport!.width);
     if (info.project.name === 'phone') {

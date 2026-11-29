@@ -26,6 +26,15 @@ class AssessmentItemPolicy
         return $this->teaches($user, $item->gradebook->offering);
     }
 
+    /**
+     * The institution-wide examination authority may administer any item; a lecturer may administer
+     * only the offerings they teach.
+     */
+    public function administers(User $user, AssessmentItem $item): bool
+    {
+        return $this->examOfficer($user) || $this->mark($user, $item);
+    }
+
     public function teaches(User $user, Offering $offering): bool
     {
         return TeachingAllocation::where('offering_id', $offering->id)->whereHas(

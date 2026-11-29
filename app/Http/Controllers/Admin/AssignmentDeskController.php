@@ -8,6 +8,7 @@ use App\Http\Requests\Assessment\SubmissionMarkRequest;
 use App\Models\AssessmentItem;
 use App\Models\Assignment;
 use App\Models\SubmissionVersion;
+use App\Policies\AssessmentItemPolicy;
 use App\Services\Admin\AssignmentDeskPage;
 use App\Services\Assessment\ConfigureAssignment;
 use App\Services\Assessment\RecordSubmissionMark;
@@ -38,9 +39,11 @@ final class AssignmentDeskController
 
     public function store(
         StoreAssignmentDeskRequest $request,
+        AssessmentItemPolicy $access,
         ConfigureAssignment $action,
     ): RedirectResponse {
         $item = AssessmentItem::findOrFail($request->validated('item'));
+        abort_unless($access->administers($request->user(), $item), 403);
         $action->run(
             $item,
             $request->safe()->except('item'),
@@ -54,8 +57,10 @@ final class AssignmentDeskController
     public function update(
         UpdateAssignmentDeskRequest $request,
         Assignment $assignment,
+        AssessmentItemPolicy $access,
         ReviseAssignment $action,
     ): RedirectResponse {
+        abort_unless($access->administers($request->user(), $assignment->item), 403);
         $action->run($assignment, $request->validated(), $request->user());
 
         return to_route('admin.assignments');
@@ -64,9 +69,12 @@ final class AssignmentDeskController
     public function mark(
         SubmissionMarkRequest $request,
         SubmissionVersion $version,
+        AssessmentItemPolicy $access,
         RecordSubmissionMark $action,
     ): RedirectResponse {
         abort_unless($version->submission->assignment()->exists(), 404);
+        $item = $version->submission->assignment->item;
+        abort_unless($access->administers($request->user(), $item), 403);
         $action->run($version, $request->user(), $request->validated(), $request->file('script'));
 
         return to_route('admin.assignments');

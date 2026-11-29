@@ -9,6 +9,7 @@ use App\Models\AssessmentItem;
 use App\Models\Examination;
 use App\Models\Question;
 use App\Models\QuestionBank;
+use App\Policies\AssessmentItemPolicy;
 use App\Services\Admin\CbtBankRows;
 use App\Services\Admin\CbtDeskPage;
 use App\Services\Admin\CbtExaminationView;
@@ -57,8 +58,12 @@ final class CbtDeskController
         return response()->json($view->read($examination))->header('Cache-Control', 'private, no-store');
     }
 
-    public function storeQuestion(StoreQuestionDeskRequest $request, QuestionAuthoring $authoring): RedirectResponse
-    {
+    public function storeQuestion(
+        StoreQuestionDeskRequest $request,
+        AssessmentItemPolicy $access,
+        QuestionAuthoring $authoring,
+    ): RedirectResponse {
+        abort_unless($access->examOfficer($request->user()), 403);
         $authoring->create($request->validated('course'), $request->safe()->except('course'));
 
         return to_route('admin.cbt');
@@ -67,8 +72,10 @@ final class CbtDeskController
     public function updateQuestion(
         UpdateQuestionDeskRequest $request,
         Question $question,
+        AssessmentItemPolicy $access,
         QuestionAuthoring $authoring,
     ): RedirectResponse {
+        abort_unless($access->examOfficer($request->user()), 403);
         $course = $question->bank?->course_id ?? abort(422, 'Question has no curriculum course.');
         $authoring->update($question, $course, $request->validated());
 
@@ -77,9 +84,11 @@ final class CbtDeskController
 
     public function storeExamination(
         StoreExaminationDeskRequest $request,
+        AssessmentItemPolicy $access,
         ScheduleExamination $action,
     ): RedirectResponse {
         $item = AssessmentItem::findOrFail($request->validated('item'));
+        abort_unless($access->administers($request->user(), $item), 403);
         $action->run($item, $request->validated(), $request->user());
 
         return to_route('admin.cbt');

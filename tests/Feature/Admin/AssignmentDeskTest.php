@@ -9,6 +9,7 @@ use App\Models\Assignment;
 use App\Models\AuditLog;
 use App\Models\Gradebook;
 use App\Models\SubmissionVersion;
+use App\Policies\AssessmentItemPolicy;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Feature\Assessment\AssessmentCase;
 
@@ -58,6 +59,28 @@ class AssignmentDeskTest extends AssessmentCase
         $this->assertNotNull(AssessmentScore::firstOrFail()->released_at);
         $this->as($this->officer)->get('/admin/assignments')
             ->assertInertia(fn (Assert $page) => $page->where('assignments.0.marked', 1)->has('queue', 0));
+    }
+
+    public function test_desk_writes_are_authorized_by_the_assessment_policy(): void
+    {
+        $assignment = $this->configuredAssignment();
+        $version = $this->submit($assignment);
+        $policy = app(AssessmentItemPolicy::class);
+        $learner = $this->member->student->user;
+
+        $this->assertTrue($policy->administers($this->officer, $assignment->item));
+        $this->assertTrue($policy->administers($this->marker, $assignment->item));
+        $this->assertFalse($policy->administers($learner, $assignment->item));
+
+        $this->as($learner)->post("/admin/assignments/versions/{$version->id}/mark", [
+            'points' => '10',
+            'reason' => 'Not the marker',
+        ])->assertForbidden();
+        $this->as($this->marker)->post("/admin/assignments/versions/{$version->id}/mark", [
+            'points' => '10',
+            'reason' => 'Not an admin desk actor',
+        ])->assertForbidden();
+        $this->assertDatabaseMissing('assessment_scores', ['submission_version_id' => $version->id]);
     }
 
     public function test_officer_configures_an_unassigned_item_once(): void

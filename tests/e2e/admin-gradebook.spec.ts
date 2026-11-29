@@ -28,6 +28,11 @@ function seedMark(db: ReturnType<typeof examDatabase>, project: string): SheetFi
         ORDER BY e.id LIMIT 1`).get(book.offering) as { id: string; matric: string };
     const officer = db.prepare("SELECT id FROM users WHERE email = 'exam-office@demo.example.test'")
         .get() as { id: string };
+    // The run database is shared by every spec in the shard, so a mark left by an aborted run is replaced
+    // rather than duplicated underneath this one.
+    db.prepare('DELETE FROM assessment_scores WHERE item_id IN (SELECT id FROM assessment_items WHERE gradebook_id = ? AND title = ?)')
+        .run(book.id, title);
+    db.prepare('DELETE FROM assessment_items WHERE gradebook_id = ? AND title = ?').run(book.id, title);
     db.prepare(`INSERT INTO assessment_items (id, gradebook_id, title, kind, weight_percent, maximum_score)
         VALUES (?, ?, ?, 'manual', 100, 10)`).run(item, book.id, title);
     db.prepare(`INSERT INTO assessment_scores (id, item_id, enrolment_id, revision, points, changed_by, changed_at, reason)

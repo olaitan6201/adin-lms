@@ -9,7 +9,12 @@ export function examDatabase() {
     if (!run.startsWith(realpathSync('.agent-work/browser-tests') + sep + 'run-')) {
         throw new Error('Disposable browser database required.');
     }
-    return new DatabaseSync(realpathSync(resolve(run, 'portal.sqlite')));
+    const db = new DatabaseSync(realpathSync(resolve(run, 'portal.sqlite')));
+    // The served application holds the same file with the journal mode it is seeded in, so a fixture
+    // write waits for that lock instead of aborting the spec with SQLITE_BUSY.
+    db.exec('PRAGMA busy_timeout = 8000');
+
+    return db;
 }
 
 export function examItem(db: DatabaseSync, title: string, maximumScore: string): string {

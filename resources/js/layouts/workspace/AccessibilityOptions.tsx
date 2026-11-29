@@ -1,9 +1,7 @@
-import { workspaceUrl } from '@/lib/workspaceUrl';
 import { Link } from '@inertiajs/react';
 import { Icon } from '@/components/icons/Icon';
 import { Popover } from 'radix-ui';
 import { useEffect, useState } from 'react';
-import type { RoleKey } from './navigation';
 import { useWorkspaceOverlays } from './WorkspaceOverlays';
 
 const textSizes = [
@@ -12,9 +10,9 @@ const textSizes = [
     { value: 'xl', label: 'Larger' },
 ] as const;
 
-export function AccessibilityOptions({ role, settings }: { role?: RoleKey; settings?: string }) {
+export function AccessibilityOptions({ settings }: { settings?: string }) {
+    const settingsHref = settings;
     const { notify } = useWorkspaceOverlays();
-    const settingsHref = role ? workspaceUrl(`${role}/settings/notifications`) : settings;
     const [scale, setScale] = useState(() => {
         try {
             return localStorage.getItem('workspace-text-size') || 'md';

@@ -16,8 +16,7 @@ void createInertiaApp({
 });
 
 if ('serviceWorker' in navigator && window.isSecureContext) {
-    const worker = import.meta.env.PROD ? '/portal-worker.js?fixtures' : '/portal-worker.js';
-    void navigator.serviceWorker.register(worker, { updateViaCache: 'none' }).catch(() => {
+    void navigator.serviceWorker.register('/portal-worker.js', { updateViaCache: 'none' }).catch(() => {
         // The online portal remains usable when installation is unavailable.
     });
 }

@@ -25,7 +25,6 @@ return Application::configure(basePath: dirname(__DIR__))
             __DIR__.'/../routes/web/learning.php',
             __DIR__.'/../routes/web/operations.php',
             __DIR__.'/../routes/web/people.php',
-            __DIR__.'/../routes/web/workspaces.php',
         ],
         commands: __DIR__.'/../routes/console.php',
         health: '/up',

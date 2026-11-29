@@ -7,11 +7,9 @@ import {
     DialogTitle,
     DialogTrigger,
 } from '@/components/ui/dialog';
-import { workspaceUrl } from '@/lib/workspaceUrl';
 import { Link } from '@inertiajs/react';
 import { Icon } from '@/components/icons/Icon';
 import { useEffect, useRef, useState } from 'react';
-import { entries, roles } from '../workspace/navigation';
 import { useWorkspaceShell } from '../workspace/shellModel';
 
 export function PortalSearch() {
@@ -20,19 +18,12 @@ export function PortalSearch() {
     const [query, setQuery] = useState('');
     const { input, results, focusInput, navigateResults } = usePaletteFocus();
     const panel = useRef<HTMLDivElement>(null);
-    const destinations = live
-        ? live.groups.flatMap(({ label: section, links }) => links.map(({ href, label, Icon: Mark }) => ({
-            href,
-            label,
-            section,
-            mark: <Mark className="size-4" aria-hidden="true" />,
-        })))
-        : entries.map(({ key, role, label, icon }) => ({
-            href: workspaceUrl(key),
-            label,
-            section: roles[role].label,
-            mark: <Icon name={icon} className="size-4" />,
-        }));
+    const destinations = (live?.groups ?? []).flatMap(({ label: section, links }) => links.map(({ href, label, Icon: Mark }) => ({
+        href,
+        label,
+        section,
+        mark: <Mark className="size-4" aria-hidden="true" />,
+    })));
     const normalizedQuery = query.trim()
         .toLowerCase();
     const matches = destinations
@@ -98,14 +89,14 @@ export function PortalSearch() {
                 onOpenAutoFocus={focusInput}
                 onKeyDown={navigateResults}
             >
-                <DialogTitle className="sr-only">Search workspace screens</DialogTitle>
+                <DialogTitle className="sr-only">Search screens</DialogTitle>
                 <div className="flex items-center gap-3 border-b border-ink-100 px-4">
                     <Icon name="search" className="size-4 text-ink-500" />
                     <input
                         autoComplete="off"
                         ref={input}
                         aria-label="Search screens"
-                        placeholder={live ? 'Search screens...' : 'Search screens, courses, students...'}
+                        placeholder="Search screens..."
                         className="min-w-0 flex-1 border-0 bg-transparent py-4 text-sm text-ink-800 placeholder:text-ink-500 focus:outline-none focus:ring-0"
                         value={query}
                         onChange={event => setQuery(event.target.value)}

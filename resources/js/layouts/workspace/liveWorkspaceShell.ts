@@ -2,7 +2,6 @@ import type { WorkspaceShellModel } from '@/types/navigation/shell';
 import { navigationGroups, type Destination } from '../portal/navigationGroups';
 
 export type PortalProps = {
-    screenKey?: string;
     signedIn?: boolean;
     workspaceHome?: string;
     branding?: { institution: string; logoWhite: string; logoFull: string };

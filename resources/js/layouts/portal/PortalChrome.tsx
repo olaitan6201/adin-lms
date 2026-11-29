@@ -1,22 +1,17 @@
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { Icon } from '@/components/icons/Icon';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { entries } from '../workspace/navigation';
 import { useWorkspaceShell } from '../workspace/shellModel';
 import { useWorkspaceOverlays } from '../workspace/WorkspaceOverlays';
-import { WorkspaceDrawerEdge } from '../workspace/WorkspaceDrawerEdge';
 import { PortalRail } from './PortalRail';
 import { PortalTopbar } from './PortalTopbar';
 import { ConnectionStatus } from './ConnectionStatus';
 
-type Screen = (typeof entries)[number];
-export function PortalChrome({ path, screen, title, children }: {
+export function PortalChrome({ path, title, children }: {
     path: string;
-    screen?: Screen;
     title: string;
     children: ReactNode;
 }) {
-    const { role, key } = screen ?? {};
     const { brand, live } = useWorkspaceShell();
     const { close } = useWorkspaceOverlays();
     const [open, setOpen] = useState(false);
@@ -84,8 +79,6 @@ export function PortalChrome({ path, screen, title, children }: {
                 <SheetDescription className="sr-only">{brand.institution}</SheetDescription>
                 <PortalRail
                     path={path}
-                    role={role}
-                    screen={key}
                     onNavigate={() => setOpen(false)}
                     close={
                         <SheetClose
@@ -107,12 +100,11 @@ export function PortalChrome({ path, screen, title, children }: {
                 {live ? 'Skip to content' : 'Skip to main content'}
             </a>
             <aside className="rail hidden lg:flex" aria-label="Primary navigation">
-                <PortalRail path={path} role={role} screen={key} />
+                <PortalRail path={path} />
             </aside>
             <div className="flex min-w-0 flex-1 flex-col lg:pl-[var(--rail-w)]">
                 <PortalTopbar
                     path={path}
-                    role={role}
                     title={title}
                     menu={mobileMenu}
                 />
@@ -130,7 +122,6 @@ export function PortalChrome({ path, screen, title, children }: {
                     </div>
                 </Content>
             </div>
-            {key && <WorkspaceDrawerEdge screen={key} />}
         </div>
     );
 }

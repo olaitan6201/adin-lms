@@ -1,0 +1,99 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Requests\Admin\StoreExaminationDeskRequest;
+use App\Http\Requests\Admin\StoreQuestionDeskRequest;
+use App\Http\Requests\Admin\UpdateQuestionDeskRequest;
+use App\Models\AssessmentItem;
+use App\Models\Examination;
+use App\Models\Question;
+use App\Models\QuestionBank;
+use App\Services\Admin\CbtBankRows;
+use App\Services\Admin\CbtDeskPage;
+use App\Services\Admin\CbtExaminationView;
+use App\Services\Assessment\QuestionAuthoring;
+use App\Services\Assessment\ScheduleExamination;
+use App\Services\Lookups\ReferenceOptions;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
+
+final class CbtDeskController
+{
+    public function index(CbtDeskPage $page): Response
+    {
+        return Inertia::render('Admin/Cbt', $page->read());
+    }
+
+    public function courses(Request $request, ReferenceOptions $options): JsonResponse
+    {
+        return $this->options($request, fn (string $query): array => $options->courses($query));
+    }
+
+    public function items(Request $request, ReferenceOptions $options): JsonResponse
+    {
+        return $this->options($request, fn (string $query): array => $options->examItems($query));
+    }
+
+    public function blueprint(Request $request, CbtDeskPage $page): JsonResponse
+    {
+        $request->validate(['item' => ['required', 'uuid', 'exists:assessment_items,id']]);
+        $item = AssessmentItem::findOrFail((string) $request->input('item'));
+        abort_if(Examination::where('item_id', $item->id)->exists(), 404);
+
+        return response()->json($page->blueprint($item))->header('Cache-Control', 'private, no-store');
+    }
+
+    public function bank(QuestionBank $bank, CbtBankRows $rows): JsonResponse
+    {
+        return response()->json($rows->detail($bank))->header('Cache-Control', 'private, no-store');
+    }
+
+    public function examination(Examination $examination, CbtExaminationView $view): JsonResponse
+    {
+        return response()->json($view->read($examination))->header('Cache-Control', 'private, no-store');
+    }
+
+    public function storeQuestion(StoreQuestionDeskRequest $request, QuestionAuthoring $authoring): RedirectResponse
+    {
+        $authoring->create($request->validated('course'), $request->safe()->except('course'));
+
+        return to_route('admin.cbt');
+    }
+
+    public function updateQuestion(
+        UpdateQuestionDeskRequest $request,
+        Question $question,
+        QuestionAuthoring $authoring,
+    ): RedirectResponse {
+        $course = $question->bank?->course_id ?? abort(422, 'Question has no curriculum course.');
+        $authoring->update($question, $course, $request->validated());
+
+        return to_route('admin.cbt');
+    }
+
+    public function storeExamination(
+        StoreExaminationDeskRequest $request,
+        ScheduleExamination $action,
+    ): RedirectResponse {
+        $item = AssessmentItem::findOrFail($request->validated('item'));
+        $action->run($item, $request->validated(), $request->user());
+
+        return to_route('admin.cbt');
+    }
+
+    /** @param  callable(string): array<int, array<string, mixed>>  $lookup
+     */
+    private function options(Request $request, callable $lookup): JsonResponse
+    {
+        $request->validate(['q' => ['nullable', 'string', 'max:191']]);
+        $query = trim((string) $request->input('q', ''));
+
+        return response()
+            ->json(['options' => mb_strlen($query) < 2 ? [] : $lookup($query)])
+            ->header('Cache-Control', 'private, no-store');
+    }
+}

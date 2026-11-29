@@ -1,0 +1,42 @@
+<?php
+
+namespace App\Services\Assessment;
+
+use App\Enums\Assessment\AssessmentEvent;
+use App\Models\AssessmentItem;
+use App\Models\AuditLog;
+use App\Models\Examination;
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Schedules a sitting on an unconfigured examination item and records who did it.
+ */
+final class ScheduleExamination
+{
+    public function __construct(private BuildExamination $build) {}
+
+    public function run(AssessmentItem $item, array $data, User $actor): Examination
+    {
+        return DB::transaction(function () use ($item, $data, $actor): Examination {
+            $item = AssessmentItem::lockForUpdate()->findOrFail($item->id);
+            $item->forceFill(['title' => $data['title']])->save();
+            $this->build->run($item, $data);
+            $exam = Examination::where('item_id', $item->id)->firstOrFail();
+            AuditLog::forceCreate([
+                'action' => AssessmentEvent::ExaminationScheduled->value,
+                'actor_id' => $actor->id,
+                'subject_key' => $exam->id,
+                'occurred_at' => now(),
+                'details' => [
+                    'item' => $item->id,
+                    'title' => $item->title,
+                    'opens_at' => $exam->opens_at->toIso8601String(),
+                    'closes_at' => $exam->closes_at->toIso8601String(),
+                ],
+            ]);
+
+            return $exam;
+        });
+    }
+}

@@ -4,6 +4,7 @@ namespace App\Services\Lookups;
 
 use App\Enums\Assessment\ItemKind;
 use App\Models\AssessmentItem;
+use App\Models\Course;
 use App\Models\Department;
 use App\Models\Faculty;
 use App\Models\Lecturer;
@@ -50,11 +51,48 @@ final class ReferenceOptions
      */
     public function assignmentItems(string $query): array
     {
+        return $this->deskItems(ItemKind::Assignment, 'assignments', $query);
+    }
+
+    /**
+     * @return list<array{value: string, label: string, description: string|null}>
+     */
+    public function examItems(string $query): array
+    {
+        return $this->deskItems(ItemKind::Exam, 'examinations', $query);
+    }
+
+    /**
+     * @return list<array{value: string, label: string, description: string|null}>
+     */
+    public function courses(string $query): array
+    {
+        return Course::query()
+            ->where(function (Builder $builder) use ($query): void {
+                LikeSearch::contains($builder, 'code', $query);
+                LikeSearch::contains($builder, 'title', $query, or: true);
+            })
+            ->orderBy('code')
+            ->limit(20)
+            ->get(['id', 'code', 'title'])
+            ->map(fn (Course $course): array => [
+                'value' => $course->id,
+                'label' => $course->code.' · '.$course->title,
+                'description' => $course->code,
+            ])
+            ->all();
+    }
+
+    /**
+     * @return list<array{value: string, label: string, description: string|null}>
+     */
+    private function deskItems(ItemKind $kind, string $settingsTable, string $query): array
+    {
         return AssessmentItem::query()
-            ->where('kind', ItemKind::Assignment->value)
+            ->where('kind', $kind->value)
             ->whereNotExists(fn ($builder) => $builder->selectRaw('1')
-                ->from('assignments')
-                ->whereColumn('assignments.item_id', 'assessment_items.id'))
+                ->from($settingsTable)
+                ->whereColumn($settingsTable.'.item_id', 'assessment_items.id'))
             ->where(function (Builder $builder) use ($query): void {
                 LikeSearch::contains($builder, 'title', $query);
                 $builder->orWhereHas(

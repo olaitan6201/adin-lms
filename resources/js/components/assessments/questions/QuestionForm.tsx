@@ -13,9 +13,19 @@ type Props = {
     initial?: Partial<QuestionFormValues>;
     submitLabel: string;
     cancelHref: string;
+    hidden?: Record<string, string>;
+    onSuccess?: () => void;
 };
 
-export function QuestionForm({ action, method = 'post', initial, submitLabel, cancelHref }: Props) {
+export function QuestionForm({
+    action,
+    method = 'post',
+    initial,
+    submitLabel,
+    cancelHref,
+    hidden = {},
+    onSuccess,
+}: Props) {
     const [kind, setKind] = useState<QuestionKind>(initial?.kind ?? 'mcq');
     const choices = kind === 'mcq' || kind === 'true_false';
     const accepted = choices || kind === 'gap_fill' || kind === 'short_answer';
@@ -25,10 +35,19 @@ export function QuestionForm({ action, method = 'post', initial, submitLabel, ca
         <Form
             action={action}
             method={method}
+            onSuccess={onSuccess}
             className="grid min-w-0 gap-4 rounded-lg border p-4 sm:p-5 [&_button[type=submit]]:h-auto [&_button[type=submit]]:min-h-9 [&_button[type=submit]]:whitespace-normal"
         >
             {({ processing, errors, recentlySuccessful }) => (
                 <>
+                    {Object.entries(hidden).map(([name, value]) => (
+                        <input
+                            key={name}
+                            type="hidden"
+                            name={name}
+                            value={value}
+                        />
+                    ))}
                     <PortalField
                         label="Bank topic"
                         name="topic"

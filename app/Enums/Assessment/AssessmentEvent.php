@@ -7,6 +7,7 @@ enum AssessmentEvent: string
     case ScoreRecorded = 'score.recorded';
     case AssignmentConfigured = 'assignment.configured';
     case AssignmentRevised = 'assignment.revised';
+    case ExaminationScheduled = 'examination.scheduled';
     case ExamStarted = 'exam.started';
     case SaveRejected = 'exam.save_rejected';
     case ExamSubmitted = 'exam.submitted';

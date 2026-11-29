@@ -1,9 +1,15 @@
 import { useState } from 'react';
 import { PortalField } from '@/components/forms/PortalForm';
 
-export function ExamWindow({ errors = {} }: { errors?: Record<string, string> }) {
-    const [opens, setOpens] = useState('');
-    const [closes, setCloses] = useState('');
+export function ExamWindow({
+    errors = {},
+    defaults,
+}: {
+    errors?: Record<string, string>;
+    defaults?: { opens: string; closes: string };
+}) {
+    const [opens, setOpens] = useState(defaults?.opens ?? '');
+    const [closes, setCloses] = useState(defaults?.closes ?? '');
     const formatter = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'long' });
     const preview = (value: string) => formatter.format(new Date(`${value}Z`));
     return (

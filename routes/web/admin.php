@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\AccountGrantsController;
 use App\Http\Controllers\Admin\AssignmentDeskController;
 use App\Http\Controllers\Admin\AttendanceDeskController;
 use App\Http\Controllers\Admin\CalendarDeskController;
+use App\Http\Controllers\Admin\CbtDeskController;
 use App\Http\Controllers\Admin\ClassroomDeskController;
 use App\Http\Controllers\Admin\ClassroomOfferingOptions;
 use App\Http\Controllers\Admin\CommunicationDeskController;
@@ -256,6 +257,26 @@ Route::prefix('admin')->middleware(['auth', 'cache.headers:private;no_store'])->
                 ->middleware('throttle:60,1')
                 ->name('.mark');
         });
-    Route::inertia('cbt', 'Admin/Cbt')->middleware('can:view-admin-assessments')->name('admin.cbt');
+    Route::prefix('cbt')
+        ->name('admin.cbt')
+        ->controller(CbtDeskController::class)
+        ->middleware('can:view-admin-assessments')
+        ->group(function (): void {
+            Route::get('/', 'index')->name('');
+            Route::get('courses', 'courses')->middleware('throttle:60,1')->name('.courses');
+            Route::get('items', 'items')->middleware('throttle:60,1')->name('.items');
+            Route::get('blueprint', 'blueprint')->middleware('throttle:60,1')->name('.blueprint');
+            Route::get('banks/{bank}', 'bank')->whereUuid('bank')->middleware('throttle:60,1')->name('.banks.show');
+            Route::get('examinations/{examination}', 'examination')
+                ->whereUuid('examination')
+                ->middleware('throttle:60,1')
+                ->name('.examinations.show');
+            Route::post('questions', 'storeQuestion')->middleware('throttle:30,1')->name('.questions.store');
+            Route::put('questions/{question}', 'updateQuestion')
+                ->whereUuid('question')
+                ->middleware('throttle:30,1')
+                ->name('.questions.update');
+            Route::post('examinations', 'storeExamination')->middleware('throttle:30,1')->name('.examinations.store');
+        });
     Route::inertia('gradebook', 'Admin/Gradebook')->middleware('can:view-admin-assessments')->name('admin.gradebook');
 });

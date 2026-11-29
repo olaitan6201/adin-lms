@@ -2,6 +2,7 @@
 
 namespace App\Services\Admin;
 
+use App\Enums\Assessment\AssessmentWindow;
 use App\Enums\EnrolmentStatus;
 use App\Http\Requests\Assessment\AssessmentUpload;
 use App\Models\AssessmentScore;
@@ -107,7 +108,7 @@ final class AssignmentDeskPage
         $submissions = $context['submissions']->get($assignment->id, collect());
         $latest = $submissions->map(fn (Submission $submission) => $context['versionsOf']->get($submission->id))->filter();
         $now = CarbonImmutable::now();
-        $state = $now->lt($assignment->opens_at) ? 'scheduled' : ($now->gt($assignment->closes_at) ? 'closed' : 'open');
+        $state = AssessmentWindow::between($assignment->opens_at, $assignment->closes_at, $now)->value;
         $late = $latest->filter(fn (SubmissionVersion $version): bool => $version->submitted_at->gt($assignment->due_at))->count();
 
         return [

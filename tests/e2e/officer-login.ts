@@ -34,11 +34,29 @@ async function waitForNewStep(): Promise<{ step: string; code: string }> {
     throw new Error('The authenticator step never advanced past the accepted window.');
 }
 
+let officeSession: string | null = null;
+
+async function restoreOfficeSession(page: Page): Promise<boolean> {
+    if (officeSession === null) {
+        return false;
+    }
+    await page.context().addCookies(JSON.parse(officeSession));
+    await page.goto('/dashboard');
+
+    return !/\/login|\/security\/challenge$/.test(page.url());
+}
+
 /**
  * Signs the seeded examination officer in. The server rejects a code replayed inside a window it
  * already accepted, so a sign-in that lands in that window waits for the step to advance.
+ *
+ * The first sign-in per worker keeps its session cookies so later specs restore them instead of
+ * spending another authenticator window.
  */
 export async function loginOffice(page: Page) {
+    if (await restoreOfficeSession(page)) {
+        return;
+    }
     await page.goto('/login');
     await page.locator('[name=email]').fill('exam-office@demo.example.test');
     await page.locator('[name=password]').fill('password');
@@ -53,4 +71,5 @@ export async function loginOffice(page: Page) {
     await page.getByLabel('Authenticator code').fill(otp.code);
     await page.getByRole('button', { name: /verify code/i }).click();
     await expect(page).not.toHaveURL(/\/login|\/security\/challenge$/);
+    officeSession = JSON.stringify(await page.context().cookies());
 }

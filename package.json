@@ -11,7 +11,8 @@
         "test:structure": "node --test tests/frontend/structure.test.mjs",
         "test:frontend": "node --test tests/frontend/*.test.mjs",
         "dev": "vite",
-        "test:e2e": "npm run build && playwright test && playwright test --config=playwright.academic-core.config.ts && playwright test --config=playwright.placements.config.ts"
+        "test:e2e": "npm run build && node tests/e2e/run-sharded.mjs",
+        "test:e2e:serial": "playwright test"
     },
     "devDependencies": {
         "@playwright/test": "1.62.1",

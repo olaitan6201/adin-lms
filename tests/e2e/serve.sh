@@ -9,6 +9,8 @@ export DB_CONNECTION=sqlite DB_DATABASE="$run/portal.sqlite" DB_URL=''
 export APP_ENV=testing APP_DEBUG=false
 export APP_KEY="base64:$(php -r 'echo base64_encode(random_bytes(32));')"
 export SESSION_DRIVER=file CACHE_STORE=array MAIL_MAILER=array QUEUE_CONNECTION=sync
+# Shards already spread the load across servers, so one request at a time stays the deterministic default.
+export PHP_CLI_SERVER_WORKERS="${PORTAL_E2E_SERVER_WORKERS:-1}"
 export APP_URL="http://127.0.0.1:${PORTAL_TEST_PORT:-19173}"
 touch "$DB_DATABASE"
 php artisan migrate --seed --force

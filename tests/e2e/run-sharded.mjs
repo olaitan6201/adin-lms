@@ -51,7 +51,7 @@ function run(job) {
 
 async function main() {
     const queue = jobs();
-    const running = new Map();
+    const running = new Set();
     const results = [];
 
     while (queue.length || running.size) {

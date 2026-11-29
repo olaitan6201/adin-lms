@@ -5,6 +5,7 @@ namespace App\Services\Assessment;
 use App\Models\Question;
 use App\Models\QuestionBank;
 use App\Models\QuestionVersion;
+use App\Services\Lookups\LikeSearch;
 use Illuminate\Support\Collection;
 
 class QuestionBankBrowser
@@ -18,7 +19,7 @@ class QuestionBankBrowser
             ->where('revision', fn ($query) => $query->from('question_versions as latest')
                 ->selectRaw('max(latest.revision)')
                 ->whereColumn('latest.question_id', 'question_versions.question_id'))
-            ->when($filters['q'] ?? null, fn ($query, $term) => $query->where('prompt', 'like', '%'.$term.'%'))
+            ->when($filters['q'] ?? null, fn ($query, $term) => LikeSearch::contains($query, 'prompt', $term))
             ->when($filters['kind'] ?? null, fn ($query, $kind) => $query->where('kind', $kind))
             ->when($filters['topic'] ?? null, fn ($query, $topic) => $query->whereHas(
                 'question.bank',

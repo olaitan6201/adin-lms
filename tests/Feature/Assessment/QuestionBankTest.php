@@ -107,6 +107,19 @@ class QuestionBankTest extends AssessmentCase
         $this->assertSame(0, Examination::count());
     }
 
+    public function test_bank_search_folds_case_and_keeps_wildcards_literal(): void
+    {
+        $this->setupItems(['exam']);
+        $bank = "/courses/{$this->offering->id}/question-banks";
+        $this->as($this->marker)->post($bank, [...$this->questionPayload(), 'prompt' => 'Loop Invariant Setup'])
+            ->assertRedirect();
+
+        $this->as($this->marker)->get("{$bank}?q=".urlencode('loop invariant'))
+            ->assertInertia(fn (Page $page) => $page->has('questions', 1));
+        $this->as($this->marker)->get("{$bank}?q=".urlencode('%'))
+            ->assertInertia(fn (Page $page) => $page->has('questions', 0));
+    }
+
     private function questionPayload(): array
     {
         return [

@@ -120,7 +120,10 @@ class GradebookDeskTest extends AssessmentCase
             ->assertJsonPath('options.0.value', $this->offering->id)
             ->assertJsonPath('options.0.description', "Ref {$this->offering->external_offering_id}");
         $this->as($this->officer)->getJson('/admin/gradebook/offerings?q=zz')->assertOk()->assertJsonCount(0, 'options');
-        $this->as($this->officer)->getJson('/admin/gradebook/offerings?q=co')->assertOk()->assertJsonCount(0, 'options');
+        $this->as($this->officer)->getJson('/admin/gradebook/offerings?q='.mb_substr($code, 0, 1))
+            ->assertOk()->assertJsonCount(0, 'options');
+        $this->as($this->officer)->getJson('/admin/gradebook/offerings?q='.mb_substr($code, 0, 2))
+            ->assertOk()->assertJsonCount(1, 'options')->assertJsonPath('options.0.value', $this->offering->id);
         $this->as($this->member->student->user)->getJson('/admin/gradebook/offerings?q='.$code)->assertForbidden();
     }
 

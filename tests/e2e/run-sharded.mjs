@@ -9,7 +9,7 @@ import { spawn } from 'node:child_process';
 import { mkdtempSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-const concurrency = Number(process.env.PORTAL_E2E_JOBS ?? 4);
+const concurrency = Math.max(1, Number(process.env.PORTAL_E2E_JOBS ?? 4));
 const basePort = Number(process.env.PORTAL_TEST_PORT ?? 19300);
 const defaultShards = Number(process.env.PORTAL_E2E_SHARDS ?? 4);
 const targets = process.argv.slice(2).length
@@ -64,8 +64,8 @@ async function main() {
 
             running.add(tracker);
         }
-        if (running.size === 0 || queue.length === 0) {
-            await Promise.race([...running, new Promise((delay) => setTimeout(delay, 250))]);
+        if (running.size) {
+            await Promise.race(running);
         }
     }
 

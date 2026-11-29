@@ -1,5 +1,4 @@
 import { expect, test, type Page } from '@playwright/test';
-import { randomUUID } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
 import { examDatabase, examItem, loginWithPassword, questions } from './exam-fixture';

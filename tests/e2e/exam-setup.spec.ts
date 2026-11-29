@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
-import { examDatabase, loginWithPassword, questions } from './exam-fixture';
+import { examDatabase, examItem, loginWithPassword, questions } from './exam-fixture';
 
 test.use({ timezoneId: 'America/Los_Angeles', serviceWorkers: 'block' });
 
@@ -19,11 +19,9 @@ async function signIn(page: Page, role: string) {
 test('separates slot controls, adds exact points and persists the UTC interval from a Pacific device', async ({ page }, info) => {
     const db = examDatabase();
     try {
-        const item = randomUUID();
+        const item = examItem(db, 'Fractional paper', '0.3');
         const topic = `Topic ${item}`;
         questions(db, topic);
-        db.prepare(`INSERT INTO assessment_items (id,gradebook_id,title,kind,weight_percent,maximum_score)
-            SELECT ?,gradebook_id,'Fractional paper','exam',0,0.3 FROM assessment_items WHERE title='Computing reflection'`).run(item);
         await signIn(page, `exam-setup-${info.project.name}`);
         await page.goto(`/assessment-items/${item}/questions/select`);
         await page.getByLabel('Opens (UTC)').fill('2027-01-05T01:30');

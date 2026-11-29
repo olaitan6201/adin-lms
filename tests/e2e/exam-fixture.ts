@@ -12,13 +12,20 @@ export function examDatabase() {
     return new DatabaseSync(realpathSync(resolve(run, 'portal.sqlite')));
 }
 
+export function examItem(db: DatabaseSync, title: string, maximumScore: string): string {
+    const id = randomUUID();
+    // The offering code is stable; seeded item titles are renamed by other specs, so lookups join through the gradebook.
+    db.prepare(`INSERT INTO assessment_items (id,gradebook_id,title,kind,weight_percent,maximum_score)
+        SELECT ?,g.id,?,'exam',0,? FROM gradebooks g JOIN offerings o ON o.id=g.offering_id
+        WHERE o.external_offering_id='DEMO-CSC101-2026-1'`).run(id, title, maximumScore);
+    return id;
+}
+
 export function paper(login: string) {
     const db = examDatabase();
-    const item = randomUUID();
+    const item = examItem(db, 'Visibility paper', '10');
     const exam = randomUUID();
     const attempt = randomUUID();
-    db.prepare(`INSERT INTO assessment_items (id,gradebook_id,title,kind,weight_percent,maximum_score)
-        SELECT ?,gradebook_id,'Visibility paper','exam',0,10 FROM assessment_items WHERE title='Computing reflection'`).run(item);
     db.prepare(`INSERT INTO examinations (id,item_id,opens_at,closes_at,duration_seconds,max_attempts,shuffle_options,security_policy)
         VALUES (?,?,datetime('now','-1 hour'),datetime('now','+1 hour'),600,1,0,'{"observe_visibility":true}')`).run(exam, item);
     db.prepare(`INSERT INTO examination_attempts (id,exam_id,enrolment_id,ordinal,started_at,expires_at,state)

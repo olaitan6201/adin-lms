@@ -41,8 +41,7 @@ const deskSections: Record<string, string> = {
     '/admin/attendance': 'Assessment',
     '/admin/communication': 'Engagement',
     '/admin/calendar': 'Engagement',
-    '/admin/reports': 'Engagement',
-    '/admin/administration': 'System',
+    '/operations': 'System',
 };
 
 const deskIcons: Record<string, LucideIcon> = {
@@ -57,8 +56,7 @@ const deskIcons: Record<string, LucideIcon> = {
     '/admin/attendance': CalendarCheck,
     '/admin/communication': MessageSquare,
     '/admin/calendar': CalendarDays,
-    '/admin/reports': ChartNoAxesCombined,
-    '/admin/administration': Settings,
+    '/operations': Settings,
 };
 
 function deskLinks(links: Destination[], section: string) {

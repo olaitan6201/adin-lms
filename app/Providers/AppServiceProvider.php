@@ -49,11 +49,6 @@ class AppServiceProvider extends ServiceProvider
             || $authority->institutionAllows($actor, PermissionCode::OperationsManage));
         Gate::define('view-admin-calendar', fn (User $actor): bool => $authority->institutionAllows($actor, PermissionCode::RosterRead)
             || $authority->institutionAllows($actor, PermissionCode::OperationsManage));
-        Gate::define('view-admin-reports', fn (User $actor): bool => $authority->institutionAllows($actor, PermissionCode::RosterRead)
-            || $authority->institutionAllows($actor, PermissionCode::ComplianceRead));
-        Gate::define('view-admin-administration', fn (User $actor): bool => $authority->institutionAllows($actor, PermissionCode::AccountsManage)
-            || $authority->institutionAllows($actor, PermissionCode::OperationsManage));
-
         Inertia::share('branding', Inertia::always(fn () => app(InstitutionBranding::class)->display()));
         View::composer('scorm-runtime.layout', fn ($view) => $view->with('branding', app(InstitutionBranding::class)->display()));
         Inertia::share('signedIn', Inertia::always(fn () => $identity->account(request()) !== null));

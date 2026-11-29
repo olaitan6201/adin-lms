@@ -20,6 +20,7 @@ use App\Http\Controllers\Admin\CurriculumAdoptionController;
 use App\Http\Controllers\Admin\CurriculumDeskController;
 use App\Http\Controllers\Admin\DeliveryDeskController;
 use App\Http\Controllers\Admin\DeliveryLinksController;
+use App\Http\Controllers\Admin\DeskRedirectController;
 use App\Http\Controllers\Admin\GradebookDeskController;
 use App\Http\Controllers\Admin\OverviewController;
 use App\Http\Controllers\Admin\PathwayCurriculumController;
@@ -103,9 +104,11 @@ Route::middleware(['auth', 'admin'])->group(function (): void {
             Route::get('calendar', CalendarDeskController::class)
                 ->middleware('can:view-admin-calendar')
                 ->name('admin.calendar');
-            Route::inertia('reports', 'Admin/Reports')->middleware('can:view-admin-reports')->name('admin.reports');
-            Route::inertia('administration', 'Admin/Administration')->middleware('can:view-admin-administration')->name('admin.administration');
-            Route::inertia('settings/notifications', 'Admin/Settings/Notifications')->name('admin.settings.notifications');
+            Route::controller(DeskRedirectController::class)->group(function (): void {
+                Route::get('reports', 'reports')->name('admin.reports');
+                Route::get('administration', 'administration')->name('admin.administration');
+                Route::get('settings/notifications', 'notifications')->name('admin.settings.notifications');
+            });
         });
 
         Route::prefix('structure')

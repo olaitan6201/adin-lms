@@ -9,7 +9,8 @@ import { spawn } from 'node:child_process';
 import { mkdtempSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-const concurrency = Math.max(1, Number(process.env.PORTAL_E2E_JOBS ?? 4));
+// Each shard serves one request at a time, so oversubscribing the machine turns slow responses into timeouts.
+const concurrency = Math.max(1, Number(process.env.PORTAL_E2E_JOBS ?? 2));
 const basePort = Number(process.env.PORTAL_TEST_PORT ?? 19300);
 const defaultShards = Number(process.env.PORTAL_E2E_SHARDS ?? 4);
 const targets = process.argv.slice(2).length

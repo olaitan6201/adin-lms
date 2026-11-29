@@ -22,11 +22,14 @@ class NoticeDeliveryTest extends CommunityTestCase
         $count = NotificationDelivery::count();
         $this->assertGreaterThan(0, $count);
         $this->assertDatabaseCount('jobs', $count);
+        // The default 128 MB budget is measured against memory_get_usage(true), which only grows within the
+        // suite process, so a worker run after hundreds of other tests would stop on memory and leave jobs.
         $this->artisan('queue:work', [
             'connection' => 'database',
             '--stop-when-empty' => true,
             '--sleep' => 0,
             '--tries' => 1,
+            '--memory' => 4096,
         ])->assertSuccessful();
         $this->assertSame(
             $count,

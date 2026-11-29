@@ -1,0 +1,61 @@
+import type { ContentDefaults, ContentModule } from '@/types/registry/content';
+import { DeskArea, DeskSelect, DeskText } from './Fields';
+
+const availability = [
+    { value: '1', label: 'Published to learners' },
+    { value: '0', label: 'Draft, hidden from learners' },
+];
+
+export function LessonForm({ module, defaults }: { module: ContentModule | null; defaults: ContentDefaults }) {
+    const kinds = defaults.kinds.map((kind) => ({ value: kind, label: kind }));
+
+    return (
+        <div className="space-y-3">
+            <DeskText
+                name="title"
+                label="Lesson title"
+                required
+                value={module?.title}
+            />
+            <DeskSelect
+                name="kind"
+                label="Lesson kind"
+                value={module?.kind}
+                options={kinds}
+            />
+            <DeskArea
+                name="body"
+                label="Objectives"
+                hint="What a learner should be able to do after this lesson."
+                value={module?.objectives}
+            />
+            <DeskText
+                name="position"
+                label="Order in the register"
+                type="number"
+                required
+                value={module?.order ?? defaults.position}
+            />
+            <DeskSelect
+                name="published"
+                label="Availability"
+                value={module ? (module.published ? '1' : '0') : '1'}
+                options={availability}
+            />
+            <div className="grid gap-3 sm:grid-cols-2">
+                <DeskText
+                    name="opens_at"
+                    label="Opens at"
+                    type="datetime-local"
+                    value={module?.opensAt}
+                />
+                <DeskText
+                    name="closes_at"
+                    label="Closes at"
+                    type="datetime-local"
+                    value={module?.closesAt}
+                />
+            </div>
+        </div>
+    );
+}

@@ -17,4 +17,19 @@ class LearningMaterialFactory extends Factory
             'download_allowed' => true,
         ];
     }
+
+    /** Withheld from learners: the flag LearningPolicy::released reads. */
+    public function restricted(): static
+    {
+        return $this->state(fn (): array => ['restrictions' => ['restricted']]);
+    }
+
+    /** A timed release window that has not opened yet. */
+    public function scheduled(): static
+    {
+        return $this->state(fn (): array => [
+            'opens_at' => now()->addWeek(),
+            'closes_at' => now()->addWeeks(2),
+        ]);
+    }
 }

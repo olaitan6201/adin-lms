@@ -1,0 +1,119 @@
+<?php
+
+namespace App\Services\Admin;
+
+use App\Models\LearningMaterial;
+use App\Models\MaterialVersion;
+use App\Models\Offering;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Number;
+
+/**
+ * Resource register rows and the version drawer payload for one offering.
+ */
+final class ContentResourceRows
+{
+    public function __construct(private ContentReleaseState $release) {}
+
+    /** @return list<array<string, mixed>> */
+    public function rows(Offering $offering): array
+    {
+        $materials = $this->materials($offering);
+        $versions = $this->versions($materials->pluck('id')->all());
+
+        return $materials->map(function (LearningMaterial $material) use ($versions): array {
+            $latest = $versions->get($material->id, collect())->first();
+
+            return [
+                'id' => $material->id,
+                'title' => $material->title,
+                'lesson' => $material->module->title,
+                'type' => $this->type($latest),
+                'size' => $latest?->file ? Number::fileSize((int) $latest->file->size_bytes) : null,
+                'updated' => $latest?->created_at->timezone(config('app.timezone'))->format('d M Y'),
+                'version' => $latest === null ? null : 'v'.$latest->revision,
+                'revisions' => $versions->get($material->id, collect())->count(),
+                'state' => $this->release->for($material)->value,
+                'detail' => route('admin.content.resources.show', ['material' => $material->id], absolute: false),
+            ];
+        })->all();
+    }
+
+    /** @return array<string, mixed> */
+    public function detail(LearningMaterial $material): array
+    {
+        $material->loadMissing('module:id,title,offering_id');
+        $versions = $this->versions([$material->id])->get($material->id, collect());
+        $latest = $versions->first();
+
+        return [
+            'id' => $material->id,
+            'title' => $material->title,
+            'lesson' => $material->module->title,
+            'type' => $this->type($latest),
+            'state' => $this->release->for($material)->value,
+            'access' => [
+                'downloadAllowed' => (bool) $material->download_allowed,
+                'opensAt' => $this->local($material->opens_at),
+                'closesAt' => $this->local($material->closes_at),
+            ],
+            'revisions' => $versions->map(fn (MaterialVersion $version): array => [
+                'revision' => $version->revision,
+                'date' => $version->created_at->timezone(config('app.timezone'))->format('d M Y'),
+                'author' => $version->createdBy?->full_name ?? 'Author without a profile',
+                'size' => $version->file ? Number::fileSize((int) $version->file->size_bytes) : null,
+                'link' => $version->file_id ? route('admin.content.files.download', [
+                    'offering' => $material->module->offering_id,
+                    'version' => $version->id,
+                ], absolute: false) : null,
+                'caption' => $version->caption_file_id !== null,
+                'transcript' => $version->transcript !== null,
+            ])->all(),
+            'update' => route('admin.content.materials.update', [
+                'offering' => $material->module->offering_id,
+                'material' => $material->id,
+            ], absolute: false),
+        ];
+    }
+
+    /** @return Collection<string, Collection<int, MaterialVersion>> */
+    private function versions(array $materialIds): Collection
+    {
+        return MaterialVersion::query()
+            ->with(['file:id,filename,media_type,size_bytes', 'createdBy:id,full_name'])
+            ->whereIn('material_id', $materialIds)
+            ->orderByDesc('revision')
+            ->get()
+            ->groupBy('material_id');
+    }
+
+    private function materials(Offering $offering): Collection
+    {
+        return LearningMaterial::query()
+            ->join('modules', 'modules.id', '=', 'learning_materials.module_id')
+            ->where('modules.offering_id', $offering->id)
+            ->orderBy('modules.position')
+            ->orderBy('learning_materials.title')
+            ->with('module:id,title,position')
+            ->get(['learning_materials.*']);
+    }
+
+    private function type(?MaterialVersion $version): string
+    {
+        $filename = (string) $version?->file?->filename;
+        $extension = pathinfo($filename, PATHINFO_EXTENSION);
+
+        return match (true) {
+            $extension !== '' => strtoupper($extension),
+            $filename !== '' => 'File',
+            $version?->external_url !== null => 'Link',
+            default => 'Text',
+        };
+    }
+
+    private function local(?CarbonImmutable $moment): ?string
+    {
+        return $moment?->timezone(config('app.timezone'))->format('Y-m-d\TH:i');
+    }
+}

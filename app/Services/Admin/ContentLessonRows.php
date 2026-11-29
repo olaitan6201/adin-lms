@@ -1,0 +1,73 @@
+<?php
+
+namespace App\Services\Admin;
+
+use App\Enums\EnrolmentStatus;
+use App\Models\Enrolment;
+use App\Models\LearningMaterial;
+use App\Models\LessonProgress;
+use App\Models\Module;
+use App\Models\Offering;
+use Carbon\CarbonImmutable;
+
+/**
+ * Weekly module rows for one offering, with the resource count and learner completion the register
+ * table needs.
+ */
+final class ContentLessonRows
+{
+    public function __construct(private ContentReleaseState $release) {}
+
+    /** @return list<array<string, mixed>> */
+    public function rows(Offering $offering): array
+    {
+        $learners = Enrolment::query()
+            ->where('offering_id', $offering->id)
+            ->where('status', EnrolmentStatus::Registered)
+            ->count();
+
+        return Module::query()
+            ->where('offering_id', $offering->id)
+            ->addSelect([
+                'resource_count' => LearningMaterial::selectRaw('count(*)')
+                    ->whereColumn('module_id', 'modules.id'),
+                'completed_count' => LessonProgress::selectRaw('count(*)')
+                    ->whereColumn('module_id', 'modules.id')
+                    ->whereNotNull('completed_at'),
+            ])
+            ->orderBy('position')
+            ->get()
+            ->map(fn (Module $lesson): array => $this->row($lesson, $offering, $learners))
+            ->all();
+    }
+
+    public function nextPosition(Offering $offering): int
+    {
+        return (int) Module::query()->where('offering_id', $offering->id)->max('position') + 1;
+    }
+
+    /** @return array<string, mixed> */
+    private function row(Module $lesson, Offering $offering, int $learners): array
+    {
+        return [
+            'id' => $lesson->id,
+            'order' => (int) $lesson->position,
+            'title' => $lesson->title,
+            'kind' => $this->release->kind($lesson),
+            'objectives' => $lesson->body,
+            'items' => (int) $lesson->resource_count,
+            'completion' => $learners === 0 ? 0 : (int) round(100 * (int) $lesson->completed_count / $learners),
+            'state' => $this->release->for($lesson)->value,
+            'published' => ! $this->release->draft($lesson),
+            'opensAt' => $this->local($lesson->opens_at),
+            'closesAt' => $this->local($lesson->closes_at),
+            'update' => route('admin.content.lessons.save', ['offering' => $offering->id, 'lesson' => $lesson->id], absolute: false),
+            'materials' => route('admin.content.materials.store', ['offering' => $offering->id, 'lesson' => $lesson->id], absolute: false),
+        ];
+    }
+
+    private function local(?CarbonImmutable $moment): ?string
+    {
+        return $moment?->timezone(config('app.timezone'))->format('Y-m-d\TH:i');
+    }
+}

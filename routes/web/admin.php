@@ -82,7 +82,32 @@ Route::middleware(['auth', 'admin'])->group(function (): void {
                     Route::get('offerings', 'offerings')->middleware('throttle:60,1')->name('.offerings');
                     Route::post('{offering}/unpublish', 'unpublish')->whereUuid('offering')->middleware('throttle:30,1')->name('.unpublish');
                 });
-            Route::get('content', [ContentDeskController::class, 'index'])->middleware('can:view-admin-content')->name('admin.content');
+            Route::prefix('content')
+                ->name('admin.content')
+                ->controller(ContentDeskController::class)
+                ->middleware('can:view-admin-content')
+                ->group(function (): void {
+                    Route::get('/', 'index')->name('');
+                    Route::get('offerings', 'offerings')->middleware('throttle:60,1')->name('.offerings');
+                    Route::get('{offering}/lessons', 'lessons')->whereUuid('offering')->middleware('throttle:60,1')->name('.lessons');
+                    Route::get('resource/{material}', 'resource')->whereUuid('material')->middleware('throttle:60,1')->name('.resources.show');
+                    Route::get('{offering}/{version}/download', 'download')
+                        ->whereUuid(['offering', 'version'])
+                        ->middleware('throttle:60,1')
+                        ->name('.files.download');
+                    Route::post('{offering}/lessons/{lesson?}', 'saveLesson')
+                        ->whereUuid(['offering', 'lesson'])
+                        ->middleware('throttle:30,1')
+                        ->name('.lessons.save');
+                    Route::post('{offering}/{lesson}/materials/{material?}', 'storeMaterial')
+                        ->whereUuid(['offering', 'lesson', 'material'])
+                        ->middleware('throttle:30,1')
+                        ->name('.materials.store');
+                    Route::patch('{offering}/materials/{material}/access', 'updateAccess')
+                        ->whereUuid(['offering', 'material'])
+                        ->middleware('throttle:30,1')
+                        ->name('.materials.update');
+                });
             Route::get('course', [CourseDeskController::class, 'index'])->middleware('can:view-admin-content')->name('admin.course');
             Route::get('course/courses', [CourseDeskController::class, 'courses'])
                 ->middleware(['can:view-admin-content', 'throttle:60,1'])->name('admin.course.courses');

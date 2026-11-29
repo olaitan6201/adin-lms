@@ -14,7 +14,7 @@ test('an operator can publish an institution identity that a learner sees', asyn
         'require "vendor/autoload.php"; echo (new PragmaRX\\Google2FA\\Google2FA)->getCurrentOtp(file_get_contents($argv[1]));',
         join(process.env.PORTAL_E2E_RUN!, `${operator}.factor`)], { encoding: 'utf8' }));
     await page.getByRole('button', { name: /verify code/i }).press('Enter');
-    await page.getByRole('link', { name: /^System operations/ }).press('Enter');
+    await page.getByLabel('Office workspaces').getByRole('link', { name: 'System operations' }).press('Enter');
     const input = page.getByLabel('Displayed institution name');
     const submit = page.getByRole('button', { name: 'Save institution identity' });
     await input.fill('<invalid>');
@@ -27,7 +27,7 @@ test('an operator can publish an institution identity that a learner sees', asyn
     await page.getByLabel('Replacement logo').setInputFiles('public/portal-192.png');
     await submit.press('Enter');
     await expect(page.getByRole('status').filter({ hasText: 'Institution identity saved.' })).toBeVisible();
-    await expect(page.getByRole('link', { name: `${name} home` })).toBeVisible();
+    await expect(page.getByRole('banner').getByText(name)).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     const learner = await browser.newPage({ baseURL: info.project.use.baseURL });
     try {
@@ -36,7 +36,10 @@ test('an operator can publish an institution identity that a learner sees', asyn
         await learner.getByLabel('Password', { exact: true }).fill('password');
         await learner.getByRole('button', { name: /sign in/i }).press('Enter');
         await expect(learner.getByRole('heading', { name: 'My study desk' })).toBeVisible();
-        const mark = learner.getByRole('link', { name: `${name} home` }).locator('img');
+        if (info.project.name === 'phone') {
+            await learner.getByRole('button', { name: 'Menu', exact: true }).click();
+        }
+        const mark = learner.locator('.portal-brand img:visible');
         await expect(mark).toHaveAttribute('src', /^\/branding\/logo\//);
         await expect.poll(() => mark.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(192);
     } finally {
@@ -45,5 +48,5 @@ test('an operator can publish an institution identity that a learner sees', asyn
     await input.fill('');
     await page.getByLabel('Restore the configured logo').check();
     await submit.press('Enter');
-    await expect(page.getByRole('link', { name: `${name} home` })).toHaveCount(0);
+    await expect(page.getByRole('banner').getByText(name)).toHaveCount(0);
 });

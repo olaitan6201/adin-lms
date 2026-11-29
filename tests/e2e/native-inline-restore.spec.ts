@@ -26,7 +26,7 @@ test('a restored image appears once between the authored paragraphs for a target
     const otp = execFileSync('php', ['-r', 'require "vendor/autoload.php"; echo (new PragmaRX\\Google2FA\\Google2FA)->getCurrentOtp(trim(stream_get_contents(STDIN)));'], { input: factor, encoding: 'utf8' });
     await page.getByLabel('Authenticator code').fill(otp);
     await page.getByRole('button', { name: /verify code/i }).click();
-    await expect(page).toHaveURL(/dashboard$/);
+    await expect(page).toHaveURL(/admin\/overview$/);
     await page.goto(`/courses/${source}/learning`);
     const trigger = page.getByRole('button', { name: 'Author a lesson', exact: true });
     const create = page.locator('[data-slot="collapsible"]').filter({ has: trigger });

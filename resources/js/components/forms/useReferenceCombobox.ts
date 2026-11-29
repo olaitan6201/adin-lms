@@ -7,6 +7,7 @@ export function useReferenceCombobox(
     listId: string,
     initialValue?: string,
     initialLabel?: string,
+    onSelect?: (option: ReferenceOption | null) => void,
 ) {
     const [selection, setSelection] = useState<ReferenceOption | null>(
         initialValue && initialLabel ? { value: initialValue, label: initialLabel, description: null } : null,
@@ -38,6 +39,7 @@ export function useReferenceCombobox(
         setOpen(next.trim() !== '');
         setActive(0);
         setTouched(false);
+        onSelect?.(null);
     }
 
     function choose(option: ReferenceOption): void {
@@ -46,6 +48,7 @@ export function useReferenceCombobox(
         setOpen(false);
         setActive(0);
         setTouched(false);
+        onSelect?.(option);
     }
 
     function moveActive(step: number): void {

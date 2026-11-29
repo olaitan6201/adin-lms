@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input';
 import { SearchIcon } from '@/components/icons/SearchIcon';
 import { ReferenceOptionList } from './ReferenceOptionList';
 import { listPosition, type Position } from './referenceListPosition';
+import type { ReferenceOption } from './referenceOptions';
 import { useReferenceCombobox } from './useReferenceCombobox';
 
 type Props = {
@@ -16,6 +17,7 @@ type Props = {
     hint?: string;
     initialValue?: string;
     initialLabel?: string;
+    onSelect?: (option: ReferenceOption | null) => void;
 };
 
 export function SearchableSelect({
@@ -27,17 +29,28 @@ export function SearchableSelect({
     hint,
     initialValue,
     initialLabel,
+    onSelect,
 }: Props) {
     const id = useId();
     const listId = `${id}-listbox`;
     const statusId = `${id}-status`;
     const anchor = useRef<HTMLDivElement>(null);
     const [position, setPosition] = useState<Position | null>(null);
-    const combo = useReferenceCombobox(href, listId, initialValue, initialLabel);
+    const [layer, setLayer] = useState<HTMLElement | null>(null);
+    const combo = useReferenceCombobox(href, listId, initialValue, initialLabel, onSelect);
     const invalid = Boolean(error) || (combo.typedOnly && combo.touched);
     const describedBy = [hint && `${id}-hint`, error && `${id}-error`, combo.message && statusId]
         .filter(Boolean)
         .join(' ');
+
+    function watchAnchor(node: HTMLDivElement | null) {
+        anchor.current = node;
+        if (node === null) {
+            return;
+        }
+        // A modal dialog paints in the top layer, so its results must portal into the dialog to stay clickable.
+        setLayer(node.closest('dialog'));
+    }
 
     useEffect(() => {
         if (!combo.listVisible) {
@@ -66,7 +79,7 @@ export function SearchableSelect({
                     {hint}
                 </p>
             )}
-            <div ref={anchor} className="relative" onBlur={combo.handleBlur}>
+            <div ref={watchAnchor} className="relative" onBlur={combo.handleBlur}>
                 <SearchIcon
                     aria-hidden="true"
                     className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-500"
@@ -129,7 +142,7 @@ export function SearchableSelect({
                         onHover={combo.setActive}
                     />
                 </div>,
-                document.body,
+                layer ?? document.body,
             )}
             {combo.message && (
                 <p className="text-sm text-ink-500" id={statusId} aria-live="polite">

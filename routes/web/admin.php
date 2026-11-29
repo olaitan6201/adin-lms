@@ -16,6 +16,7 @@ use App\Http\Controllers\Admin\ClassroomOfferingOptions;
 use App\Http\Controllers\Admin\CommunicationDeskController;
 use App\Http\Controllers\Admin\CurriculumAdoptionController;
 use App\Http\Controllers\Admin\DeliveryLinksController;
+use App\Http\Controllers\Admin\GradebookDeskController;
 use App\Http\Controllers\Admin\OverviewController;
 use App\Http\Controllers\Admin\PathwayCurriculumController;
 use App\Http\Controllers\Admin\PlacementDeskController;
@@ -278,5 +279,12 @@ Route::prefix('admin')->middleware(['auth', 'cache.headers:private;no_store'])->
                 ->name('.questions.update');
             Route::post('examinations', 'storeExamination')->middleware('throttle:30,1')->name('.examinations.store');
         });
-    Route::inertia('gradebook', 'Admin/Gradebook')->middleware('can:view-admin-assessments')->name('admin.gradebook');
+    Route::prefix('gradebook')
+        ->name('admin.gradebook')
+        ->controller(GradebookDeskController::class)
+        ->middleware('can:view-admin-assessments')
+        ->group(function (): void {
+            Route::get('/', 'index')->name('');
+            Route::get('offerings', 'offerings')->middleware('throttle:60,1')->name('.offerings');
+        });
 });

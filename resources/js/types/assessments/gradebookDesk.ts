@@ -1,0 +1,102 @@
+export type GradebookState = 'computed' | 'correction_requested' | 'approved' | 'published';
+
+/** A learner without a computed result still occupies a stage of the workflow. */
+export type GradebookStage = GradebookState | 'uncomputed';
+
+export const gradebookStageLabels: Record<GradebookStage, string> = {
+    uncomputed: 'Not computed',
+    computed: 'Computed',
+    correction_requested: 'Correction requested',
+    approved: 'Approved',
+    published: 'Published',
+};
+
+export const gradebookKindLabels: Record<string, string> = {
+    assignment: 'Assignment',
+    exam: 'Examination',
+    manual: 'Manually recorded',
+    attendance: 'Attendance',
+    continuous: 'Continuous assessment',
+};
+
+export interface GradebookColumn {
+    title: string;
+    short: string;
+    maximum: string;
+}
+
+export interface GradebookRow {
+    id: string;
+    student: string;
+    matric: string;
+    marks: string[];
+    total: string | null;
+    grade: string | null;
+    state: GradebookState | null;
+    evidence: string | null;
+    sheet: string | null;
+}
+
+export interface GradebookCriterion {
+    title: string;
+    marks: string;
+    levels: string;
+}
+
+export interface GradebookWeight {
+    item: string;
+    kind: string;
+    weight: string;
+    maximum: string;
+    criteria: GradebookCriterion[];
+}
+
+export interface GradebookBoundary {
+    grade: string;
+    minimum: string;
+}
+
+export interface GradebookPolicy {
+    version: string;
+    rounding: string;
+    total: string;
+    weights: GradebookWeight[];
+    boundaries: GradebookBoundary[];
+}
+
+export interface GradebookCourse {
+    id: string;
+    label: string;
+    title: string;
+    reference: string;
+    session: string;
+}
+
+export interface GradebookHistoryEntry {
+    when: string;
+    who: string;
+    change: string;
+    reason: string;
+}
+
+export interface GradebookCounts {
+    learners: number;
+    uncomputed: number;
+    computed: number;
+    correction_requested: number;
+    approved: number;
+    published: number;
+}
+
+export interface GradebookDeskData {
+    course: GradebookCourse | null;
+    policy: GradebookPolicy | null;
+    columns: GradebookColumn[];
+    rows: GradebookRow[];
+    counts: GradebookCounts;
+    history: GradebookHistoryEntry[];
+    routes: {
+        page: string;
+        offerings: string;
+    };
+}

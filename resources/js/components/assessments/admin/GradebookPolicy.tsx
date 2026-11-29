@@ -1,0 +1,96 @@
+import { Badge } from '@/components/ui/data-display/Badge';
+import { Table } from '@/components/ui/data-display/Table';
+import { Card } from '@/components/ui/layout/Card';
+import { Note } from '@/components/ui/feedback/Note';
+import { gradebookKindLabels } from '@/types/assessments/gradebookDesk';
+import type { GradebookPolicy as Policy } from '@/types/assessments/gradebookDesk';
+
+export function GradebookPolicy({ policy }: { policy: Policy }) {
+    const rubricated = policy.weights.filter((weight) => weight.criteria.length > 0);
+
+    return (
+        <div className="grid gap-5">
+            <Card
+                title="Assessment weights and grading policy"
+                subtitle={`${policy.version} · rounding ${policy.rounding} · weights total ${policy.total}`}
+                bodyClassName="p-0"
+            >
+                <Table
+                    columns={['Item', 'Type', 'Weight', 'Maximum', 'Criteria']}
+                    rowKeys={policy.weights.map((weight) => weight.item)}
+                    scrollLabel="Assessment weights"
+                    empty="This gradebook has no assessment items yet."
+                    rows={policy.weights.map((weight) => [
+                        <span key="item" className="text-[13px] font-medium text-ink-900">
+                            {weight.item}
+                        </span>,
+                        <span key="kind" className="text-[13px] text-ink-500">
+                            {gradebookKindLabels[weight.kind] ?? weight.kind}
+                        </span>,
+                        <span key="weight" className="tnum text-[13px]">
+                            {weight.weight}
+                        </span>,
+                        <span key="maximum" className="tnum text-[13px]">
+                            {weight.maximum}
+                        </span>,
+                        <span key="criteria" className="text-[13px] text-ink-500">
+                            {weight.criteria.length === 0
+                                ? 'Single score'
+                                : `${weight.criteria.length} criteria`}
+                        </span>,
+                    ])}
+                />
+            </Card>
+            <div className="grid gap-5 lg:grid-cols-2">
+                <Card title="Rubric" bodyClassName="p-0">
+                    {rubricated.length === 0 ? (
+                        <p className="px-5 py-4 text-[13px] text-ink-500">
+                            Every item on this gradebook is marked with a single score, so no criterion-level
+                            feedback is recorded.
+                        </p>
+                    ) : (
+                        <ul className="divide-y divide-ink-100">
+                            {rubricated.map((weight) => (
+                                <li key={weight.item} className="px-5 py-4">
+                                    <p className="text-[13px] font-semibold text-ink-900">{weight.item}</p>
+                                    <ul className="mt-2 space-y-1.5">
+                                        {weight.criteria.map((criterion) => (
+                                            <li
+                                                key={`${weight.item}-${criterion.title}`}
+                                                className="flex flex-wrap items-center gap-2 text-[13px] text-ink-600"
+                                            >
+                                                <span className="min-w-0 flex-1">{criterion.title}</span>
+                                                <Badge tone="slate">{criterion.marks} marks</Badge>
+                                                <span className="text-xs text-ink-400">
+                                                    {criterion.levels} level{criterion.levels === '1' ? '' : 's'}
+                                                </span>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </Card>
+                <Card title="Grade boundaries" bodyClassName="p-0">
+                    <ul className="divide-y divide-ink-100">
+                        {policy.boundaries.map((boundary) => (
+                            <li key={boundary.grade} className="flex items-center gap-3 px-5 py-3">
+                                <Badge tone="sky">{boundary.grade}</Badge>
+                                <span className="text-[13px] text-ink-600">
+                                    from {boundary.minimum} upwards
+                                </span>
+                            </li>
+                        ))}
+                    </ul>
+                    <div className="px-5 py-4">
+                        <Note>
+                            Boundaries belong to the policy version shown above, so a released result can always be
+                            read against the scale that produced it.
+                        </Note>
+                    </div>
+                </Card>
+            </div>
+        </div>
+    );
+}

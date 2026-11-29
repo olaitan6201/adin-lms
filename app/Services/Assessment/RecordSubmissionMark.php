@@ -2,11 +2,13 @@
 
 namespace App\Services\Assessment;
 
+use App\Enums\Assessment\AssessmentEvent;
 use App\Models\AssessmentCriterionFeedback;
 use App\Models\AssessmentItem;
 use App\Models\SubmissionRecipient;
 use App\Models\SubmissionVersion;
 use App\Models\User;
+use App\Policies\AssessmentItemPolicy;
 use Brick\Math\BigDecimal;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -17,6 +19,7 @@ class RecordSubmissionMark
         private ScoreLedger $ledger,
         private ScoredRubric $rubric,
         private PrivateScripts $files,
+        private AssessmentItemPolicy $access,
     ) {}
 
     public function run(SubmissionVersion $version, User $actor, array $data, ?UploadedFile $script): void
@@ -32,13 +35,16 @@ class RecordSubmissionMark
             $this->assertPoints($item, $points);
             $marked = $script === null ? null : $this->files->store($script)->id;
             $releasedAt = ($data['release'] ?? false) ? now() : null;
+            $event = $this->access->mark($actor, $item)
+                ? AssessmentEvent::ScoreRecorded
+                : AssessmentEvent::ScoreModerated;
             foreach ($recipients as $enrolment) {
                 $score = $this->ledger->append($item, $enrolment, $points, $data['reason'], $actor->id, [
                     'submission_version_id' => $version->id,
                     'marked_file_id' => $marked,
                     'feedback' => $data['feedback'] ?? null,
                     'released_at' => $releasedAt,
-                ]);
+                ], $event);
                 foreach ($scored['feedback'] as $feedback) {
                     AssessmentCriterionFeedback::forceCreate(['score_id' => $score->id] + $feedback);
                 }

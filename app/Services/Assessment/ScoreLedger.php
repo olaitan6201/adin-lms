@@ -19,6 +19,7 @@ class ScoreLedger
         string $reason,
         ?string $actor,
         array $evidence = [],
+        AssessmentEvent $event = AssessmentEvent::ScoreRecorded,
     ): AssessmentScore {
         Enrolment::where('offering_id', $item->gradebook->offering_id)->lockForUpdate()->findOrFail($enrolment);
         abort_if(
@@ -26,11 +27,12 @@ class ScoreLedger
             422,
             'Points outside item range.',
         );
-        $revision = 1 + AssessmentScore::where('item_id', $item->id)
+        $previous = AssessmentScore::where('item_id', $item->id)
             ->where('enrolment_id', $enrolment)
             ->latest('revision')
             ->lockForUpdate()
-            ->value('revision');
+            ->first(['revision', 'points']);
+        $revision = 1 + (int) ($previous?->revision ?? 0);
         $score = AssessmentScore::forceCreate([
             'item_id' => $item->id,
             'enrolment_id' => $enrolment,
@@ -40,11 +42,17 @@ class ScoreLedger
             'changed_by' => $actor,
             'changed_at' => now(),
         ] + $evidence);
-        $this->audit(AssessmentEvent::ScoreRecorded, $score->id, $actor, [
+        $details = [
             'revision' => $revision,
             'reason' => $reason,
             'released' => isset($evidence['released_at']),
-        ]);
+        ];
+        if ($event === AssessmentEvent::ScoreModerated && $previous !== null) {
+            $details['learner_id'] = $enrolment;
+            $details['supersedes'] = $previous->revision;
+            $details['previous_points'] = $previous->points;
+        }
+        $this->audit($event, $score->id, $actor, $details);
 
         return $score;
     }

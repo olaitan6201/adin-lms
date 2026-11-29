@@ -5,6 +5,7 @@ namespace App\Enums\Assessment;
 enum AssessmentEvent: string
 {
     case ScoreRecorded = 'score.recorded';
+    case ScoreModerated = 'score.moderated';
     case AssignmentConfigured = 'assignment.configured';
     case AssignmentRevised = 'assignment.revised';
     case ExaminationScheduled = 'examination.scheduled';

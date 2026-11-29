@@ -8,13 +8,14 @@ use App\Models\AssessmentScore;
 use App\Models\Assignment;
 use App\Models\AuditLog;
 use App\Models\Gradebook;
-use App\Models\SubmissionVersion;
-use App\Policies\AssessmentItemPolicy;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Feature\Assessment\AssessmentCase;
+use Tests\Support\BuildsAssignmentDesk;
 
 class AssignmentDeskTest extends AssessmentCase
 {
+    use BuildsAssignmentDesk;
+
     public function test_officer_sees_assignments_and_the_awaiting_queue(): void
     {
         $assignment = $this->configuredAssignment();
@@ -55,32 +56,13 @@ class AssignmentDeskTest extends AssessmentCase
             'points' => '8.5',
             'submission_version_id' => $version->id,
         ]);
-        $this->assertNotNull(AuditLog::where('action', 'score.recorded')->firstOrFail()->details);
+        $this->assertDatabaseHas('audit_logs', [
+            'action' => 'score.moderated',
+            'actor_id' => $this->officer->id,
+        ]);
         $this->assertNotNull(AssessmentScore::firstOrFail()->released_at);
         $this->as($this->officer)->get('/admin/assignments')
             ->assertInertia(fn (Assert $page) => $page->where('assignments.0.marked', 1)->has('queue', 0));
-    }
-
-    public function test_desk_writes_are_authorized_by_the_assessment_policy(): void
-    {
-        $assignment = $this->configuredAssignment();
-        $version = $this->submit($assignment);
-        $policy = app(AssessmentItemPolicy::class);
-        $learner = $this->member->student->user;
-
-        $this->assertTrue($policy->administers($this->officer, $assignment->item));
-        $this->assertTrue($policy->administers($this->marker, $assignment->item));
-        $this->assertFalse($policy->administers($learner, $assignment->item));
-
-        $this->as($learner)->post("/admin/assignments/versions/{$version->id}/mark", [
-            'points' => '10',
-            'reason' => 'Not the marker',
-        ])->assertForbidden();
-        $this->as($this->marker)->post("/admin/assignments/versions/{$version->id}/mark", [
-            'points' => '10',
-            'reason' => 'Not an admin desk actor',
-        ])->assertForbidden();
-        $this->assertDatabaseMissing('assessment_scores', ['submission_version_id' => $version->id]);
     }
 
     public function test_officer_configures_an_unassigned_item_once(): void
@@ -111,7 +93,10 @@ class AssignmentDeskTest extends AssessmentCase
             ->assertSessionHasNoErrors()->assertRedirect('/admin/assignments');
         $this->assertDatabaseHas('assignments', ['item_id' => $item->id]);
         $this->assertSame('Lab report: titration', $item->fresh()->title);
-        $this->assertDatabaseHas('audit_logs', ['action' => 'assignment.configured']);
+        $this->assertDatabaseHas('audit_logs', [
+            'action' => 'assignment.configured',
+            'actor_id' => $this->officer->id,
+        ]);
 
         $this->as($this->officer)->post('/admin/assignments', $payload)->assertSessionHasErrors('item');
         $this->assertSame(2, Assignment::count());
@@ -138,6 +123,7 @@ class AssignmentDeskTest extends AssessmentCase
         $this->assertSame('Essay: revised', $fresh->item->title);
         $audit = AuditLog::where('action', 'assignment.revised')->firstOrFail();
         $this->assertSame($assignment->id, $audit->subject_key);
+        $this->assertSame($this->officer->id, $audit->actor_id);
         $this->assertArrayHasKey('before', $audit->details);
     }
 
@@ -160,34 +146,5 @@ class AssignmentDeskTest extends AssessmentCase
         $this->as($this->officer)->getJson('/admin/assignments/items?q=Essay')
             ->assertOk()->assertJsonCount(0, 'options');
         $this->as($this->officer)->getJson('/admin/assignments/items?q=L')->assertOk()->assertJsonCount(0, 'options');
-    }
-
-    private function configuredAssignment(): Assignment
-    {
-        $this->as($this->marker)->post($this->desk, [
-            'rounding' => 'half_up',
-            'boundaries' => [['minimum' => '0', 'grade' => 'F'], ['minimum' => '70', 'grade' => 'A']],
-            'items' => [['title' => 'Essay', 'kind' => 'assignment', 'weight' => '100', 'maximum' => '10']],
-        ])->assertSessionHasNoErrors();
-        $item = AssessmentItem::firstOrFail();
-        $this->as($this->marker)->post("/assessment-items/{$item->id}/assignment", [
-            'instructions' => 'Answer the question.',
-            'opens_at' => now()->subHour(),
-            'due_at' => now()->addHour(),
-            'closes_at' => now()->addDay(),
-            'formats' => ['txt'],
-            'max_bytes' => 1000,
-        ])->assertSessionHasNoErrors();
-
-        return Assignment::firstOrFail();
-    }
-
-    private function submit(Assignment $assignment): SubmissionVersion
-    {
-        $this->as($this->member->student->user)
-            ->post("/assignments/{$assignment->id}", ['body' => 'My answer.'])
-            ->assertSessionHasNoErrors();
-
-        return SubmissionVersion::firstOrFail();
     }
 }

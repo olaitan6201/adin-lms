@@ -15,6 +15,7 @@ use App\Services\Admin\CbtDeskPage;
 use App\Services\Admin\CbtExaminationView;
 use App\Services\Assessment\QuestionAuthoring;
 use App\Services\Assessment\ScheduleExamination;
+use App\Services\Lookups\AssessmentOptions;
 use App\Services\Lookups\ReferenceOptions;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -34,7 +35,7 @@ final class CbtDeskController
         return $this->options($request, fn (string $query): array => $options->courses($query));
     }
 
-    public function items(Request $request, ReferenceOptions $options): JsonResponse
+    public function items(Request $request, AssessmentOptions $options): JsonResponse
     {
         return $this->options($request, fn (string $query): array => $options->examItems($query));
     }

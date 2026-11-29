@@ -13,7 +13,7 @@ use App\Services\Admin\AssignmentDeskPage;
 use App\Services\Assessment\ConfigureAssignment;
 use App\Services\Assessment\RecordSubmissionMark;
 use App\Services\Assessment\ReviseAssignment;
-use App\Services\Lookups\ReferenceOptions;
+use App\Services\Lookups\AssessmentOptions;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -27,7 +27,7 @@ final class AssignmentDeskController
         return Inertia::render('Admin/Assignments', $page->read());
     }
 
-    public function items(Request $request, ReferenceOptions $options): JsonResponse
+    public function items(Request $request, AssessmentOptions $options): JsonResponse
     {
         $request->validate(['q' => ['nullable', 'string', 'max:191']]);
         $query = trim((string) $request->input('q', ''));

@@ -1,0 +1,120 @@
+<?php
+
+namespace App\Services\Lookups;
+
+use App\Enums\Assessment\ItemKind;
+use App\Models\AssessmentItem;
+use App\Models\Gradebook;
+use App\Models\Offering;
+use Illuminate\Database\Eloquent\Builder;
+
+/**
+ * Server-backed lookups for assessment references: the items an officer has not configured yet and
+ * the offerings that already own a gradebook.
+ */
+final class AssessmentOptions
+{
+    /**
+     * @return list<array{value: string, label: string, description: string|null}>
+     */
+    public function assignmentItems(string $query): array
+    {
+        return $this->deskItems(ItemKind::Assignment, 'assignments', $query);
+    }
+
+    /**
+     * @return list<array{value: string, label: string, description: string|null}>
+     */
+    public function examItems(string $query): array
+    {
+        return $this->deskItems(ItemKind::Exam, 'examinations', $query);
+    }
+
+    /**
+     * @return list<array{value: string, label: string, description: string|null}>
+     */
+    public function gradebooks(string $query): array
+    {
+        return Gradebook::query()
+            ->whereHas('offering', function (Builder $builder) use ($query): void {
+                LikeSearch::contains($builder, 'external_offering_id', $query);
+                $builder->orWhereHas(
+                    'curriculumCourse',
+                    fn (Builder $course) => LikeSearch::contains($course, 'title', $query),
+                );
+                $builder->orWhereHas(
+                    'curriculumCourse.course',
+                    fn (Builder $course) => LikeSearch::contains($course, 'code', $query),
+                );
+            })
+            ->with([
+                'offering:id,external_offering_id,curriculum_course_id,semester_id',
+                'offering.curriculumCourse:id,title,course_id',
+                'offering.curriculumCourse.course:id,code',
+                'offering.semester:id,session_id,position',
+                'offering.semester.session:id,label',
+            ])
+            ->orderBy('offering_id')
+            ->limit(20)
+            ->get()
+            ->filter(fn (Gradebook $book): bool => $book->offering !== null)
+            ->map(fn (Gradebook $book): array => [
+                'value' => $book->offering_id,
+                'label' => OfferingLabels::label($book->offering),
+                'description' => $this->bookDescription($book->offering),
+            ])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @return list<array{value: string, label: string, description: string|null}>
+     */
+    private function bookDescription(Offering $offering): ?string
+    {
+        return trim(implode(' · ', array_filter([
+            OfferingLabels::description($offering),
+            $offering->external_offering_id ? 'Ref '.$offering->external_offering_id : null,
+        ])), ' ·') ?: null;
+    }
+
+    /**
+     * @return list<array{value: string, label: string, description: string|null}>
+     */
+    private function deskItems(ItemKind $kind, string $settingsTable, string $query): array
+    {
+        return AssessmentItem::query()
+            ->where('kind', $kind->value)
+            ->whereNotExists(fn ($builder) => $builder->selectRaw('1')
+                ->from($settingsTable)
+                ->whereColumn($settingsTable.'.item_id', 'assessment_items.id'))
+            ->where(function (Builder $builder) use ($query): void {
+                LikeSearch::contains($builder, 'title', $query);
+                $builder->orWhereHas(
+                    'gradebook.offering',
+                    fn (Builder $offering) => LikeSearch::contains($offering, 'external_offering_id', $query),
+                );
+                $builder->orWhereHas(
+                    'gradebook.offering.curriculumCourse.course',
+                    fn (Builder $course) => LikeSearch::contains($course, 'code', $query),
+                );
+            })
+            ->with([
+                'gradebook.offering:id,external_offering_id,curriculum_course_id',
+                'gradebook.offering.curriculumCourse:id,title,course_id',
+                'gradebook.offering.curriculumCourse.course:id,code',
+            ])
+            ->orderBy('title')
+            ->limit(20)
+            ->get()
+            ->map(fn (AssessmentItem $item): array => [
+                'value' => $item->id,
+                'label' => $item->title,
+                'description' => collect([
+                    $item->gradebook?->offering?->curriculumCourse?->course?->code,
+                    $item->gradebook?->offering?->external_offering_id,
+                ])->filter()->implode(' · ') ?: null,
+            ])
+            ->all();
+    }
+}

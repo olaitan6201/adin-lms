@@ -2,8 +2,6 @@
 
 namespace App\Services\Lookups;
 
-use App\Enums\Assessment\ItemKind;
-use App\Models\AssessmentItem;
 use App\Models\Course;
 use App\Models\Department;
 use App\Models\Faculty;
@@ -49,22 +47,6 @@ final class ReferenceOptions
     /**
      * @return list<array{value: string, label: string, description: string|null}>
      */
-    public function assignmentItems(string $query): array
-    {
-        return $this->deskItems(ItemKind::Assignment, 'assignments', $query);
-    }
-
-    /**
-     * @return list<array{value: string, label: string, description: string|null}>
-     */
-    public function examItems(string $query): array
-    {
-        return $this->deskItems(ItemKind::Exam, 'examinations', $query);
-    }
-
-    /**
-     * @return list<array{value: string, label: string, description: string|null}>
-     */
     public function courses(string $query): array
     {
         return Course::query()
@@ -79,46 +61,6 @@ final class ReferenceOptions
                 'value' => $course->id,
                 'label' => $course->code.' · '.$course->title,
                 'description' => $course->code,
-            ])
-            ->all();
-    }
-
-    /**
-     * @return list<array{value: string, label: string, description: string|null}>
-     */
-    private function deskItems(ItemKind $kind, string $settingsTable, string $query): array
-    {
-        return AssessmentItem::query()
-            ->where('kind', $kind->value)
-            ->whereNotExists(fn ($builder) => $builder->selectRaw('1')
-                ->from($settingsTable)
-                ->whereColumn($settingsTable.'.item_id', 'assessment_items.id'))
-            ->where(function (Builder $builder) use ($query): void {
-                LikeSearch::contains($builder, 'title', $query);
-                $builder->orWhereHas(
-                    'gradebook.offering',
-                    fn (Builder $offering) => LikeSearch::contains($offering, 'external_offering_id', $query),
-                );
-                $builder->orWhereHas(
-                    'gradebook.offering.curriculumCourse.course',
-                    fn (Builder $course) => LikeSearch::contains($course, 'code', $query),
-                );
-            })
-            ->with([
-                'gradebook.offering:id,external_offering_id,curriculum_course_id',
-                'gradebook.offering.curriculumCourse:id,title,course_id',
-                'gradebook.offering.curriculumCourse.course:id,code',
-            ])
-            ->orderBy('title')
-            ->limit(20)
-            ->get()
-            ->map(fn (AssessmentItem $item): array => [
-                'value' => $item->id,
-                'label' => $item->title,
-                'description' => collect([
-                    $item->gradebook?->offering?->curriculumCourse?->course?->code,
-                    $item->gradebook?->offering?->external_offering_id,
-                ])->filter()->implode(' · ') ?: null,
             ])
             ->all();
     }

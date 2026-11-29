@@ -30,7 +30,10 @@ final class AttendanceStanding
     {
         $ran = $this->ran($since)->count();
 
-        $rows = $this->perStudent($since, withNames: true)
+        // PostgreSQL rejects an output alias inside an ORDER BY expression, so the aggregates are
+        // read back from a derived table where counted and absent are real columns.
+        $rows = DB::query()
+            ->fromSub($this->perStudent($since, withNames: true), 'learner')
             ->orderByRaw('case when counted + absent = 0 then 0 else 100.0 * counted / (counted + absent) end')
             ->limit(self::DISPLAY_LIMIT)
             ->get();

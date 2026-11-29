@@ -1,51 +1,93 @@
-export type Overview = {
+export type CourseDefinition = {
+    id: string;
+    title: string;
     purpose: string;
-    outline: string;
-    entry: string;
-    delivery: string;
-    outcomes: {
-        code: string;
-        text: string;
-        mapped: string;
-    }[];
-    materials: {
-        present: number;
-        required: number;
-    };
-    team: string[];
+    outline: string | null;
+    credits: string;
+    level: string | null;
+    semesterPosition: number;
+    compulsory: boolean;
+    category: string | null;
+    requirementMode: string | null;
+    programme: string | null;
+    version: number | null;
+    state: string | null;
+    approvedAt: string | null;
 };
 
-export type SelectedCourse = {
-    session: string;
-    semester: string;
-    overview: Overview;
-    definition: {
-        code: string;
-        title: string;
-        units: number;
-        level: number;
-    };
-    offering: {
-        instructor: string;
-        students: number;
-        sessions: number;
-        completion: number;
-    };
+export type CourseOutcome = {
+    id: string;
+    statement: string;
+    mapped: string[];
 };
 
-export type CourseRecordInputs = {
-    selectedCourse: SelectedCourse;
-    courseModules: {
-        week: string;
-        title: string;
-        items: number;
-        state: string;
-        completion: number;
-    }[];
-    gradeWeights: {
-        item: string;
-        source: string;
-        weight: number;
-        policy: string;
-    }[];
+export type CoursePrerequisite = {
+    id: string;
+    code: string | null;
+    title: string | null;
+};
+
+export type CourseOffering = {
+    id: string;
+    label: string;
+    context: string | null;
+    listing: string | null;
+    mode: string | null;
+    state: string | null;
+    lecturers: string[];
+    learners: number;
+};
+
+export type CourseRecordData = {
+    id: string;
+    code: string;
+    department: string | null;
+    listedAt: string | null;
+    listings: number;
+    definition: CourseDefinition | null;
+    outcomes: CourseOutcome[];
+    prerequisites: CoursePrerequisite[];
+    offerings: CourseOffering[];
+};
+
+export type CourseModule = {
+    id: string;
+    offering: string;
+    position: number;
+    title: string;
+    kind: string;
+    state: string;
+    materials: number;
+};
+
+export type CoursePolicyItem = {
+    id: string;
+    component: string;
+    source: string | null;
+    kind: string | null;
+    weight: string;
+    maximum: string;
+};
+
+export type CoursePolicy = {
+    offering: string;
+    name: string;
+    version: string;
+    rounding: string;
+    total: string;
+    items: CoursePolicyItem[];
+};
+
+export type CourseDeskRoutes = {
+    page: string;
+    courses: string;
+    revision: string | null;
+    curriculum: string | null;
+};
+
+export type CourseDeskData = {
+    course: CourseRecordData | null;
+    structure: CourseModule[];
+    policy: CoursePolicy | null;
+    routes: CourseDeskRoutes;
 };

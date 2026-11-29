@@ -1,63 +1,49 @@
-import { Progress, Details } from '@/components/registry/Records';
-import { Card } from '@/components/ui/layout/Card';
-import { Icon } from '@/components/icons/Icon';
-import type { Overview, SelectedCourse } from '@/types/registry/course';
+import { Records, cap, status } from '@/components/registry/Records';
+import { Note } from '@/components/ui/feedback/Note';
+import type { CourseOffering } from '@/types/registry/course';
 
-export function CourseDeliveryRecord({
-    selectedCourse,
-    overview,
-}: {
-    selectedCourse: SelectedCourse;
-    overview: Overview;
-}) {
-    const { offering, definition } = selectedCourse;
-    const { present, required } = overview.materials;
-    const outstanding = Math.max(0, required - present);
-    const percent = required > 0 ? Math.round(100 * Math.min(present, required) / required) : 0;
+function team(offering: CourseOffering): string {
+    return offering.lecturers.length === 0 ? 'No lecturer allocated' : offering.lecturers.join(', ');
+}
+
+export function CourseDeliveryRecord({ offerings }: { offerings: CourseOffering[] }) {
+    if (offerings.length === 0) {
+        return (
+            <Note amber>
+                This course is not attached to an offering, so there is no delivery record, lesson sequence or
+                assessment plan to read. Offerings are created from the delivery desk.
+            </Note>
+        );
+    }
 
     return (
-        <Card title="Delivery record" subtitle="The offering this overview is attached to">
-            <div className="grid gap-4 lg:grid-cols-2 [&_dt]:text-ink-500">
-                <Details
-                    entries={[
-                        [
-                            'Course code',
-                            <span key="code" className="font-mono text-[12.5px]">
-                                {definition.code}
-                            </span>,
-                        ],
-                        ['Unit value', `${definition.units} units`],
-                        ['Level', definition.level],
-                        ['Semester', selectedCourse.semester],
-                        ['Instructor', offering.instructor],
-                        ['Registered students', offering.students],
-                        ['Teaching weeks', offering.sessions],
-                        ['Completion', `${offering.completion}%`],
-                    ]}
-                />
-                <Card title="Teaching team">
-                    <ul className="space-y-2">
-                        {overview.team.map((t) => (
-                            <li key={t} className="flex items-center gap-2 text-[13px] text-ink-700">
-                                <Icon name="user" className="size-4 text-ink-400" />
-                                {t}
-                            </li>
-                        ))}
-                    </ul>
-                    <div className="mt-4 border-t border-ink-100 pt-3">
-                        <Progress
-                            stacked
-                            n={percent}
-                            label={`Materials uploaded (${present} of ${required})`}
-                        />
-                        {outstanding > 0 && (
-                            <p className="mt-2 text-[12px] text-amber-700">
-                                {outstanding} required materials outstanding
-                            </p>
-                        )}
-                    </div>
-                </Card>
-            </div>
-        </Card>
+        <Records
+            title="Delivery record"
+            subtitle="Every offering that teaches a listing of this course"
+            actions={status(`${offerings.length} offering(s)`)}
+            columns={['Offering', 'Period', 'Listing', 'Delivery mode', 'Learners', 'Teaching team', 'State']}
+            rowKeys={offerings.map((offering) => offering.id)}
+            rows={offerings.map((offering) => [
+                <span key="offering" className="font-mono text-[12px] text-ink-700">
+                    {offering.label}
+                </span>,
+                <span key="context" className="text-[12.5px] text-ink-600">
+                    {offering.context ?? 'No semester recorded'}
+                </span>,
+                <span key="listing" className="text-[13px] text-ink-800">
+                    {offering.listing ?? 'Listing without a title'}
+                </span>,
+                <span key="mode" className="text-[12.5px] text-ink-600">
+                    {offering.mode === null ? '—' : cap(offering.mode.replaceAll('-', ' '))}
+                </span>,
+                <span key="learners" className="tnum text-[13px] text-ink-900">
+                    {offering.learners}
+                </span>,
+                <span key="team" className="text-[12.5px] text-ink-600">
+                    {team(offering)}
+                </span>,
+                status(offering.state ?? 'draft'),
+            ])}
+        />
     );
 }

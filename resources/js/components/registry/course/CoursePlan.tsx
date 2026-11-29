@@ -1,102 +1,101 @@
-import { Records, Progress, status, cap } from '@/components/registry/Records';
+import { Records, cap, status } from '@/components/registry/Records';
 import { Action } from '@/components/ui/controls/Action';
-import { workspaceUrl } from '@/lib/workspaceUrl';
-import type { Overview } from '@/types/registry/course';
+import { Note } from '@/components/ui/feedback/Note';
+import type { CourseModule, CourseOutcome, CoursePolicy } from '@/types/registry/course';
 
-export function CoursePlan({
-    courseModules,
-    gradeWeights,
-    overview,
-}: {
-    courseModules: {
-        week: string;
-        title: string;
-        items: number;
-        state: string;
-        completion: number;
-    }[];
-    gradeWeights: {
-        item: string;
-        source: string;
-        weight: number;
-        policy: string;
-    }[];
-    overview: Overview;
-}) {
-    const totalWeight = gradeWeights.reduce((total, weight) => total + weight.weight, 0);
+type CoursePlanProps = {
+    outcomes: CourseOutcome[];
+    structure: CourseModule[];
+    policy: CoursePolicy | null;
+    mapping: string | null;
+};
 
+export function CoursePlan({ outcomes, structure, policy, mapping }: CoursePlanProps) {
     return (
         <>
-            {' '}
             <Records
                 title="Learning outcomes and programme mapping"
-                subtitle="CCMAS mapping checked at approval and re-checked by quality assurance"
+                subtitle="Statements carried by the curriculum listing and the programme outcomes they map to"
                 actions={
-                    <Action
-                        size="sm"
-                        variant="primary"
-                        icon="target"
-                        href={workspaceUrl('admin/qa')}
-                    >
-                        Report approved structure for QA
-                    </Action>
+                    mapping ? (
+                        <Action
+                            size="sm"
+                            variant="primary"
+                            icon="target"
+                            href={mapping}
+                        >
+                            Edit outcomes in academic core
+                        </Action>
+                    ) : (
+                        status(`${outcomes.length} recorded`)
+                    )
                 }
-                columns={['Ref', 'Course learning outcome', 'Programme outcomes']}
-                rows={overview.outcomes.map((o) => [
-                    <code key="code" className="font-mono text-[11.5px] text-ink-500">
-                        {o.code}
-                    </code>,
+                columns={['Course learning outcome', 'Mapped programme outcomes']}
+                rowKeys={outcomes.map((outcome) => outcome.id)}
+                rows={outcomes.map((outcome) => [
                     <span key="outcome" className="text-[13px] text-ink-700">
-                        {o.text}
+                        {outcome.statement}
                     </span>,
-                    <code key="mapping" className="font-mono text-[11.5px] text-brand-700">
-                        {o.mapped}
-                    </code>,
+                    <span key="mapped" className="text-[12.5px] text-brand-700">
+                        {outcome.mapped.length === 0 ? 'Unmapped' : outcome.mapped.join(' / ')}
+                    </span>,
                 ])}
             />
             <Records
                 title="Course structure"
-                subtitle="The weekly sequence published to students"
-                actions={
-                    <Action size="sm" icon="document" href={workspaceUrl('admin/content')}>
-                        Open content library
-                    </Action>
-                }
-                columns={['Week', 'Topic', 'Items', 'Completion', 'State']}
-                rows={courseModules.map((m) => [
-                    <span key="week" className="text-[12.5px] font-medium text-ink-700">
-                        {m.week}
+                subtitle="The lesson sequence published through the offerings of this course"
+                columns={['Offering', 'Sequence', 'Topic', 'Kind', 'Materials', 'State']}
+                rowKeys={structure.map((module) => module.id)}
+                rows={structure.map((module) => [
+                    <span key="offering" className="font-mono text-[12px] text-ink-500">
+                        {module.offering}
+                    </span>,
+                    <span key="position" className="tnum text-[12.5px] font-medium text-ink-700">
+                        {module.position}
                     </span>,
                     <span key="module" className="text-[13px] text-ink-800">
-                        {m.title}
+                        {module.title}
                     </span>,
-                    <span key="items" className="text-[12.5px] text-ink-500">
-                        {m.items} items
+                    <span key="kind" className="text-[12.5px] text-ink-500">
+                        {module.kind === '' ? '—' : cap(module.kind.replaceAll('-', ' '))}
                     </span>,
-                    <Progress key="completion" stacked n={m.completion} />,
-                    status(cap(m.state), m.state === 'draft' ? 'slate' : 'emerald'),
+                    <span key="materials" className="tnum text-[12.5px] text-ink-500">
+                        {module.materials}
+                    </span>,
+                    status(cap(module.state), module.state === 'draft' ? 'amber' : 'emerald'),
                 ])}
             />
-            <Records
-                title="Assessment plan"
-                subtitle="An example policy, not a mandated default"
-                actions={status(`Total ${totalWeight}%`, totalWeight === 100 ? 'emerald' : 'rose')}
-                columns={['Component', 'Source', 'Weight', 'Policy']}
-                rows={gradeWeights.map((w) => [
-                    <span key="item" className="text-[13px] font-medium text-ink-800">
-                        {w.item}
-                    </span>,
-                    <span key="source" className="text-[13px] text-ink-600">
-                        {w.source}
-                    </span>,
-                    <span key="weight" className="tnum text-[13px] font-semibold text-ink-900">
-                        {w.weight}%
-                    </span>,
-                    <span key="policy" className="text-[12.5px] text-ink-500">
-                        {w.policy}
-                    </span>,
-                ])}
-            />
+            {policy === null ? (
+                <Note amber>
+                    No grading policy is attached to an offering of this course, so there is no assessment plan to
+                    show. Policies are recorded by the marker on the course assessment desk.
+                </Note>
+            ) : (
+                <Records
+                    title="Assessment plan"
+                    subtitle={`Weighted components of ${policy.name} ${policy.version} (${policy.rounding}) for ${policy.offering}`}
+                    actions={status(`Total ${policy.total}`)}
+                    columns={['Component', 'Assessment item', 'Kind', 'Weight', 'Ceiling']}
+                    rowKeys={policy.items.map((item) => item.id)}
+                    rows={policy.items.map((item) => [
+                        <span key="component" className="text-[13px] font-medium text-ink-800">
+                            {item.component}
+                        </span>,
+                        <span key="source" className="text-[13px] text-ink-600">
+                            {item.source ?? 'No linked assessment item'}
+                        </span>,
+                        <span key="kind" className="text-[12.5px] text-ink-500">
+                            {item.kind === null ? '—' : cap(item.kind.replaceAll('_', ' '))}
+                        </span>,
+                        <span key="weight" className="tnum text-[13px] font-semibold text-ink-900">
+                            {item.weight}
+                        </span>,
+                        <span key="maximum" className="tnum text-[12.5px] text-ink-500">
+                            {item.maximum}
+                        </span>,
+                    ])}
+                />
+            )}
         </>
     );
 }

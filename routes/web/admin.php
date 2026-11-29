@@ -84,6 +84,8 @@ Route::middleware(['auth', 'admin'])->group(function (): void {
                 });
             Route::get('content', [ContentDeskController::class, 'index'])->middleware('can:view-admin-content')->name('admin.content');
             Route::get('course', [CourseDeskController::class, 'index'])->middleware('can:view-admin-content')->name('admin.course');
+            Route::get('course/courses', [CourseDeskController::class, 'courses'])
+                ->middleware(['can:view-admin-content', 'throttle:60,1'])->name('admin.course.courses');
             Route::prefix('classroom')
                 ->name('admin.classroom')
                 ->controller(ClassroomDeskController::class)

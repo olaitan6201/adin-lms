@@ -1,8 +1,12 @@
-import { selectedCourse } from '@/data/registry/catalogue';
-import { courseModules } from '@/data/registry/academics';
-import { gradeWeights } from '@/data/registry/assessment';
+import { Head } from '@inertiajs/react';
 import { CourseRecord } from '@/components/registry/course/CourseRecord';
+import type { CourseDeskData } from '@/types/registry/course';
 
-export default function Course() {
-    return <CourseRecord {...{ selectedCourse, courseModules, gradeWeights }} />;
+export default function Course(props: CourseDeskData) {
+    return (
+        <>
+            <Head title="Course record" />
+            <CourseRecord {...props} />
+        </>
+    );
 }

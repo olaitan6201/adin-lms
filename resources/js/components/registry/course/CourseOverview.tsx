@@ -1,47 +1,88 @@
-import { status } from '@/components/registry/Records';
-import { Action } from '@/components/ui/controls/Action';
+import { Details, cap, status } from '@/components/registry/Records';
 import { Card } from '@/components/ui/layout/Card';
-import type { Overview } from '@/types/registry/course';
+import type { CourseDefinition, CoursePrerequisite } from '@/types/registry/course';
 
 type CourseOverviewProps = {
-    overview: Overview;
-    draft: boolean;
-    edit: () => void;
+    definition: CourseDefinition;
+    code: string;
+    department: string | null;
+    listedAt: string | null;
+    listings: number;
+    prerequisites: CoursePrerequisite[];
 };
 
-export function CourseOverview({ overview, draft, edit }: CourseOverviewProps) {
+function requirement(definition: CourseDefinition): string {
+    if (definition.compulsory) {
+        return 'Compulsory';
+    }
+
+    return definition.requirementMode === null ? 'Optional' : cap(definition.requirementMode);
+}
+
+function facts({ definition, code, department, listedAt, listings }: CourseOverviewProps): [string, string][] {
+    return [
+        ['Course code', code],
+        ['Department', department ?? 'No department recorded'],
+        ['Registered on', listedAt ?? 'No creation date recorded'],
+        ['Curriculum', definition.programme ?? 'Curriculum without a programme'],
+        ['Curriculum version', definition.version === null ? '—' : `v${definition.version}`],
+        ['Credits', definition.credits],
+        ['Academic level', definition.level ?? '—'],
+        ['Semester position', String(definition.semesterPosition)],
+        ['Requirement', requirement(definition)],
+        ['Category', definition.category === null ? '—' : cap(definition.category.replaceAll('_', ' '))],
+        ['Curriculum listings', String(listings)],
+    ];
+}
+
+function Prerequisites({ prerequisites }: { prerequisites: CoursePrerequisite[] }) {
+    return (
+        <Card
+            title="Entry requirement"
+            subtitle="Courses a student must hold before this listing"
+            actions={status(`${prerequisites.length} recorded`)}
+        >
+            {prerequisites.length === 0 ? (
+                <p className="text-[13px] text-ink-500">No prerequisite course is recorded for this listing.</p>
+            ) : (
+                <ul className="space-y-2">
+                    {prerequisites.map((prerequisite) => (
+                        <li key={prerequisite.id} className="text-[13px] leading-relaxed text-ink-700">
+                            <span className="font-mono text-[12.5px] text-ink-500">{prerequisite.code ?? '—'}</span>
+                            {prerequisite.title === null ? '' : ` · ${prerequisite.title}`}
+                        </li>
+                    ))}
+                </ul>
+            )}
+        </Card>
+    );
+}
+
+export function CourseOverview(props: CourseOverviewProps) {
+    const { definition } = props;
+
     return (
         <Card
             title="Course overview"
             subtitle="The text a student reads before registering"
-            actions={
-                <>
-                    {status(draft ? 'Draft' : 'Published')}
-                    <Action icon="edit" size="sm" onClick={edit}>
-                        Edit overview
-                    </Action>
-                </>
-            }
+            actions={status(definition.state === null ? 'Not approved' : cap(definition.state))}
         >
             <div className="space-y-5">
-                {[
-                    ['Purpose', overview.purpose],
-                    ['Course outline', overview.outline],
-                ].map(([label, value]) => (
-                    <section key={label}>
-                        <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-ink-400">{label}</p>
-                        <p className="mt-1.5 max-w-3xl text-[13.5px] leading-relaxed text-ink-700">{value}</p>
-                    </section>
-                ))}
+                <section>
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-ink-400">Purpose</p>
+                    <p className="mt-1.5 max-w-3xl text-[13.5px] leading-relaxed text-ink-700">{definition.purpose}</p>
+                </section>
+                <section>
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-ink-400">Course outline</p>
+                    <p className="mt-1.5 max-w-3xl text-[13.5px] leading-relaxed text-ink-700">
+                        {definition.outline ?? 'No outline recorded for this listing.'}
+                    </p>
+                </section>
                 <div className="grid gap-4 lg:grid-cols-2">
-                    {[
-                        ['Entry requirement', overview.entry],
-                        ['Delivery mode', overview.delivery],
-                    ].map(([label, value]) => (
-                        <Card key={label} title={label}>
-                            <p className="text-[13px] leading-relaxed text-ink-700">{value}</p>
-                        </Card>
-                    ))}
+                    <Card title="Catalogue definition">
+                        <Details entries={facts(props)} />
+                    </Card>
+                    <Prerequisites prerequisites={props.prerequisites} />
                 </div>
             </div>
         </Card>

@@ -2,13 +2,13 @@
 
 namespace App\Http\Controllers\Admin;
 
-use Inertia\Inertia;
-use Inertia\Response;
+use Illuminate\Http\RedirectResponse;
 
 final class CurriculumDeskController
 {
-    public function index(): Response
+    /** Course revisions, pathway versions and outcome mapping all live in the academic core register. */
+    public function __invoke(): RedirectResponse
     {
-        return Inertia::render('Admin/Curriculum');
+        return redirect()->route('admin.academic-core');
     }
 }

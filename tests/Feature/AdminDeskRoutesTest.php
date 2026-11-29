@@ -16,7 +16,6 @@ class AdminDeskRoutesTest extends TestCase
     public static function desks(): array
     {
         return [
-            'curriculum' => ['/admin/curriculum', 'Admin/Curriculum'],
             'delivery' => ['/admin/delivery', 'Admin/Delivery'],
             'content' => ['/admin/content', 'Admin/Content'],
             'course' => ['/admin/course', 'Admin/Course'],
@@ -96,14 +95,23 @@ class AdminDeskRoutesTest extends TestCase
         $this->get($path)->assertForbidden();
     }
 
+    public function test_curriculum_url_forwards_to_the_academic_core_register(): void
+    {
+        $this->academicUser('institutional_admin');
+
+        $this->get('/admin/curriculum')->assertRedirect('/admin/academic-core');
+        $this->get('/admin/academic-core')->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('Admin/AcademicCore'));
+    }
+
     public function test_navigation_links_the_administrator_to_each_desk(): void
     {
         $this->academicUser('institutional_admin');
 
         $this->get('/courses')->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('academicLinks', fn ($links): bool => $links->firstWhere('label', 'Curriculum catalogue') === [
-                'label' => 'Curriculum catalogue',
-                'href' => '/admin/curriculum',
+            ->where('academicLinks', fn ($links): bool => $links->firstWhere('label', 'Academic core') === [
+                'label' => 'Academic core',
+                'href' => '/admin/academic-core',
             ] && $links->firstWhere('label', 'Reports and analytics') === [
                 'label' => 'Reports and analytics',
                 'href' => '/admin/reports',

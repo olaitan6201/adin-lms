@@ -30,7 +30,7 @@ export type Destination = {
 };
 
 const deskSections: Record<string, string> = {
-    '/admin/curriculum': 'Academic',
+    '/admin/academic-core': 'Academic',
     '/admin/delivery': 'Academic',
     '/admin/content': 'Content',
     '/admin/course': 'Content',
@@ -46,7 +46,7 @@ const deskSections: Record<string, string> = {
 };
 
 const deskIcons: Record<string, LucideIcon> = {
-    '/admin/curriculum': Layers,
+    '/admin/academic-core': Layers,
     '/admin/delivery': BookOpen,
     '/admin/content': FileText,
     '/admin/course': GraduationCap,

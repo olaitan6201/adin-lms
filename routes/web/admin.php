@@ -71,7 +71,7 @@ Route::middleware(['auth', 'admin'])->group(function (): void {
             ->name('quality.index');
 
         Route::middleware('cache.headers:private;no_store')->group(function (): void {
-            Route::get('curriculum', [CurriculumDeskController::class, 'index'])->middleware('can:view-academic-core')->name('admin.curriculum');
+            Route::get('curriculum', CurriculumDeskController::class)->middleware('can:view-academic-core')->name('admin.curriculum');
             Route::get('delivery', [DeliveryDeskController::class, 'index'])->middleware('can:manage-delivery-links')->name('admin.delivery');
             Route::get('content', [ContentDeskController::class, 'index'])->middleware('can:view-admin-content')->name('admin.content');
             Route::get('course', [CourseDeskController::class, 'index'])->middleware('can:view-admin-content')->name('admin.course');

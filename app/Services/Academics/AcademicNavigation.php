@@ -75,7 +75,6 @@ class AcademicNavigation
                 $this->link('Academic core', 'admin.academic-core', $readsCurriculum),
                 $this->link('Student placements', 'admin.placements.index', $user->can('review-placements')),
                 $this->link('Curriculum', 'academics.curriculum.show', $readsCurriculum),
-                $adminDesk('Curriculum catalogue', 'admin.curriculum', $user->can('view-academic-core')),
                 $institution->contains('offerings.manage')
                     ? ['label' => 'Delivery', 'href' => route('academics.delivery', [], false)]
                     : null,

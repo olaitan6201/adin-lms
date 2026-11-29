@@ -1,48 +1,46 @@
 import { Card } from '@/components/ui/layout/Card';
-import type { Offering } from '@/types/registry/delivery';
+import { stateHints, stateLabels, type DeliveryState, type PipelineStage } from '@/types/registry/delivery';
+
+const dotTones: Record<DeliveryState, string> = {
+    draft: 'bg-ink-300',
+    published: 'bg-brand-500',
+    unpublished: 'bg-amber-500',
+    archived: 'bg-sky-500',
+};
 
 export function DeliveryPipeline({
-    stages,
+    pipeline,
     filter,
     setFilter,
-    list,
-    offerings,
 }: {
-    stages: readonly (readonly [string, number, string])[];
-    filter: string;
-    setFilter: (filter: string) => void;
-    list: Offering[];
-    offerings: {
-        code: string;
-        students: number;
-        state: string;
-    }[];
+    pipeline: PipelineStage[];
+    filter: DeliveryState | '';
+    setFilter: (state: DeliveryState | '') => void;
 }) {
     return (
-        <Card title="Delivery pipeline" subtitle="Where offerings sit in the approval to publication flow">
+        <Card
+            title="Delivery pipeline"
+            subtitle="Where offerings sit between preparation and closure, counted from the register"
+        >
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                {stages.map(([name, count, hint]) => (
+                {pipeline.map((stage) => (
                     <button
                         type="button"
-                        key={name}
-                        aria-pressed={filter === name}
+                        key={stage.state}
+                        aria-pressed={filter === stage.state}
                         className="rounded-xl border border-ink-100 p-3.5 text-left transition-all hover:-translate-y-0.5 hover:shadow-soft"
-                        onClick={() => setFilter(filter === name ? '' : name)}
+                        onClick={() => setFilter(filter === stage.state ? '' : stage.state)}
                     >
                         <span className="flex items-center justify-between gap-2">
                             <strong className="text-[11px] font-semibold uppercase tracking-wider text-ink-400">
-                                {name}
+                                {stateLabels[stage.state]}
                             </strong>
-                            <span
-                                className={`size-2 rounded-full ${name === 'Draft' ? 'bg-ink-300' : name === 'Approved' ? 'bg-amber-500' : name === 'Published' ? 'bg-brand-500' : 'bg-sky-500'}`}
-                            />
+                            <span className={`size-2 rounded-full ${dotTones[stage.state]}`} />
                         </span>
                         <p className="mt-2 text-2xl font-semibold tracking-[-0.02em] text-ink-900 tnum">
-                            {count +
-                                list.filter((o) => o.state === name.toLowerCase()).length -
-                                offerings.filter((o) => o.state === name.toLowerCase()).length}
+                            {stage.offerings}
                         </p>
-                        <p className="mt-1 text-[11.5px] leading-relaxed text-ink-500">{hint}</p>
+                        <p className="mt-1 text-[11.5px] leading-relaxed text-ink-500">{stateHints[stage.state]}</p>
                     </button>
                 ))}
             </div>

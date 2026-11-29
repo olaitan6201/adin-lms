@@ -1,103 +1,92 @@
 import { useState } from 'react';
-import { useDesk, Register, exportRecords } from '@/components/registry/Desk';
-import { Records, status } from '@/components/registry/Records';
+import { router } from '@inertiajs/react';
+import { Register, exportRecords, useDesk } from '@/components/registry/Desk';
 import { Action } from '@/components/ui/controls/Action';
-import { useOfferingManagement } from './useOfferingManagement';
-import { openOfferingCreation } from './openOfferingCreation';
+import type { DeliveryDeskData, DeliveryOffering, DeliveryState } from '@/types/registry/delivery';
 import { DeliveryPipeline } from './DeliveryPipeline';
 import { OfferingList } from './OfferingList';
+import { OfferingSettings } from './OfferingSettings';
 import { RosterIngestion } from './RosterIngestion';
-import type { DeliveryRegisterInputs } from '@/types/registry/delivery';
 
-export function DeliveryRegister({
-    stages,
-    rosterMetrics,
-    formats,
-    previousSessions,
-    structureSources,
-    initialOfferings,
-    currentTerm,
-    offeringTotal,
-    offerings,
-    courses,
-    students,
-    staff,
-}: DeliveryRegisterInputs) {
+export function DeliveryRegister({ pipeline, offerings, total, roster, routes }: DeliveryDeskData) {
     const desk = useDesk();
-    const [tab, setTab] = useState(0);
-    const [roster, setRoster] = useState(students.slice(0, 5));
-    const [filter, setFilter] = useState('');
-    const { list, append, unpublish, manage } = useOfferingManagement({
-        initialOfferings,
-        previousSessions,
-        structureSources,
-        staff,
-        desk,
-    });
-    function add() {
-        openOfferingCreation({
-            courses,
-            currentTerm,
-            desk,
-            onCreate(offering) {
-                append(offering);
-                setTab(0);
-                setFilter('');
-            },
+    const [tab, setTab] = useState(roster === null ? 0 : 1);
+    const [filter, setFilter] = useState<DeliveryState | ''>('');
+
+    function report() {
+        exportRecords('delivery-report', offerings);
+    }
+
+    function manage(offering: DeliveryOffering) {
+        desk.show({
+            title: offering.title ?? offering.external ?? 'Offering',
+            subtitle: `${offering.term ?? 'No term set'} · ${offering.section ? `Section ${offering.section}` : 'No section'}`,
+            body: (
+                <OfferingSettings
+                    offering={offering}
+                    unpublish={unpublish}
+                />
+            ),
         });
     }
 
-    function remove(id: string) {
-        setRoster((rows) => rows.filter((row) => row.id !== id));
+    function unpublish(offering: DeliveryOffering) {
+        const label = offering.code ?? offering.external ?? 'Offering';
+
+        desk.show({
+            title: 'Unpublish this offering',
+            confirm: true,
+            submit: 'Unpublish offering',
+            body: (
+                <p className="text-[13px] leading-relaxed text-ink-600">
+                    {`Unpublishing ${label} withdraws the course from students who are not yet enrolled. Existing `
+                        + 'enrolments, submissions and results are kept, and the lifecycle revalidates the change.'}
+                </p>
+            ),
+            message: `${label} was unpublished. Enrolled records are unchanged.`,
+            save: () => router.post(offering.unpublish, {}, { preserveScroll: true }),
+        });
     }
 
     return (
         <Register
             eyebrow="Course delivery"
             title="Course delivery"
-            description="Offerings move from approved structure to published learning space, with rosters consumed from the institutional feed."
+            description="Offerings move from prepared structure to published learning space, with rosters consumed from the institutional feed."
             actions={
-                <>
-                    <Action icon="chart" onClick={() => exportRecords('delivery-report', list)}>
-                        Delivery report
-                    </Action>
-                    <Action icon="plus" variant="primary" onClick={add}>
-                        New offering
-                    </Action>
-                </>
+                <Action
+                    icon="chart"
+                    onClick={report}
+                >
+                    Delivery report
+                </Action>
             }
-            tabs={[['Offerings', list.length], ['Roster'], ['Import and export']]}
+            tabs={[['Offerings', total], ['Roster']]}
             active={tab}
             select={setTab}
             overlay={desk.overlay}
         >
             {tab === 0 && (
                 <>
-                    <DeliveryPipeline {...{ stages, filter, setFilter, list, offerings }} />
+                    <DeliveryPipeline
+                        pipeline={pipeline}
+                        filter={filter}
+                        setFilter={setFilter}
+                    />
                     <OfferingList
-                        {...{
-                            list,
-                            filter,
-                            offeringTotal: offeringTotal + list.length - initialOfferings.length,
-                            setTab,
-                            manage,
-                            unpublish,
-                            add,
-                        }}
+                        offerings={offerings}
+                        filter={filter}
+                        total={total}
+                        setTab={setTab}
+                        manage={manage}
+                        unpublish={unpublish}
                     />
                 </>
             )}
-            {tab === 1 && <RosterIngestion {...{ offerings, rosterMetrics, roster, remove }} />}
-            {tab === 2 && (
-                <Records
-                    title="Import and export"
-                    subtitle="Reusable structures and materials, with formats verified by round trip before commitment"
-                    columns={['Format', 'Support', 'Verification']}
-                    rows={formats.map(([format, support, detail]) => [
-                        <span key="format" className="font-medium text-ink-800">{format}</span>,
-                        status(support, support === 'Planned' ? 'slate' : undefined),
-                        <span key="detail" className="text-[13px] text-ink-500">{detail}</span>,
-                    ])}
+            {tab === 1 && (
+                <RosterIngestion
+                    routes={routes}
+                    roster={roster}
                 />
             )}
         </Register>

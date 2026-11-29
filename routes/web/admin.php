@@ -72,7 +72,15 @@ Route::middleware(['auth', 'admin'])->group(function (): void {
 
         Route::middleware('cache.headers:private;no_store')->group(function (): void {
             Route::get('curriculum', CurriculumDeskController::class)->middleware('can:view-academic-core')->name('admin.curriculum');
-            Route::get('delivery', [DeliveryDeskController::class, 'index'])->middleware('can:manage-delivery-links')->name('admin.delivery');
+            Route::prefix('delivery')
+                ->name('admin.delivery')
+                ->controller(DeliveryDeskController::class)
+                ->middleware('can:manage-delivery-links')
+                ->group(function (): void {
+                    Route::get('/', 'index')->name('');
+                    Route::get('offerings', 'offerings')->middleware('throttle:60,1')->name('.offerings');
+                    Route::post('{offering}/unpublish', 'unpublish')->whereUuid('offering')->middleware('throttle:30,1')->name('.unpublish');
+                });
             Route::get('content', [ContentDeskController::class, 'index'])->middleware('can:view-admin-content')->name('admin.content');
             Route::get('course', [CourseDeskController::class, 'index'])->middleware('can:view-admin-content')->name('admin.course');
             Route::prefix('classroom')

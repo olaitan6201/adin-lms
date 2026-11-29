@@ -1,34 +1,12 @@
-import {
-    stages,
-    rosterMetrics,
-    formats,
-    previousSessions,
-    structureSources,
-    initialOfferings,
-    currentTerm,
-    offeringTotal,
-} from '@/data/registry/deliveryRegister';
-import { offerings, courses } from '@/data/registry/academics';
-import { students, staff } from '@/data/registry/people';
+import { Head } from '@inertiajs/react';
 import { DeliveryRegister } from '@/components/registry/delivery/DeliveryRegister';
+import type { DeliveryDeskData } from '@/types/registry/delivery';
 
-export default function Delivery() {
+export default function AdminDelivery(props: DeliveryDeskData) {
     return (
-        <DeliveryRegister
-            {...{
-                stages,
-                rosterMetrics,
-                formats,
-                previousSessions,
-                structureSources,
-                initialOfferings,
-                currentTerm,
-                offeringTotal,
-                offerings,
-                courses,
-                students,
-                staff,
-            }}
-        />
+        <>
+            <Head title="Course delivery" />
+            <DeliveryRegister {...props} />
+        </>
     );
 }

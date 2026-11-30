@@ -35,9 +35,13 @@ final class StructureImportWorkflow
         try {
             return DB::transaction(function () use ($file, $columns, $actor, $session, $confirmation, $rows): int {
                 $plan = $this->import->plan($rows, $columns, lock: true);
-                $expected = $this->confirmation($file, $columns, $actor, $session, $plan);
-                if ($plan['errors'] || ! hash_equals($expected, $confirmation)) {
-                    throw ValidationException::withMessages(['confirmation' => 'The import has changed. Preview it again before saving.']);
+                if ($plan['errors']) {
+                    throw ValidationException::withMessages(['confirmation' => 'This file no longer imports cleanly. Preview it again to see the errors.']);
+                }
+
+                // The file is unchanged here; what moved is the structure the plan resolved against.
+                if (! hash_equals($this->confirmation($file, $columns, $actor, $session, $plan), $confirmation)) {
+                    throw ValidationException::withMessages(['confirmation' => 'The structure has changed since this preview. Preview it again before saving.']);
                 }
 
                 return $this->import->apply($actor, $plan['items']);

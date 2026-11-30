@@ -47,8 +47,12 @@ final class StructureRegisterImportWorkflow
         try {
             return DB::transaction(function () use ($rows, $mapping, $digest, $actor, $session, $confirmation): int {
                 $plan = $this->planner->build($rows, $mapping, lock: true);
-                $expected = $this->proof($digest, $mapping, $actor, $session, $plan);
-                if ($plan['errors'] || ! hash_equals($expected, $confirmation)) {
+                if ($plan['errors']) {
+                    $this->invalid();
+                }
+
+                // The file is unchanged here; what moved is the structure the plan resolved against.
+                if (! hash_equals($this->proof($digest, $mapping, $actor, $session, $plan), $confirmation)) {
                     $this->changed();
                 }
 
@@ -56,7 +60,7 @@ final class StructureRegisterImportWorkflow
             }, 3);
         } catch (PDOException $exception) {
             if ($exception instanceof UniqueConstraintViolationException || $this->concurrency->causedByConcurrencyError($exception)) {
-                $this->changed();
+                $this->conflict();
             }
 
             throw $exception;
@@ -115,8 +119,18 @@ final class StructureRegisterImportWorkflow
         return count($createdIds);
     }
 
+    private function invalid(): never
+    {
+        throw ValidationException::withMessages(['confirmation' => 'This file no longer imports cleanly. Preview it again to see the errors.']);
+    }
+
     private function changed(): never
     {
-        throw ValidationException::withMessages(['confirmation' => 'The register import has changed. Preview it again before saving.']);
+        throw ValidationException::withMessages(['confirmation' => 'The structure has changed since this preview. Preview it again before saving.']);
+    }
+
+    private function conflict(): never
+    {
+        throw ValidationException::withMessages(['confirmation' => 'The structure changed while this import was running. Preview it again before saving.']);
     }
 }

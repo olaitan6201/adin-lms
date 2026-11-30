@@ -103,10 +103,36 @@ class StructureImportTest extends TestCase
 
         $this->postJson('/admin/structure/import', $this->payload($csv) + [
             'confirmation' => $preview->json('confirmation'),
-        ])->assertUnprocessable()->assertJsonValidationErrors('confirmation');
+        ])->assertUnprocessable()->assertJsonValidationErrors('confirmation')
+            ->assertJsonPath('errors.confirmation', ['This file no longer imports cleanly. Preview it again to see the errors.']);
 
         $this->assertDatabaseHas('faculties', ['code' => 'SCI', 'name' => 'Existing']);
         $this->assertDatabaseMissing('departments', ['code' => 'COMP']);
+    }
+
+    public function test_a_replayed_file_is_refused_then_previews_the_work_it_has_left(): void
+    {
+        $this->academicUser();
+        $csv = "Identifier,Parent,Label,Kind\nSCI,,Science,faculty\nCOMP,SCI,Computing,department\n";
+        $preview = $this->postJson('/admin/structure/import/preview', $this->payload($csv));
+        $proof = $preview->assertOk()->json('confirmation');
+        $this->postJson('/admin/structure/import', $this->payload($csv) + ['confirmation' => $proof])
+            ->assertOk()->assertJsonPath('created', 2);
+
+        // Nothing about the file changed, so the refusal names the structure, and the fresh preview
+        // shows the officer exactly the one row that is still outstanding.
+        $this->postJson('/admin/structure/import', $this->payload($csv) + ['confirmation' => $proof])
+            ->assertUnprocessable()->assertJsonValidationErrors('confirmation')
+            ->assertJsonPath('errors.confirmation', ['The structure has changed since this preview. Preview it again before saving.']);
+        $replay = $this->postJson('/admin/structure/import/preview', $this->payload($csv));
+        $replay->assertOk()->assertJsonPath('created', 0)->assertJsonPath('skipped', 2)
+            ->assertJsonPath('rows.0.existing', true)->assertJsonPath('rows.1.existing', true);
+
+        $this->postJson('/admin/structure/import', $this->payload($csv) + ['confirmation' => $replay->json('confirmation')])
+            ->assertOk()->assertJsonPath('created', 0);
+        $this->assertDatabaseHas('faculties', ['code' => 'SCI', 'name' => 'Science']);
+        $this->assertDatabaseCount('faculties', 1);
+        $this->assertDatabaseCount('departments', 1);
     }
 
     public function test_malformed_workbook_returns_file_validation_without_writing_records(): void

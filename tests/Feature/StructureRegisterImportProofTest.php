@@ -84,7 +84,8 @@ class StructureRegisterImportProofTest extends TestCase
         $proof = $this->postJson($path.'/preview', $this->payload())->assertOk()->json('confirmation');
         AcademicProgramme::factory()->create(['code' => 'CS', 'name' => 'Computing']);
         $this->postJson($path, $this->payload() + ['confirmation' => $proof])
-            ->assertUnprocessable()->assertJsonValidationErrors('confirmation');
+            ->assertUnprocessable()->assertJsonValidationErrors('confirmation')
+            ->assertJsonPath('errors.confirmation', ['The structure has changed since this preview. Preview it again before saving.']);
         $this->assertDatabaseCount('academic_programmes', 1);
         $this->assertDatabaseMissing('audit_logs', ['action' => OrganisationAuditAction::Imported->value]);
     }

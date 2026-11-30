@@ -19,12 +19,13 @@ final class AcademicCoreResource extends JsonResource
         $data = $this->resource;
         $course = $data['course'];
         $curriculum = $data['curriculum'];
+        $totals = $data['versionTotals'] ?? [];
 
         return [
             'edit' => $data['edit'],
             'approve' => $data['approve'],
             'links' => [
-                'workspace' => route('admin.academic-core', absolute: false),
+                'workspace' => route($request->route()->getName(), absolute: false),
                 'structure' => $data['structure'] ? route('admin.structure', absolute: false) : null,
                 'legacyCatalogue' => route('academics.curriculum.show', absolute: false),
             ],
@@ -34,7 +35,9 @@ final class AcademicCoreResource extends JsonResource
             'sessions' => $data['sessions']->map(fn ($row) => ['id' => $row->id, 'name' => $row->label]),
             'cohorts' => $data['cohorts']->map(fn ($row) => ['id' => $row->id, 'name' => "$row->label ($row->code)"]),
             'course' => $course === null ? null : AcademicCoreCourseResource::make($course)->resolve($request),
-            'curricula' => $data['curricula']->map(fn (Curriculum $row) => ['id' => $row->id, 'name' => self::curriculumName($row)]),
+            'curricula' => $data['curricula']->map(
+                fn (Curriculum $row) => $this->version($row, $totals[$row->id] ?? null),
+            ),
             'curriculum' => $curriculum === null ? null : AcademicCoreCurriculumResource::make($curriculum)->resolve($request),
             'actions' => AcademicCoreActionsResource::make(['course' => $course, 'curriculum' => $curriculum])->resolve($request),
         ];
@@ -43,6 +46,44 @@ final class AcademicCoreResource extends JsonResource
     public static function curriculumName(Curriculum $version): string
     {
         return self::pathwayName($version->academicPathway)." · v{$version->version}";
+    }
+
+    /**
+     * One row of the Curriculum versions table: programme identity, level span,
+     * units, the version number, its approval state and approval date.
+     *
+     * @param  array{units: string, levels: list<string>}|null  $totals
+     * @return array<string, mixed>
+     */
+    private function version(Curriculum $version, ?array $totals): array
+    {
+        $programme = $version->academicPathway->programme;
+
+        return [
+            'id' => $version->id,
+            'name' => self::curriculumName($version),
+            'code' => $programme->code,
+            'programme' => $programme->name,
+            'level' => self::levelSpan($totals['levels'] ?? []),
+            'units' => $totals['units'] ?? '0',
+            'version' => (int) $version->version,
+            'status' => $version->status->value,
+            'approved' => $version->approved_at?->timezone(config('app.timezone'))->format('d M Y'),
+        ];
+    }
+
+    /**
+     * @param  list<string>  $levels  Level labels ordered by programme level position.
+     */
+    private static function levelSpan(array $levels): string
+    {
+        $first = $levels[0] ?? 'Not assigned';
+
+        if (count($levels) < 2) {
+            return $first;
+        }
+
+        return implode('–', [$first, $levels[array_key_last($levels)]]);
     }
 
     private static function pathwayName(AcademicPathway $pathway): string

@@ -58,6 +58,8 @@ final class AcademicCoreCurriculumResource extends JsonResource
             'mappings' => $data['mappings']->map(fn ($row) => [
                 'course' => $courseOutcomes[$row->course_outcome_id]->statement,
                 'programme' => $programmeOutcomes[$row->programme_outcome_id]->statement,
+                'courseId' => $row->course_outcome_id,
+                'programmeId' => $row->programme_outcome_id,
             ])->all(),
             'adoptions' => $data['adoptions']->map(fn ($row) => [
                 'id' => $row->id,

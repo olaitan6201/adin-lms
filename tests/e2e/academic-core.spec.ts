@@ -5,14 +5,20 @@ import { verifyCourseEditorKeyboard } from './academic-core-accessibility';
 import { configureAcademicPathway } from './academic-core-structure-fixture';
 
 const workspace = '/admin/academic-core';
-const courseSection = 'Course register';
-const curriculumSection = 'Pathway curriculum';
-const adoptionSection = 'Cohorts and adoption';
+const courseSection = 'Course catalogue';
+const curriculumSection = 'Programme versions';
+const adoptionPanel = 'Cohorts and adoption';
 
 async function showSection(page: Page, label: string, counted = false) {
     const pattern = new RegExp(counted ? `^${label} \\d+$` : `^${label}$`);
     await page.getByRole('tab', { name: pattern }).click();
     await expect(page.getByRole('tabpanel', { name: pattern })).toBeVisible();
+}
+
+// Cohorts and adoption is a panel of the programme versions tab, not a tab of its own.
+async function showAdoptionPanel(page: Page) {
+    await showSection(page, curriculumSection, true);
+    await expect(page.getByRole('heading', { name: adoptionPanel, exact: true, level: 2 })).toBeVisible();
 }
 
 async function openEditor(page: Page, title: string) {
@@ -55,7 +61,7 @@ test('reviews a revision, publishes a pathway curriculum and records adoption', 
 
     const fixture = await configureAcademicPathway(page, suffix);
     await page.goto(workspace);
-    await expect(page.getByRole('heading', { name: 'Academic core', exact: true, level: 1 })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Curriculum catalogue', exact: true, level: 1 })).toBeVisible();
     const courseCode = `QA-CORE-${suffix}`;
     const title = `Confirmed course revision ${suffix}`;
 
@@ -113,14 +119,14 @@ test('reviews a revision, publishes a pathway curriculum and records adoption', 
     await expect(page.getByRole('button', { name: 'Add assignment' })).toHaveCount(0);
 
     const versionUrl = page.url();
-    await showSection(page, adoptionSection);
+    await showAdoptionPanel(page);
     const cohort = await openEditor(page, 'New entry cohort');
     await cohort.getByLabel('Code', { exact: true }).fill(`INTAKE-${suffix}`);
     await cohort.getByLabel('Label', { exact: true }).fill(`Intake ${suffix}`);
     await cohort.getByRole('button', { name: 'Add cohort', exact: true }).click();
     await expect(page).toHaveURL(/\/admin\/academic-core/);
     await page.goto(versionUrl);
-    await showSection(page, adoptionSection);
+    await showAdoptionPanel(page);
     const adoption = await openEditor(page, 'New adoption decision');
     await adoption.getByLabel('Academic session').selectOption({ index: 1 });
     const cohorts = adoption.getByLabel('Entry cohort');
@@ -131,7 +137,7 @@ test('reviews a revision, publishes a pathway curriculum and records adoption', 
     await adoption.getByRole('button', { name: 'Record adoption' }).click();
     await expect(page.getByText(`DECISION-${suffix}`, { exact: true })).toBeVisible();
     await page.reload();
-    await showSection(page, adoptionSection);
+    await showAdoptionPanel(page);
     await expect(page.getByText(`DECISION-${suffix}`, { exact: true })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
     await page.screenshot({ path: info.outputPath('academic-core-adoption.png'), animations: 'disabled' });
@@ -150,6 +156,6 @@ test('reviews a revision, publishes a pathway curriculum and records adoption', 
     await page.goto(versionUrl);
     await showSection(page, curriculumSection, true);
     await expect(page.getByRole('row').filter({ hasText: title })).toContainText('3.25');
-    await showSection(page, adoptionSection);
+    await showAdoptionPanel(page);
     await expect(page.getByText(`DECISION-${suffix}`, { exact: true })).toBeVisible();
 });

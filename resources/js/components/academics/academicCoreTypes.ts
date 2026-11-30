@@ -29,6 +29,16 @@ export type CurriculumEntry = {
     requirement_mode: 'individual' | 'choice' | null;
 };
 
+export type CurriculumVersion = Choice & {
+    code: string;
+    programme: string;
+    level: string;
+    units: string;
+    version: number;
+    status: AcademicStatus;
+    approved: string | null;
+};
+
 export type Adoption = {
     id: string;
     version: string | number;
@@ -57,7 +67,7 @@ export type Curriculum = Choice & {
     courseOutcomes: Choice[];
     programmeOutcomes: Choice[];
     prerequisites: { for: string; requires: string }[];
-    mappings: { course: string; programme: string }[];
+    mappings: { course: string; programme: string; courseId: string; programmeId: string }[];
     adoptions: Adoption[];
 };
 
@@ -91,7 +101,7 @@ export type AcademicCoreProps = {
     sessions: Choice[];
     cohorts: Choice[];
     course: Course | null;
-    curricula: Choice[];
+    curricula: CurriculumVersion[];
     curriculum: Curriculum | null;
     actions: Actions;
 };

@@ -1,6 +1,5 @@
 import { CoreEditor } from './CoreEditor';
 import { field, type Choice, type Field } from './RecordForm';
-import { RegistryTable } from './RegistryPanel';
 import type { AcademicCoreProps, Curriculum } from './academicCoreTypes';
 
 type OutcomeActions = Pick<AcademicCoreProps['actions'], 'courseOutcome' | 'programmeOutcome' | 'mapping'>;
@@ -8,7 +7,7 @@ const statement: Field = { name: 'statement', label: 'Outcome statement', type: 
 
 export function CurriculumOutcomes({ curriculum, actions }: { curriculum: Curriculum; actions?: OutcomeActions }) {
     const entries = curriculum.entries.map(({ id, code, title }) => ({ id, name: `${code} — ${title}` }));
-    const { courseOutcomes, programmeOutcomes, mappings } = curriculum;
+    const { courseOutcomes, programmeOutcomes } = curriculum;
 
     return (
         <section className="space-y-3 border-t border-border pt-4">
@@ -39,18 +38,9 @@ export function CurriculumOutcomes({ curriculum, actions }: { curriculum: Curric
                 </div>
             </div>
             <h4 className="font-semibold">Outcome mappings</h4>
-            {mappings.length > 0 ? (
-                <RegistryTable title="Outcome mappings" columns={['Course outcome', 'Programme outcome']}>
-                    {mappings.map(({ course, programme }, index) => (
-                        <tr key={JSON.stringify([course, programme, index])}>
-                            <td className="wrap-anywhere whitespace-normal">{course}</td>
-                            <td className="wrap-anywhere whitespace-normal">{programme}</td>
-                        </tr>
-                    ))}
-                </RegistryTable>
-            ) : (
-                <p className="text-sm text-muted-foreground">No course outcomes have been mapped to programme outcomes.</p>
-            )}
+            <p className="text-sm text-muted-foreground">
+                The matrix above lists every course outcome against the programme outcomes it is mapped to.
+            </p>
             {actions?.mapping && courseOutcomes.length > 0 && programmeOutcomes.length > 0 && (
                 <CoreEditor
                     title="New outcome mapping"

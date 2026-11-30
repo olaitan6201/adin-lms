@@ -3,7 +3,6 @@ import { Link } from '@inertiajs/react';
 import { CoreEditor } from './CoreEditor';
 import { CoreSelection } from './CoreSelection';
 import { CurriculumEntries } from './CurriculumEntries';
-import { CurriculumOutcomes } from './CurriculumOutcomes';
 import { field } from './RecordForm';
 import { RegistryPanel } from './RegistryPanel';
 import { statusLabel, type AcademicCoreProps } from './academicCoreTypes';
@@ -22,8 +21,8 @@ export function PathwayCurriculumRegister({
     return (
         <RegistryPanel
             id="pathway-curriculum"
-            title="Pathway curriculum"
-            subtitle="Inspect a version’s assigned courses, requirements and outcome mappings."
+            title="Programme version detail"
+            subtitle="Inspect a version’s assigned courses, choice groups, prerequisites and approval decisions."
         >
             <CoreSelection
                 workspace={workspace}
@@ -71,7 +70,6 @@ export function PathwayCurriculumRegister({
                         </section>
                     )}
                     <CurriculumEntries curriculum={curriculum} actions={editableActions} />
-                    <CurriculumOutcomes curriculum={curriculum} actions={editableActions} />
                     {editableActions?.review && (
                         <CoreEditor
                             title="Review draft curriculum"

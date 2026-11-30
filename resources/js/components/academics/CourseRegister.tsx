@@ -1,3 +1,4 @@
+import { Badge } from '@/components/ui/data-display/Badge';
 import { CoreEditor } from './CoreEditor';
 import { CoreSelection } from './CoreSelection';
 import { CourseRevisionRecord, revisionFields } from './CourseRevisionRecord';
@@ -14,9 +15,10 @@ type CourseRegisterProps = Pick<AcademicCoreProps, 'course' | 'courses' | 'depar
 export function CourseRegister({ workspace, other, course, courses, departments, edit, approve, actions }: CourseRegisterProps) {
     return (
         <RegistryPanel
-            id="course-register"
-            title="Course register"
-            subtitle="Department-owned course identities and numbered course revisions."
+            id="course-catalogue"
+            title="Course catalogue"
+            subtitle="Approved and draft course definitions, each with the numbered revisions that carry its credit units."
+            actions={<Badge tone="slate">{`${courses.length} courses`}</Badge>}
         >
             <CoreSelection
                 workspace={workspace}

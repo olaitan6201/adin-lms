@@ -24,7 +24,7 @@ final class DeliveryStructureCopy
             $this->lifecycle->change($offering, 'copy', $request->payload(), $request->user());
             AuditLog::forceCreate([
                 'actor_id' => $request->user()->id,
-                'subject_key' => $offering->getTable().':'.$offering->id,
+                'subject_key' => AuditLog::subject($offering),
                 'action' => OfferingAuditAction::StructureCopied->value,
                 'occurred_at' => now(),
                 'details' => [

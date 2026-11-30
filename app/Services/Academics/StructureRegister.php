@@ -73,7 +73,7 @@ final class StructureRegister
                 $after = array_intersect_key($model->refresh()->attributesToArray(), $attributes);
                 AuditLog::forceCreate([
                     'actor_id' => $actor,
-                    'subject_key' => $model->getTable().':'.$model->getKey(),
+                    'subject_key' => AuditLog::subject($model),
                     'action' => $id === null ? OrganisationAuditAction::Created : OrganisationAuditAction::Corrected,
                     'occurred_at' => now(),
                     'details' => ['before' => $before, 'after' => $after],

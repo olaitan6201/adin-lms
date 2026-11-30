@@ -32,7 +32,7 @@ final class HierarchyChanges
             $model->forceFill($data)->save();
             AuditLog::forceCreate([
                 'actor_id' => $actor,
-                'subject_key' => $model->getTable().':'.$model->getKey(),
+                'subject_key' => AuditLog::subject($model),
                 'action' => OrganisationAuditAction::Created,
                 'occurred_at' => now(),
                 'details' => ['before' => [], 'after' => $data],
@@ -52,7 +52,7 @@ final class HierarchyChanges
             $model->forceFill($data)->save();
             AuditLog::forceCreate([
                 'actor_id' => $actor,
-                'subject_key' => $model->getTable().':'.$record,
+                'subject_key' => AuditLog::subject($model),
                 'action' => OrganisationAuditAction::Corrected,
                 'occurred_at' => now(),
                 'details' => ['before' => array_intersect_key($before, $data), 'after' => $data],
@@ -68,7 +68,7 @@ final class HierarchyChanges
                 $department->delete();
                 AuditLog::forceCreate([
                     'actor_id' => $actor,
-                    'subject_key' => $department->getTable().':'.$department->getKey(),
+                    'subject_key' => AuditLog::subject($department),
                     'action' => OrganisationAuditAction::Removed,
                     'occurred_at' => now(),
                     'details' => ['before' => $before, 'after' => []],

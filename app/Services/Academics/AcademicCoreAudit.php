@@ -19,7 +19,7 @@ final class AcademicCoreAudit
     ): void {
         AuditLog::forceCreate([
             'actor_id' => $actor->id,
-            'subject_key' => $subject->getTable().':'.$subject->getKey(),
+            'subject_key' => AuditLog::subject($subject),
             'action' => $action,
             'occurred_at' => now(),
             'details' => $details,

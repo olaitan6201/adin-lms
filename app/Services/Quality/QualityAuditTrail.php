@@ -9,6 +9,7 @@ use App\Models\AuditLog;
 use App\Models\QualityFinding;
 use App\Models\QualityRun;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Model;
 
 /**
  * The QA desk's audit entries. Every check run, recorded finding, reopened finding and exported
@@ -21,7 +22,7 @@ final class QualityAuditTrail
     {
         $counts = array_count_values(array_map(fn (CheckRow $row): string => $row->state->value, $rows));
 
-        $this->write($actor, QualityAuditAction::ChecksRun, 'quality_runs:'.$run->id, [
+        $this->write($actor, QualityAuditAction::ChecksRun, $run, [
             'sequence' => $run->sequence,
             'scope' => $run->scope,
             'checks' => count($rows),
@@ -38,7 +39,7 @@ final class QualityAuditTrail
     public function findings(User $actor, array $raised, array $reopened): void
     {
         foreach ($raised as $finding) {
-            $this->write($actor, QualityAuditAction::FindingRecorded, 'quality_findings:'.$finding->id, [
+            $this->write($actor, QualityAuditAction::FindingRecorded, $finding, [
                 'check' => $finding->check_code->value,
                 'subject' => $finding->subject_key,
                 'severity' => $finding->severity->value,
@@ -46,7 +47,7 @@ final class QualityAuditTrail
         }
 
         foreach ($reopened as $finding) {
-            $this->write($actor, QualityAuditAction::FindingReopened, 'quality_findings:'.$finding->id, [
+            $this->write($actor, QualityAuditAction::FindingReopened, $finding, [
                 'check' => $finding->check_code->value,
                 'subject' => $finding->subject_key,
             ]);
@@ -55,7 +56,7 @@ final class QualityAuditTrail
 
     public function export(User $actor, QualityRun $run): void
     {
-        $this->write($actor, QualityAuditAction::ReportExported, 'quality_runs:'.$run->id, [
+        $this->write($actor, QualityAuditAction::ReportExported, $run, [
             'scope' => $run->scope,
             'sequence' => $run->sequence,
         ]);
@@ -63,7 +64,7 @@ final class QualityAuditTrail
 
     public function decision(User $actor, QualityFinding $finding, QualityFindingState $from, string $reason): void
     {
-        $this->write($actor, QualityAuditAction::FindingDecided, 'quality_findings:'.$finding->id, [
+        $this->write($actor, QualityAuditAction::FindingDecided, $finding, [
             'check' => $finding->check_code->value,
             'subject' => $finding->subject_key,
             'from' => $from->value,
@@ -72,12 +73,15 @@ final class QualityAuditTrail
         ]);
     }
 
-    /** @param array<string, mixed> $details */
-    private function write(User $actor, QualityAuditAction $action, string $subject, array $details): void
+    /**
+     * @param  Model  $record  the run or finding the trail entry is about
+     * @param  array<string, mixed>  $details
+     */
+    private function write(User $actor, QualityAuditAction $action, Model $record, array $details): void
     {
         AuditLog::forceCreate([
             'actor_id' => $actor->id,
-            'subject_key' => $subject,
+            'subject_key' => AuditLog::subject($record),
             'action' => $action->value,
             'occurred_at' => now(),
             'details' => $details,

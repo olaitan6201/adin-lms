@@ -6,6 +6,7 @@ use App\Enums\CourseCatalogueEvent;
 use App\Enums\OrganisationAuditAction;
 use App\Enums\PathwayCurriculumAuditAction;
 use Illuminate\Database\Eloquent\Casts\Attribute;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class AuditLog extends DomainModel
@@ -13,6 +14,14 @@ class AuditLog extends DomainModel
     protected $table = 'audit_logs';
 
     public $timestamps = false;
+
+    /**
+     * Name the row a trail entry is about so the prefix always resolves to a real table.
+     */
+    public static function subject(Model $subject): string
+    {
+        return $subject->getTable().':'.$subject->getKey();
+    }
 
     protected function casts(): array
     {

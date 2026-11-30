@@ -109,7 +109,7 @@ final class StructureRegisterImportWorkflow
             $createdIds[$item['line']] = $record->getKey();
             AuditLog::forceCreate([
                 'actor_id' => $actor->id,
-                'subject_key' => $record->getTable().':'.$record->getKey(),
+                'subject_key' => AuditLog::subject($record),
                 'action' => OrganisationAuditAction::Imported,
                 'occurred_at' => now(),
                 'details' => ['row' => $item['line'], 'kind' => $kind->value, 'attributes' => $attributes],

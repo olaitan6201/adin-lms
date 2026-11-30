@@ -75,7 +75,7 @@ final class ClassRegister
                 ->save();
             new AuditLog()
                 ->forceFill([
-                    'subject_key' => 'attendance:'.$mark->id,
+                    'subject_key' => AuditLog::subject($mark),
                     'action' => LearningEvent::AttendanceRecorded->value,
                     'actor_id' => $recorder?->id,
                     'occurred_at' => now(),

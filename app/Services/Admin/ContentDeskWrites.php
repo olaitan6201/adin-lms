@@ -39,7 +39,7 @@ final class ContentDeskWrites
                 ->firstOrFail();
             AuditLog::forceCreate([
                 'actor_id' => $request->user()->id,
-                'subject_key' => $saved->getTable().':'.$saved->id,
+                'subject_key' => AuditLog::subject($saved),
                 'action' => ContentAuditAction::LessonSaved->value,
                 'occurred_at' => now(),
                 'details' => [
@@ -95,7 +95,7 @@ final class ContentDeskWrites
                 ->save();
             AuditLog::forceCreate([
                 'actor_id' => $request->user()->id,
-                'subject_key' => $material->getTable().':'.$material->id,
+                'subject_key' => AuditLog::subject($material),
                 'action' => ContentAuditAction::AccessUpdated->value,
                 'occurred_at' => now(),
                 'details' => [

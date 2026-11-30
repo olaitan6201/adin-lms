@@ -49,7 +49,7 @@ final class GuardianPermissions
 
     private function audit(User $actor, GuardianAccess $access, GuardianPermissionEvent $event): void
     {
-        AuditLog::forceCreate(['subject_key' => 'guardian_access:'.$access->id, 'action' => $event->value,
+        AuditLog::forceCreate(['subject_key' => AuditLog::subject($access), 'action' => $event->value,
             'actor_id' => $actor->id, 'occurred_at' => now(), 'details' => ['fields' => $access->allowed_fields]]);
     }
 }

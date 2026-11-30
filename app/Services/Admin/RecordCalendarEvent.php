@@ -44,7 +44,7 @@ final class RecordCalendarEvent
                 ]);
                 AuditLog::query()->forceCreate([
                     'actor_id' => $actor->id,
-                    'subject_key' => $event->getTable().':'.$event->id,
+                    'subject_key' => AuditLog::subject($event),
                     'action' => CalendarAuditAction::EventRecorded->value,
                     'occurred_at' => now(),
                     'details' => [

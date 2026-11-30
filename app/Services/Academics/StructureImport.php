@@ -89,7 +89,7 @@ final class StructureImport
             $ids[$type->value][$key] = $id;
             AuditLog::forceCreate([
                 'actor_id' => $actor->id,
-                'subject_key' => $record->getTable().':'.$id,
+                'subject_key' => AuditLog::subject($record),
                 'action' => 'organisation.imported',
                 'occurred_at' => now(),
                 'details' => ['row' => $item['line'], 'code' => $item['code']],

@@ -41,7 +41,7 @@ final class SessionCodes
     private function audit(ClassSession $session, ?User $actor): void
     {
         new AuditLog()->forceFill([
-            'subject_key' => 'classes:'.$session->id,
+            'subject_key' => AuditLog::subject($session),
             'action' => LearningEvent::CheckInCodeRotated->value,
             'actor_id' => $actor?->id,
             'occurred_at' => now(),

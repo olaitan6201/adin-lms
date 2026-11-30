@@ -62,7 +62,7 @@ final class OfferingIntake
     {
         AuditLog::forceCreate([
             'actor_id' => $request->user()->id,
-            'subject_key' => $offering->getTable().':'.$offering->id,
+            'subject_key' => AuditLog::subject($offering),
             'action' => OfferingAuditAction::OfferingCreated->value,
             'occurred_at' => now(),
             'details' => [

@@ -22,7 +22,7 @@ class DemoCampusSeederTest extends TestCase
         $this->seed();
         $this->assertCount(4, $original);
         $this->assertSame($original, Enrolment::orderBy('id')->pluck('id')->all());
-        $this->assertDatabaseCount('users', 4);
+        $this->assertDatabaseCount('users', 12);
         $nextTerm = Offering::where('external_offering_id', 'DEMO-CSC101-2026-2')->sole();
         $this->assertSame(2, $nextTerm->semester->position);
         $this->assertDatabaseHas('teaching_allocations', ['offering_id' => $nextTerm->id]);

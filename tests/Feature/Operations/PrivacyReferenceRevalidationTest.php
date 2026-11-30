@@ -94,6 +94,14 @@ class PrivacyReferenceRevalidationTest extends TestCase
         $this->assertDatabaseHas('privacy_approval_receipts', ['id' => $receipt, 'executed_by' => null]);
     }
 
+    public function test_an_unchosen_subject_is_reported_as_a_lookup_miss_not_a_missing_field(): void
+    {
+        $this->operator();
+        $this->post('/operations/privacy/cases', ['kind' => 'subject_access', 'reference' => 'ACCESS-10'])
+            ->assertSessionHasErrors(['subject_id' => 'Choose the affected account from the search results.']);
+        $this->assertDatabaseCount('privacy_case_files', 0);
+    }
+
     public function test_opening_a_case_rejects_an_account_that_the_lookup_would_not_offer(): void
     {
         $operator = $this->operator();

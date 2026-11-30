@@ -23,7 +23,7 @@ final class OpenCaseRequest extends CaseReferenceRequest
     public function messages(): array
     {
         return [
-            'subject_id.required' => 'Choose the affected account from the search results.',
+            'subject_id.required_unless' => 'Choose the affected account from the search results.',
             'subject_id.uuid' => 'Choose the affected account from the search results.',
             'subject_id.exists' => 'Choose the affected account from the search results. A case cannot name your own account.',
         ];

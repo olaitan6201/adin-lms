@@ -30,12 +30,14 @@ final class QualityDeskTest extends TestCase
         $this->actingAs($user)->withSession(['security.mfa_user' => $user->id]);
     }
 
-    public function test_desk_requires_institutional_compliance_read_even_for_administrators(): void
+    public function test_desk_requires_institutional_compliance_read(): void
     {
         $this->seed(AuthoritySeeder::class);
         $this->get('/admin/qa')->assertRedirect(route('login'));
-        $this->signIn(RoleCode::SuperAdmin);
+        $this->signIn(RoleCode::InstitutionalAdmin);
         $this->get('/admin/qa')->assertForbidden();
+        $this->signIn(RoleCode::SuperAdmin);
+        $this->get('/admin/qa')->assertOk();
     }
 
     public function test_qa_sees_live_version_evidence_and_reviewed_queue_without_approval_authority(): void

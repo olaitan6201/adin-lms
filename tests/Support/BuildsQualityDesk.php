@@ -53,7 +53,7 @@ trait BuildsQualityDesk
 
     protected function signInWithoutCompliance(): User
     {
-        return $this->signInAs(RoleCode::SuperAdmin);
+        return $this->signInAs(RoleCode::InstitutionalAdmin);
     }
 
     /** A second compliance reader, built without disturbing the signed-in desk actor. */
@@ -71,7 +71,7 @@ trait BuildsQualityDesk
     {
         $this->seed(AuthoritySeeder::class);
         $user = User::factory()->create();
-        app(ChangeRoleGrant::class)->apply($user->id, RoleCode::SuperAdmin, 'institution', false);
+        app(ChangeRoleGrant::class)->apply($user->id, RoleCode::InstitutionalAdmin, 'institution', false);
 
         return $user;
     }

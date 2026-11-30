@@ -18,7 +18,8 @@ final class RoleCatalogue
     {
         return match ($role) {
             RoleCode::SuperAdmin => [...self::ADMIN_PERMISSIONS, PermissionCode::GrantsManage, PermissionCode::LoginEventsRead,
-                PermissionCode::CurriculumApprove, PermissionCode::OperationsManage, PermissionCode::PrivacyManage],
+                PermissionCode::CurriculumApprove, PermissionCode::OperationsManage, PermissionCode::PrivacyManage,
+                PermissionCode::ExaminationsManage, PermissionCode::ComplianceRead],
             RoleCode::InstitutionalAdmin => self::ADMIN_PERMISSIONS,
             RoleCode::IctAdmin => [PermissionCode::LoginEventsRead, PermissionCode::OperationsManage],
             RoleCode::Dean, RoleCode::HeadOfDepartment, RoleCode::Lecturer => [PermissionCode::RosterRead],

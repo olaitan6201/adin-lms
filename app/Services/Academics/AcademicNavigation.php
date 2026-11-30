@@ -72,7 +72,7 @@ class AcademicNavigation
                         'href' => route($managesStructure ? 'admin.structure' : 'academics.index', [], false),
                     ]
                     : null,
-                $this->link('Academic core', 'admin.academic-core', $readsCurriculum),
+                $adminDesk('Curriculum catalogue', 'admin.curriculum', $readsCurriculum),
                 $this->link('Student placements', 'admin.placements.index', $user->can('review-placements')),
                 $this->link('Curriculum', 'academics.curriculum.show', $readsCurriculum),
                 $institution->contains('offerings.manage')
@@ -91,6 +91,7 @@ class AcademicNavigation
                 $adminCalendar
                     ? ['label' => 'Calendar', 'href' => route('admin.calendar', [], false)]
                     : $this->link('Calendar', 'insights.calendar', $calendar),
+                $adminDesk('Reports and analytics', 'admin.reports', $institution->contains('roster.read')),
                 $this->link('Quality review', 'quality.index', $institution->contains('compliance.read')),
                 $adminDesk('Administration', 'admin.administration.index', $institution->contains('operations.manage')),
                 $adminDesk('System operations', 'operations.index', $institution->contains('operations.manage')),

@@ -35,16 +35,16 @@ test('the delivery links desk selects a published offering and reads its teachin
     await expect(page.getByRole('heading', { name: 'Delivery links', exact: true, level: 1 })).toBeVisible();
 });
 
-test('each administration alias lands on the screen that owns the record', async ({ page }, info) => {
-    const aliases: [string, RegExp][] = [
-        ['/admin/reports', /\/reports$/],
+test('each administration URL is the screen that owns the record', async ({ page }, info) => {
+    const screens: [string, RegExp][] = [
+        ['/admin/reports', /\/admin\/reports$/],
         ['/admin/settings/notifications', /\/admin\/settings\/notifications$/],
-        ['/admin/curriculum', /\/admin\/academic-core$/],
+        ['/admin/curriculum', /\/admin\/curriculum$/],
     ];
     await signIn(page, info.project.name);
-    for (const [alias, target] of aliases) {
-        await page.goto(alias);
-        await expect(page).toHaveURL(target);
+    for (const [url, stays] of screens) {
+        await page.goto(url);
+        await expect(page).toHaveURL(stays);
         await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
     }
 });

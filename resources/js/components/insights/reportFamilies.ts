@@ -20,8 +20,27 @@ export const descriptions = {
     activity: 'Course activity, enrolments, submissions and released results within your selection.',
 };
 export type Family = keyof typeof names;
+
+/** One reporting scope the server published for the viewer, with the measures it carries. */
+export type Scope = {
+    id: string;
+    label: string;
+    blurb: string;
+    fallback: Family;
+    families: Family[];
+};
+
+/** A scope the viewer is not shown, and the reason stated in visible copy. */
+export type WithheldScope = {
+    label: string;
+    reason: string;
+};
+
 export type ReportProps = {
     family: Family;
+    scope: string;
+    scopes: Scope[];
+    withheldScopes: WithheldScope[];
     audience: string;
     reportScope: string | null;
     canViewInstitutionUsage: boolean;
@@ -44,4 +63,21 @@ export function reportSummary(family: Family, scope: string | null, limit: strin
     if (rows > (family === 'completion' ? 1 : 0)) return `${rows} report ${rows === 1 ? 'row' : 'rows'}`;
 
     return filters ? 'No records match these filters.' : 'No records for this report yet.';
+}
+
+/**
+ * Build a report URL. Institution usage has no filters of its own, so the filters are
+ * dropped rather than sent to a screen that would refuse them.
+ */
+export function reportPath(base: string, params: Record<string, string | undefined>) {
+    const search = new URLSearchParams();
+    for (const [key, value] of Object.entries(params)) {
+        if (value) {
+            search.set(key, value);
+        }
+    }
+
+    const query = search.toString();
+
+    return query ? `${base}?${query}` : base;
 }

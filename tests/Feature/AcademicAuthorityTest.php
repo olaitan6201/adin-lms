@@ -17,9 +17,9 @@ class AcademicAuthorityTest extends TestCase
     public static function roles(): array
     {
         return [
-            ['institutional_admin', ['Academic structure', 'Academic core', 'Curriculum', 'Delivery', 'Course delivery', 'Delivery links', 'Content library', 'Course overview', 'Live classroom', 'Communication', 'Calendar', 'People and roles', 'Student directory', 'Staff directory', 'Notification settings'], true, false],
-            ['super_admin', ['Academic structure', 'Academic core', 'Curriculum', 'Delivery', 'Course delivery', 'Delivery links', 'Content library', 'Course overview', 'Live classroom', 'Communication', 'Calendar', 'Administration', 'System operations', 'People and roles', 'Student directory', 'Staff directory', 'Notification settings'], true, true],
-            ['quality_assurance_officer', ['Academic core', 'Curriculum', 'Calendar', 'Quality review', 'Notification settings'], false, false],
+            ['institutional_admin', ['Academic structure', 'Curriculum catalogue', 'Curriculum', 'Delivery', 'Course delivery', 'Delivery links', 'Content library', 'Course overview', 'Live classroom', 'Communication', 'Calendar', 'Reports and analytics', 'People and roles', 'Student directory', 'Staff directory', 'Notification settings'], true, false],
+            ['super_admin', ['Academic structure', 'Curriculum catalogue', 'Curriculum', 'Delivery', 'Course delivery', 'Delivery links', 'Content library', 'Course overview', 'Live classroom', 'Communication', 'Calendar', 'Reports and analytics', 'Administration', 'System operations', 'People and roles', 'Student directory', 'Staff directory', 'Notification settings'], true, true],
+            ['quality_assurance_officer', ['Curriculum catalogue', 'Curriculum', 'Calendar', 'Quality review', 'Notification settings'], false, false],
             ['dean', ['Organisation', 'Calendar', 'Notification settings'], false, false],
             ['head_of_department', ['Organisation', 'Calendar', 'Notification settings'], false, false],
             ['student', ['Calendar', 'Notification settings'], false, false],
@@ -58,7 +58,7 @@ class AcademicAuthorityTest extends TestCase
         foreach (
             [
                 'Curriculum' => '/academics/curriculum',
-                'Academic core' => '/admin/academic-core',
+                'Curriculum catalogue' => '/admin/curriculum',
                 'Delivery' => '/academics/delivery',
                 'Delivery links' => '/admin/delivery-links',
                 'People and roles' => '/admin/people',
@@ -67,6 +67,10 @@ class AcademicAuthorityTest extends TestCase
         ) {
             $this->get($url)->assertStatus(in_array($label, $labels, true) ? 200 : 403);
         }
+
+        // The older URL still serves the same register for the roles the rail links, so existing
+        // desk-to-desk redirects keep working without becoming a navigation entry.
+        $this->get('/admin/academic-core')->assertStatus(in_array('Curriculum catalogue', $labels, true) ? 200 : 403);
 
         $version = Curriculum::factory()->create(['status' => 'reviewed']);
         $this->post('/academics/organisation/levels', ['label' => '200'])->assertStatus($manage ? 302 : 403);

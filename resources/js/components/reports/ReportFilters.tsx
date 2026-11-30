@@ -3,6 +3,7 @@ import { Disclosure } from '@/components/ui/controls/Disclosure';
 import { NativeSelect } from '@/components/ui/native-select';
 import { Button } from '@/components/ui/button';
 import { Link, router } from '@inertiajs/react';
+import { reportPath } from '@/components/insights/reportFamilies';
 import type { FormEvent } from 'react';
 
 const fields = [
@@ -23,11 +24,12 @@ export type Options = Record<Field, Choice[]>;
 type Props = {
     path: string;
     family?: string;
+    scope?: string;
     filters: Filters;
     options: Options;
 };
 
-export function ReportFilters({ path, filters, options, family }: Props) {
+export function ReportFilters({ path, filters, options, family, scope }: Props) {
     function apply(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         const data = new FormData(event.currentTarget);
@@ -40,7 +42,7 @@ export function ReportFilters({ path, filters, options, family }: Props) {
             }
         }
 
-        router.get(path, { ...selected, ...(family ? { family } : {}) });
+        router.get(path, { ...selected, ...(scope ? { scope } : {}), ...(family ? { family } : {}) });
     }
 
     return (
@@ -70,7 +72,7 @@ export function ReportFilters({ path, filters, options, family }: Props) {
                 })}
                 <div className="flex flex-wrap items-center gap-4 sm:col-span-3">
                     <Button>Apply filters</Button>
-                    <Link href={family ? `${path}?family=${family}` : path} className="py-2 underline">
+                    <Link href={reportPath(path, { scope, family })} className="py-2 underline">
                         Clear filters
                     </Link>
                 </div>

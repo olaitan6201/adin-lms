@@ -1,8 +1,7 @@
 import { Disclosure } from '@/components/ui/controls/Disclosure';
 import { ReportTable } from '@/components/reports/ReportTable';
-import { Button } from '@/components/ui/button';
 import { UsageMeasures } from '@/components/reports/UsageMeasures';
-import { names, descriptions, type Family, type ReportProps } from './reportFamilies';
+import { descriptions, names, type ReportProps } from './reportFamilies';
 
 export function ReportResults({
     family,
@@ -10,12 +9,12 @@ export function ReportResults({
     limitMessage,
     columns,
     table,
-    path,
-}: Pick<ReportProps, 'family' | 'reportScope' | 'limitMessage' | 'columns' | 'table'> & {
-    path: (base: string, family: Family) => string;
-}) {
+}: Pick<ReportProps, 'family' | 'reportScope' | 'limitMessage' | 'columns' | 'table'>) {
     return (
         <section aria-labelledby="report-title" className="card min-w-0 space-y-4 p-5">
+            <h2 id="report-title" tabIndex={-1} className="text-base font-semibold tracking-[-0.01em] text-ink-900">
+                {names[family]}
+            </h2>
             {reportScope && <p>{descriptions[family]}</p>}
             {!limitMessage && reportScope && (
                 <>
@@ -46,16 +45,6 @@ export function ReportResults({
                         />
                     )}
                 </>
-            )}
-            {!limitMessage && (
-                <nav aria-label="Download report" className="flex flex-wrap gap-4">
-                    <Button asChild variant="outline">
-                        <a href={path('/reports/export/pdf', family)}>Download PDF</a>
-                    </Button>
-                    <Button asChild variant="outline">
-                        <a href={path('/reports/export/xlsx', family)}>Download Excel</a>
-                    </Button>
-                </nav>
             )}
         </section>
     );

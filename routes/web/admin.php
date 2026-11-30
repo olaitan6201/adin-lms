@@ -21,7 +21,6 @@ use App\Http\Controllers\Admin\CurriculumAdoptionController;
 use App\Http\Controllers\Admin\CurriculumDeskController;
 use App\Http\Controllers\Admin\DeliveryDeskController;
 use App\Http\Controllers\Admin\DeliveryLinksController;
-use App\Http\Controllers\Admin\DeskRedirectController;
 use App\Http\Controllers\Admin\GradebookDeskController;
 use App\Http\Controllers\Admin\OverviewController;
 use App\Http\Controllers\Admin\PathwayCurriculumController;
@@ -31,6 +30,7 @@ use App\Http\Controllers\Admin\StructureController;
 use App\Http\Controllers\Admin\StructureImportController;
 use App\Http\Controllers\Admin\StructureRegisterController;
 use App\Http\Controllers\Admin\StructureRegisterImportController;
+use App\Http\Controllers\ReportController;
 use App\Http\Middleware\BindAcademicDeskRecords;
 use App\Models\User;
 use App\Services\Academics\HierarchyChanges;
@@ -99,9 +99,7 @@ Route::middleware(['auth', 'admin'])->group(function (): void {
                 Route::post('announcements', 'store')->middleware('throttle:20,1')->name('.store');
             });
             Route::get('calendar', CalendarDeskController::class)->middleware('can:view-admin-calendar')->name('admin.calendar');
-            Route::controller(DeskRedirectController::class)->group(function (): void {
-                Route::get('reports', 'reports')->name('admin.reports');
-            });
+            Route::get('reports', [ReportController::class, 'page'])->name('admin.reports');
         });
 
         /** The structure and register import desks serve the same four CSV endpoints under a different prefix, name prefix and controller. */

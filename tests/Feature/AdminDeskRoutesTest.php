@@ -113,7 +113,9 @@ class AdminDeskRoutesTest extends TestCase
 
         $this->academicUser('super_admin');
 
-        $this->get('/admin/reports')->assertRedirect('/reports');
+        $this->get('/admin/reports')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('Insights/Reports')
+            ->where('scope', 'institution'));
         $this->get('/admin/settings/notifications')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->component('Admin/Settings/Notifications')
             ->has('categories')
@@ -125,7 +127,10 @@ class AdminDeskRoutesTest extends TestCase
 
         $this->get('/reports')->assertInertia(fn (AssertableInertia $page) => $page
             ->component('Insights/Reports')
-            ->where('audience', 'Institution'));
+            ->where('audience', 'Institution')
+            ->where('scope', 'institution')
+            ->has('scopes', 3)
+            ->has('withheldScopes', 1));
         $this->get('/community/notification-settings')->assertInertia(fn (AssertableInertia $page) => $page
             ->component('Community/NotificationSettings')
             ->where('sessionsUrl', '/security/sessions'));
@@ -136,10 +141,14 @@ class AdminDeskRoutesTest extends TestCase
         $this->academicUser('institutional_admin');
 
         $this->get('/courses')->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('academicLinks', fn ($links): bool => $links->firstWhere('label', 'Academic core') === [
-                'label' => 'Academic core',
-                'href' => '/admin/academic-core',
-            ] && $links->firstWhere('href', '/admin/reports') === null
+            ->where('academicLinks', fn ($links): bool => $links->firstWhere('label', 'Curriculum catalogue') === [
+                'label' => 'Curriculum catalogue',
+                'href' => '/admin/curriculum',
+            ] && $links->firstWhere('label', 'Reports and analytics') === [
+                'label' => 'Reports and analytics',
+                'href' => '/admin/reports',
+            ]
+            && $links->firstWhere('href', '/admin/academic-core') === null
             && $links->firstWhere('href', '/admin/administration') === null));
     }
 }

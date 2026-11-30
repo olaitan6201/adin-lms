@@ -24,10 +24,20 @@ final class HierarchyChanges
 {
     public const array KINDS = ['faculties', 'departments', 'programmes', 'levels', 'sessions', 'semesters'];
 
-    public function create(string $kind, array $data): void
+    public function create(string $actor, string $kind, array $data): void
     {
         unset($data['id']);
-        $this->model($kind)->forceFill($data)->save();
+        DB::transaction(function () use ($actor, $kind, $data): void {
+            $model = $this->model($kind);
+            $model->forceFill($data)->save();
+            AuditLog::forceCreate([
+                'actor_id' => $actor,
+                'subject_key' => $model->getTable().':'.$model->getKey(),
+                'action' => OrganisationAuditAction::Created,
+                'occurred_at' => now(),
+                'details' => ['before' => [], 'after' => $data],
+            ]);
+        });
     }
 
     public function update(string $actor, string $kind, string $record, array $data): void

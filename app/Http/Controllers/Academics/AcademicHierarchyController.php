@@ -25,7 +25,7 @@ class AcademicHierarchyController
 
     public function store(AcademicHierarchyRequest $request, string $kind): RedirectResponse
     {
-        $this->changes->create($kind, $request->validated());
+        $this->changes->create($request->user()->id, $kind, $request->validated());
 
         return to_route('academics.index');
     }

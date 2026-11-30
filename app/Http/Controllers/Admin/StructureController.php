@@ -38,7 +38,7 @@ final class StructureController
 
     public function store(AcademicHierarchyRequest $request, HierarchyChanges $changes, string $kind): RedirectResponse
     {
-        $changes->create($kind, $request->validated());
+        $changes->create($request->user()->id, $kind, $request->validated());
 
         return to_route('admin.structure');
     }

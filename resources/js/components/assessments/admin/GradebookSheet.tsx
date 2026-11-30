@@ -41,11 +41,11 @@ export function GradebookSheet({
     download,
 }: Props) {
     const headings = [
-        'Learner',
+        'Student',
         ...columns.map((column) => `${column.short} /${column.maximum}`),
         'Total',
         'Grade',
-        'Standing',
+        'State',
         '',
     ];
 
@@ -59,14 +59,14 @@ export function GradebookSheet({
                     icon="sheet"
                     onClick={download}
                 >
-                    Result sheet
+                    Download sheet
                 </Action>
             }
             bodyClassName="p-0"
         >
             <div className="flex flex-wrap items-end gap-3 border-b border-ink-100 px-5 py-4">
                 <Label className="grid gap-1.5" htmlFor="gradebook-stage">
-                    Standing
+                    State
                     <NativeSelect
                         id="gradebook-stage"
                         size="sm"
@@ -74,7 +74,7 @@ export function GradebookSheet({
                         className="min-w-44"
                         onChange={(event) => changeStage(event.target.value as GradebookStage | '')}
                     >
-                        <NativeSelectOption value="">All standings</NativeSelectOption>
+                        <NativeSelectOption value="">All states</NativeSelectOption>
                         {Object.entries(gradebookStageLabels).map(([value, label]) => (
                             <NativeSelectOption key={value} value={value}>
                                 {label}
@@ -83,7 +83,7 @@ export function GradebookSheet({
                     </NativeSelect>
                 </Label>
                 <Label className="grid gap-1.5" htmlFor="gradebook-learner">
-                    Find learner
+                    Find student
                     <Input
                         id="gradebook-learner"
                         className="h-8 w-full max-w-56"
@@ -100,7 +100,7 @@ export function GradebookSheet({
                 columns={headings}
                 rowKeys={rows.map((row) => row.id)}
                 scrollLabel="Gradebook score sheet"
-                empty="No learner matches this filter."
+                empty="No student matches this filter."
                 rows={rows.map((row) => [
                     <RecordName
                         key="learner"

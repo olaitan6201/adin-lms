@@ -15,7 +15,7 @@ export function CoursePlan({ outcomes, structure, policy, mapping }: CoursePlanP
         <>
             <Records
                 title="Learning outcomes and programme mapping"
-                subtitle="Statements carried by the curriculum listing and the programme outcomes they map to"
+                subtitle="CCMAS mapping checked at approval and re-checked by quality assurance"
                 actions={
                     mapping ? (
                         <Action
@@ -30,9 +30,12 @@ export function CoursePlan({ outcomes, structure, policy, mapping }: CoursePlanP
                         status(`${outcomes.length} recorded`)
                     )
                 }
-                columns={['Course learning outcome', 'Mapped programme outcomes']}
+                columns={['Ref', 'Course learning outcome', 'Programme outcomes']}
                 rowKeys={outcomes.map((outcome) => outcome.id)}
-                rows={outcomes.map((outcome) => [
+                rows={outcomes.map((outcome, index) => [
+                    <span key="ref" className="font-mono text-[11.5px] text-ink-500">
+                        {`LO${index + 1}`}
+                    </span>,
                     <span key="outcome" className="text-[13px] text-ink-700">
                         {outcome.statement}
                     </span>,
@@ -75,7 +78,7 @@ export function CoursePlan({ outcomes, structure, policy, mapping }: CoursePlanP
                     title="Assessment plan"
                     subtitle={`Weighted components of ${policy.name} ${policy.version} (${policy.rounding}) for ${policy.offering}`}
                     actions={status(`Total ${policy.total}`)}
-                    columns={['Component', 'Assessment item', 'Kind', 'Weight', 'Ceiling']}
+                    columns={['Component', 'Source', 'Weight', 'Kind', 'Ceiling']}
                     rowKeys={policy.items.map((item) => item.id)}
                     rows={policy.items.map((item) => [
                         <span key="component" className="text-[13px] font-medium text-ink-800">
@@ -84,11 +87,11 @@ export function CoursePlan({ outcomes, structure, policy, mapping }: CoursePlanP
                         <span key="source" className="text-[13px] text-ink-600">
                             {item.source ?? 'No linked assessment item'}
                         </span>,
-                        <span key="kind" className="text-[12.5px] text-ink-500">
-                            {item.kind === null ? '—' : cap(item.kind.replaceAll('_', ' '))}
-                        </span>,
                         <span key="weight" className="tnum text-[13px] font-semibold text-ink-900">
                             {item.weight}
+                        </span>,
+                        <span key="kind" className="text-[12.5px] text-ink-500">
+                            {item.kind === null ? '—' : cap(item.kind.replaceAll('_', ' '))}
                         </span>,
                         <span key="maximum" className="tnum text-[12.5px] text-ink-500">
                             {item.maximum}

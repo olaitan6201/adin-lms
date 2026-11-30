@@ -60,7 +60,7 @@ test('the officer edits an assignment and it persists', async ({ page }, info) =
         await dialog.getByRole('button', { name: 'Save', exact: true }).click();
         await expect(dialog).toHaveCount(0);
 
-        await page.getByRole('button', { name: /Marking queue/ }).click();
+        await page.getByRole('button', { name: /Submission queue/ }).click();
         await expect(page.getByRole('row').filter({ hasText: script.matric })).toBeVisible();
 
         await page.reload();

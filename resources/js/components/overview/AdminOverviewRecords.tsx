@@ -18,17 +18,18 @@ export function Approvals({ approvals }: { approvals: AdminOverviewData['approva
     return (
         <Card
             title="Approval queue"
-            subtitle="Items you can review with your current permissions"
+            subtitle="Items waiting on a decision from an authorised role"
+            actions={<Badge tone="amber">{approvals.length} open</Badge>}
             className="[&_.tbl_th]:text-ink-500"
         >
             <Table
-                columns={['Item', 'Details', 'Status', 'Action']}
-                empty="No items are waiting for your review."
+                columns={['Item', 'Type', 'Details', 'Action']}
+                empty="Nothing is waiting for approval."
                 rowKeys={approvals.map(item => item.id)}
                 rows={approvals.map(item => [
                     item.title,
+                    <Badge key="kind" tone="slate">{item.status}</Badge>,
                     item.meta,
-                    <Badge key="status" tone="amber">{item.status}</Badge>,
                     <Action
                         key="action"
                         href={item.href}
@@ -45,7 +46,7 @@ export function Approvals({ approvals }: { approvals: AdminOverviewData['approva
 
 export function RecentActivity({ activity }: { activity: AdminOverviewData['activity'] }) {
     return (
-        <Card title="Recent activity">
+        <Card title="Recent activity" subtitle="Audit-worthy events from the last 7 days">
             {activity.length ? (
                 <ol className="grid grid-cols-1 gap-x-8 gap-y-4 border-l border-ink-100 pl-5 lg:grid-cols-2">
                     {activity.map(event => (

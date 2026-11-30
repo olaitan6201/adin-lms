@@ -7,7 +7,7 @@ export function GradebookHistory({ entries }: { entries: GradebookHistoryEntry[]
     return (
         <Card
             title="Score and result history"
-            subtitle="The most recent changes recorded against this gradebook"
+            subtitle="Every change keeps the previous value, the reason and the author"
             bodyClassName="p-0"
         >
             <Table

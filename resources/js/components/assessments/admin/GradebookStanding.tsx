@@ -1,13 +1,14 @@
+import { Badge } from '@/components/ui/data-display/Badge';
 import { Card } from '@/components/ui/layout/Card';
 import { gradebookStageLabels } from '@/types/assessments/gradebookDesk';
 import type { GradebookCounts, GradebookStage } from '@/types/assessments/gradebookDesk';
 
 const stages: { stage: GradebookStage; detail: string }[] = [
-    { stage: 'uncomputed', detail: 'No result computed for the learner yet.' },
+    { stage: 'uncomputed', detail: 'No result computed for the student yet.' },
     { stage: 'computed', detail: 'Marks recorded, waiting for moderation.' },
     { stage: 'correction_requested', detail: 'Returned to the marker with a reason.' },
     { stage: 'approved', detail: 'Signed off, not yet released.' },
-    { stage: 'published', detail: 'Visible to the learner on their sheet.' },
+    { stage: 'published', detail: 'Visible to the student on their sheet.' },
 ];
 
 type Props = {
@@ -20,7 +21,12 @@ export function GradebookStanding({ counts, active, choose }: Props) {
     return (
         <Card
             title="Result workflow"
-            subtitle={`${counts.learners} registered ${counts.learners === 1 ? 'learner' : 'learners'} on this offering`}
+            subtitle="A score becomes a released result only after moderation and approval"
+            actions={
+                <Badge tone="slate">
+                    {`${counts.learners} registered ${counts.learners === 1 ? 'student' : 'students'}`}
+                </Badge>
+            }
         >
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
                 {stages.map(({ stage, detail }) => {

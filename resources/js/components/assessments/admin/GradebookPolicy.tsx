@@ -42,7 +42,29 @@ export function GradebookPolicy({ policy }: { policy: Policy }) {
                 />
             </Card>
             <div className="grid gap-5 lg:grid-cols-2">
-                <Card title="Rubric" bodyClassName="p-0">
+                <Card title="Grade boundaries" bodyClassName="p-0">
+                    <ul className="divide-y divide-ink-100">
+                        {policy.boundaries.map((boundary) => (
+                            <li key={boundary.grade} className="flex items-center gap-3 px-5 py-3">
+                                <Badge tone="sky">{boundary.grade}</Badge>
+                                <span className="text-[13px] text-ink-600">
+                                    from {boundary.minimum} upwards
+                                </span>
+                            </li>
+                        ))}
+                    </ul>
+                    <div className="px-5 py-4">
+                        <Note>
+                            Boundaries belong to the policy version shown above, so a released result can always be
+                            read against the scale that produced it.
+                        </Note>
+                    </div>
+                </Card>
+                <Card
+                    title="Rubric"
+                    subtitle="Criterion level descriptors used for subjective marking"
+                    bodyClassName="p-0"
+                >
                     {rubricated.length === 0 ? (
                         <p className="px-5 py-4 text-[13px] text-ink-500">
                             Every item on this gradebook is marked with a single score, so no criterion-level
@@ -71,24 +93,6 @@ export function GradebookPolicy({ policy }: { policy: Policy }) {
                             ))}
                         </ul>
                     )}
-                </Card>
-                <Card title="Grade boundaries" bodyClassName="p-0">
-                    <ul className="divide-y divide-ink-100">
-                        {policy.boundaries.map((boundary) => (
-                            <li key={boundary.grade} className="flex items-center gap-3 px-5 py-3">
-                                <Badge tone="sky">{boundary.grade}</Badge>
-                                <span className="text-[13px] text-ink-600">
-                                    from {boundary.minimum} upwards
-                                </span>
-                            </li>
-                        ))}
-                    </ul>
-                    <div className="px-5 py-4">
-                        <Note>
-                            Boundaries belong to the policy version shown above, so a released result can always be
-                            read against the scale that produced it.
-                        </Note>
-                    </div>
                 </Card>
             </div>
         </div>

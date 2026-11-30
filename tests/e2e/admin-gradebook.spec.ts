@@ -66,9 +66,9 @@ test('the officer reads a recorded mark and filters the standing', async ({ page
         await expect(row.getByRole('cell', { name: '8', exact: true })).toBeVisible();
         await expect(row.getByRole('button', { name: 'Moderation' })).toHaveCount(0);
 
-        await page.getByLabel('Standing').selectOption('published');
-        await expect(page.getByText('No learner matches this filter.')).toBeVisible();
-        await page.getByLabel('Standing').selectOption('');
+        await page.getByLabel('State').selectOption('published');
+        await expect(page.getByText('No student matches this filter.')).toBeVisible();
+        await page.getByLabel('State').selectOption('');
         await expect(row).toBeVisible();
     } finally {
         dropMark(db, mark);
@@ -94,7 +94,7 @@ test('the officer reads the policy, the history and downloads the sheet', async 
 
         await page.getByRole('button', { name: 'Score sheet' }).click();
         const downloaded = page.waitForEvent('download');
-        await page.getByRole('button', { name: 'Result sheet' }).click();
+        await page.getByRole('button', { name: 'Download sheet' }).click();
         const file = await downloaded;
         expect(file.suggestedFilename()).toBe('demo-csc101-gradebook.csv');
         const path = info.outputPath(file.suggestedFilename());

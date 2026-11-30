@@ -57,7 +57,7 @@ export default function AdminAssignments({
             <PageHeader
                 eyebrow="Assessment"
                 title="Assignments"
-                description="Institution-wide view of assignment design, submission volume and marking throughput, all recorded against the offering."
+                description="Institution-wide view of assignment design, submission volume and marking throughput."
                 actions={
                     <>
                         <Action icon="chart" onClick={report}>
@@ -70,7 +70,7 @@ export default function AdminAssignments({
                 }
             />
             <Sections
-                labels={['Assignments', 'Marking queue', 'Rules and feedback']}
+                labels={['Assignments', 'Submission queue', 'Rules and feedback']}
                 counts={[assignments.length, awaiting]}
                 active={tab}
                 change={setTab}
@@ -88,8 +88,8 @@ export default function AdminAssignments({
             {tab === 2 && (
                 <div className="grid gap-5 xl:grid-cols-2">
                     <Card
-                        title="Submission defaults"
-                        subtitle="Prefilled for new assignments; each saved assignment keeps its own window and rules"
+                        title="Submission rules"
+                        subtitle="Applied per assignment unless the lecturer overrides them"
                     >
                         <dl className="grid gap-3 text-[13px]">
                             <div className="flex justify-between gap-4">

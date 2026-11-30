@@ -26,7 +26,7 @@ function fileBase(course: string) {
 }
 
 /**
- * Reads the score sheet state: which learners are shown and how the shown rows are exported.
+ * Reads the score sheet state: which students are shown and how the shown rows are exported.
  */
 export function useGradebookSheet(course: string, columns: GradebookColumn[], rows: GradebookRow[]) {
     const [stage, setStage] = useState<GradebookStage | ''>('');
@@ -44,7 +44,7 @@ export function useGradebookSheet(course: string, columns: GradebookColumn[], ro
             ...columns.map((column) => `${column.title} /${column.maximum}`),
             'Total',
             'Grade',
-            'Standing',
+            'State',
         ];
         const cells = visible.map((row) => [
             row.student,

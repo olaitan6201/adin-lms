@@ -71,14 +71,19 @@ export default function AdminCbt({ banks, exams, log, counts, defaults, routes }
                     title="Question banks"
                     subtitle="Objective, short answer, essay and programming items kept per course"
                     actions={
-                        <Action
-                            size="sm"
-                            icon="plus"
-                            variant="primary"
-                            onClick={() => setNewQuestion(true)}
-                        >
-                            New question
-                        </Action>
+                        <>
+                            <Badge tone="emerald">
+                                {banks.reduce((sum, row) => sum + row.questions, 0)} questions
+                            </Badge>
+                            <Action
+                                size="sm"
+                                icon="plus"
+                                variant="primary"
+                                onClick={() => setNewQuestion(true)}
+                            >
+                                New question
+                            </Action>
+                        </>
                     }
                     bodyClassName="p-0"
                 >

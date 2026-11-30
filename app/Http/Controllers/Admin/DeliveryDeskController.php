@@ -7,6 +7,7 @@ use App\Models\Offering;
 use App\Services\Academics\OfferingLifecycle;
 use App\Services\Admin\DeliveryDeskPage;
 use App\Services\Authority\ScopedAuthority;
+use App\Services\Lookups\OfferingReference;
 use App\Services\Lookups\ReferenceOptions;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -38,17 +39,10 @@ final class DeliveryDeskController
         return to_route('admin.delivery');
     }
 
-    /** The operator picks from the scoped lookup; the server revalidates the external reference. */
+    /** The operator picks from the scoped lookup; the server revalidates the reference it supplied. */
     private function selected(Request $request): ?Offering
     {
-        $request->validate(['offering' => ['nullable', 'string', 'max:191']]);
-        $external = trim((string) $request->input('offering', ''));
-
-        if ($external === '') {
-            return null;
-        }
-
-        return Offering::where('external_offering_id', $external)->firstOrFail();
+        return OfferingReference::fromRequest($request);
     }
 
     /** @param  callable(string): array<int, array<string, mixed>>  $lookup

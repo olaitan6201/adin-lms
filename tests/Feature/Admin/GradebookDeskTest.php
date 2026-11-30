@@ -12,6 +12,20 @@ use Tests\Feature\Assessment\AssessmentCase;
 
 class GradebookDeskTest extends AssessmentCase
 {
+    public function test_either_spelling_of_the_offering_reference_selects_the_same_sheet(): void
+    {
+        $this->setupItems(['manual']);
+
+        $this->as($this->officer)->get('/admin/gradebook?offering='.$this->offering->id)
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where('course.id', $this->offering->id));
+        $this->as($this->officer)->get('/admin/gradebook?offering='.$this->offering->external_offering_id)
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('course.id', $this->offering->id)
+                ->where('course.reference', $this->offering->external_offering_id));
+    }
+
     public function test_officer_reads_the_sheet_policy_standing_and_history(): void
     {
         $grade = $this->computedResult();
@@ -106,7 +120,8 @@ class GradebookDeskTest extends AssessmentCase
         );
         $this->as($this->officer)->get('/admin/gradebook?offering='.Offering::factory()->create()->id)
             ->assertNotFound();
-        $this->as($this->officer)->get('/admin/gradebook?offering=not-a-uuid')
+        $this->as($this->officer)->get('/admin/gradebook?offering=not-a-uuid')->assertNotFound();
+        $this->as($this->officer)->get('/admin/gradebook?offering='.str_repeat('a', 200))
             ->assertRedirect()->assertSessionHasErrors('offering');
     }
 

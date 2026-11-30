@@ -92,7 +92,13 @@ class GradebookPublishDeskTest extends GradebookPublishCase
         $this->setupItems(['manual']);
         $this->as($this->officer)->post(self::ENDPOINT)->assertSessionHasErrors('offering');
         $this->post(self::ENDPOINT, ['offering' => 'not-a-uuid'])->assertSessionHasErrors('offering');
+        $this->post(self::ENDPOINT, ['offering' => 'DEMO/NEVER/REGISTERED'])->assertSessionHasErrors('offering');
         $this->post(self::ENDPOINT, ['offering' => $this->offering->id])
             ->assertSessionHasErrors(['publish' => '1 of 1 results are not approved for release. Moderate them first.']);
+        // D-04: the desk accepts the reference either way its lookup spelled it, and the sheet
+        // preconditions still decide, so no publish happens without an approved result.
+        $this->post(self::ENDPOINT, ['offering' => $this->offering->external_offering_id])
+            ->assertSessionHasErrors(['publish' => '1 of 1 results are not approved for release. Moderate them first.']);
+        $this->assertDatabaseCount('gradebook_publications', 0);
     }
 }

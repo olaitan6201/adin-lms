@@ -126,6 +126,12 @@ final class DeliveryDeskTest extends TestCase
                 ->where('roster.metrics.1.1', '1')
                 ->where('roster.metrics.2.0', 'Last recorded'));
 
+        // D-04: the same request parameter carries one offering reference at every desk, so the record
+        // identifier a lookup may hand back selects the sheet that the external code already selected.
+        $this->get('/admin/delivery?offering='.$this->withdrawnRoster->id)
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page->where('roster.offering.external', 'DEMO-CSC102-2026-1'));
+
         $this->get('/admin/delivery?offering=DEMO-MISSING')->assertNotFound();
     }
 

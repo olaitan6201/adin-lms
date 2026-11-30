@@ -14,6 +14,7 @@ use App\Services\Admin\ContentDeskWrites;
 use App\Services\Admin\ContentResourceRows;
 use App\Services\Learning\PrivateUpload;
 use App\Services\Lookups\ContentOptions;
+use App\Services\Lookups\OfferingReference;
 use App\Services\Lookups\ReferenceOptions;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -112,14 +113,7 @@ final class ContentDeskController
     /** The operator picks from the shared offering lookup; the server revalidates the reference. */
     private function selected(Request $request): ?Offering
     {
-        $request->validate(['offering' => ['nullable', 'string', 'max:191']]);
-        $external = trim((string) $request->input('offering', ''));
-
-        if ($external === '') {
-            return null;
-        }
-
-        return Offering::query()->where('external_offering_id', $external)->firstOrFail();
+        return OfferingReference::fromRequest($request);
     }
 
     /** @param  callable(string): list<array<string, mixed>>  $lookup

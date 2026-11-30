@@ -8,6 +8,7 @@ use App\Services\Admin\GradebookDeskPage;
 use App\Services\Assessment\GradebookRelease;
 use App\Services\Assessment\PublishGradebookResults;
 use App\Services\Lookups\AssessmentOptions;
+use App\Services\Lookups\OfferingReference;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -48,9 +49,8 @@ final class GradebookDeskController
 
     private function selected(Request $request): ?Gradebook
     {
-        $request->validate(['offering' => ['nullable', 'uuid', 'exists:offerings,id']]);
-        $offering = $request->input('offering');
+        $offering = OfferingReference::fromRequest($request);
 
-        return $offering === null ? null : Gradebook::where('offering_id', $offering)->firstOrFail();
+        return $offering === null ? null : Gradebook::query()->where('offering_id', $offering->id)->firstOrFail();
     }
 }

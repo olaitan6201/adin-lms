@@ -6,6 +6,7 @@ use App\Enums\Assessment\GradebookReleaseState;
 use App\Models\Gradebook;
 use App\Policies\AssessmentItemPolicy;
 use App\Services\Assessment\GradebookRelease;
+use App\Services\Lookups\OfferingReference;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
@@ -27,13 +28,19 @@ final class PublishGradebookResultsRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'offering' => ['required', 'uuid', 'exists:offerings,id'],
+            'offering' => ['required', 'string', 'max:191'],
         ];
     }
 
     public function after(Validator $validator, GradebookRelease $release): Closure
     {
         return function () use ($release, $validator): void {
+            if (! OfferingReference::names((string) $this->validated('offering'))) {
+                $validator->errors()->add('offering', 'Choose the course offering from the search results.');
+
+                return;
+            }
+
             foreach ($this->blockers($release) as $field => $message) {
                 $validator->errors()->add($field, $message);
             }
@@ -61,6 +68,8 @@ final class PublishGradebookResultsRequest extends FormRequest
 
     public function book(): Gradebook
     {
-        return Gradebook::where('offering_id', $this->validated('offering'))->firstOrFail();
+        $offering = OfferingReference::find((string) $this->validated('offering'));
+
+        return Gradebook::query()->where('offering_id', $offering->id)->firstOrFail();
     }
 }

@@ -28,7 +28,9 @@ return new class extends Migration
 
         Schema::create('notification_preference_channels', function (Blueprint $table): void {
             $table->uuid('id')->primary();
-            $table->foreignUuid('notification_preference_id')->constrained('notification_preferences');
+            // The generated name would be 67 characters, past MySQL's 64-character identifier limit.
+            $table->foreignUuid('notification_preference_id')
+                ->constrained('notification_preferences', 'id', 'notification_pref_channels_pref_id_fk');
             $table->string('channel');
             $table->boolean('enabled')->default(false);
             $table->timestampTz('created_at');

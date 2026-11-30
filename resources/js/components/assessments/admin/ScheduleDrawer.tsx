@@ -9,6 +9,7 @@ import { Drawer } from '../Drawer';
 import { selectionTotal } from '../questions/selectionPoints';
 import { ExaminationFields } from './ExaminationFields';
 import { useCbtRecord } from './useCbtRecord';
+import type { DrawRow } from '@/components/assessments/questions/RandomTopicSlots';
 import type { CbtBlueprint, CbtDeskData } from '@/types/assessments/cbtDesk';
 
 export function ScheduleDrawer({
@@ -22,9 +23,9 @@ export function ScheduleDrawer({
 }) {
     const [item, setItem] = useState<ReferenceOption | null>(null);
     const [points, setPoints] = useState<Record<string, string>>({});
-    const [draws, setDraws] = useState<string[]>([]);
+    const [draws, setDraws] = useState<DrawRow[]>([]);
     const { data, failed } = useCbtRecord<CbtBlueprint>(item === null ? null : `${routes.blueprint}?item=${item.value}`);
-    const total = selectionTotal([...Object.values(points), ...draws]);
+    const total = selectionTotal([...Object.values(points), ...draws.map((row) => row.points)]);
     const balanced = data !== null && total !== null && total === selectionTotal([data.maximum]);
 
     function chooseItem(option: ReferenceOption | null) {

@@ -51,7 +51,7 @@ export function AccountsTab({
 
     return (
         <RegistryPanel
-            title="Account directory"
+            title="Staff and administrators"
             subtitle="Roles that carry oversight, academic or technical authority"
             headingId="people-accounts"
             actions={<Badge tone="slate">{accounts.length} shown</Badge>}

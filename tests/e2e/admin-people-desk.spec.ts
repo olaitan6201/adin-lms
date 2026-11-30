@@ -42,7 +42,7 @@ async function openDirectory(page: Page, account: Account) {
     await expect(page.getByRole('heading', { name: 'People and roles', exact: true, level: 1 })).toBeVisible();
     await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    await expect(page.getByRole('heading', { name: 'Account directory' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Staff and administrators' })).toBeVisible();
     await search(page, account.email);
 }
 
@@ -59,7 +59,7 @@ test('the accounts alias lands on the directory and its searches read recorded a
     await expect(visible(page, account.full_name)).toBeVisible();
 
     await page.getByRole('tab', { name: 'Roles and permissions' }).press('Enter');
-    await expect(page.getByRole('heading', { name: 'Roles and permissions' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Permission matrix' })).toBeVisible();
     await expect(page.getByText('derived from the role catalogue')).toBeVisible();
 });
 

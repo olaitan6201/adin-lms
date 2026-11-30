@@ -124,7 +124,7 @@ export default function People({
                         <RoleRegister roles={roleRegister} />
                     </RegistryPanel>
                     <RegistryPanel
-                        title="Roles and permissions"
+                        title="Permission matrix"
                         subtitle={`Read-only. ${roleMatrix.length} roles · ${permissionCodes.length} permissions, derived from the role catalogue.`}
                     >
                         <RoleMatrix rows={roleMatrix} permissionCodes={permissionCodes} />

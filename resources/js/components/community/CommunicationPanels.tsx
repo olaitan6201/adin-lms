@@ -1,150 +1,96 @@
+import type { ReactNode } from 'react';
+import { Action } from '@/components/ui/controls/Action';
+import { Badge } from '@/components/ui/data-display/Badge';
 import { Card } from '@/components/ui/layout/Card';
-import { Note } from '@/components/ui/feedback/Note';
+import { CreationHint } from '@/components/community/CommunicationHint';
+import { Table } from '@/components/ui/data-display/Table';
+import type { ForumRow, ThreadRead, ThreadRow } from './CommunicationTypes';
 
-export type AnnouncementRow = {
-    id: string;
-    body: string;
-    scope: string;
-    author: string;
-    published: string;
-};
-
-export type ForumRow = {
-    id: string;
-    title: string;
-    course: string;
-    posts: number;
-    last_post: string;
-};
-
-export type GroupRow = {
-    id: string;
-    name: string;
-    course: string;
-    members: number;
-};
-
-export type DeliverySummary = {
-    pending: number;
-    delivered: number;
-    failed: number;
-    failures: {
-        id: string;
-        body: string;
-        channel: string;
-        attempts: number;
-        error: string;
-    }[];
-};
-
-export function AnnouncementsPanel({ announcements, body, error, processing, change, publish }: {
-    announcements: AnnouncementRow[];
-    body: string;
-    error?: string;
-    processing: boolean;
-    change: (body: string) => void;
-    publish: (event: React.FormEvent<HTMLFormElement>) => void;
-}) {
+export function ForumsPanel({ forums, columns }: { forums: ForumRow[]; columns: string[] }) {
     return (
-        <div className="space-y-4">
-            <Card title="Publish an institution announcement">
-                <form className="space-y-3" onSubmit={publish}>
-                    <label className="block">
-                        <span className="label">Message</span>
-                        <textarea
-                            required
-                            rows={3}
-                            className="input"
-                            value={body}
-                            onChange={(event) => change(event.target.value)}
-                        />
-                    </label>
-                    {error && <p className="text-sm text-rose-600">{error}</p>}
-                    <div className="flex justify-end">
-                        <button
-                            type="submit"
-                            className="btn btn-primary"
-                            disabled={processing}
-                        >
-                            Publish
-                        </button>
-                    </div>
-                </form>
-            </Card>
-            <Card title="Published announcements" bodyClassName="divide-y divide-ink-100">
-                {announcements.length === 0 && <p className="text-sm text-ink-500">No announcements yet.</p>}
-                {announcements.map((row) => (
-                    <article key={row.id} className="py-3">
-                        <p className="text-[13px] text-ink-800">{row.body}</p>
-                        <p className="mt-1 text-xs text-ink-500">
-                            {row.scope} · {row.author} · {row.published}
-                        </p>
-                    </article>
-                ))}
-            </Card>
-        </div>
-    );
-}
-
-export function ForumsPanel({ forums }: { forums: ForumRow[] }) {
-    return (
-        <Card title="Course forums" bodyClassName="divide-y divide-ink-100">
-            {forums.length === 0 && <p className="text-sm text-ink-500">No forums have been opened.</p>}
-            {forums.map((row) => (
-                <div key={row.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
-                    <div>
-                        <p className="text-[13px] font-medium text-ink-800">{row.title}</p>
-                        <p className="text-xs text-ink-500">{row.course}</p>
-                    </div>
-                    <p className="text-xs text-ink-500">{row.posts} posts · last {row.last_post}</p>
-                </div>
-            ))}
+        <Card
+            title="Forums"
+            subtitle="Course forums with moderated threads, peer and group discussion"
+            actions={(
+                <CreationHint>
+                    New forums are opened on a course board, because a forum belongs to one offering.
+                </CreationHint>
+            )}
+        >
+            <Table
+                caption="Course forums"
+                scrollLabel="Course forums table"
+                columns={columns}
+                rowKeys={forums.map((forum) => forum.id)}
+                empty="No forums have been opened yet."
+                rows={forums.map(forumCells)}
+            />
         </Card>
     );
 }
 
-export function GroupsPanel({ groups }: { groups: GroupRow[] }) {
+export function ThreadsPanel({ threads, columns }: { threads: ThreadRead; columns: string[] }) {
     return (
-        <Card title="Study groups" bodyClassName="divide-y divide-ink-100">
-            {groups.length === 0 && <p className="text-sm text-ink-500">No study groups exist.</p>}
-            {groups.map((row) => (
-                <div key={row.id} className="flex items-center justify-between gap-2 py-3">
-                    <p className="text-[13px] text-ink-800">{row.name}</p>
-                    <p className="text-xs text-ink-500">{row.course} · {row.members} members</p>
-                </div>
-            ))}
+        <Card
+            title="Recent threads"
+            subtitle="Threads needing moderation or a lecturer response"
+            actions={(
+                <Badge tone={threads.hidden > 0 ? 'amber' : 'emerald'}>
+                    {threads.hidden > 0 ? `${threads.hidden} need review` : 'Nothing flagged'}
+                </Badge>
+            )}
+        >
+            <Table
+                caption="Recent discussion threads"
+                scrollLabel="Recent threads table"
+                columns={columns}
+                rowKeys={threads.list.map((thread) => thread.id)}
+                empty="No threads have been opened yet."
+                rows={threads.list.map(threadCells)}
+            />
         </Card>
     );
 }
 
-export function DeliveryPanel({ deliveries }: { deliveries: DeliverySummary }) {
-    return (
-        <div className="space-y-4">
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-                <Card title="Pending">
-                    <p className="text-2xl font-semibold tnum">{deliveries.pending}</p>
-                </Card>
-                <Card title="Delivered">
-                    <p className="text-2xl font-semibold tnum">{deliveries.delivered}</p>
-                </Card>
-                <Card title="Failed">
-                    <p className="text-2xl font-semibold tnum">{deliveries.failed}</p>
-                </Card>
+/** The Moderate cell is the real moderation surface, and only when policy allows it. */
+function forumCells(forum: ForumRow): ReactNode[] {
+    return [
+        (
+            <div className="min-w-0">
+                <p className="truncate text-[13px] font-medium text-ink-800">{forum.title}</p>
+                <p className="truncate text-[11.5px] text-ink-400">{forum.course}</p>
             </div>
-            <Card title="Failed deliveries" bodyClassName="divide-y divide-ink-100">
-                {deliveries.failures.length === 0 && <p className="text-sm text-ink-500">No failed deliveries.</p>}
-                {deliveries.failures.map((row) => (
-                    <div key={row.id} className="py-3">
-                        <p className="text-[13px] text-ink-800">{row.body}</p>
-                        <p className="mt-1 text-xs text-ink-500">
-                            {row.channel} · {row.attempts} attempts · {row.error}
-                        </p>
-                    </div>
-                ))}
-            </Card>
-            <Note tone="amber">
-                Retrying a failed delivery is available from the delivery recovery queue.
-            </Note>
-        </div>
-    );
+        ),
+        <span className="text-[13px] tnum">{forum.threads}</span>,
+        <span className="text-[13px] tnum">{forum.posts}</span>,
+        <span className="text-[12.5px] text-ink-500">{forum.last_post}</span>,
+        forum.moderate === null
+            ? <span className="text-[11.5px] text-ink-400">Not yours to moderate</span>
+            : (
+                <Action size="sm" href={forum.moderate} aria-label={`Moderate ${forum.title}`}>
+                    Moderate
+                </Action>
+            ),
+    ];
+}
+
+function threadCells(thread: ThreadRow): ReactNode[] {
+    return [
+        (
+            <div className="min-w-0">
+                <p className="truncate text-[13px] font-medium text-ink-800">{thread.title}</p>
+                <p className="truncate text-[11.5px] text-ink-400">{thread.forum}</p>
+            </div>
+        ),
+        <span className="text-[13px] text-ink-600">{thread.author}</span>,
+        <span className="text-[13px] tnum">{thread.replies}</span>,
+        <span className="text-[12.5px] text-ink-500">{thread.updated}</span>,
+        thread.open === null
+            ? <span className="text-[11.5px] text-ink-400">Forum removed</span>
+            : (
+                <Action size="sm" href={thread.open} aria-label={`Open ${thread.title}`}>
+                    Open
+                </Action>
+            ),
+    ];
 }

@@ -31,12 +31,18 @@ final class QualityReviewQueue
         }, array_slice($rows, 0, self::LIMIT)));
     }
 
-    /** @return list<array<string, mixed>> */
+    /**
+     * Legacy structures awaiting a decision. A curriculum already projected onto an academic
+     * pathway is reviewed on that pathway's desk, so the legacy queue must not list it twice.
+     *
+     * @return list<array<string, mixed>>
+     */
     private function curriculumRows(): array
     {
         $versions = DB::table('curricula as c')
             ->join('programmes as p', 'p.id', '=', 'c.programme_id')
             ->where('c.status', CurriculumStatus::Reviewed)
+            ->whereNull('c.academic_pathway_id')
             ->orderBy('p.name')->orderByDesc('c.version')
             ->select(['c.id', 'p.name as programme', 'c.version', 'c.framework_revision', 'c.updated_at'])
             ->limit(self::LIMIT)->get();

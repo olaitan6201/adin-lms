@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\CourseController;
 use App\Http\Controllers\CourseSearchController;
+use App\Http\Controllers\Learning\CheckInController;
 use App\Http\Controllers\Learning\ClassroomController;
 use App\Http\Controllers\Learning\ContentController;
 use App\Http\Controllers\Learning\RegisterController;
@@ -15,6 +16,12 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('student/downloads', StudentDownloadsController::class)
     ->middleware(['auth', 'cache.headers:private;no_store'])->name('student.downloads');
+
+// A check-in code is a six-character shared secret, so redemption is rate limited.
+Route::middleware('auth')->prefix('student/check-in')->name('student.check-in.')->controller(CheckInController::class)->group(function (): void {
+    Route::get('/', 'index')->name('index');
+    Route::post('/', 'store')->middleware('throttle:10,1')->name('store');
+});
 
 Route::middleware('auth')->group(function (): void {
     Route::prefix('courses')->controller(CourseController::class)->name('courses.')->group(function (): void {

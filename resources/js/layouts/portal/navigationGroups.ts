@@ -76,6 +76,7 @@ export function navigationGroups(signedIn: boolean, academicLinks: Destination[]
     const academic = academicLinks.filter(link => !(link.href in deskSections));
     const grouped = new Set([
         '/calendar',
+        '/student/check-in',
         '/student/downloads',
         '/admin/qa',
         '/admin/settings/notifications',
@@ -93,6 +94,7 @@ export function navigationGroups(signedIn: boolean, academicLinks: Destination[]
                   links: [
                       { label: 'My courses', href: routes.courses, Icon: BookOpen },
                       { label: 'Search courses', href: routes.search, Icon: Search },
+                      { label: 'Check in', href: supplied('/student/check-in'), Icon: LogIn },
                       { label: 'Downloads', href: supplied('/student/downloads'), Icon: Download },
                   ],
               },

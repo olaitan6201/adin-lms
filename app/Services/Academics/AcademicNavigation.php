@@ -99,6 +99,7 @@ class AcademicNavigation
                 $this->link('Student directory', 'students.index', $institution->contains('roster.read')),
                 $this->link('Staff directory', 'staff.index', $institution->contains('staff.manage')),
                 $this->link('Guardian progress', 'guardian.index', $institution->contains('progress.read_approved')),
+                $this->link('Check in to class', 'student.check-in.index', $student),
                 $this->link('Downloads', 'student.downloads', $student),
                 $adminDesk('Notification settings', 'admin.settings.notifications.index', true)
                     ?? $this->link('Notification settings', 'community.notifications.settings'),

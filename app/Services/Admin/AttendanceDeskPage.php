@@ -50,6 +50,7 @@ final class AttendanceDeskPage
                 'excused' => $this->counter(AttendanceStatus::Excused),
                 'manual' => $this->counter(AttendanceMethod::Manual, 'method'),
                 'provider' => $this->counter(AttendanceMethod::Provider, 'method'),
+                'checkin' => $this->counter(AttendanceMethod::CheckIn, 'method'),
             ])
             ->where('starts_at', '>=', $since)
             ->orderByDesc('starts_at')
@@ -131,20 +132,21 @@ final class AttendanceDeskPage
     }
 
     /**
-     * @param  array{present: int, absent: int, excused: int, manual: int, provider: int}  $tally
+     * @param  array{present: int, absent: int, excused: int, manual: int, provider: int, checkin: int}  $tally
      */
     private function method(array $tally): string
     {
-        return match (true) {
-            $tally['manual'] > 0 && $tally['provider'] > 0 => 'Manual + Provider',
-            $tally['provider'] > 0 => 'Provider',
-            $tally['manual'] > 0 => 'Manual',
-            default => 'No marks',
-        };
+        $sources = array_filter([
+            'Manual' => $tally['manual'] > 0,
+            'Provider' => $tally['provider'] > 0,
+            'Check-in' => $tally['checkin'] > 0,
+        ]);
+
+        return $sources === [] ? 'No marks' : implode(' + ', array_keys($sources));
     }
 
     /**
-     * @return array{present: int, absent: int, excused: int, manual: int, provider: int}
+     * @return array{present: int, absent: int, excused: int, manual: int, provider: int, checkin: int}
      */
     private function tally(ClassSession $session): array
     {
@@ -155,6 +157,7 @@ final class AttendanceDeskPage
                 'excused' => (int) $session->excused,
                 'manual' => (int) $session->manual,
                 'provider' => (int) $session->provider,
+                'checkin' => (int) $session->checkin,
             ];
         }
 
@@ -166,6 +169,7 @@ final class AttendanceDeskPage
             'excused' => $marks->where('status', AttendanceStatus::Excused)->count(),
             'manual' => $marks->where('method', AttendanceMethod::Manual)->count(),
             'provider' => $marks->where('method', AttendanceMethod::Provider)->count(),
+            'checkin' => $marks->where('method', AttendanceMethod::CheckIn)->count(),
         ];
     }
 

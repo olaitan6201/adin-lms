@@ -55,6 +55,8 @@ final class InsightsActivityTest extends InsightCase
         $table = $this->data('/reports'.$q)['table'];
         $this->assertSame(1, $table['totals']['Exam attempts']);
         $this->assertStringContainsString('45.00 mean points', json_encode($table));
+        // PostgreSQL keeps the stored decimal padded to its scale; the desk must not repeat it.
+        $this->assertStringNotContainsString('00000000', json_encode($table));
         $this->loginAs('tunde');
         $table = $this->data('/reports'.$q)['table'];
         $this->assertSame(0, $table['totals']['Exam attempts']);
@@ -66,6 +68,7 @@ final class InsightsActivityTest extends InsightCase
             'moderation_status' => 'approved', 'published_at' => now(), 'grade' => 'A']);
         $text = json_encode($this->data('/reports'.$q)['table']['rows']);
         $this->assertStringContainsString('97.00 mean points', $text);
+        $this->assertStringNotContainsString('00000000', $text);
         $this->assertStringNotContainsString('PASS', $text);
     }
 }

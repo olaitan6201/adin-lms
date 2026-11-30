@@ -2,6 +2,7 @@
 
 namespace App\Services\Insights;
 
+use App\Services\Assessment\DeskPoints;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use Carbon\CarbonImmutable;
@@ -40,12 +41,13 @@ final class AssessmentActivity
         }
 
         foreach ($scores as $score) {
-            $value = trim($score->full_name.' · '.$score->points.' / '.$score->maximum_score);
+            $shown = DeskPoints::show((string) $score->points).' / '.DeskPoints::show((string) $score->maximum_score);
+            $value = trim($score->full_name.' · '.$shown);
             $table->add($courses[$score->offering_id]->label, 'Score', $score->title, $value);
         }
 
         foreach ($grades as $grade) {
-            $value = $grade->total_percent.'% · '.$grade->grade;
+            $value = DeskPoints::show((string) $grade->total_percent).'% · '.$grade->grade;
             $table->add($courses[$grade->offering_id]->label, 'Published result', $grade->full_name ?? 'Learner', $value);
         }
 
@@ -81,7 +83,7 @@ final class AssessmentActivity
             $score = $group->first();
             $sum = $group->reduce(fn (BigDecimal $sum, $row) => $sum->plus((string) $row->points), BigDecimal::zero());
             $mean = $sum->dividedBy($group->count(), 2, RoundingMode::HalfUp);
-            $value = $mean.' mean points / '.$score->maximum_score;
+            $value = $mean.' mean points / '.DeskPoints::show((string) $score->maximum_score);
             $table->add($courses[$score->offering_id]->label, 'Exam performance', $score->title, $value);
         }
     }

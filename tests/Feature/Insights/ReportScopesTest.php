@@ -82,7 +82,7 @@ final class ReportScopesTest extends InsightCase
     {
         $ada = $this->loginAs('ada');
         $course = $this->assessmentFixture($ada);
-        $this->assertSame(97, DB::table('assessment_scores')->whereNull('released_at')->value('points'));
+        $this->assertSame(97.0, (float) DB::table('assessment_scores')->whereNull('released_at')->value('points'));
         foreach (['student', 'course'] as $scope) {
             $payload = strtolower(json_encode($this->data("/reports?scope=$scope&offering=$course->id")));
             $this->assertStringNotContainsString('unreleased', $payload);

@@ -5,6 +5,7 @@ namespace App\Services\Insights;
 use App\Enums\EnrolmentStatus;
 use App\Models\Grade;
 use App\Models\User;
+use App\Services\Assessment\DeskPoints;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -41,7 +42,8 @@ final class StudentReleases
             ->select('a.id', 'v.id as version', 'i.title', 'sc.released_at', 'sc.points', 'o.external_offering_id')
             ->orderByDesc('sc.released_at')->orderBy('sc.id')->limit(6)->get()
             ->map(fn ($r) => [
-                'title' => $r->title, 'context' => $r->external_offering_id, 'detail' => "Returned mark: {$r->points} points",
+                'title' => $r->title, 'context' => $r->external_offering_id,
+                'detail' => 'Returned mark: '.DeskPoints::show((string) $r->points).' points',
                 'at' => Carbon::parse($r->released_at)->utc()->toIso8601String(), 'download' => false,
                 'href' => route('assignments.show', $r->id, false).'#submission-'.$r->version,
             ]);

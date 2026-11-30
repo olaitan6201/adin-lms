@@ -22,7 +22,10 @@ final class QualityScope
             ->join('semesters as term', 'term.session_id', '=', 'session.id')
             ->join('offerings as o', 'o.semester_id', '=', 'term.id')
             ->where('o.status', OfferingStatus::Published)
-            ->distinct()->orderBy('session.starts_on')
+            // Grouped, not SELECT DISTINCT: PostgreSQL refuses to order a distinct select by a
+            // column left out of the list, and one row per session is the identity being counted.
+            ->groupBy(['session.id', 'session.label', 'session.starts_on'])
+            ->orderBy('session.starts_on')->orderBy('session.id')
             ->pluck('session.label')->all();
 
         if ($labels === []) {

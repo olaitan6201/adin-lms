@@ -31,6 +31,7 @@ final class StudentDashboardReleaseTest extends InsightCase
         $this->assertSame(route('assessment.sheet', $published, false), $sheet['href']);
         $this->get($sheet['href'])->assertOk()->assertJsonPath('grade', 'PASS');
         $feedback = $rows->firstWhere('download', false);
+        $this->assertSame('Returned mark: 8 points', $feedback['detail']);
         $assignment = $this->data(strtok($feedback['href'], '#'));
         $this->assertSame('Clear explanation', $assignment['rows'][0]['scores'][0]['feedback']);
         $this->assertCount(1, $assignment['rows'][0]['scores']);

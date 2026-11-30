@@ -50,7 +50,7 @@ class ScoreLedger
         if ($event === AssessmentEvent::ScoreModerated && $previous !== null) {
             $details['learner_id'] = $enrolment;
             $details['supersedes'] = $previous->revision;
-            $details['previous_points'] = $previous->points;
+            $details['previous_points'] = DeskPoints::show((string) $previous->points);
         }
         $this->audit($event, $score->id, $actor, $details);
 

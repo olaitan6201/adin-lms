@@ -74,7 +74,16 @@ final class DeliveryDeskTest extends TestCase
             ->where('offerings.1.completion', null)
             ->where('offerings.2.students', 1)
             ->where('routes.page', '/admin/delivery')
-            ->where('routes.offerings', '/admin/delivery/offerings'));
+            ->where('routes.offerings', '/admin/delivery/offerings')
+            ->where('routes.options', '/admin/delivery/intake/options')
+            ->where('routes.courses', '/admin/delivery/intake/courses')
+            ->where('routes.intake', '/admin/delivery/intake')
+            ->where('routes.roster', '/admin/delivery/roster')
+            ->where('receipt', null)
+            ->has('portability', 6)
+            ->where('portability.0.format', 'roster-feed')
+            ->where('portability.4.format', 'common-cartridge')
+            ->where('portability.4.href', null));
     }
 
     public function test_unpublishing_flows_the_offering_lifecycle_and_stops_at_the_permission(): void

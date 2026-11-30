@@ -18,7 +18,7 @@ final class DeliveryDeskController
 {
     public function index(Request $request, DeliveryDeskPage $page): Response
     {
-        return Inertia::render('Admin/Delivery', $page->read($this->selected($request)));
+        return Inertia::render('Admin/Delivery', $page->read($request->user(), $this->selected($request)));
     }
 
     public function offerings(Request $request, ReferenceOptions $options): JsonResponse

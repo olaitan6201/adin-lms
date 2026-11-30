@@ -48,3 +48,25 @@ test('each administration alias lands on the screen that owns the record', async
         await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
     }
 });
+
+// B-03 affordances: admin-delivery.js:31 header `New offering`, admin-delivery.js:44 `Import and export` tab.
+test('the delivery register offers hand intake and the import and export tab', async ({ page }, info) => {
+    await signIn(page, info.project.name);
+    await readDesk(page, '/admin/delivery', 'Course delivery');
+
+    await page.getByRole('button', { name: 'New offering', exact: true }).first().click();
+    const panel = page.getByRole('dialog');
+    await expect(panel.getByRole('heading', { name: 'New offering', exact: true })).toBeVisible();
+    await expect(panel.getByRole('combobox', { name: /curriculum course/i })).toBeVisible();
+    await expect(panel.getByLabel(/registrar offering reference/i)).toBeVisible();
+    await panel.getByRole('button', { name: 'Close panel' }).click();
+    await expect(panel).toBeHidden();
+
+    await page.getByRole('tab', { name: 'Import and export' }).click();
+    await expect(page.getByRole('heading', { name: 'Roster feed replay' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Copy teaching structure' })).toBeVisible();
+    await expect(page.getByLabel(/registrar export/i)).toBeVisible();
+
+    // Unsupported formats read as states, never as enabled triggers (admin-delivery-panels.js portabilityCard).
+    await expect(page.getByRole('button', { name: 'Export' })).toHaveCount(0);
+});

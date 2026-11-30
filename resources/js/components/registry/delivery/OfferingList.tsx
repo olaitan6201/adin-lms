@@ -15,6 +15,7 @@ export function OfferingList({
     setTab,
     manage,
     unpublish,
+    intake,
 }: {
     offerings: DeliveryOffering[];
     filter: DeliveryState | '';
@@ -22,6 +23,7 @@ export function OfferingList({
     setTab: (tab: number) => void;
     manage: (offering: DeliveryOffering) => void;
     unpublish: (offering: DeliveryOffering) => void;
+    intake: () => void;
 }) {
     const visible = offerings.filter((offering) => filter === '' || offering.state === filter);
 
@@ -40,6 +42,21 @@ export function OfferingList({
                         onClick={() => setTab(1)}
                     >
                         View roster
+                    </Action>
+                    <Action
+                        size="sm"
+                        icon="upload"
+                        onClick={() => setTab(2)}
+                    >
+                        Import roster
+                    </Action>
+                    <Action
+                        size="sm"
+                        icon="plus"
+                        variant="primary"
+                        onClick={intake}
+                    >
+                        New offering
                     </Action>
                 </>
             }

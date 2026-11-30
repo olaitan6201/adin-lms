@@ -2,19 +2,41 @@ import { useState } from 'react';
 import { router } from '@inertiajs/react';
 import { Register, exportRecords, useDesk } from '@/components/registry/Desk';
 import { Action } from '@/components/ui/controls/Action';
-import type { DeliveryDeskData, DeliveryOffering, DeliveryState } from '@/types/registry/delivery';
+import type { DeliveryOffering, DeliveryState } from '@/types/registry/delivery';
 import { DeliveryPipeline } from './DeliveryPipeline';
+import { DeliveryReceipt } from './DeliveryReceipt';
+import { OfferingIntakeForm } from './OfferingIntakeForm';
 import { OfferingList } from './OfferingList';
 import { OfferingSettings } from './OfferingSettings';
+import type { DeliveryIntakeData } from './intakeTypes';
+import { intakeRoutes } from './intakeTypes';
+import { PortabilityTab } from './PortabilityTab';
 import { RosterIngestion } from './RosterIngestion';
 
-export function DeliveryRegister({ pipeline, offerings, total, roster, routes }: DeliveryDeskData) {
+export function DeliveryRegister({
+    pipeline,
+    offerings,
+    total,
+    roster,
+    routes,
+    receipt = null,
+    portability = null,
+}: DeliveryIntakeData) {
     const desk = useDesk();
+    const urls = intakeRoutes(routes);
     const [tab, setTab] = useState(roster === null ? 0 : 1);
     const [filter, setFilter] = useState<DeliveryState | ''>('');
 
     function report() {
         exportRecords('delivery-report', offerings);
+    }
+
+    function intake() {
+        desk.show({
+            title: 'New offering',
+            subtitle: 'Register a course offering by hand before the registrar feed first mentions it',
+            body: <OfferingIntakeForm routes={urls} />,
+        });
     }
 
     function manage(offering: DeliveryOffering) {
@@ -54,18 +76,28 @@ export function DeliveryRegister({ pipeline, offerings, total, roster, routes }:
             title="Course delivery"
             description="Offerings move from prepared structure to published learning space, with rosters consumed from the institutional feed."
             actions={
-                <Action
-                    icon="chart"
-                    onClick={report}
-                >
-                    Delivery report
-                </Action>
+                <>
+                    <Action
+                        icon="chart"
+                        onClick={report}
+                    >
+                        Delivery report
+                    </Action>
+                    <Action
+                        icon="plus"
+                        variant="primary"
+                        onClick={intake}
+                    >
+                        New offering
+                    </Action>
+                </>
             }
-            tabs={[['Offerings', total], ['Roster']]}
+            tabs={[['Offerings', total], ['Roster'], ['Import and export']]}
             active={tab}
             select={setTab}
             overlay={desk.overlay}
         >
+            {receipt && <DeliveryReceipt text={receipt} />}
             {tab === 0 && (
                 <>
                     <DeliveryPipeline
@@ -80,13 +112,21 @@ export function DeliveryRegister({ pipeline, offerings, total, roster, routes }:
                         setTab={setTab}
                         manage={manage}
                         unpublish={unpublish}
+                        intake={intake}
                     />
                 </>
             )}
             {tab === 1 && (
                 <RosterIngestion
-                    routes={routes}
+                    routes={urls}
                     roster={roster}
+                />
+            )}
+            {tab === 2 && (
+                <PortabilityTab
+                    portability={portability}
+                    offerings={offerings}
+                    routes={urls}
                 />
             )}
         </Register>

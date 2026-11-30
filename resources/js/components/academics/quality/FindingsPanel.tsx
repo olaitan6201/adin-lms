@@ -1,9 +1,10 @@
 import { RegistryPanel, RegistryTable } from '@/components/academics/RegistryPanel';
 import { Badge } from '@/components/ui/data-display/Badge';
 import { EmptyState } from '@/components/ui/feedback/EmptyState';
+import { FindingDecision } from './FindingDecision';
 import type { DeskFinding } from './deskTypes';
 
-const columns = ['Finding', 'Course', 'Owner', 'Age', 'State'];
+const columns = ['Finding', 'Course', 'Owner', 'Age', 'State', ''];
 
 export function FindingsPanel({ findings }: { findings: DeskFinding[] }) {
     return (
@@ -42,6 +43,11 @@ export function FindingsPanel({ findings }: { findings: DeskFinding[] }) {
                             </td>
                             <td>
                                 <Badge tone={finding.tone}>{finding.label}</Badge>
+                            </td>
+                            <td>
+                                <div className="flex justify-end">
+                                    <FindingDecision finding={finding} />
+                                </div>
                             </td>
                         </tr>
                     ))}

@@ -79,6 +79,25 @@ export interface GradebookHistoryEntry {
     reason: string;
 }
 
+/** Wire values of App\Enums\Assessment\GradebookReleaseState. */
+export type GradebookReleaseState = 'no_learners' | 'awaiting_approval' | 'ready' | 'released';
+
+/** The newest published version of the sheet, as recorded in gradebook_publications. */
+export interface GradebookPublication {
+    version: number;
+    by: string;
+    at: string;
+    results: number;
+}
+
+export interface GradebookRelease {
+    state: GradebookReleaseState;
+    learners: number;
+    awaiting: number;
+    unreleased: number;
+    published: GradebookPublication | null;
+}
+
 export interface GradebookCounts {
     learners: number;
     uncomputed: number;
@@ -95,8 +114,11 @@ export interface GradebookDeskData {
     rows: GradebookRow[];
     counts: GradebookCounts;
     history: GradebookHistoryEntry[];
+    release: GradebookRelease | null;
+    flash: string | null;
     routes: {
         page: string;
         offerings: string;
+        publish: string | null;
     };
 }

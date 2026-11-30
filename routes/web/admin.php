@@ -192,5 +192,6 @@ Route::prefix('admin')->middleware(['auth', 'cache.headers:private;no_store', 'c
     Route::prefix('gradebook')->name('admin.gradebook')->controller(GradebookDeskController::class)->group(function (): void {
         Route::get('/', 'index')->name('');
         Route::get('offerings', 'offerings')->middleware('throttle:60,1')->name('.offerings');
+        Route::post('publish', 'publish')->middleware('throttle:20,1')->name('.publish');
     });
 });

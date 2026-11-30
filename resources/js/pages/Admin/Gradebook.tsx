@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { router } from '@inertiajs/react';
 import { Action } from '@/components/ui/controls/Action';
 import { Card } from '@/components/ui/layout/Card';
@@ -8,6 +8,7 @@ import { Sections } from '@/components/assessments/Sections';
 import { SearchableSelect } from '@/components/forms/SearchableSelect';
 import { GradebookHistory } from '@/components/assessments/admin/GradebookHistory';
 import { GradebookPolicy } from '@/components/assessments/admin/GradebookPolicy';
+import { GradebookPublish } from '@/components/assessments/admin/GradebookPublish';
 import { GradebookSheet } from '@/components/assessments/admin/GradebookSheet';
 import { GradebookStanding } from '@/components/assessments/admin/GradebookStanding';
 import { useGradebookSheet } from '@/components/assessments/admin/useGradebookSheet';
@@ -21,10 +22,21 @@ export default function AdminGradebook({
     rows,
     counts,
     history,
+    release,
     routes,
+    flash,
 }: GradebookDeskData) {
     const [tab, setTab] = useState(0);
+    const flashRef = useRef<HTMLParagraphElement>(null);
     const sheet = useGradebookSheet(course?.label ?? 'gradebook', columns, rows);
+
+    useEffect(() => {
+        if (!flash) {
+            return;
+        }
+
+        flashRef.current?.focus();
+    }, [flash]);
 
     function openCourse(option: ReferenceOption | null) {
         if (option === null) {
@@ -48,8 +60,35 @@ export default function AdminGradebook({
             <PageHeader
                 eyebrow="Results"
                 title="Gradebook"
-                description="Weights, recorded marks and the standing of every computed result for a course offering, read from the gradebook the marks were recorded against."
+                description="Weights, scores, moderation and approval, with publication kept under an authorised officer."
+                actions={
+                    <>
+                        <Action
+                            icon="sheet"
+                            variant="outline"
+                            onClick={sheet.download}
+                            disabled={!course || columns.length === 0}
+                        >
+                            Result sheet
+                        </Action>
+                        <GradebookPublish
+                            offering={course?.id ?? ''}
+                            publish={routes.publish}
+                            release={release}
+                        />
+                    </>
+                }
             />
+            {flash && (
+                <p
+                    ref={flashRef}
+                    role="status"
+                    tabIndex={-1}
+                    className="rounded-xl border border-brand-200 bg-brand-50/70 px-3.5 py-3 text-[13px] leading-relaxed text-brand-900"
+                >
+                    {flash}
+                </p>
+            )}
             <Card
                 title="Course offering"
                 subtitle="Only offerings with a gradebook are listed."
@@ -81,7 +120,7 @@ export default function AdminGradebook({
             ) : (
                 <>
                     <Sections
-                        labels={['Score sheet', 'Result workflow', 'Weights and rubric', 'Change history']}
+                        labels={['Score sheet', 'Weights and rubric', 'Moderation and approval', 'History']}
                         active={tab}
                         change={setTab}
                     />
@@ -97,10 +136,10 @@ export default function AdminGradebook({
                             download={sheet.download}
                         />
                     )}
-                    {tab === 1 && (
+                    {tab === 1 && <GradebookPolicy policy={policy} />}
+                    {tab === 2 && (
                         <GradebookStanding counts={counts} active={sheet.stage} choose={showStage} />
                     )}
-                    {tab === 2 && <GradebookPolicy policy={policy} />}
                     {tab === 3 && <GradebookHistory entries={history} />}
                     <Note amber>
                         Published results are immutable in place. A correction is recorded as a new approved version

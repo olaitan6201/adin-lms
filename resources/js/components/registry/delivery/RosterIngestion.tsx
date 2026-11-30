@@ -64,13 +64,16 @@ export function RosterIngestion({
                     subtitle={`${roster.offering.course} · ${roster.rows.length} feed records`}
                     rowKeys={roster.rows.map((row) => `${row.matric ?? 'no-matric'}-${row.name}`)}
                     actions={status(roster.offering.external ?? 'No external reference', 'sky')}
-                    columns={['Matric number', 'Student', 'Status', 'Recorded']}
+                    columns={['Matric number', 'Student', 'Programme', 'Status', 'Recorded']}
                     rows={roster.rows.map((row) => [
                         <span key="matric" className="font-mono text-[12px] text-ink-700">
                             {row.matric ?? 'Not issued'}
                         </span>,
                         <span key="name" className="font-medium text-ink-800">
                             {row.name}
+                        </span>,
+                        <span key="programme" className="text-[13px] text-ink-600">
+                            {row.programme ?? 'No session yet'}
                         </span>,
                         status(enrolmentLabels[row.status] ?? row.status, enrolmentTones[row.status]),
                         <span key="recorded" className="text-[13px] text-ink-600">

@@ -6,6 +6,7 @@ use App\Enums\EnrolmentStatus;
 use App\Models\Enrolment;
 use App\Models\Offering;
 use App\Models\Student;
+use App\Models\StudentSession;
 use App\Services\Lookups\OfferingLabels;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -20,6 +21,7 @@ final class DeliveryRoster
     {
         $offering->loadMissing(['curriculumCourse.course:id,code', 'curriculumCourse:id,title,course_id']);
         $enrolments = $this->enrolments($offering);
+        $programmes = $this->programmes($enrolments);
 
         return [
             'offering' => [
@@ -28,7 +30,7 @@ final class DeliveryRoster
                 'course' => OfferingLabels::label($offering),
             ],
             'metrics' => $this->metrics($enrolments),
-            'rows' => $enrolments->map($this->row(...))->all(),
+            'rows' => $enrolments->map(fn (Enrolment $enrolment): array => $this->row($enrolment, $programmes))->all(),
         ];
     }
 
@@ -43,16 +45,47 @@ final class DeliveryRoster
     }
 
     /** @return array<string, mixed> */
-    private function row(Enrolment $enrolment): array
+    private function row(Enrolment $enrolment, Collection $programmes): array
     {
         $student = $enrolment->student;
 
         return [
             'matric' => $student?->matric_number,
             'name' => $this->name($student),
+            'programme' => $student === null ? null : $programmes->get($student->id),
             'status' => $enrolment->status->value,
             'enrolledAt' => ($enrolment->enrolled_at ?? $enrolment->created_at)?->toDateString(),
         ];
+    }
+
+    /**
+     * The programme each enrolled student currently sits on, read from their most recent
+     * academic session. A student without a recorded placement keeps a null programme.
+     *
+     * @param  Collection<int, Enrolment>  $enrolments
+     * @return Collection<string, string|null>
+     */
+    private function programmes(Collection $enrolments): Collection
+    {
+        $students = $enrolments
+            ->map(fn (Enrolment $enrolment): ?string => $enrolment->student?->id)
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+
+        if ($students === []) {
+            return collect();
+        }
+
+        return StudentSession::query()
+            ->join('academic_sessions', 'academic_sessions.id', '=', 'student_sessions.session_id')
+            ->join('programmes', 'programmes.id', '=', 'student_sessions.programme_id')
+            ->whereIn('student_sessions.student_id', $students)
+            ->orderByDesc('academic_sessions.starts_on')
+            ->get(['student_sessions.student_id', 'programmes.name as programme'])
+            ->groupBy('student_id')
+            ->map(fn (Collection $sessions): ?string => $sessions->first()->programme);
     }
 
     /** @return list<array{0: string, 1: string, 2: string|null}> */

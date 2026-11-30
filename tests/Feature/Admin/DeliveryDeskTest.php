@@ -2,9 +2,14 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Models\AcademicLevel;
+use App\Models\AcademicSession;
 use App\Models\LessonProgress;
 use App\Models\Module;
 use App\Models\Offering;
+use App\Models\Programme;
+use App\Models\Student;
+use App\Models\StudentSession;
 use Database\Seeders\DemoCampusSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -107,6 +112,7 @@ final class DeliveryDeskTest extends TestCase
     public function test_the_roster_tab_reads_enrolments_for_the_selected_offering(): void
     {
         $this->academicUser();
+        $this->placeStudentOnAProgramme('DEMO/26/ADA');
 
         $this->get('/admin/delivery?offering=DEMO-CSC102-2026-1')
             ->assertOk()
@@ -117,8 +123,10 @@ final class DeliveryDeskTest extends TestCase
                 ->has('roster.rows', 2)
                 ->where('roster.rows.0.name', 'Ada Demo')
                 ->where('roster.rows.0.matric', 'DEMO/26/ADA')
+                ->where('roster.rows.0.programme', 'BSc Computing')
                 ->where('roster.rows.0.status', 'registered')
                 ->where('roster.rows.1.name', 'Tunde Demo')
+                ->where('roster.rows.1.programme', null)
                 ->where('roster.rows.1.status', 'withdrawn')
                 ->where('roster.metrics.0.0', 'Registered')
                 ->where('roster.metrics.0.1', '1')
@@ -158,5 +166,16 @@ final class DeliveryDeskTest extends TestCase
 
         $this->academicUser('ict_admin');
         $this->getJson('/admin/delivery/offerings?q=CSC101')->assertForbidden();
+    }
+
+    /** The roster names each learner's programme, read from their latest academic session. */
+    private function placeStudentOnAProgramme(string $matric): void
+    {
+        StudentSession::forceCreate([
+            'student_id' => Student::where('matric_number', $matric)->sole()->id,
+            'session_id' => AcademicSession::whereLabel('2026/27 (demo)')->sole()->id,
+            'programme_id' => Programme::whereCode('DEMO-BSC')->sole()->id,
+            'level_id' => AcademicLevel::whereLabel('100 (demo)')->sole()->id,
+        ]);
     }
 }

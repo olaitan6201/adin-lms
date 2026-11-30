@@ -31,7 +31,7 @@ export function OfferingList({
         <Records
             tableClass="[&_th:last-child]:w-[150px] [&_td:last-child]:text-right"
             title="Course offerings"
-            subtitle="Prepared structure, allocated instructors, consumed roster and publication state"
+            subtitle="Approved structure, assigned instructors, consumed roster and publication state"
             rowKeys={visible.map((offering) => offering.id)}
             actions={
                 <>

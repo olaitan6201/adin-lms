@@ -74,7 +74,7 @@ export function DeliveryRegister({
         <Register
             eyebrow="Course delivery"
             title="Course delivery"
-            description="Offerings move from prepared structure to published learning space, with rosters consumed from the institutional feed."
+            description="Offerings move from approved structure to published learning space, with rosters consumed from the institutional feed."
             actions={
                 <>
                     <Action

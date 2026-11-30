@@ -61,6 +61,7 @@ export interface PipelineStage {
 export interface RosterRow {
     matric: string | null;
     name: string;
+    programme: string | null;
     status: 'registered' | 'withdrawn';
     enrolledAt: string | null;
 }

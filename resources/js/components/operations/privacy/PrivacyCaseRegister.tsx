@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Form, Link } from '@inertiajs/react';
 import { OperationsInput, CorrectionFocus } from '../OperationsFields';
 import { OpenPrivacyCase } from '@/components/operations/privacy/OpenPrivacyCase';
+import { referenceTarget, type PrivacyRoutes } from './privacyOperation';
 
 type CaseFile = {
     id: string;
@@ -29,7 +30,7 @@ export type CasePage = {
 };
 const label = (value: string) => value.replaceAll('_', ' ');
 
-function PrivacyCaseEntry({ row }: { row: CaseFile }) {
+function PrivacyCaseEntry({ row, routes }: { row: CaseFile; routes: PrivacyRoutes }) {
     return (
         <article className="space-y-2 break-words border-t py-3">
             <h3 className="font-semibold">
@@ -58,7 +59,11 @@ function PrivacyCaseEntry({ row }: { row: CaseFile }) {
                 </CollapsibleContent>
             </Collapsible>
             {row.next && (
-                <Form id={`continue-${row.id}`} method="post" action={`/operations/privacy/cases/${row.id}`}>
+                <Form
+                    id={`continue-${row.id}`}
+                    method="post"
+                    action={referenceTarget(routes.caseAdvance, { case: row.id })}
+                >
                     {({ processing, errors }) => (
                         <fieldset className="grid min-w-0 gap-2">
                             <legend>Record next step: {label(row.next!)}</legend>
@@ -83,7 +88,7 @@ function PrivacyCaseEntry({ row }: { row: CaseFile }) {
     );
 }
 
-export default function PrivacyCaseRegister({ cases }: { cases: CasePage }) {
+export default function PrivacyCaseRegister({ cases, routes }: { cases: CasePage; routes: PrivacyRoutes }) {
     return (
         <section aria-label="Case register" className="card min-w-0 space-y-4 p-5">
             <h2 className="card-title">Case register</h2>
@@ -91,11 +96,15 @@ export default function PrivacyCaseRegister({ cases }: { cases: CasePage }) {
                 The opening officer owns follow-up. Keep identities, correspondence, deadlines and documents in the restricted case system.
                 Enter only its opaque references here.
             </p>
-            <OpenPrivacyCase />
+            <OpenPrivacyCase routes={routes} />
             <h2 className="text-xl font-semibold">Continue a case</h2>
             {cases.data.length === 0 && <p>No cases recorded.</p>}
             {cases.data.map((row) => (
-                <PrivacyCaseEntry key={row.id} row={row} />
+                <PrivacyCaseEntry
+                    key={row.id}
+                    row={row}
+                    routes={routes}
+                />
             ))}
             <nav aria-label="Case register pages" className="flex gap-4">
                 {cases.links.prev && (

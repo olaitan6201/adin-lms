@@ -1,4 +1,4 @@
-import { CaseReference } from './PrivacyIdentifiers';
+import { CaseReference } from './CaseReferenceField';
 import type { PrivacyOperation } from './privacyOperation';
 
 export const referIncident: PrivacyOperation = {
@@ -12,6 +12,6 @@ export const referIncident: PrivacyOperation = {
             error={errors.reference}
         />
     ),
-    target: () => 'incidents',
-    receipt: (data) => ({ message: `Referral receipt: ${data.audit}` }),
+    target: (_fields, routes) => routes.incident,
+    receipt: () => ({ message: 'Referral recorded. The privacy lead reviews it in the operations audit trail.' }),
 };

@@ -1,15 +1,20 @@
-import type { PrivacyOperation, Receipt } from './privacyOperation';
+import type { PrivacyOperation, PrivacyRoutes, Receipt } from './privacyOperation';
 
 export type PrivacyMode = 'approve' | 'execute' | 'refer';
 type Outcome = { result: Receipt } | { errors: Record<string, string> };
 
-export async function submitPrivacyAction(operation: PrivacyOperation, csrf: string, fields: FormData): Promise<Outcome> {
-    const path = operation.target(fields);
-    if (path === null) {
-        return { errors: { form: 'Confirm the identifiers against the approval receipt before submitting.' } };
+export async function submitPrivacyAction(
+    operation: PrivacyOperation,
+    csrf: string,
+    routes: PrivacyRoutes,
+    fields: FormData,
+): Promise<Outcome> {
+    const target = operation.target(fields, routes);
+    if (target === null) {
+        return { errors: { form: 'Choose the account and the approval receipt before submitting.' } };
     }
 
-    const response = await fetch(`/operations/privacy/${path}`, {
+    const response = await fetch(target, {
         method: 'POST',
         body: fields,
         headers: { Accept: 'application/json', 'X-CSRF-TOKEN': csrf },

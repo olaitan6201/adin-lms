@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\AuditLog;
+use App\Models\PrivacyApprovalReceipt;
 use App\Models\PrivacyConsent;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -39,12 +39,13 @@ class OperationsPrivacyTest extends TestCase
         $this->postJson("/operations/privacy/{$other->id}/execute/$id", ['reference' => 'CASE-01'])->assertNotFound();
         $this->postJson("$base/execute/$id", ['reference' => 'CASE-OTHER'])->assertUnprocessable()->assertJsonValidationErrors('reference');
         $this->assertSame(1, PrivacyConsent::where('user_id', $subject->id)->whereNotNull('withdrawn_at')->count());
-        $this->assertDatabaseMissing('audit_logs', ['action' => 'privacy.executed', 'subject_key' => $id]);
+        $this->assertDatabaseMissing('audit_logs', ['action' => 'privacy.executed', 'subject_key' => $subject->id]);
         $this->postJson("$base/execute/$id", ['reference' => 'CASE-01'])->assertExactJson(['deleted' => 1]);
         $this->postJson("$base/execute/$id", ['reference' => 'CASE-01'])->assertConflict();
         $this->assertSame(1, PrivacyConsent::where('user_id', $subject->id)->whereNull('withdrawn_at')->count());
         $this->assertSame(1, PrivacyConsent::where('user_id', $other->id)->count());
-        $this->assertDatabaseHas('audit_logs', ['action' => 'privacy.executed', 'subject_key' => $id]);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'privacy.executed', 'subject_key' => $subject->id]);
+        $this->assertDatabaseHas('privacy_approval_receipts', ['id' => $id, 'subject_id' => $subject->id]);
     }
 
     public function test_export_is_subject_only_and_excludes_credentials_even_if_requested(): void
@@ -57,7 +58,7 @@ class OperationsPrivacyTest extends TestCase
         $this->operator();
         $this->postJson("$base/execute/$id")->assertUnprocessable()->assertJsonValidationErrors('reference');
         $this->postJson("$base/execute/$id", ['reference' => 'case-02'])->assertUnprocessable()->assertJsonMissingPath('account');
-        $this->assertDatabaseMissing('audit_logs', ['action' => 'privacy.executed', 'subject_key' => $id]);
+        $this->assertDatabaseMissing('audit_logs', ['action' => 'privacy.executed', 'subject_key' => $subject->id]);
         $this->postJson("$base/execute/$id", ['reference' => 'CASE-02', 'include' => 'credentials', 'operation' => 'purge'])->assertOk()
             ->assertExactJson(['account' => $subject->fresh()->only(['id', 'full_name', 'email', 'status']), 'consents' => []]);
     }
@@ -83,18 +84,20 @@ class OperationsPrivacyTest extends TestCase
 
         $approver = $this->operator();
         $this->post('/operations/retention', ['days' => 1])->assertRedirect();
-        $legacy = AuditLog::forceCreate([
-            'actor_id' => $approver->id,
-            'action' => 'privacy.approved',
-            'subject_key' => $subject->id,
-            'occurred_at' => now(),
-            'details' => ['operation' => 'retired-operation', 'reference' => 'CASE-LEGACY', 'days' => 1],
-        ]);
+        $retired = PrivacyApprovalReceipt::forceCreate([
+            'subject_id' => $subject->id,
+            'operation' => 'retired-operation',
+            'reference' => 'CASE-LEGACY',
+            'recorded_by' => $approver->id,
+            'recorded_at' => now(),
+            'retention_days' => 1,
+        ])->id;
 
         $this->operator();
-        $this->postJson("/operations/privacy/{$subject->id}/execute/{$legacy->id}", ['reference' => 'CASE-LEGACY'])->assertConflict();
+        $this->postJson("/operations/privacy/{$subject->id}/execute/$retired", ['reference' => 'CASE-LEGACY'])->assertConflict();
         $this->assertDatabaseHas('privacy_consents', ['user_id' => $subject->id]);
-        $this->assertDatabaseMissing('audit_logs', ['action' => 'privacy.executed', 'subject_key' => $legacy->id]);
+        $this->assertDatabaseHas('privacy_approval_receipts', ['id' => $retired, 'executed_by' => null]);
+        $this->assertDatabaseMissing('audit_logs', ['action' => 'privacy.executed']);
     }
 
     public function test_purge_requires_current_approved_policy_and_export_approval_expires(): void

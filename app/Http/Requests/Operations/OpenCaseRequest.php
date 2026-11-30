@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Operations;
 
 use App\Enums\PrivacyCaseKind;
+use App\Services\Operations\PrivacyReferenceOptions;
 use Illuminate\Validation\Rule;
 
 final class OpenCaseRequest extends CaseReferenceRequest
@@ -14,7 +15,17 @@ final class OpenCaseRequest extends CaseReferenceRequest
 
         return $rules + [
             'kind' => ['required', Rule::enum(PrivacyCaseKind::class)],
-            'subject_id' => ['nullable', 'required_unless:kind,breach', 'uuid', 'exists:users,id'],
+            'subject_id' => ['nullable', 'required_unless:kind,breach', 'uuid', PrivacyReferenceOptions::subjectRule($this->user())],
+        ];
+    }
+
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return [
+            'subject_id.required' => 'Choose the affected account from the search results.',
+            'subject_id.uuid' => 'Choose the affected account from the search results.',
+            'subject_id.exists' => 'Choose the affected account from the search results. A case cannot name your own account.',
         ];
     }
 }

@@ -1,18 +1,19 @@
 import { NativeSelectOption } from '@/components/ui/native-select';
 import { OperationsSelect } from '../OperationsFields';
-import { CaseReference, Identifier } from './PrivacyIdentifiers';
-import { takeIdentifier, type PrivacyOperation } from './privacyOperation';
+import { CaseReference } from './CaseReferenceField';
+import { chosenReference, referenceTarget, type PrivacyOperation } from './privacyOperation';
+import { SubjectAccount } from './ReferencePickers';
 
 export const approveCase: PrivacyOperation = {
     heading: 'Approve a case action',
     description: 'Verify the case, subject and scope. This records a receipt; it does not run the action.',
     action: 'Create approval receipt',
     variant: 'outline',
-    Fields: ({ errors, operations }) => (
+    Fields: ({ errors, operations, routes }) => (
         <>
-            <Identifier
+            <SubjectAccount
+                routes={routes}
                 name="subject"
-                label="Subject account UUID"
                 error={errors.subject}
             />
             <CaseReference
@@ -35,9 +36,16 @@ export const approveCase: PrivacyOperation = {
             </OperationsSelect>
         </>
     ),
-    target: (fields) => `${takeIdentifier(fields, 'subject')}/approvals`,
-    receipt: (data, fields) => ({
-        message: `Approval receipt for ${fields.get('reference')}: ${data.approval}`,
+    target: (fields, routes) => {
+        const subject = chosenReference(fields, 'subject');
+        if (subject === '') {
+            return null;
+        }
+
+        return referenceTarget(routes.approvals, { subject });
+    },
+    receipt: (_data, fields) => ({
+        message: `Approval recorded for ${fields.get('reference')}. Another officer executes it from “Execute an approval”.`,
     }),
-    notFound: { subject: 'Check the subject account UUID in the restricted case system.' },
+    notFound: { subject: 'Choose the affected account from the search results.' },
 };

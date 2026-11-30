@@ -5,7 +5,7 @@ import { CorrectionFocus } from '../OperationsFields';
 import { approveCase } from './approveCase';
 import { executeApproval } from './executeApproval';
 import { referIncident } from './referIncident';
-import type { OperationChoice, Receipt } from './privacyOperation';
+import type { OperationChoice, PrivacyRoutes, Receipt } from './privacyOperation';
 import { submitPrivacyAction, type PrivacyMode } from './submitPrivacyAction';
 
 export type { OperationChoice } from './privacyOperation';
@@ -20,9 +20,10 @@ interface PrivacyActionProps {
     mode: PrivacyMode;
     csrf: string;
     operations: OperationChoice[];
+    routes: PrivacyRoutes;
 }
 
-export default function PrivacyAction({ mode, csrf, operations }: PrivacyActionProps) {
+export default function PrivacyAction({ mode, csrf, operations, routes }: PrivacyActionProps) {
     const id = useId();
     const operation = modes[mode];
     const Fields = operation.Fields;
@@ -41,7 +42,7 @@ export default function PrivacyAction({ mode, csrf, operations }: PrivacyActionP
         setResult(null);
         setBusy(true);
         try {
-            const outcome = await submitPrivacyAction(operation, csrf, fields);
+            const outcome = await submitPrivacyAction(operation, csrf, routes, fields);
             if ('result' in outcome) {
                 setResult(outcome.result);
             } else {
@@ -78,6 +79,7 @@ export default function PrivacyAction({ mode, csrf, operations }: PrivacyActionP
                     <Fields
                         errors={errors}
                         operations={operations}
+                        routes={routes}
                     />
                     <Button
                         variant={operation.variant}

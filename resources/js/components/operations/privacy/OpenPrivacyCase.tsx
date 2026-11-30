@@ -6,8 +6,10 @@ import { Button } from '@/components/ui/button';
 import { Form } from '@inertiajs/react';
 import { useState } from 'react';
 import { OperationsSelect, CorrectionFocus } from '../OperationsFields';
+import type { PrivacyRoutes } from './privacyOperation';
+import { SubjectAccount } from './ReferencePickers';
 
-export function OpenPrivacyCase() {
+export function OpenPrivacyCase({ routes }: { routes: PrivacyRoutes }) {
     const [kind, setKind] = useState('subject_access');
 
     return (
@@ -16,7 +18,7 @@ export function OpenPrivacyCase() {
                 <Form
                     id="open-case"
                     className="min-w-0"
-                    action="/operations/privacy/cases"
+                    action={routes.cases}
                     method="post"
                 >
                     {({ processing, errors, recentlySuccessful }) => (
@@ -56,16 +58,13 @@ export function OpenPrivacyCase() {
                             <small id="reference-format">
                                 {errors.reference && `${errors.reference} `}Use letters, numbers, underscores or hyphens only.
                             </small>
-                            <Label htmlFor="opening-subject">Affected account UUID (required except for breaches)</Label>
-                            <Input
-                                id="opening-subject"
+                            <SubjectAccount
+                                routes={routes}
                                 name="subject_id"
-                                aria-invalid={errors.subject_id ? true : undefined}
-                                aria-describedby="opening-subject-help"
+                                label="Affected account (required except for breaches)"
+                                error={errors.subject_id}
+                                required={kind !== 'breach'}
                             />
-                            <small id="opening-subject-help" className={errors.subject_id ? 'text-destructive' : undefined}>
-                                Enter the affected account’s existing UUID from the restricted case system.
-                            </small>
                             <Button disabled={processing}>Open case</Button>
                             {recentlySuccessful && <p role="status">Case opened.</p>}
                         </fieldset>

@@ -5,7 +5,7 @@ namespace App\Http\Requests\Operations;
 use App\Enums\PrivacyOperation;
 use Illuminate\Validation\Rule;
 
-final class ApprovePrivacyCaseRequest extends CaseReferenceRequest
+final class ApprovePrivacyCaseRequest extends SubjectActionRequest
 {
     public function rules(): array
     {

@@ -1,26 +1,17 @@
 import type { ChangeEventHandler } from 'react';
 import { OperationsInput } from '../OperationsFields';
 
-const uuid = '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}';
-
-type IdentifierProps = {
-    name: string;
+type CaseReferenceProps = {
     label: string;
     error?: string;
     onChange?: ChangeEventHandler<HTMLInputElement>;
 };
 
-export function Identifier(props: IdentifierProps) {
-    return (
-        <OperationsInput
-            {...props}
-            required
-            pattern={uuid}
-        />
-    );
-}
-
-export function CaseReference(props: Omit<IdentifierProps, 'name'>) {
+/**
+ * The case reference an officer copies from the restricted case system. It is not an institutional
+ * identifier and has no record here to search, so it stays typed and the server checks its shape.
+ */
+export function CaseReference(props: CaseReferenceProps) {
     return (
         <OperationsInput
             {...props}

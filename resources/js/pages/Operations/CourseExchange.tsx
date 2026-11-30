@@ -1,37 +1,37 @@
-import { NativeSelectOption } from '@/components/ui/native-select';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Label } from '@/components/ui/label';
-import { Input } from '@/components/ui/input';
-import { useCourseTransfer, type Format } from '@/hooks/operations/useCourseTransfer';
 import { Head } from '@inertiajs/react';
-import { useState } from 'react';
+import type { ReferenceOption } from '@/components/forms/referenceOptions';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { CourseHeader } from '@/components/learning/CourseHeader';
-import { ExchangeCompatibility } from '@/components/operations/exchange/ExchangeCompatibility';
 import { DownloadPackage } from '@/components/operations/exchange/DownloadPackage';
+import { ExchangeCompatibility } from '@/components/operations/exchange/ExchangeCompatibility';
 import { RestorePackage } from '@/components/operations/exchange/RestorePackage';
+import { SearchableSelect } from '@/components/forms/SearchableSelect';
+import { useCourseTransfer, type Format } from '@/hooks/operations/useCourseTransfer';
+import { useState } from 'react';
 
-type Offering = {
-    id: string;
-    external_offering_id: string | null;
-    status: string;
-};
 type Props = {
     csrf: string;
-    offerings: Offering[];
+    routes: { offerings: string };
     uploadLimit: number;
 };
 
-export default function CourseExchange({ csrf, offerings, uploadLimit }: Props) {
+export default function CourseExchange({ csrf, routes, uploadLimit }: Props) {
     const [offering, setOffering] = useState('');
+    const [summary, setSummary] = useState('');
     const [format, setFormat] = useState<Format>('native');
-    const match = offerings.find((item) => item.id === offering);
-    const valid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(offering);
+    const chosen = offering !== '';
     const { busy, error, message, transfer, clearFeedback } = useCourseTransfer(
         offering,
         format,
-        valid,
-        match?.external_offering_id ?? offering,
+        chosen,
+        summary,
     );
+
+    function chooseOffering(option: ReferenceOption | null) {
+        setOffering(option?.value ?? '');
+        setSummary(option?.description ?? option?.label ?? '');
+        clearFeedback();
+    }
 
     return (
         <main className="course-page">
@@ -42,47 +42,27 @@ export default function CourseExchange({ csrf, offerings, uploadLimit }: Props) 
                 description={<p>Move teaching content between offerings. Enrolments, posts, submissions and grades stay behind.</p>}
             />
             <div className="course-panel course-pad">
-                <Label className="block font-semibold" htmlFor="exchange-offering">
-                    Offering
-                </Label>
-                <Input
-                    id="exchange-offering"
-                    list="exchange-offerings"
-                    value={offering}
-                    disabled={busy}
-                    placeholder="Choose a recent offering or paste its UUID"
-                    onChange={(event) => {
-                        setOffering(event.target.value.trim());
-                        clearFeedback();
-                    }}
+                <SearchableSelect
+                    href={routes.offerings}
+                    name="offering"
+                    label="Offering"
+                    hint="Search by course code, course title or external offering reference."
+                    onSelect={chooseOffering}
                 />
-                <datalist id="exchange-offerings">
-                    {offerings.map((item) => (
-                        <NativeSelectOption key={item.id} value={item.id}>
-                            {item.external_offering_id ?? item.id} · {item.status}
-                        </NativeSelectOption>
-                    ))}
-                </datalist>
-                <p>
-                    {match
-                        ? `${match.external_offering_id ?? match.id} · ${match.status}`
-                        : offering && !valid
-                          ? 'Enter a complete offering UUID.'
-                          : 'Choose the source for a download or the destination for a restore.'}
-                </p>
+                <p>{summary || 'Choose the source for a download or the destination for a restore.'}</p>
             </div>
             <div className="grid gap-5 md:grid-cols-2">
                 <DownloadPackage
                     format={format}
                     setFormat={setFormat}
                     busy={busy}
-                    disabled={!valid || busy}
+                    disabled={!chosen || busy}
                     onSubmit={(event) => transfer(event, false)}
                 />
                 <RestorePackage
                     csrf={csrf}
                     uploadLimit={uploadLimit}
-                    disabled={!valid || busy || (!!match && match.status !== 'draft')}
+                    disabled={!chosen || busy}
                     onSubmit={(event) => transfer(event, true)}
                 />
             </div>

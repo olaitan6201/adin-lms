@@ -9,8 +9,6 @@ class Post extends DomainModel
 {
     protected $table = 'posts';
 
-    public $timestamps = false;
-
     protected function casts(): array
     {
         return [

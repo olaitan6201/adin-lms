@@ -8,8 +8,6 @@ class SubmissionRecipient extends DomainModel
 {
     protected $table = 'submission_recipients';
 
-    public $timestamps = false;
-
     public function version(): BelongsTo
     {
         return $this->belongsTo(SubmissionVersion::class, 'version_id');

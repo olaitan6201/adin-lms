@@ -10,8 +10,6 @@ class Attendance extends DomainModel
 {
     protected $table = 'attendance';
 
-    public $timestamps = false;
-
     protected function casts(): array
     {
         return [

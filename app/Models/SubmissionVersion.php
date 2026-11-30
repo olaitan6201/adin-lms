@@ -8,8 +8,6 @@ class SubmissionVersion extends DomainModel
 {
     protected $table = 'submission_versions';
 
-    public $timestamps = false;
-
     protected function casts(): array
     {
         return [

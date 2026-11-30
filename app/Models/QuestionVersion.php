@@ -9,8 +9,6 @@ class QuestionVersion extends DomainModel
 {
     protected $table = 'question_versions';
 
-    public $timestamps = false;
-
     protected $hidden = ['marking_key'];
 
     protected function casts(): array

@@ -13,8 +13,6 @@ class GradebookPublication extends DomainModel
 {
     protected $table = 'gradebook_publications';
 
-    public $timestamps = false;
-
     protected function casts(): array
     {
         return [

@@ -8,8 +8,6 @@ class Permission extends DomainModel
 {
     protected $table = 'permissions';
 
-    public $timestamps = false;
-
     protected function casts(): array
     {
         return ['code' => PermissionCode::class];

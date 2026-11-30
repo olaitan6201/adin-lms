@@ -8,8 +8,6 @@ class GuardianAccess extends DomainModel
 {
     protected $table = 'guardian_access';
 
-    public $timestamps = false;
-
     protected function casts(): array
     {
         return [

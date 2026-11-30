@@ -8,8 +8,6 @@ class Gradebook extends DomainModel
 {
     protected $table = 'gradebooks';
 
-    public $timestamps = false;
-
     public function offering(): BelongsTo
     {
         return $this->belongsTo(Offering::class, 'offering_id');

@@ -8,8 +8,6 @@ class ExamSlot extends DomainModel
 {
     protected $table = 'exam_slots';
 
-    public $timestamps = false;
-
     public function exam(): BelongsTo
     {
         return $this->belongsTo(Examination::class, 'exam_id');

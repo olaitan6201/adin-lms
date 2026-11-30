@@ -8,8 +8,6 @@ class RolePermission extends DomainModel
 {
     protected $table = 'role_permissions';
 
-    public $timestamps = false;
-
     public function role(): BelongsTo
     {
         return $this->belongsTo(Role::class, 'role_id');

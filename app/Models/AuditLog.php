@@ -13,8 +13,6 @@ class AuditLog extends DomainModel
 {
     protected $table = 'audit_logs';
 
-    public $timestamps = false;
-
     /**
      * Name the row a trail entry is about so the prefix always resolves to a real table.
      */

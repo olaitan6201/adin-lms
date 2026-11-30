@@ -8,8 +8,6 @@ class AuthSession extends DomainModel
 {
     protected $table = 'auth_sessions';
 
-    public $timestamps = false;
-
     protected $hidden = ['token_digest'];
 
     protected function casts(): array

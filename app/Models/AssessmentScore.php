@@ -8,8 +8,6 @@ class AssessmentScore extends DomainModel
 {
     protected $table = 'assessment_scores';
 
-    public $timestamps = false;
-
     protected function casts(): array
     {
         return [

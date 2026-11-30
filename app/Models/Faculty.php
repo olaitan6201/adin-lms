@@ -9,6 +9,4 @@ class Faculty extends DomainModel
     use HasFactory;
 
     protected $table = 'faculties';
-
-    public $timestamps = false;
 }

@@ -9,8 +9,6 @@ class QuestionBank extends DomainModel
 {
     protected $table = 'question_banks';
 
-    public $timestamps = false;
-
     protected function casts(): array
     {
         return [

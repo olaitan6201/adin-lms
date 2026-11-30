@@ -8,8 +8,6 @@ class Credential extends DomainModel
 {
     protected $table = 'credentials';
 
-    public $timestamps = false;
-
     protected $hidden = ['protected_value', 'lookup_digest'];
 
     protected static function booted(): void

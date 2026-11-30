@@ -12,8 +12,6 @@ class Department extends DomainModel
 
     protected $table = 'departments';
 
-    public $timestamps = false;
-
     public function faculty(): BelongsTo
     {
         return $this->belongsTo(Faculty::class, 'faculty_id');

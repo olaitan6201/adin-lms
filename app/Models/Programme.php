@@ -11,8 +11,6 @@ class Programme extends DomainModel
 
     protected $table = 'programmes';
 
-    public $timestamps = false;
-
     public function department(): BelongsTo
     {
         return $this->belongsTo(Department::class, 'department_id');

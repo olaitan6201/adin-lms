@@ -9,8 +9,6 @@ class StudyGroup extends DomainModel
 {
     protected $table = 'study_groups';
 
-    public $timestamps = false;
-
     public function offering(): BelongsTo
     {
         return $this->belongsTo(Offering::class, 'offering_id');

@@ -9,8 +9,6 @@ class AttemptQuestion extends DomainModel
 {
     protected $table = 'attempt_questions';
 
-    public $timestamps = false;
-
     protected function casts(): array
     {
         return [

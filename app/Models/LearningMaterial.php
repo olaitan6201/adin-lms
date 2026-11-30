@@ -11,8 +11,6 @@ class LearningMaterial extends DomainModel
 
     protected $table = 'learning_materials';
 
-    public $timestamps = false;
-
     protected function casts(): array
     {
         return [

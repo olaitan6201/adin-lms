@@ -8,8 +8,6 @@ class SystemConfiguration extends DomainModel
 {
     protected $table = 'system_configuration';
 
-    public $timestamps = false;
-
     protected function casts(): array
     {
         return [

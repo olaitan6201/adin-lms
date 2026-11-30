@@ -8,8 +8,6 @@ class PrivacyConsent extends DomainModel
 {
     protected $table = 'privacy_consents';
 
-    public $timestamps = false;
-
     protected function casts(): array
     {
         return [

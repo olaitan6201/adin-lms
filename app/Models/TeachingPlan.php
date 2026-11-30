@@ -7,8 +7,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class TeachingPlan extends DomainModel
 {
-    public $timestamps = false;
-
     protected function casts(): array
     {
         return [

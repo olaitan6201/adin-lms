@@ -9,6 +9,4 @@ class AcademicLevel extends DomainModel
     use HasFactory;
 
     protected $table = 'academic_levels';
-
-    public $timestamps = false;
 }

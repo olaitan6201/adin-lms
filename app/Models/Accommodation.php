@@ -8,8 +8,6 @@ class Accommodation extends DomainModel
 {
     protected $table = 'accommodations';
 
-    public $timestamps = false;
-
     protected function casts(): array
     {
         return [

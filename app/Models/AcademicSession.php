@@ -12,8 +12,6 @@ class AcademicSession extends DomainModel
 
     protected $dateFormat = 'Y-m-d';
 
-    public $timestamps = false;
-
     protected function casts(): array
     {
         return [

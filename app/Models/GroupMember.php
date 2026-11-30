@@ -8,8 +8,6 @@ class GroupMember extends DomainModel
 {
     protected $table = 'group_members';
 
-    public $timestamps = false;
-
     public function group(): BelongsTo
     {
         return $this->belongsTo(StudyGroup::class, 'group_id');

@@ -9,8 +9,6 @@ class ClassSession extends DomainModel
 {
     protected $table = 'classes';
 
-    public $timestamps = false;
-
     protected function casts(): array
     {
         return [

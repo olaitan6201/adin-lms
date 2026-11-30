@@ -8,8 +8,6 @@ class GradeInput extends DomainModel
 {
     protected $table = 'grade_inputs';
 
-    public $timestamps = false;
-
     public function grade(): BelongsTo
     {
         return $this->belongsTo(Grade::class, 'grade_id');

@@ -9,8 +9,6 @@ class AssessmentItem extends DomainModel
 {
     protected $table = 'assessment_items';
 
-    public $timestamps = false;
-
     protected function casts(): array
     {
         return [

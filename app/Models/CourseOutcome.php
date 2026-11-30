@@ -8,8 +8,6 @@ class CourseOutcome extends DomainModel
 {
     protected $table = 'course_outcomes';
 
-    public $timestamps = false;
-
     public function curriculumCourse(): BelongsTo
     {
         return $this->belongsTo(CurriculumCourse::class, 'curriculum_course_id');

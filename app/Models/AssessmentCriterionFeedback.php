@@ -13,8 +13,6 @@ class AssessmentCriterionFeedback extends DomainModel
 
     protected $table = 'assessment_criterion_feedback';
 
-    public $timestamps = false;
-
     public function score(): BelongsTo
     {
         return $this->belongsTo(AssessmentScore::class, 'score_id');

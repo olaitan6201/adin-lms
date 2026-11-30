@@ -9,8 +9,6 @@ class LoginEvent extends DomainModel
 {
     protected $table = 'login_events';
 
-    public $timestamps = false;
-
     protected function casts(): array
     {
         return [

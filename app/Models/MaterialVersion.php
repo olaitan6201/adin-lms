@@ -11,8 +11,6 @@ class MaterialVersion extends DomainModel
 
     protected $table = 'material_versions';
 
-    public $timestamps = false;
-
     protected function casts(): array
     {
         return [

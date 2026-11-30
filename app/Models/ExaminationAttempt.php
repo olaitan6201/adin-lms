@@ -11,8 +11,6 @@ class ExaminationAttempt extends DomainModel
 
     protected $hidden = ['visibility_receipts'];
 
-    public $timestamps = false;
-
     protected function casts(): array
     {
         return [

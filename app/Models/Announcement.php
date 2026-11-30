@@ -8,8 +8,6 @@ class Announcement extends DomainModel
 {
     protected $table = 'announcements';
 
-    public $timestamps = false;
-
     protected function casts(): array
     {
         return [

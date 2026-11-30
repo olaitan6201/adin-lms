@@ -9,8 +9,6 @@ class Assignment extends DomainModel
 {
     protected $table = 'assignments';
 
-    public $timestamps = false;
-
     protected function casts(): array
     {
         return [

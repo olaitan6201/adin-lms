@@ -8,8 +8,6 @@ class Submission extends DomainModel
 {
     protected $table = 'submissions';
 
-    public $timestamps = false;
-
     public function assignment(): BelongsTo
     {
         return $this->belongsTo(Assignment::class, 'assignment_id');

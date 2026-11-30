@@ -8,8 +8,6 @@ class AssignmentReference extends DomainModel
 {
     protected $table = 'assignment_references';
 
-    public $timestamps = false;
-
     public function assignment(): BelongsTo
     {
         return $this->belongsTo(Assignment::class, 'assignment_id');

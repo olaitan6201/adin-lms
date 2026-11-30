@@ -10,8 +10,6 @@ class Grade extends DomainModel
 {
     protected $table = 'grades';
 
-    public $timestamps = false;
-
     protected function casts(): array
     {
         return [

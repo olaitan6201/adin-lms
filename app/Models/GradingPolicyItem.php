@@ -13,8 +13,6 @@ class GradingPolicyItem extends DomainModel
 
     protected $table = 'grading_policy_items';
 
-    public $timestamps = false;
-
     protected function casts(): array
     {
         return ['rubric' => 'array'];

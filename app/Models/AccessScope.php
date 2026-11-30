@@ -8,8 +8,6 @@ class AccessScope extends DomainModel
 {
     protected $table = 'access_scopes';
 
-    public $timestamps = false;
-
     public function faculty(): BelongsTo
     {
         return $this->belongsTo(Faculty::class, 'faculty_id');

@@ -8,8 +8,6 @@ class SubmissionFile extends DomainModel
 {
     protected $table = 'submission_files';
 
-    public $timestamps = false;
-
     public function version(): BelongsTo
     {
         return $this->belongsTo(SubmissionVersion::class, 'version_id');

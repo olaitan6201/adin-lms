@@ -8,8 +8,6 @@ class LessonProgress extends DomainModel
 {
     protected $table = 'lesson_progress';
 
-    public $timestamps = false;
-
     protected function casts(): array
     {
         return [

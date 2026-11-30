@@ -14,8 +14,6 @@ class CurriculumAdoptionDecision extends DomainModel
     /** @use HasFactory<CurriculumAdoptionDecisionFactory> */
     use HasFactory;
 
-    public $timestamps = false;
-
     protected $fillable = [
         'academic_pathway_id', 'academic_session_id', 'entry_cohort_id', 'curriculum_id',
         'decision_reference', 'approved_by', 'reason', 'recorded_at',

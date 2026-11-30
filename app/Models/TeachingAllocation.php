@@ -11,8 +11,6 @@ class TeachingAllocation extends DomainModel
 
     protected $table = 'teaching_allocations';
 
-    public $timestamps = false;
-
     public function lecturer(): BelongsTo
     {
         return $this->belongsTo(Lecturer::class, 'lecturer_id');

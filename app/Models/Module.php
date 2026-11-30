@@ -11,8 +11,6 @@ class Module extends DomainModel
 
     protected $table = 'modules';
 
-    public $timestamps = false;
-
     protected function casts(): array
     {
         return [

@@ -8,8 +8,6 @@ class Prerequisite extends DomainModel
 {
     protected $table = 'prerequisites';
 
-    public $timestamps = false;
-
     public function curriculumCourse(): BelongsTo
     {
         return $this->belongsTo(CurriculumCourse::class, 'curriculum_course_id');

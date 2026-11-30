@@ -8,8 +8,6 @@ class RoleGrant extends DomainModel
 {
     protected $table = 'role_grants';
 
-    public $timestamps = false;
-
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');

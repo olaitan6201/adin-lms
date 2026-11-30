@@ -16,8 +16,6 @@ class PrivacyApprovalReceipt extends DomainModel
 {
     protected $table = 'privacy_approval_receipts';
 
-    public $timestamps = false;
-
     protected function casts(): array
     {
         return [

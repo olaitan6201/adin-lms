@@ -8,8 +8,6 @@ class PrivateMessage extends DomainModel
 {
     protected $table = 'private_messages';
 
-    public $timestamps = false;
-
     protected function casts(): array
     {
         return [

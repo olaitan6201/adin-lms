@@ -8,8 +8,6 @@ class StudentSession extends DomainModel
 {
     protected $table = 'student_sessions';
 
-    public $timestamps = false;
-
     public function student(): BelongsTo
     {
         return $this->belongsTo(Student::class, 'student_id');

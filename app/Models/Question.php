@@ -8,8 +8,6 @@ class Question extends DomainModel
 {
     protected $table = 'questions';
 
-    public $timestamps = false;
-
     public function bank(): BelongsTo
     {
         return $this->belongsTo(QuestionBank::class, 'bank_id');

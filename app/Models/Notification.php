@@ -8,8 +8,6 @@ class Notification extends DomainModel
 {
     protected $table = 'notifications';
 
-    public $timestamps = false;
-
     protected function casts(): array
     {
         return [

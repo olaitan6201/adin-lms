@@ -18,7 +18,7 @@ class AcademicAuthorityTest extends TestCase
     {
         return [
             ['institutional_admin', ['Academic structure', 'Academic core', 'Curriculum', 'Delivery', 'Course delivery', 'Delivery links', 'Content library', 'Course overview', 'Live classroom', 'Communication', 'Calendar', 'People and roles', 'Student directory', 'Staff directory', 'Notification settings'], true, false],
-            ['super_admin', ['Academic structure', 'Academic core', 'Curriculum', 'Delivery', 'Course delivery', 'Delivery links', 'Content library', 'Course overview', 'Live classroom', 'Communication', 'Calendar', 'System operations', 'People and roles', 'Student directory', 'Staff directory', 'Notification settings'], true, true],
+            ['super_admin', ['Academic structure', 'Academic core', 'Curriculum', 'Delivery', 'Course delivery', 'Delivery links', 'Content library', 'Course overview', 'Live classroom', 'Communication', 'Calendar', 'Administration', 'System operations', 'People and roles', 'Student directory', 'Staff directory', 'Notification settings'], true, true],
             ['quality_assurance_officer', ['Academic core', 'Curriculum', 'Calendar', 'Quality review', 'Notification settings'], false, false],
             ['dean', ['Organisation', 'Calendar', 'Notification settings'], false, false],
             ['head_of_department', ['Organisation', 'Calendar', 'Notification settings'], false, false],

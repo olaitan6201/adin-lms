@@ -3,6 +3,7 @@
 namespace App\Services\Insights;
 
 use App\Enums\Assessment\QuestionKind;
+use App\Enums\EnrolmentStatus;
 use App\Enums\OfferingStatus;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -18,11 +19,22 @@ final class AdminOverviewExaminations
             ->join('assessment_items as i', 'i.gradebook_id', '=', 'b.id')
             ->join('examinations as ex', 'ex.item_id', '=', 'i.id')
             ->where('ex.closes_at', '>', $now)
-            ->select('ex.id', 'i.title', 'o.external_offering_id', 'ex.opens_at', 'ex.closes_at')
+            ->select('ex.id', 'i.title', 'o.id as offering_id', 'o.external_offering_id', 'ex.opens_at', 'ex.closes_at')
             ->orderBy('ex.opens_at')
             ->orderBy('ex.id')
             ->limit(6)
             ->get();
+
+        $candidates = $exams->isEmpty()
+            ? collect()
+            : DB::table('enrolments')
+                ->whereIn('offering_id', $exams->pluck('offering_id')->unique()->all())
+                ->where('status', EnrolmentStatus::Registered)
+                ->groupBy('offering_id')
+                ->select('offering_id')
+                ->selectRaw('count(*) as total')
+                ->pluck('total', 'offering_id');
+        $exams->each(fn (object $exam) => $exam->candidates = (int) ($candidates[$exam->offering_id] ?? 0));
 
         $courses = $filtered
             ? $offerings->select('c.id')
@@ -32,9 +44,19 @@ final class AdminOverviewExaminations
         return [
             'bank' => $this->bank($courses),
             'exams' => $exams,
-            'subtitle' => 'Examination windows on published offerings and latest question-bank revisions.',
+            'subtitle' => $this->subtitle($exams->count()),
             'asOf' => $now,
         ];
+    }
+
+    private function subtitle(int $upcoming): string
+    {
+        return match ($upcoming) {
+            0 => 'Objective bank coverage across the question bank.',
+            1 => 'Objective bank coverage for the upcoming examination.',
+            2 => 'Objective bank coverage for the two upcoming examinations.',
+            default => "Objective bank coverage for the {$upcoming} upcoming examinations.",
+        };
     }
 
     private function bank(?Builder $courses): array

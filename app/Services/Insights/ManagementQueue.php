@@ -91,7 +91,18 @@ final class ManagementQueue
             }
         }
 
-        return $rows->take(12)->values();
+        return $rows->take(12)
+            ->values()
+            ->map(fn (array $row): array => $row + ['level' => $this->level($row['at'])]);
+    }
+
+    private function level(?string $at): string
+    {
+        if ($at === null) {
+            return 'normal';
+        }
+
+        return Carbon::parse($at, 'UTC')->lt(now('UTC')->subDay()) ? 'high' : 'normal';
     }
 
     public function tools(User $user): array

@@ -2,14 +2,40 @@ import { Card } from '@/components/ui/layout/Card';
 import { Badge } from '@/components/ui/data-display/Badge';
 import { Action } from '@/components/ui/controls/Action';
 import { Table } from '@/components/ui/data-display/Table';
-import { HorizontalBars } from './HorizontalBars';
 import type { AdminOverviewData } from '@/types/insights/adminOverview';
 
 export function ServiceHealth({ service }: { service: AdminOverviewData['service'] }) {
     return (
-        <Card title="Service health">
-            {service.metrics.length > 0 && <HorizontalBars items={service.metrics} />}
-            <p className="rounded-xl bg-ink-50 p-3.5 text-sm text-ink-600">{service.note}</p>
+        <Card title="Service health" subtitle={service.subtitle}>
+            {service.metrics.length > 0 && (
+                <ul className="divide-y divide-ink-100">
+                    {service.metrics.map(metric => (
+                        <li key={metric.label} className="flex items-center justify-between gap-3 py-2.5">
+                            <span className="text-[13px] text-ink-600">{metric.label}</span>
+                            <span className="flex shrink-0 items-center gap-2">
+                                <span
+                                    className="whitespace-nowrap text-[13px] font-semibold text-ink-800 tnum"
+                                    title={`Target ${metric.target}`}
+                                >
+                                    {metric.value}
+                                </span>
+                                <Badge tone={metric.state === 'good' ? 'emerald' : 'amber'}>
+                                    {metric.state === 'good' ? 'On target' : 'Watch'}
+                                </Badge>
+                            </span>
+                        </li>
+                    ))}
+                </ul>
+            )}
+            {service.metrics.length === 0 && (
+                <p className="text-sm text-ink-600">No service targets are recorded for this host.</p>
+            )}
+            {service.backup && (
+                <div className="mt-4 rounded-xl bg-ink-50 p-3.5">
+                    <p className="text-[12px] font-semibold text-ink-700">{service.backup.title}</p>
+                    <p className="mt-0.5 text-xs text-ink-500">{service.backup.note}</p>
+                </div>
+            )}
         </Card>
     );
 }
@@ -20,14 +46,19 @@ export function Approvals({ approvals }: { approvals: AdminOverviewData['approva
             title="Approval queue"
             subtitle="Items waiting on a decision from an authorised role"
             actions={<Badge tone="amber">{approvals.length} open</Badge>}
-            className="[&_.tbl_th]:text-ink-500"
         >
             <Table
                 columns={['Item', 'Type', 'Requested by', 'Waiting', 'Action']}
                 empty="Nothing is waiting for approval."
                 rowKeys={approvals.map(item => item.id)}
                 rows={approvals.map(item => [
-                    item.title,
+                    <div key="item" className="flex items-center gap-2">
+                        <span
+                            aria-hidden="true"
+                            className={`h-1.5 w-1.5 shrink-0 rounded-full ${item.level === 'high' ? 'bg-rose-500' : 'bg-amber-500'}`}
+                        />
+                        <span className="font-medium text-ink-800">{item.title}</span>
+                    </div>,
                     <Badge key="kind" tone="slate">{item.status}</Badge>,
                     <span key="requester" className="text-[13px] text-ink-500">
                         {item.requestedBy}
@@ -51,21 +82,21 @@ export function Approvals({ approvals }: { approvals: AdminOverviewData['approva
 
 export function RecentActivity({ activity }: { activity: AdminOverviewData['activity'] }) {
     return (
-        <Card title="Recent activity" subtitle="Audit-worthy events from the last 7 days">
+        <Card title="Recent activity" subtitle="Audit-worthy events from the last 24 hours">
             {activity.length ? (
                 <ol className="grid grid-cols-1 gap-x-8 gap-y-4 border-l border-ink-100 pl-5 lg:grid-cols-2">
                     {activity.map(event => (
                         <li key={event.id} className="relative">
                             <span className="absolute -left-[25px] top-1.5 size-2.5 rounded-full border-2 border-white bg-brand-500" />
                             <p className="text-[13px] leading-relaxed text-ink-700">
-                                <strong>{event.who}</strong> {event.action}
+                                <span className="font-semibold text-ink-900">{event.who}</span> {event.action}
                             </p>
-                            <p className="text-xs text-ink-600">{event.when}</p>
+                            <p className="mt-0.5 text-[11px] text-ink-400">{event.when}</p>
                         </li>
                     ))}
                 </ol>
             ) : (
-                <p className="text-sm text-ink-600">No recent academic activity is available.</p>
+                <p className="text-sm text-ink-600">No audit events were recorded in the last 24 hours.</p>
             )}
         </Card>
     );

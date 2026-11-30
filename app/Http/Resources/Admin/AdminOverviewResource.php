@@ -22,17 +22,10 @@ final class AdminOverviewResource extends JsonResource
                 'id' => $row['href'],
                 'title' => $row['title'],
                 'status' => $row['kind'],
+                'level' => $row['level'],
                 'requestedBy' => $row['requester'] ?? 'Not recorded',
                 'waiting' => $this->waiting($row['at']),
                 'href' => $row['href'],
-            ])
-            ->all();
-        $activity = $overview['activity']
-            ->map(fn (array $event): array => [
-                'id' => $event['kind'],
-                'who' => $event['course'] ?? 'Course activity',
-                'action' => $event['kind'],
-                'when' => $event['at'],
             ])
             ->all();
         $examRecords = $overview['canManageExams']
@@ -55,7 +48,7 @@ final class AdminOverviewResource extends JsonResource
             ],
             'delivery' => $overview['delivery'],
             'participation' => $overview['participation'],
-            'activity' => $activity,
+            'activity' => $overview['activity'],
             'links' => $overview['links'],
         ];
     }
@@ -74,14 +67,17 @@ final class AdminOverviewResource extends JsonResource
         $opens = Carbon::parse($row->opens_at, 'UTC');
         $scheduled = $asOf->lt($opens);
         $boundary = $scheduled ? $opens : Carbon::parse($row->closes_at, 'UTC');
-        $time = $boundary->utc()
-            ->format('j M Y, H:i');
-        $timing = $scheduled ? "Opens $time UTC" : "Closes $time UTC";
+        $time = $boundary->utc()->format('j M Y, H:i');
+        $timing = $scheduled ? "Opens {$time} UTC" : "Closes {$time} UTC";
+        $candidates = "{$row->candidates} candidates";
+        $meta = $row->external_offering_id
+            ? "{$row->external_offering_id} · {$timing} · {$candidates}"
+            : "{$timing} · {$candidates}";
 
         return [
             'id' => $row->id,
             'title' => $row->title,
-            'meta' => $row->external_offering_id ? "{$row->external_offering_id} · $timing" : $timing,
+            'meta' => $meta,
             'status' => $scheduled ? 'Scheduled' : 'Open',
         ];
     }

@@ -5,30 +5,20 @@ import { SegmentedRing } from '@/components/icons/SegmentedRing';
 import { Card } from '@/components/ui/layout/Card';
 
 function Coverage({ bank }: { bank: readonly MetricBar[] }) {
-    const total = bank.reduce((sum, b) => sum + b.value, 0);
+    const total = bank.reduce((sum, category) => sum + category.value, 0);
+
     return (
-        <div className="flex items-center gap-6">
-            <div className="relative size-[108px] shrink-0">
-                <SegmentedRing
-                    size={108}
-                    strokeWidth={16}
-                    segments={bank}
-                    label="Exam bank questions by question type"
-                />
-                <div className="absolute inset-0 flex flex-col items-center justify-center">
-                    <span className="text-xl font-semibold text-ink-900 tnum">{total}</span>
-                    <span className="text-[10px] font-medium uppercase tracking-wide text-ink-500">Questions</span>
-                </div>
+        <div className="relative size-[108px] shrink-0">
+            <SegmentedRing
+                size={108}
+                strokeWidth={16}
+                segments={bank}
+                label="Exam bank questions by question type"
+            />
+            <div className="absolute inset-0 flex flex-col items-center justify-center">
+                <span className="text-xl font-semibold text-ink-900 tnum">{total}</span>
+                <span className="text-[10px] font-medium uppercase tracking-wide text-ink-500">Questions</span>
             </div>
-            <ul className="min-w-0 flex-1 space-y-2">
-                {bank.map((b) => (
-                    <li key={b.label} className="flex items-center gap-2 text-[13px]">
-                        <span className="size-2.5 shrink-0 rounded-sm" style={{ background: b.color }} />
-                        <span className="min-w-0 flex-1 truncate text-ink-600">{b.label}</span>
-                        <span className="font-semibold text-ink-800 tnum">{b.value}</span>
-                    </li>
-                ))}
-            </ul>
         </div>
     );
 }

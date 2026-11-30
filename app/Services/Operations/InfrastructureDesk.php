@@ -2,6 +2,7 @@
 
 namespace App\Services\Operations;
 
+use App\Enums\BackupOutcome;
 use App\Enums\BridgeSlot;
 use App\Enums\OperationsEvent;
 use App\Models\AuditLog;
@@ -38,6 +39,25 @@ final class InfrastructureDesk
         });
     }
 
+    /** @return array{value: string, complete: bool}|null */
+    public function backupPassRate(): ?array
+    {
+        $outcomes = AuditLog::where('action', OperationsEvent::BackupEvidence->value)
+            ->where('occurred_at', '>=', now('UTC')->subDays(90))
+            ->get(['details'])
+            ->map(fn (AuditLog $row): mixed => $row->details['outcome'] ?? null)
+            ->filter(fn (mixed $outcome): bool => is_string($outcome));
+
+        if ($outcomes->isEmpty()) {
+            return null;
+        }
+
+        $passed = $outcomes->reject(fn (string $outcome): bool => $outcome === BackupOutcome::Failed->value)->count();
+        $total = $outcomes->count();
+
+        return ['value' => number_format($passed / $total * 100, 1).' %', 'complete' => $passed === $total];
+    }
+
     /** @return array<string,mixed> */
     public function snapshot(): array
     {
@@ -61,7 +81,7 @@ final class InfrastructureDesk
             'receipts' => AuditLog::where('action', OperationsEvent::BackupEvidence->value)
                 ->orderByDesc('occurred_at')->orderByDesc('id')->limit(10)->get()
                 ->map(fn (AuditLog $row): array => [
-                    'id' => $row->id, 'reference' => $row->subject_key, 'outcome' => $row->details['outcome'],
+                    'id' => $row->id, 'reference' => $row->subject_key, 'outcome' => $row->details['outcome'] ?? 'unavailable',
                     'time' => $row->occurred_at->toIso8601String(),
                 ]),
         ];

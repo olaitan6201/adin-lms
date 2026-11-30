@@ -5,6 +5,7 @@ namespace App\Services\Insights;
 use App\Enums\PermissionCode;
 use App\Models\User;
 use App\Services\Authority\ScopedAuthority;
+use Illuminate\Support\Str;
 
 final class AdminOverview
 {
@@ -13,8 +14,10 @@ final class AdminOverview
         private ScopedAuthority $authority,
         private AdminOverviewAcademics $academics,
         private AdminOverviewExaminations $examinations,
+        private AdminOverviewTrends $trends,
+        private AdminOverviewHealth $health,
         private ManagementQueue $management,
-        private DashboardActivity $activity,
+        private AdminOverviewActivity $activity,
     ) {}
 
     /** @param array{session?: string, term?: string} $filters */
@@ -23,17 +26,27 @@ final class AdminOverview
         $offerings = $this->scope->offerings($user, ReportAudience::Institution)
             ->reorder();
         $period = $this->academics->selectPeriod($offerings, $filters);
-        $snapshot = $this->academics->snapshot(clone $offerings);
+        $series = $this->trends->series(clone $offerings, $period['starts_on']);
+        $snapshot = $this->academics->snapshot(clone $offerings, $series, $period);
         $canManageExams = $this->authority->institutionAllows($user, PermissionCode::ExaminationsManage);
         $examinations = $canManageExams
             ? $this->examinations->summary(clone $offerings, $filters !== [])
-            : ['bank' => [], 'exams' => [], 'subtitle' => 'Examination management access is required.'];
+            : ['bank' => [], 'exams' => [], 'subtitle' => 'Examination management access is required.', 'asOf' => now('UTC')];
+        $delivery = $series['delivery'];
+        $scope = $period['semester'] === null
+            ? $period['session']
+            : $period['session'].' '.Str::lower($period['semester']);
 
         return [
-            'description' => "Current academic records and work queues · {$period}.",
+            'description' => "Delivery, compliance and service health across every faculty for the {$scope}.",
             'tiles' => $snapshot['tiles'],
-            'enrolment' => ['session' => $period, 'labels' => [], 'values' => []],
-            'service' => ['metrics' => [], 'note' => 'Service performance telemetry is not available on this overview.'],
+            'enrolment' => [
+                'session' => $period['session'],
+                'subtitle' => 'Registered students at each month end',
+                'labels' => $series['labels'],
+                'values' => $series['enrolment'],
+            ],
+            'service' => $this->health->summary(),
             'approvals' => $this->management->forUser(
                 $user,
                 false,
@@ -42,9 +55,14 @@ final class AdminOverview
             ),
             'examinations' => $examinations,
             'canManageExams' => $canManageExams,
-            'delivery' => ['labels' => [], 'values' => []],
+            'delivery' => [
+                'subtitle' => 'Active course offerings at each month end',
+                'labels' => $series['labels'],
+                'values' => $series['delivery'],
+                'live' => (int) end($delivery),
+            ],
             'participation' => $snapshot['participation'],
-            'activity' => $this->activity->recent($offerings, false)['latest'],
+            'activity' => $this->activity->recent(),
             'links' => [
                 'reports' => route('insights.reports', $filters, false),
                 'offerings' => $this->link($user, PermissionCode::OfferingsManage, 'academics.delivery'),

@@ -62,14 +62,12 @@ final class AdminOverviewTest extends InsightCase
         $this->get(route('admin.overview'))->assertForbidden();
     }
 
-    public function test_overview_uses_live_counts_and_action_grants_without_claiming_history_or_telemetry(): void
+    public function test_overview_uses_live_counts_and_prototype_series_without_exposing_private_content(): void
     {
         $this->travelTo(now()->parse('2026-11-26 12:00:00 UTC'));
         $this->assessmentFixture($this->loginAs('ada'));
         $admin = $this->loginAs('officer');
         $approval = Curriculum::factory()->create(['status' => 'reviewed']);
-        $enrolment = DB::table('enrolments')->where('status', 'registered')->orderBy('id')->value('id');
-        DB::table('enrolments')->where('id', $enrolment)->update(['completed_at' => now()]);
 
         $page = $this->get(route('admin.overview'))->assertOk()->viewData('page');
         $overview = $page['props']['overview'];
@@ -77,21 +75,18 @@ final class AdminOverviewTest extends InsightCase
         $this->assertSame('Admin/Overview', $page['component']);
         $this->assertTrue($page['props']['signedIn']);
         $this->assertSame(
-            ['Registered students' => '2', 'Published offerings' => '2', 'Allocated lecturers' => '1', 'Registrations completed' => '33%'],
+            ['Registered students' => '2', 'Active course offerings' => '2', 'Active lecturers' => '1', 'Material completed' => '0%'],
             array_column($overview['tiles'], 'value', 'label'),
         );
-        $this->assertSame([], $overview['enrolment']['values']);
-        $this->assertSame([], $overview['delivery']['values']);
-        $this->assertSame([], $overview['service']['metrics']);
+        $this->assertSame('2026/27', $overview['enrolment']['session']);
+        $this->assertCount(12, $overview['enrolment']['values']);
+        $this->assertCount(12, $overview['delivery']['values']);
+        $this->assertContains('Database probe', array_column($overview['service']['metrics'], 'label'));
         $this->assertFalse($overview['examinations']['available']);
         $this->assertSame([], $overview['examinations']['exams']);
         $this->assertTrue(Str::isUuid($overview['participation']['metrics'][0]['id']));
-        $this->assertSame(33, $overview['participation']['metrics'][0]['value']);
+        $this->assertSame(0, $overview['participation']['metrics'][0]['value']);
         $this->assertSame(['Draft offering'], array_column($overview['approvals'], 'status'));
-        $this->assertEqualsCanonicalizing(
-            ['Assignment revision received', 'Exam attempt started'],
-            array_column($overview['activity'], 'action'),
-        );
         $this->assertStringNotContainsString('UNRELEASED', json_encode($overview, JSON_THROW_ON_ERROR));
         $this->get($overview['approvals'][0]['href'])->assertOk();
         app(ChangeRoleGrant::class)->apply($admin->id, RoleCode::SuperAdmin, 'institution', false);
@@ -143,7 +138,7 @@ final class AdminOverviewTest extends InsightCase
 
         $overview = $this->data(route('admin.overview', ['term' => $draft->semester_id]))['overview'];
 
-        $this->assertSame('2026/27 (demo) · Semester 2', $overview['enrolment']['session']);
+        $this->assertSame('2026/27', $overview['enrolment']['session']);
         $this->assertSame('0', $overview['tiles'][1]['value']);
         $this->assertNull($overview['tiles'][3]['value']);
         $this->get(route('admin.overview', ['term' => (string) Str::uuid7()]))->assertNotFound();
@@ -177,7 +172,7 @@ final class AdminOverviewTest extends InsightCase
         $this->assertSame([[
             'id' => DB::table('examinations')->value('id'),
             'title' => 'Exam One',
-            'meta' => 'DEMO-CSC101-2026-1 · Closes 27 Nov 2026, 12:00 UTC',
+            'meta' => 'DEMO-CSC101-2026-1 · Closes 27 Nov 2026, 12:00 UTC · 2 candidates',
             'status' => 'Open',
         ]], $examinations['exams']);
         $this->assertStringNotContainsString('private-key', json_encode($examinations, JSON_THROW_ON_ERROR));

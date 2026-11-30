@@ -17,6 +17,7 @@ type ActionProps = AriaAttributes & Behavior & {
     icon?: string;
     variant?: string;
     size?: string;
+    title?: string;
 };
 
 const variants = new Map([

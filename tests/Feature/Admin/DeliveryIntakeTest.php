@@ -58,6 +58,29 @@ final class DeliveryIntakeTest extends TestCase
         ]);
     }
 
+    public function test_the_copy_source_lookup_offers_only_another_term_of_the_same_course(): void
+    {
+        $this->academicUser();
+        $url = "/admin/delivery/{$this->emptyNextTerm->id}/copy-sources";
+
+        $lookup = $this->getJson("$url?q=DEMO-CSC101");
+        $lookup->assertOk()
+            ->assertJsonCount(1, 'options')
+            ->assertJsonPath('options.0.value', $this->published->id);
+        $this->assertStringContainsString('no-store', (string) $lookup->headers->get('Cache-Control'));
+
+        $this->getJson("$url?q=CSC102")->assertOk()->assertJsonCount(0, 'options');
+        $this->getJson("$url?q=C")->assertOk()->assertJsonCount(0, 'options');
+        $this->getJson('/admin/delivery/not-a-uuid/copy-sources?q=CSC101')->assertNotFound();
+    }
+
+    public function test_the_copy_source_lookup_is_refused_without_the_delivery_capability(): void
+    {
+        $this->academicUser('ict_admin');
+
+        $this->getJson("/admin/delivery/{$this->emptyNextTerm->id}/copy-sources?q=CSC101")->assertForbidden();
+    }
+
     public function test_an_unentitled_role_is_refused_every_intake_write(): void
     {
         $user = $this->academicUser('ict_admin');

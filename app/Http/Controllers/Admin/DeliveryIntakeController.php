@@ -10,6 +10,7 @@ use App\Services\Academics\DeliveryRosterImport;
 use App\Services\Academics\DeliveryStructureCopy;
 use App\Services\Academics\OfferingIntake;
 use App\Services\Academics\OfferingIntakeOptions;
+use App\Services\Lookups\ReferenceOptions;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -39,6 +40,17 @@ final class DeliveryIntakeController
 
         return response()
             ->json(['options' => mb_strlen($query) < 2 ? [] : $options->courses($query)])
+            ->header('Cache-Control', 'private, no-store');
+    }
+
+    /** Scoped copy-source lookup: another term of the same course, chosen rather than typed. */
+    public function copySources(Request $request, Offering $offering, ReferenceOptions $options): JsonResponse
+    {
+        $request->validate(['q' => ['nullable', 'string', 'max:191']]);
+        $query = trim((string) $request->input('q', ''));
+
+        return response()
+            ->json(['options' => mb_strlen($query) < 2 ? [] : $options->copySources($offering, $query)])
             ->header('Cache-Control', 'private, no-store');
     }
 

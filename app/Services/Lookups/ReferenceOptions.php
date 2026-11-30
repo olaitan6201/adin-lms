@@ -45,6 +45,44 @@ final class ReferenceOptions
     }
 
     /**
+     * Another term of the same course is the only admissible structure-copy source. The submit
+     * still revalidates the pair in DeliveryCopy::into(); this lookup only narrows the choice.
+     *
+     * @return list<array{value: string, label: string, description: string|null}>
+     */
+    public function copySources(Offering $destination, string $query): array
+    {
+        $courseId = $destination->curriculumCourse?->course_id;
+        if ($courseId === null) {
+            return [];
+        }
+
+        return Offering::query()
+            ->whereKeyNot($destination->id)
+            ->whereNotNull('semester_id')
+            ->where('semester_id', '!=', $destination->semester_id)
+            ->whereHas('curriculumCourse', fn (Builder $course) => $course->where('course_id', $courseId))
+            ->where(function (Builder $builder) use ($query): void {
+                LikeSearch::contains($builder, 'external_offering_id', $query);
+                $builder->orWhereHas(
+                    'curriculumCourse.course',
+                    fn (Builder $course) => LikeSearch::contains($course, 'code', $query),
+                );
+            })
+            ->with(['curriculumCourse.course:id,code', 'curriculumCourse:id,title,course_id', 'semester:id,session_id,position'])
+            ->with('semester.session:id,label')
+            ->orderBy('external_offering_id')
+            ->limit(20)
+            ->get()
+            ->map(fn (Offering $offering): array => [
+                'value' => $offering->id,
+                'label' => OfferingLabels::label($offering),
+                'description' => OfferingLabels::description($offering),
+            ])
+            ->all();
+    }
+
+    /**
      * @return list<array{value: string, label: string, description: string|null}>
      */
     public function courses(string $query): array

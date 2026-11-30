@@ -53,3 +53,7 @@ export function intakeRoutes(routes: DeliveryIntakeExtras['routes']): IntakeRout
 export function copyStructureUrl(routes: IntakeRoutes, offering: string): string {
     return `${routes.page}/${offering}/copy-structure`;
 }
+
+export function copySourcesUrl(routes: IntakeRoutes, offering: string): string {
+    return `${routes.page}/${offering}/copy-sources`;
+}

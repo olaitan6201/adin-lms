@@ -1,13 +1,14 @@
 import { useState, type ChangeEvent } from 'react';
 import { Form } from '@inertiajs/react';
 import { FormFeedback } from '@/components/forms/FormFeedback';
-import { copyStructureUrl, type IntakeRoutes } from './intakeTypes';
+import { SearchableSelect } from '@/components/forms/SearchableSelect';
+import { copySourcesUrl, copyStructureUrl, type IntakeRoutes } from './intakeTypes';
 import type { DeliveryOffering } from '@/types/registry/delivery';
 
 /**
- * Structure copy the register lists under `Import and export`: both offerings are chosen from the
- * desk register rows, the destination arrives as the bound uuid route parameter and the server
- * answers which pair is admissible through the source_id error bag.
+ * Structure copy the register lists under `Import and export`: the destination is chosen from the
+ * desk register rows, the source by search over the server-scoped earlier terms of the same course
+ * (the bound uuid route parameter names the destination), and the server revalidates the pair.
  */
 export function StructureCopyForm({
     offerings,
@@ -21,8 +22,6 @@ export function StructureCopyForm({
     function pick(event: ChangeEvent<HTMLSelectElement>) {
         setDestination(event.currentTarget.value);
     }
-
-    const sources = offerings.filter((offering) => offering.id !== destination);
 
     return (
         <Form
@@ -40,12 +39,20 @@ export function StructureCopyForm({
                         placeholder="Select an empty offering"
                         options={offerings.map(rowLabel)}
                     />
-                    <CopySelect
-                        label="Source offering from an earlier term"
-                        name="source_id"
-                        placeholder="Select a source term"
-                        options={sources.map(rowLabel)}
-                    />
+                    {destination === '' ? (
+                        <p className="text-[13px] text-ink-500">
+                            Choose a destination to search the earlier terms it can copy from.
+                        </p>
+                    ) : (
+                        <SearchableSelect
+                            key={destination}
+                            href={copySourcesUrl(routes, destination)}
+                            name="source_id"
+                            label="Source offering from an earlier term"
+                            hint="Search the other terms of the same course"
+                            required
+                        />
+                    )}
                     <button
                         className="btn btn-primary"
                         type="submit"

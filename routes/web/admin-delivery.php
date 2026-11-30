@@ -22,6 +22,8 @@ Route::prefix('admin/delivery')->name('admin.delivery')
             Route::get('intake/courses', 'courses')->middleware('throttle:60,1')->name('.intake.courses');
             Route::post('intake', 'store')->middleware('throttle:20,1')->name('.intake');
             Route::post('roster', 'roster')->middleware('throttle:10,1')->name('.roster');
+            Route::get('{offering}/copy-sources', 'copySources')->whereUuid('offering')
+                ->middleware('throttle:60,1')->name('.copy.sources');
             Route::post('{offering}/copy-structure', 'copyStructure')->whereUuid('offering')
                 ->middleware('throttle:20,1')->name('.copy');
         });

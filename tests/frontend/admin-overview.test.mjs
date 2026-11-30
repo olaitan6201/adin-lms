@@ -27,8 +27,22 @@ async function renderOverviewComponent(file, name, props) {
 test('missing completion is labelled without masking a recorded zero', async () => {
     const html = await renderOverviewComponent('OverviewParts', 'Tiles', {
         items: [
-            { label: 'Registrations completed', value: null, deltaLabel: 'Current registrations', icon: 'layers' },
-            { label: 'Published offerings', value: '0', deltaLabel: 'Currently published', icon: 'book' },
+            {
+                label: 'Registrations completed',
+                value: null,
+                delta: null,
+                deltaLabel: 'Current registrations',
+                icon: 'layers',
+                spark: { color: '#10B981', values: [] },
+            },
+            {
+                label: 'Published offerings',
+                value: '0',
+                delta: null,
+                deltaLabel: 'Currently published',
+                icon: 'book',
+                spark: { color: '#10B981', values: [] },
+            },
         ],
     });
     const articles = html.match(/<article\b.*?<\/article>/g) ?? [];

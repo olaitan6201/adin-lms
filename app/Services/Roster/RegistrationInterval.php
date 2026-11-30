@@ -11,6 +11,8 @@ use Carbon\CarbonImmutable;
 use Carbon\Exceptions\InvalidFormatException;
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\JoinClause;
+use Illuminate\Support\Facades\DB;
 use stdClass;
 use ValueError;
 
@@ -52,10 +54,18 @@ final class RegistrationInterval
     /** @param Builder<Enrolment> $registrations */
     public static function startedBy(Builder $registrations, CarbonImmutable $cutoff): void
     {
-        $registrations->whereRaw(
-            'coalesce((select max(occurred_at) from audit_logs where subject_key = cast(enrolments.id as char(36)) and action = ?),
-                enrolled_at, updated_at, created_at) <= ?',
-            [RosterAuditAction::RegistrationStarted->value, $cutoff],
+        // Aggregated once: correlating max() per enrolment makes PostgreSQL cast the indexed
+        // subject_key to bpchar, which seq-scans the whole audit trail for every registration.
+        $starts = AuditLog::query()
+            ->selectRaw('subject_key, max(occurred_at) as started_at')
+            ->where('action', RosterAuditAction::RegistrationStarted->value)
+            ->groupBy('subject_key');
+
+        $registrations->leftJoinSub($starts, 'registration_start', function (JoinClause $start): void {
+            $start->on(DB::raw('cast(enrolments.id as char(36))'), '=', 'registration_start.subject_key');
+        })->whereRaw(
+            'coalesce(registration_start.started_at, enrolments.enrolled_at, enrolments.updated_at, enrolments.created_at) <= ?',
+            [$cutoff],
         );
     }
 

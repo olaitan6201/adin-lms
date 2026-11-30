@@ -12,11 +12,18 @@ use Throwable;
 
 final class RevisionWriter
 {
-    public function __construct(private PrivateUpload $uploads) {}
+    public function __construct(
+        private PrivateUpload $uploads,
+        private UploadAllowList $allowList,
+    ) {}
 
     public function append(RevisionRequest $request, Module $lesson, ?LearningMaterial $material): void
     {
         $files = [];
+        if ($request->hasFile('file')) {
+            $this->allowList->guard($request->file('file'), 'modules:'.$lesson->id, $request->user());
+        }
+
         try {
             DB::transaction(function () use ($request, $lesson, $material, &$files): void {
                 Module::whereKey($lesson->id)->lockForUpdate()->firstOrFail();

@@ -15,6 +15,7 @@ use App\Http\Controllers\Admin\ClassroomDeskController;
 use App\Http\Controllers\Admin\ClassroomOfferingOptions;
 use App\Http\Controllers\Admin\CommunicationDeskController;
 use App\Http\Controllers\Admin\ContentDeskController;
+use App\Http\Controllers\Admin\ContentUploadController;
 use App\Http\Controllers\Admin\CourseDeskController;
 use App\Http\Controllers\Admin\CurriculumAdoptionController;
 use App\Http\Controllers\Admin\CurriculumDeskController;
@@ -81,6 +82,10 @@ Route::middleware(['auth', 'admin'])->group(function (): void {
                 Route::post('{offering}/lessons/{lesson?}', 'saveLesson')->whereUuid(['offering', 'lesson'])->middleware('throttle:30,1')->name('.lessons.save');
                 Route::post('{offering}/{lesson}/materials/{material?}', 'storeMaterial')->whereUuid(['offering', 'lesson', 'material'])->middleware('throttle:30,1')->name('.materials.store');
                 Route::patch('{offering}/materials/{material}/access', 'updateAccess')->whereUuid(['offering', 'material'])->middleware('throttle:30,1')->name('.materials.update');
+                Route::controller(ContentUploadController::class)->group(function (): void {
+                    Route::get('upload', 'show')->middleware('throttle:60,1')->name('.upload');
+                    Route::post('upload', 'save')->middleware('throttle:20,1')->name('.upload.save');
+                });
             });
             Route::get('course', [CourseDeskController::class, 'index'])->middleware('can:view-admin-content')->name('admin.course');
             Route::get('course/courses', [CourseDeskController::class, 'courses'])->middleware(['can:view-admin-content', 'throttle:60,1'])->name('admin.course.courses');

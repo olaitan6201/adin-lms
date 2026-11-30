@@ -2,6 +2,7 @@
 
 namespace App\Services\Learning;
 
+use App\Enums\UploadValidationMode;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\ValidationException;
 use ZipArchive;
@@ -11,6 +12,9 @@ final class ResourceFileFormat
     public const INLINE_IMAGES = ['image/png', 'image/jpeg', 'image/webp'];
 
     public const INLINE_MEDIA = ['audio/mpeg', 'audio/wav', 'audio/x-wav', 'audio/webm', 'video/mp4', 'video/webm'];
+
+    /** Extensions whose content must decode as text rather than match a binary signature. */
+    private const TEXT = ['txt', 'csv', 'py', 'c', 'cpp', 'java', 'js', 'ts', 'css', 'json', 'sql'];
 
     public function captionMime(UploadedFile $upload): string
     {
@@ -66,7 +70,7 @@ final class ResourceFileFormat
         if (
             in_array(
                 $ext,
-                ['txt', 'csv', 'py', 'c', 'cpp', 'java', 'js', 'ts', 'css', 'json', 'sql'],
+                self::TEXT,
                 true,
             )
         ) {
@@ -84,5 +88,29 @@ final class ResourceFileFormat
         }
 
         return $mime;
+    }
+
+    /** The check validatedMime applies to this extension, reported by the allow-list panel. */
+    public function validationFor(string $extension): UploadValidationMode
+    {
+        $ext = strtolower($extension);
+
+        return match (true) {
+            in_array($ext, ['docx', 'xlsx', 'pptx'], true) => UploadValidationMode::OfficePackage,
+            in_array($ext, self::TEXT, true) => UploadValidationMode::TextContent,
+            isset(self::TYPES[$ext]) => UploadValidationMode::FileSignature,
+            default => UploadValidationMode::Unsupported,
+        };
+    }
+
+    public function accepts(string $extension): bool
+    {
+        return $this->validationFor($extension) !== UploadValidationMode::Unsupported;
+    }
+
+    /** Every extension the format validator can check, used to keep the allow-list honest. */
+    public function extensions(): array
+    {
+        return array_merge(array_keys(self::TYPES), ['docx', 'xlsx', 'pptx'], self::TEXT);
     }
 }

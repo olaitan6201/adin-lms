@@ -56,7 +56,9 @@ final class ContentDeskPage
                 'addLesson' => $offering === null
                     ? null
                     : route('admin.content.lessons.save', ['offering' => $offering->id], absolute: false),
+                'allowList' => route('admin.content.upload', absolute: false),
             ],
+            'content_receipt' => session('content_receipt'),
         ];
     }
 

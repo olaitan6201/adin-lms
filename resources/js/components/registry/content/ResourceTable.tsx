@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Records, status } from '@/components/registry/Records';
 import { Action } from '@/components/ui/controls/Action';
 import { releaseLabels, releaseTones, type ContentResource } from '@/types/registry/content';
@@ -6,10 +7,12 @@ export function ResourceTable({
     resources,
     onAdd,
     onOpen,
+    lead,
 }: {
     resources: ContentResource[];
     onAdd: () => void;
     onOpen: (resource: ContentResource) => void;
+    lead?: ReactNode;
 }) {
     return (
         <Records
@@ -52,6 +55,8 @@ export function ResourceTable({
                     </Action>
                 </div>,
             ])}
-        />
+        >
+            {lead}
+        </Records>
     );
 }

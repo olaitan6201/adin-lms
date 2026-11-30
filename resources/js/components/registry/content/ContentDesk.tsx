@@ -1,112 +1,40 @@
 import { useState } from 'react';
-import { router } from '@inertiajs/react';
 import { Register, useDesk } from '@/components/registry/Desk';
 import { Action } from '@/components/ui/controls/Action';
 import { EmptyState } from '@/components/ui/feedback/EmptyState';
-import {
-    type ContentDeskData,
-    type ContentModule,
-    type ContentResource,
-    type ContentResourceDetail,
-} from '@/types/registry/content';
+import type { ContentDeskData, ContentModule } from '@/types/registry/content';
+import { contentDialogs } from './contentDialogs';
 import { OfferingPicker } from './OfferingPicker';
 import { OfferingSummary } from './OfferingSummary';
 import { ModuleTable } from './ModuleTable';
 import { ResourceTable } from './ResourceTable';
 import { ChecklistPanel } from './ChecklistPanel';
-import { LessonForm } from './LessonForm';
-import { ResourceForm } from './ResourceForm';
-import { AccessForm } from './AccessForm';
+import { MaterialDropzone } from './MaterialDropzone';
+import { UploadAllowListPanel } from './UploadAllowListPanel';
+import type { UploadAllowListState } from './uploadAllowList';
 
-const lessonFields = ['title', 'kind', 'body', 'position', 'published', 'opens_at', 'closes_at'];
-const accessFields = ['download_allowed', 'opens_at', 'closes_at'];
+type ContentDeskProps = ContentDeskData & { uploads: UploadAllowListState };
 
-export function ContentDesk({ offering, modules, resources, checks, counts, defaults, routes }: ContentDeskData) {
+export function ContentDesk({
+    offering,
+    modules,
+    resources,
+    checks,
+    counts,
+    defaults,
+    routes,
+    uploads,
+}: ContentDeskProps) {
     const desk = useDesk();
     const [tab, setTab] = useState(0);
+    const dialogs = contentDialogs({ desk, routes, modules, defaults });
 
-    function named(data: FormData, fields: string[]) {
-        const payload: Record<string, string> = {};
-
-        for (const field of fields) {
-            const value = String(data.get(field) ?? '').trim();
-            if (value !== '') {
-                payload[field] = value;
-            }
-        }
-
-        return payload;
+    function addLesson() {
+        dialogs.openLesson(null);
     }
 
-    function openLesson(module: ContentModule | null) {
-        const target = module ? module.update : routes.addLesson;
-        if (target === null) {
-            return;
-        }
-
-        desk.show({
-            title: module ? 'Edit lesson' : 'Add lesson',
-            subtitle: module ? module.title : `Next order ${defaults.position}`,
-            submit: 'Save lesson',
-            message: 'Lesson saved',
-            body: <LessonForm module={module} defaults={defaults} />,
-            save: (data) => router.post(target, named(data, lessonFields), { preserveScroll: true }),
-        });
-    }
-
-    function openResourceAttach(module: ContentModule | null) {
-        const lessonHref = routes.lessons;
-        if (lessonHref === null) {
-            return;
-        }
-
-        desk.show({
-            title: 'Attach a resource',
-            subtitle: module ? module.title : 'Choose the lesson to attach to',
-            submit: 'Save resource',
-            message: 'Resource added',
-            body: <ResourceForm lessonHref={lessonHref} lesson={module} />,
-            save: (data) => storeResource(data),
-        });
-    }
-
-    function storeResource(data: FormData): string | void {
-        const lesson = String(data.get('lesson') ?? '').trim();
-        const target = modules.find((module) => module.id === lesson);
-
-        if (target === undefined) {
-            return 'Choose a lesson in this offering to attach the resource to.';
-        }
-
-        router.post(target.materials, data, { preserveScroll: true });
-    }
-
-    async function openVersions(resource: ContentResource) {
-        try {
-            const response = await fetch(resource.detail, {
-                headers: { Accept: 'application/json' },
-                credentials: 'same-origin',
-            });
-            if (!response.ok) {
-                desk.notify('This resource could not be opened.');
-                return;
-            }
-
-            showVersions((await response.json()) as ContentResourceDetail);
-        } catch {
-            desk.notify('This resource could not be opened.');
-        }
-    }
-
-    function showVersions(detail: ContentResourceDetail) {
-        desk.show({
-            title: detail.title,
-            subtitle: `${detail.type} · ${detail.lesson}`,
-            submit: 'Save access',
-            message: 'Resource access updated',
-            body: <AccessForm detail={detail} />,
-            save: (data) => router.patch(detail.update, named(data, accessFields), { preserveScroll: true }),
-        });
+    function attachResource(module: ContentModule | null = null) {
+        dialogs.openResourceAttach(module);
     }
 
     return (
@@ -122,10 +50,10 @@ export function ContentDesk({ offering, modules, resources, checks, counts, defa
                     <span className="text-[13px] text-ink-400">No offering selected</span>
                 ) : (
                     <>
-                        <Action icon="plus" onClick={() => openLesson(null)}>
+                        <Action icon="plus" onClick={addLesson}>
                             Add lesson
                         </Action>
-                        <Action icon="upload" variant="primary" onClick={() => openResourceAttach(null)}>
+                        <Action icon="upload" variant="primary" onClick={() => attachResource()}>
                             Attach resource
                         </Action>
                     </>
@@ -145,19 +73,28 @@ export function ContentDesk({ offering, modules, resources, checks, counts, defa
                     {tab === 0 && (
                         <ModuleTable
                             modules={modules}
-                            onAdd={() => openLesson(null)}
-                            onEdit={openLesson}
-                            onAddResource={openResourceAttach}
+                            onAdd={addLesson}
+                            onEdit={dialogs.openLesson}
+                            onAddResource={attachResource}
                         />
                     )}
                     {tab === 1 && (
-                        <ResourceTable
-                            resources={resources}
-                            onAdd={() => openResourceAttach(null)}
-                            onOpen={openVersions}
-                        />
+                        <>
+                            <ResourceTable
+                                lead={<MaterialDropzone lessons={modules} lessonHref={routes.lessons} state={uploads} />}
+                                resources={resources}
+                                onAdd={() => attachResource()}
+                                onOpen={dialogs.openVersions}
+                            />
+                            <UploadAllowListPanel state={uploads} />
+                        </>
                     )}
-                    {tab === 2 && <ChecklistPanel checks={checks} counts={counts} />}
+                    {tab === 2 && (
+                        <>
+                            <ChecklistPanel checks={checks} counts={counts} />
+                            <UploadAllowListPanel state={uploads} />
+                        </>
+                    )}
                 </>
             )}
         </Register>

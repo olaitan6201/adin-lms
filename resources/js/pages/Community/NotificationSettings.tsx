@@ -5,6 +5,7 @@ import { RecordPanel } from '@/components/shared/records/WorkspaceRecord';
 type Props = {
     email: string;
     profileUrl: string;
+    deskUrl: string | null;
     sessionsUrl: string | null;
 };
 
@@ -15,7 +16,7 @@ const categories = [
     ['Announcements', 'Institutional announcements and notices for your courses.'],
 ];
 
-export default function NotificationSettings({ email, profileUrl, sessionsUrl }: Props) {
+export default function NotificationSettings({ email, profileUrl, deskUrl, sessionsUrl }: Props) {
     return (
         <CommunityPage
             title="Notification settings"
@@ -35,7 +36,7 @@ export default function NotificationSettings({ email, profileUrl, sessionsUrl }:
                 </dl>
             </RecordPanel>
             <div className="grid gap-5 xl:grid-cols-2">
-                <RecordPanel title="Delivery channels" description="Academic notices appear in your community inbox.">
+                <RecordPanel title="Delivery channels" description="Academic notices reach your inbox, and your mailbox when the email channel is on.">
                     <div>
                         <h3 className="font-medium">Email</h3>
                         <p className="text-ink-600">
@@ -43,23 +44,36 @@ export default function NotificationSettings({ email, profileUrl, sessionsUrl }:
                         </p>
                     </div>
                     <div>
-                        <h3 className="font-medium">SMS and push notifications</h3>
-                        <p className="text-ink-600">These channels are not available for academic notices.</p>
+                        <h3 className="font-medium">Push notification and SMS</h3>
+                        <p className="text-ink-600">
+                            These are saved per category with your preferences. Academic notices leave the portal by
+                            email.
+                        </p>
                     </div>
-                    <Link className="btn btn-outline btn-sm justify-self-start" href={profileUrl}>
-                        View my profile
-                    </Link>
+                    <div className="flex flex-wrap gap-2">
+                        {deskUrl && (
+                            <Link className="btn btn-primary btn-sm" href={deskUrl}>
+                                Choose what reaches you
+                            </Link>
+                        )}
+                        <Link className="btn btn-outline btn-sm" href={profileUrl}>
+                            View my profile
+                        </Link>
+                    </div>
                 </RecordPanel>
-                <RecordPanel title="Timing and devices" description="Delivery settings are read-only.">
+                <RecordPanel title="Timing and devices" description="Delivery follows the schedule saved on your account.">
                     <div>
                         <h3 className="font-medium">Quiet hours, digests and escalation</h3>
                         <p className="text-ink-600">
-                            The portal does not offer personal schedules or escalation rules for these notices.
+                            A notice set to a daily or weekly digest is held to the digest window and delivered after
+                            it, never dropped. Nothing is escalated to another officer automatically.
                         </p>
                     </div>
                     <div>
                         <h3 className="font-medium">Signed-in devices</h3>
-                        <p className="text-ink-600">There is no personal device list for notification delivery.</p>
+                        <p className="text-ink-600">
+                            The sessions signed in on your account are listed with the notification settings desk.
+                        </p>
                     </div>
                     {sessionsUrl && (
                         <Link className="btn btn-outline btn-sm justify-self-start" href={sessionsUrl}>

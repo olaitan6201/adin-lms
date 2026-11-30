@@ -74,6 +74,7 @@ export function navigationGroups(signedIn: boolean, academicLinks: Destination[]
         '/calendar',
         '/student/downloads',
         '/admin/qa',
+        '/admin/settings/notifications',
         '/community/notification-settings',
         '/examinations-office',
     ]);
@@ -137,7 +138,9 @@ export function navigationGroups(signedIn: boolean, academicLinks: Destination[]
                   links: [
                       {
                           label: 'Notification settings',
-                          href: supplied('/community/notification-settings'),
+                          href:
+                              supplied('/admin/settings/notifications')
+                              ?? supplied('/community/notification-settings'),
                           Icon: Bell,
                       },
                       { label: 'Profile', href: routes.profile, Icon: UserRound },

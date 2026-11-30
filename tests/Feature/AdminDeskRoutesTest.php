@@ -92,13 +92,19 @@ class AdminDeskRoutesTest extends TestCase
         $this->get($path)->assertForbidden();
     }
 
-    public function test_curriculum_url_forwards_to_the_academic_core_register(): void
+    public function test_curriculum_url_is_a_screen_rather_than_a_forward(): void
     {
         $this->academicUser('institutional_admin');
 
-        $this->get('/admin/curriculum')->assertRedirect('/admin/academic-core');
-        $this->get('/admin/academic-core')->assertInertia(fn (AssertableInertia $page) => $page
-            ->component('Admin/AcademicCore'));
+        $this->get('/admin/curriculum')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('Admin/AcademicCore')
+            ->where('links.workspace', '/admin/curriculum')
+            ->has('courses')
+            ->has('curricula')
+            ->has('actions'));
+        $this->get('/admin/academic-core')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('Admin/AcademicCore')
+            ->where('links.workspace', '/admin/academic-core'));
     }
 
     public function test_administrative_urls_forward_to_the_desk_that_serves_the_job(): void
@@ -108,7 +114,11 @@ class AdminDeskRoutesTest extends TestCase
         $this->academicUser('super_admin');
 
         $this->get('/admin/reports')->assertRedirect('/reports');
-        $this->get('/admin/settings/notifications')->assertRedirect('/community/notification-settings');
+        $this->get('/admin/settings/notifications')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('Admin/Settings/Notifications')
+            ->has('categories')
+            ->has('quietHours')
+            ->has('devices'));
 
         $this->get('/admin/administration')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->component('Admin/Administration'));

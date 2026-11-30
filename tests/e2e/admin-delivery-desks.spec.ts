@@ -38,7 +38,7 @@ test('the delivery links desk selects a published offering and reads its teachin
 test('each administration alias lands on the screen that owns the record', async ({ page }, info) => {
     const aliases: [string, RegExp][] = [
         ['/admin/reports', /\/reports$/],
-        ['/admin/settings/notifications', /\/community\/notification-settings$/],
+        ['/admin/settings/notifications', /\/admin\/settings\/notifications$/],
         ['/admin/curriculum', /\/admin\/academic-core$/],
     ];
     await signIn(page, info.project.name);

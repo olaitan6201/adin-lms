@@ -91,7 +91,6 @@ Route::middleware(['auth', 'admin'])->group(function (): void {
             Route::get('calendar', CalendarDeskController::class)->middleware('can:view-admin-calendar')->name('admin.calendar');
             Route::controller(DeskRedirectController::class)->group(function (): void {
                 Route::get('reports', 'reports')->name('admin.reports');
-                Route::get('administration', 'administration')->name('admin.administration');
                 Route::get('settings/notifications', 'notifications')->name('admin.settings.notifications');
             });
         });

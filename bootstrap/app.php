@@ -15,6 +15,7 @@ return Application::configure(basePath: dirname(__DIR__))
         web: [
             __DIR__.'/../routes/web.php',
             __DIR__.'/../routes/web/admin.php',
+            __DIR__.'/../routes/web/administration.php',
             __DIR__.'/../routes/web/academics.php',
             __DIR__.'/../routes/web/assessments.php',
             __DIR__.'/../routes/web/community.php',

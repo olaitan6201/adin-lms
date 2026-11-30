@@ -92,6 +92,7 @@ class AcademicNavigation
                     ? ['label' => 'Calendar', 'href' => route('admin.calendar', [], false)]
                     : $this->link('Calendar', 'insights.calendar', $calendar),
                 $this->link('Quality review', 'quality.index', $institution->contains('compliance.read')),
+                $adminDesk('Administration', 'admin.administration.index', $institution->contains('operations.manage')),
                 $adminDesk('System operations', 'operations.index', $institution->contains('operations.manage')),
                 $this->link('People and roles', 'accounts.index', $institution->contains('accounts.manage')),
                 $this->link('Student directory', 'students.index', $institution->contains('roster.read')),

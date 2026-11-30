@@ -108,8 +108,10 @@ class AdminDeskRoutesTest extends TestCase
         $this->academicUser('super_admin');
 
         $this->get('/admin/reports')->assertRedirect('/reports');
-        $this->get('/admin/administration')->assertRedirect('/operations');
         $this->get('/admin/settings/notifications')->assertRedirect('/community/notification-settings');
+
+        $this->get('/admin/administration')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('Admin/Administration'));
 
         $this->get('/reports')->assertInertia(fn (AssertableInertia $page) => $page
             ->component('Insights/Reports')

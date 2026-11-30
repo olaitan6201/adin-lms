@@ -82,12 +82,6 @@ export default function Operations({
                 <BrandingPanel />
                 <RetentionPolicy days={retentionDays} />
             </div>
-            <Link
-                className="underline"
-                href="/courses"
-            >
-                My courses
-            </Link>
         </main>
     );
 }

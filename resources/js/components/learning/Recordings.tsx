@@ -14,14 +14,14 @@ export function Recordings({ archive }: { archive: Archive }) {
         openDrawer({
             title: recording.title,
             description: `${recording.course} · ${recording.date} · ${recording.length}`,
-            content: <p>No playback file is included with this sample record.</p>,
+            content: <p>No playback file is available for this recording.</p>,
         });
     }
 
     function showTranscript(recording: Recording) {
         openDrawer({
             title: `Transcript: ${recording.title}`,
-            description: `${recording.course} · ${recording.date} · Sample transcript`,
+            description: `${recording.course} · ${recording.date}`,
             content: <p>{recording.transcript ?? 'The transcript is still processing. No excerpt is available.'}</p>,
         });
     }

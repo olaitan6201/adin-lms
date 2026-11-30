@@ -1,7 +1,6 @@
 import { Icon } from '@/components/icons/Icon';
 import { useSyncExternalStore } from 'react';
 import { useWorkspaceOverlays } from '../workspace/WorkspaceOverlays';
-import { useWorkspaceShell } from '../workspace/shellModel';
 
 type InstallOffer = Event & {
     prompt: () => Promise<void>;
@@ -30,7 +29,6 @@ if (typeof window !== 'undefined') {
 }
 
 export function InstallPortal({ inPage = false }: { inPage?: boolean }) {
-    const { live } = useWorkspaceShell();
     const offer = useSyncExternalStore(
         subscribe,
         () => pending,
@@ -61,7 +59,7 @@ export function InstallPortal({ inPage = false }: { inPage?: boolean }) {
         >
             <Icon name={inPage ? 'smartphone' : 'download'} className="size-4 shrink-0" />
             <span className={inPage ? undefined : 'truncate'}>
-                {inPage ? 'Install app' : live || offer ? 'Install as an app' : 'Install this prototype as an app'}
+                {inPage ? 'Install app' : 'Install as an app'}
             </span>
         </button>
     );

@@ -268,7 +268,7 @@ An optional final `photo` column may be blank; the import does not fetch photos.
 
 ```csv
 student_id,matric_number,name,email,programme,level,session,status,photo
-DEMO-ADA,DEMO/26/ADA,Ada Demo,ada@demo.example.test,DEMO-BSC,100 (demo),2026/27 (demo),active,
+DEMO-ADA,DEMO/26/ADA,Ada Demo,ada@demo.example.test,DEMO-BSC,100,2026/27,active,
 ```
 
 `active`, `graduated` and `suspended` describe the source student profile.

@@ -64,7 +64,7 @@ final class DeliveryDeskTest extends TestCase
             ->where('offerings.0.external', 'DEMO-CSC101-2026-1')
             ->where('offerings.0.code', 'DEMO-CSC101')
             ->where('offerings.0.title', 'Introduction to Computing')
-            ->where('offerings.0.term', '2026/27 (demo) · Semester 1')
+            ->where('offerings.0.term', '2026/27 · Semester 1')
             ->where('offerings.0.mode', 'blended')
             ->where('offerings.0.instructors', ['Demo Lecturer'])
             ->where('offerings.0.students', 2)
@@ -173,9 +173,9 @@ final class DeliveryDeskTest extends TestCase
     {
         StudentSession::forceCreate([
             'student_id' => Student::where('matric_number', $matric)->sole()->id,
-            'session_id' => AcademicSession::whereLabel('2026/27 (demo)')->sole()->id,
+            'session_id' => AcademicSession::whereLabel('2026/27')->sole()->id,
             'programme_id' => Programme::whereCode('DEMO-BSC')->sole()->id,
-            'level_id' => AcademicLevel::whereLabel('100 (demo)')->sole()->id,
+            'level_id' => AcademicLevel::whereLabel('100')->sole()->id,
         ]);
     }
 }

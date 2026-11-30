@@ -28,9 +28,9 @@ final class PrototypeCampusPeopleSeeder extends Seeder
         }
 
         DB::transaction(function (): void {
-            $session = DB::table('academic_sessions')->where('label', '2026/27 (demo)')->value('id');
+            $session = DB::table('academic_sessions')->where('label', '2026/27')->value('id');
             $programmes = DB::table('programmes')->orderBy('code')->pluck('id')->all();
-            $level = DB::table('academic_levels')->where('label', '100 (demo)')->value('id');
+            $level = DB::table('academic_levels')->where('label', '100')->value('id');
             $offerings = $this->publishedOfferings();
             $this->students($offerings, $session, $programmes, $level);
             $this->lecturers($offerings);

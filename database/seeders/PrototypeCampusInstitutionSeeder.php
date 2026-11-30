@@ -27,9 +27,8 @@ final class PrototypeCampusInstitutionSeeder extends Seeder
         DB::transaction(function (): void {
             $officer = DB::table('users')->where('email', 'officer@demo.example.test')->value('id');
             $semester = DB::table('semesters as t')->join('academic_sessions as s', 's.id', '=', 't.session_id')
-                ->where('s.label', '2026/27 (demo)')->where('t.position', 1)->first(['t.id']);
+                ->where('s.label', '2026/27')->where('t.position', 1)->first(['t.id']);
             $levels = array_values($this->levels());
-            $this->renameDemoFaculty();
             $homes = $this->homes($officer);
 
             for ($index = 0; $index < 77; $index++) {
@@ -45,17 +44,12 @@ final class PrototypeCampusInstitutionSeeder extends Seeder
     private function levels(): array
     {
         $levels = [];
-        foreach (['200 (demo)', '300 (demo)'] as $label) {
+        foreach (['200', '300'] as $label) {
             $levels[$label] = DB::table('academic_levels')->where('label', $label)->value('id')
                 ?? $this->insert('academic_levels', ['label' => $label]);
         }
 
         return $levels;
-    }
-
-    private function renameDemoFaculty(): void
-    {
-        DB::table('faculties')->where('code', 'DEMO-SCI')->update(['name' => 'Science and Computing']);
     }
 
     /** @return array<string, array{department: string, curriculum: string}> faculty => home records */
@@ -128,7 +122,7 @@ final class PrototypeCampusInstitutionSeeder extends Seeder
         $entry = $this->insert('curriculum_courses', [
             'curriculum_id' => $home->curriculum, 'course_id' => $course, 'title' => $title,
             'description' => "A proposed elective in {$title}.", 'credits' => 3,
-            'level_id' => DB::table('academic_levels')->where('label', '200 (demo)')->value('id'),
+            'level_id' => DB::table('academic_levels')->where('label', '200')->value('id'),
             'semester_position' => 1, 'compulsory' => false,
         ]);
         $this->insert('offerings', [

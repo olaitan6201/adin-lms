@@ -1,7 +1,6 @@
 import { Head } from '@inertiajs/react';
 import { Action } from '@/components/ui/controls/Action';
 import { Badge } from '@/components/ui/data-display/Badge';
-import { Note } from '@/components/ui/feedback/Note';
 import { PageHeader } from '@/components/ui/layout/PageHeader';
 import { Section } from '@/components/overview/AdminOverviewSection';
 import { Approvals, RecentActivity, ServiceHealth } from '@/components/overview/AdminOverviewRecords';
@@ -10,9 +9,6 @@ import { AreaChart, DeliveryColumns } from '@/components/overview/Charts';
 import { Columns, Tiles } from '@/components/overview/OverviewParts';
 import { PercentageBars } from '@/components/overview/PercentageBars';
 import type { AdminOverviewData } from '@/types/insights/adminOverview';
-
-const PROTOTYPE_NOTE = 'Prototype data is illustrative. Counts, names and dates are fabricated for '
-    + 'design review and do not describe institutional records.';
 
 export default function Overview({ overview }: { overview: AdminOverviewData }) {
     const { links, enrolment, delivery, service, participation } = overview;
@@ -104,7 +100,6 @@ export default function Overview({ overview }: { overview: AdminOverviewData }) 
                     }
                 />
                 <RecentActivity activity={overview.activity} />
-                <Note tone="sky">{PROTOTYPE_NOTE}</Note>
             </div>
         </main>
     );

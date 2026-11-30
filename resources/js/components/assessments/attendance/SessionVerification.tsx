@@ -18,7 +18,7 @@ interface VerificationProps {
 
 function subtitleFor(persisted: boolean, code: string | null): string {
     if (!persisted) {
-        return 'Attendance sample · mark learners in the register';
+        return 'Mark learners in the register';
     }
 
     return code === null ? 'Not issued for this class yet' : 'Stored with this class';
@@ -26,14 +26,14 @@ function subtitleFor(persisted: boolean, code: string | null): string {
 
 function explanationFor(persisted: boolean, code: string | null): string {
     if (!persisted) {
-        return 'This sample code refreshes every 60 seconds. The QR icon is illustrative. Refreshing the code does not change the register.';
+        return 'This code refreshes every 60 seconds. Refreshing it does not change the register.';
     }
 
     if (code === null) {
-        return 'This class has no code yet. Issuing one lets learners check in with it; it does not change the register. The QR icon is illustrative.';
+        return 'This class has no code yet. Issuing one lets learners check in with it; it does not change the register.';
     }
 
-    return 'Refreshing allocates a new code for this class; it does not change the register. The QR icon is illustrative.';
+    return 'Refreshing allocates a new code for this class; it does not change the register.';
 }
 
 export function SessionVerification({

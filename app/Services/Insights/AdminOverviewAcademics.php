@@ -8,7 +8,6 @@ use App\Services\Academics\AcademicPeriod;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Number;
-use Illuminate\Support\Str;
 
 final class AdminOverviewAcademics
 {
@@ -99,7 +98,7 @@ final class AdminOverviewAcademics
     {
         return [
             'label' => $position === null ? $label : "{$label} · Semester {$position}",
-            'session' => Str::replace(' (demo)', '', $label),
+            'session' => $label,
             'semester' => $position === null ? null : $this->calendar->name($position),
             'session_id' => $id,
             'starts_on' => $startsOn,

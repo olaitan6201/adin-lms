@@ -39,11 +39,11 @@ class DemoCampusSeeder extends Seeder
 
     private function seedCampus(): void
     {
-        $faculty = $this->fixture(Faculty::class, ['code' => 'DEMO-SCI'], ['name' => 'Science (demo)']);
+        $faculty = $this->fixture(Faculty::class, ['code' => 'DEMO-SCI'], ['name' => 'Science and Computing']);
         $dept = $this->fixture(Department::class, ['code' => 'DEMO-CS'], ['name' => 'Computing', 'faculty_id' => $faculty->id]);
         $programme = $this->fixture(Programme::class, ['code' => 'DEMO-BSC'], ['name' => 'BSc Computing', 'department_id' => $dept->id]);
-        $level = $this->fixture(AcademicLevel::class, ['label' => '100 (demo)']);
-        $session = $this->fixture(AcademicSession::class, ['label' => '2026/27 (demo)'], ['starts_on' => '2026-09-01', 'ends_on' => '2027-07-31']);
+        $level = $this->fixture(AcademicLevel::class, ['label' => '100']);
+        $session = $this->fixture(AcademicSession::class, ['label' => '2026/27'], ['starts_on' => '2026-09-01', 'ends_on' => '2027-07-31']);
         $semester = $this->fixture(Semester::class, ['session_id' => $session->id, 'position' => 1], ['starts_on' => '2026-09-01', 'ends_on' => '2027-01-31']);
         $author = $this->account('lecturer', 'Demo Lecturer');
         $lecturer = $this->fixture(Lecturer::class, ['staff_number' => 'DEMO-L1'], ['user_id' => $author->id, 'department_id' => $dept->id]);

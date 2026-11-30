@@ -19,7 +19,7 @@ class StudentProfileFeedTest extends TestCase
     {
         $this->seed(DemoCampusSeeder::class);
         $header = 'student_id,matric_number,name,email,programme,level,session,status,photo';
-        $row = 'DEMO-ADA,ADA/001,Ada N,alternate@example.test,DEMO-BSC,100 (demo),2026/27 (demo),graduated,';
+        $row = 'DEMO-ADA,ADA/001,Ada N,alternate@example.test,DEMO-BSC,100,2026/27,graduated,';
         $path = tempnam(sys_get_temp_dir(), 'profiles');
         try {
             file_put_contents(
@@ -81,8 +81,8 @@ class StudentProfileFeedTest extends TestCase
             'Demo',
             'ada@demo.example.test',
             'DEMO-BSC',
-            '100 (demo)',
-            '2026/27 (demo)',
+            '100',
+            '2026/27',
             'active',
         ];
         $sheet = '';

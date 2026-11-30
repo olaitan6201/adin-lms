@@ -109,8 +109,7 @@ export default function AcademicCore(props: AcademicCoreProps) {
                 {!edit && !approve && <Note>You have read-only access to this register.</Note>}
                 <Note>
                     No export is published from this register, so neither the curriculum list nor the outcome matrix can
-                    be downloaded here. The prototype draws an export control on this page; the store behind it does not
-                    exist yet, so the control is left off rather than wired to a download that cannot be produced.
+                    be downloaded here.
                 </Note>
             </div>
             <Sections items={items} active={section} change={setSection} />

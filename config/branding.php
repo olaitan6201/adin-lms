@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'institution' => env('INSTITUTION_NAME', 'Proposed Adin Open University'),
+    'institution' => env('INSTITUTION_NAME', 'Adin Open University'),
     'logo' => env('INSTITUTION_LOGO', 'brand/adin/portal-min.svg'),
     'logo_full' => env('INSTITUTION_LOGO_FULL', 'brand/adin/portal-full.svg'),
     'logo_white' => env('INSTITUTION_LOGO_WHITE', 'brand/adin/crest.svg'),

@@ -133,7 +133,6 @@ export function PortalSearch() {
                 </ul>
                 <DialogDescription className="flex items-center justify-between gap-2 border-t border-ink-100 bg-ink-50/60 px-4 py-2.5 text-[11px] text-ink-500">
                     <span>Enter to open · Up and Down to move</span>
-                    {!live && <span>Prototype navigation</span>}
                 </DialogDescription>
             </DialogContent>
         </Dialog>

@@ -19,6 +19,7 @@ class DatabaseSeeder extends Seeder
             $this->call(DemoCampusSeeder::class);
             $this->call(DemoStaffAuthoritySeeder::class);
             $this->call(DemoTeachingWeekSeeder::class);
+            $this->call(DemoQuestionBankSeeder::class);
         }
     }
 }

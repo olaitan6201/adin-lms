@@ -23,6 +23,7 @@ export interface CbtBank {
     courseTitle: string;
     questions: number;
     types: string;
+    access: 'open' | 'restricted';
     detail: string;
 }
 

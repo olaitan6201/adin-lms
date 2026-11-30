@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Enums\QuestionBankAccess;
+use App\Models\QuestionBank;
 use App\Services\Assessment\ExamIntegrity;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Feature\Assessment\AssessmentCase;
@@ -29,6 +31,7 @@ class CbtDeskTest extends AssessmentCase
                 ->where('banks.0.courseTitle', $this->offering->curriculumCourse->title)
                 ->where('banks.0.questions', 1)
                 ->where('banks.0.types', 'mcq')
+                ->where('banks.0.access', 'open')
                 ->has('exams', 1)
                 ->where('exams.0.title', 'Mid-term')
                 ->where('exams.0.state', 'open')
@@ -41,5 +44,24 @@ class CbtDeskTest extends AssessmentCase
                 ->where('log.0.exam', 'Mid-term')
                 ->where('defaults.durationSeconds', 3600)
                 ->where('routes.questions', '/admin/cbt/questions'));
+    }
+
+    public function test_bank_access_is_published_with_the_prototype_states(): void
+    {
+        $this->authorQuestion();
+        QuestionBank::forceCreate([
+            'course_id' => $this->offering->curriculumCourse->course_id,
+            'topic' => 'Officer only',
+            'access' => QuestionBankAccess::Restricted,
+        ]);
+
+        $this->as($this->officer)->get('/admin/cbt')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('banks', 2)
+                ->where('banks.0.topic', 'Basics')
+                ->where('banks.0.access', 'open')
+                ->where('banks.1.topic', 'Officer only')
+                ->where('banks.1.access', 'restricted'));
     }
 }

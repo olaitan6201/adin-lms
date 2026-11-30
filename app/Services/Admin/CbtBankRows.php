@@ -35,6 +35,7 @@ final class CbtBankRows
                 ->unique()
                 ->map(fn ($kind): string => $kind->value)
                 ->implode(', '),
+            'access' => $bank->access->value,
             'detail' => route('admin.cbt.banks.show', ['bank' => $bank->id], absolute: false),
         ])->all();
     }

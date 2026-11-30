@@ -88,7 +88,7 @@ export default function AdminCbt({ banks, exams, log, counts, defaults, routes }
                     bodyClassName="p-0"
                 >
                     <Table
-                        columns={['Bank', 'Items', 'Types', '']}
+                        columns={['Bank', 'Items', 'Types', 'Access', '']}
                         rowKeys={banks.map((row) => row.id)}
                         rows={banks.map((row) => [
                             <RecordName key="bank" name={row.topic} meta={`${row.courseTitle} · ${row.course}`} />,
@@ -101,6 +101,9 @@ export default function AdminCbt({ banks, exams, log, counts, defaults, routes }
                                     .map((kind) => questionKindLabels[kind] ?? kind)
                                     .join(', ') || 'No questions yet'}
                             </span>,
+                            <Badge key="access" tone={row.access === 'restricted' ? 'amber' : 'slate'}>
+                                {row.access === 'restricted' ? 'Restricted to officers' : 'Open to lecturer'}
+                            </Badge>,
                             <div key="actions" className="flex justify-end">
                                 <Action size="sm" onClick={() => setBank(row)}>
                                     Open bank

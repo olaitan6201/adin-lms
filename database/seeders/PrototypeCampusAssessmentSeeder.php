@@ -103,7 +103,7 @@ final class PrototypeCampusAssessmentSeeder extends Seeder
             [$officer, 'academics.curriculum.approved', 'approved the BSc Accounting curriculum version 1', 16],
             [$lecturer, 'assessment.marking.published', 'released marking guidance for ACC302 coursework', 28],
             [$officer, 'delivery.offering.created', 'created the Modern Poetry draft offering', 42],
-            [$lecturer, 'learning.module.published', 'published Week 3 of Nursing Science 101', 58],
+            [$lecturer, 'learning.module.published', 'published Week 3 of Biological Sciences 101', 58],
             [$officer, 'operations.backup_evidence', 'recorded the nightly backup verification receipt', 74],
             [$officer, 'accounts.role.granted', 'granted the examinations officer role', 88],
             [$lecturer, 'learning.attendance.recorded', 'completed the attendance register for ACC302', 100],

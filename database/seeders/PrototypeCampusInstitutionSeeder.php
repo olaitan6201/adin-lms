@@ -3,181 +3,155 @@
 namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use LogicException;
 
 /**
- * The academic structure behind the prototype's four faculties: departments,
- * programmes, approved curricula, courses, published offerings and modules.
- * Counts are a consequence of these records, never stored on their own.
+ * The prototype's academic hierarchy: three faculties, seven departments and seven
+ * programmes with their curricula. The offering seeder adds the courses and sections.
  */
 final class PrototypeCampusInstitutionSeeder extends Seeder
 {
+    /**
+     * Programme code => [title, department code, home level, pathway-only approval].
+     * MST reuses the demo programme and its approved curriculum.
+     */
+    private const array PROGRAMMES = [
+        'BSC' => ['B.Sc. Biological Sciences', 'BSC', '300', true],
+        'CHM' => ['B.Sc. Chemistry', 'CHM', '400', false],
+        'ENG' => ['B.A. English and Linguistics', 'ENG', '200', false],
+        'EDM' => ['B.Ed. Educational Management', 'EDM', '500', false],
+        'ACC' => ['B.Sc. Accounting and Finance', 'ACC', '300', false],
+        'ECN' => ['B.Sc. Economics', 'ECN', '100', true],
+    ];
+
+    /** A second curriculum carries each proposed elective, so it adds no approved units. */
+    private const array DRAFTS = ['BSC' => 'draft', 'ENG' => 'reviewed'];
+
     public function run(): void
     {
         if (! app()->environment('local')) {
             throw new LogicException('The prototype campus is for the local demo database only.');
         }
-        if (DB::table('offerings')->where('external_offering_id', 'like', 'PROTO-%')->exists()) {
+        if (DB::table('faculties')->where('code', 'FA')->exists()) {
             return;
         }
 
         DB::transaction(function (): void {
-            $officer = DB::table('users')->where('email', 'officer@demo.example.test')->value('id');
-            $semester = DB::table('semesters as t')->join('academic_sessions as s', 's.id', '=', 't.session_id')
-                ->where('s.label', '2026/27')->where('t.position', 1)->first(['t.id']);
-            $levels = array_values($this->levels());
-            $homes = $this->homes($officer);
+            $officer = (string) DB::table('users')->where('email', 'officer@demo.example.test')->value('id');
+            $this->levels();
+            $records = $this->hierarchy($officer);
 
-            for ($index = 0; $index < 77; $index++) {
-                $this->offering($index, $semester->id, $officer, $levels[$index % 2], $homes);
+            foreach (self::DRAFTS as $code => $status) {
+                if (! DB::table('curricula')->where('programme_id', $records[$code]['programme'])->where('version', 2)->exists()) {
+                    $this->insert('curricula', ['programme_id' => $records[$code]['programme'], 'version' => 2, 'status' => $status]);
+                }
             }
-
-            $this->draft('PROTO-ENG120-2026-1', 'ENG120', 'Modern Poetry', 'PROTO-BA-ENG', $semester->id);
-            $this->draft('PROTO-NUR120-2026-1', 'NUR120', 'Community Health Nursing', 'PROTO-BNUR', $semester->id);
-            $this->sharedRegister();
         });
     }
 
-    /**
-     * The merged Programme card reads levels from the shared register by code, so each
-     * programme carries the levels its curriculum places courses at.
-     */
-    private function sharedRegister(): void
+    /** @return array<string, array{department: string, programme: string, curriculum: string}> */
+    private function hierarchy(string $officer): array
     {
-        $programmes = DB::table('programmes')
-            ->whereIn('code', ['DEMO-BSC', 'PROTO-BA-ENG', 'PROTO-BSC-ACC', 'PROTO-BNUR'])
-            ->get(['id', 'code', 'name']);
+        $science = $this->faculty('DEMO-SCI', 'FS', 'Faculty of Science');
+        $arts = $this->faculty(null, 'FA', 'Faculty of Arts and Education');
+        $business = $this->faculty(null, 'FB', 'Faculty of Business and Social Sciences');
+        $departments = [
+            'BSC' => $this->department(null, 'BSC', 'Biological Sciences', $science),
+            'CHM' => $this->department(null, 'CHM', 'Chemistry', $science),
+            'MST' => $this->department('DEMO-CS', 'MST', 'Mathematics and Statistics', $science),
+            'ENG' => $this->department(null, 'ENG', 'English and Linguistics', $arts),
+            'EDM' => $this->department(null, 'EDM', 'Educational Management', $arts),
+            'ACC' => $this->department(null, 'ACC', 'Accounting and Finance', $business),
+            'ECN' => $this->department(null, 'ECN', 'Economics', $business),
+        ];
 
-        foreach ($programmes as $programme) {
-            $shared = DB::table('academic_programmes')->where('code', $programme->code)->value('id')
-                ?? $this->insert('academic_programmes', ['code' => $programme->code, 'name' => $programme->name]);
-            $labels = DB::table('curriculum_courses as cc')
-                ->join('curricula as c', 'c.id', '=', 'cc.curriculum_id')
-                ->join('academic_levels as l', 'l.id', '=', 'cc.level_id')
-                ->where('c.programme_id', $programme->id)
-                ->where('c.version', 1)
-                ->distinct()
-                ->orderBy('l.label')
-                ->pluck('l.label');
+        $programme = $this->programme('DEMO-BSC', 'MST', 'B.Sc. Mathematics and Statistics', $departments['MST']);
+        $records = ['MST' => [
+            'department' => $departments['MST'],
+            'programme' => $programme,
+            'curriculum' => $this->curriculum($programme, $officer),
+        ]];
 
-            foreach ($labels as $label) {
-                if (DB::table('programme_levels')->where('academic_programme_id', $shared)->where('code', $label)->exists()) {
-                    continue;
-                }
+        foreach (self::PROGRAMMES as $code => [$title, $department, , $pathway]) {
+            $programme = $this->programme(null, $code, $title, $departments[$department]);
+            $records[$code] = [
+                'department' => $departments[$department],
+                'programme' => $programme,
+                'curriculum' => $pathway
+                    ? $this->pathwayCurriculum($code, $title, $programme, $departments[$department], $officer)
+                    : $this->curriculum($programme, $officer),
+            ];
+        }
 
-                $this->insert('programme_levels', [
-                    'academic_programme_id' => $shared, 'code' => $label, 'label' => $label,
-                    'position' => intdiv((int) $label, 100),
-                ]);
+        return $records;
+    }
+
+    /**
+     * An approved curriculum attached to a general pathway only. The health check still
+     * reports the programme as lacking a programme-level approval, while its credits
+     * remain readable; the demo has exactly two outstanding sign-offs.
+     */
+    private function pathwayCurriculum(string $code, string $name, string $programme, string $department, string $officer): string
+    {
+        $academic = (string) (DB::table('academic_programmes')->where('code', $code)->value('id')
+            ?? $this->insert('academic_programmes', ['code' => $code, 'name' => $name]));
+        $specialization = $this->insert('specializations', ['department_id' => $department, 'code' => 'GEN', 'name' => 'General track']);
+        $pathway = $this->insert('academic_pathways', ['specialization_id' => $specialization, 'academic_programme_id' => $academic]);
+
+        return $this->insert('curricula', [
+            'programme_id' => $programme, 'academic_programme_id' => $academic, 'academic_pathway_id' => $pathway,
+            'version' => 1, 'status' => 'approved', 'approved_by' => $officer, 'approved_at' => '2026-08-20 10:00:00',
+        ]);
+    }
+
+    private function curriculum(string $programme, string $officer): string
+    {
+        return (string) (DB::table('curricula')->where('programme_id', $programme)->where('version', 1)->value('id')
+            ?? $this->insert('curricula', [
+                'programme_id' => $programme, 'version' => 1, 'status' => 'approved',
+                'approved_by' => $officer, 'approved_at' => '2026-08-20 10:00:00',
+            ]));
+    }
+
+    private function levels(): void
+    {
+        foreach (['100', '200', '300', '400', '500'] as $label) {
+            if (! DB::table('academic_levels')->where('label', $label)->exists()) {
+                $this->insert('academic_levels', ['label' => $label]);
             }
         }
     }
 
-    /** @return array<string, string> level label => id */
-    private function levels(): array
+    private function faculty(?string $from, string $code, string $name): string
     {
-        $levels = [];
-        foreach (['200', '300'] as $label) {
-            $levels[$label] = DB::table('academic_levels')->where('label', $label)->value('id')
-                ?? $this->insert('academic_levels', ['label' => $label]);
+        if ($from !== null) {
+            DB::table('faculties')->where('code', $from)->update(['code' => $code, 'name' => $name, 'updated_at' => now()]);
         }
 
-        return $levels;
+        return (string) (DB::table('faculties')->where('code', $code)->value('id')
+            ?? $this->insert('faculties', ['code' => $code, 'name' => $name]));
     }
 
-    /** @return array<string, array{department: string, curriculum: string}> faculty => home records */
-    private function homes(string $officer): array
+    private function department(?string $from, string $code, string $name, string $faculty): string
     {
-        $map = [
-            'DEMO-SCI' => ['DEMO-CS', 'Computing', 'DEMO-BSC', null],
-            'PROTO-ART' => ['PROTO-ENG', 'English and Literature', 'PROTO-BA-ENG', 'Arts and Education'],
-            'PROTO-BUS' => ['PROTO-ACC', 'Accounting and Finance', 'PROTO-BSC-ACC', 'Business and Management'],
-            'PROTO-HSC' => ['PROTO-NUR', 'Nursing Science', 'PROTO-BNUR', 'Health Sciences'],
-        ];
-        $homes = [];
-
-        foreach ($map as $faculty => [$deptCode, $deptName, $programmeCode, $facultyName]) {
-            $facultyId = DB::table('faculties')->where('code', $faculty)->value('id')
-                ?? $this->insert('faculties', ['code' => $faculty, 'name' => $facultyName]);
-            $department = DB::table('departments')->where('code', $deptCode)->value('id')
-                ?? $this->insert('departments', ['faculty_id' => $facultyId, 'code' => $deptCode, 'name' => $deptName]);
-            $programme = DB::table('programmes')->where('code', $programmeCode)->value('id')
-                ?? $this->insert('programmes', ['department_id' => $department, 'code' => $programmeCode, 'name' => $deptName]);
-            $curriculum = DB::table('curricula')->where('programme_id', $programme)->where('version', 1)->value('id')
-                ?? $this->insert('curricula', [
-                    'programme_id' => $programme, 'version' => 1, 'status' => 'approved',
-                    'approved_by' => $officer, 'approved_at' => '2026-08-20 10:00:00',
-                ]);
-            $homes[$faculty] = ['department' => (string) $department, 'curriculum' => (string) $curriculum];
+        if ($from !== null) {
+            DB::table('departments')->where('code', $from)->update(['code' => $code, 'name' => $name, 'faculty_id' => $faculty, 'updated_at' => now()]);
         }
 
-        $english = DB::table('programmes')->where('code', 'PROTO-BA-ENG')->value('id');
-        if (! DB::table('curricula')->where('programme_id', $english)->where('version', 2)->exists()) {
-            $this->insert('curricula', ['programme_id' => $english, 'version' => 2, 'status' => 'reviewed']);
+        return (string) (DB::table('departments')->where('code', $code)->value('id')
+            ?? $this->insert('departments', ['faculty_id' => $faculty, 'code' => $code, 'name' => $name]));
+    }
+
+    private function programme(?string $from, string $code, string $name, string $department): string
+    {
+        if ($from !== null) {
+            DB::table('programmes')->where('code', $from)->update(['code' => $code, 'name' => $name, 'department_id' => $department, 'updated_at' => now()]);
         }
 
-        return $homes;
-    }
-
-    /** @param array<string, array{department: string, curriculum: string}> $homes */
-    private function offering(int $index, string $semester, string $officer, string $level, array $homes): void
-    {
-        $faculty = ['DEMO-SCI', 'PROTO-ART', 'PROTO-BUS', 'PROTO-HSC'][$index % 4];
-        $prefix = ['CSC', 'ENG', 'ACC', 'NUR'][$index % 4];
-        $exam = $index === 2 || $index === 6;
-        $code = $exam ? 'ACC'.(300 + intdiv($index, 4) + 1) : $prefix.(101 + intdiv($index, 4));
-        $title = $exam ? 'Financial Reporting and Analysis' : $this->title($prefix).' '.mb_substr($code, 3);
-        $course = $this->insert('courses', ['department_id' => $homes[$faculty]['department'], 'code' => $code]);
-        $entry = $this->insert('curriculum_courses', [
-            'curriculum_id' => $homes[$faculty]['curriculum'], 'course_id' => $course, 'title' => $title,
-            'description' => "Semester one study of {$title} for the 2026/27 session.", 'credits' => 3,
-            'level_id' => $level, 'semester_position' => 1, 'compulsory' => true,
-        ]);
-        $offering = $this->insert('offerings', [
-            'external_offering_id' => "PROTO-{$code}-2026-1", 'curriculum_course_id' => $entry,
-            'semester_id' => $semester, 'section' => 'A', 'status' => 'published', 'delivery_mode' => 'blended',
-            'approved_by' => $officer, 'approved_at' => Carbon::parse('2026-09-01')->addDays(intdiv($index * 85, 77))->toDateTimeString(),
-        ]);
-        $this->modules($offering, $title);
-    }
-
-    private function title(string $prefix): string
-    {
-        return ['CSC' => 'Computing', 'ENG' => 'English Studies', 'ACC' => 'Accounting', 'NUR' => 'Nursing Science'][$prefix];
-    }
-
-    private function draft(string $reference, string $code, string $title, string $programme, string $semester): void
-    {
-        $home = DB::table('programmes as p')->join('departments as d', 'd.id', '=', 'p.department_id')
-            ->join('curricula as c', 'c.programme_id', '=', 'p.id')->where('p.code', $programme)
-            ->where('c.version', 1)->first(['d.id as department', 'c.id as curriculum']);
-        $course = $this->insert('courses', ['department_id' => $home->department, 'code' => $code]);
-        $entry = $this->insert('curriculum_courses', [
-            'curriculum_id' => $home->curriculum, 'course_id' => $course, 'title' => $title,
-            'description' => "A proposed elective in {$title}.", 'credits' => 3,
-            'level_id' => DB::table('academic_levels')->where('label', '200')->value('id'),
-            'semester_position' => 1, 'compulsory' => false,
-        ]);
-        $this->insert('offerings', [
-            'external_offering_id' => $reference, 'curriculum_course_id' => $entry, 'semester_id' => $semester,
-            'section' => 'A', 'status' => 'draft', 'delivery_mode' => 'online', 'created_at' => now()->subDays(2),
-        ]);
-    }
-
-    private function modules(string $offering, string $title): void
-    {
-        $rows = [];
-        foreach (range(1, 4) as $position) {
-            $rows[] = [
-                'id' => (string) Str::uuid7(), 'offering_id' => $offering, 'position' => $position,
-                'title' => "Week {$position}: {$title}", 'kind' => 'chapter',
-                'body' => 'Read the chapter and complete the discussion prompt.', 'created_at' => now(), 'updated_at' => now(),
-            ];
-        }
-        DB::table('modules')->insert($rows);
+        return (string) (DB::table('programmes')->where('code', $code)->value('id')
+            ?? $this->insert('programmes', ['department_id' => $department, 'code' => $code, 'name' => $name]));
     }
 
     /** @param array<string, mixed> $attributes */

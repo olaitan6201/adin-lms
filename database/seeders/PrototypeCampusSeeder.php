@@ -23,7 +23,9 @@ final class PrototypeCampusSeeder extends Seeder
 
         $this->call(DemoCampusSeeder::class);
         $this->call(PrototypeCampusInstitutionSeeder::class);
+        $this->call(PrototypeCampusOfferingSeeder::class);
         $this->call(PrototypeCampusPeopleSeeder::class);
+        $this->call(PrototypeCampusAuthoritySeeder::class);
         $this->call(PrototypeCampusProgressSeeder::class);
         $this->call(PrototypeCampusAssessmentSeeder::class);
     }

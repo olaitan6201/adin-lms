@@ -43,7 +43,9 @@ final class QualityRunScopeTest extends TestCase
         $this->publishOffering('Only', 1);
         $statements = [];
         DB::listen(function ($query) use (&$statements): void {
-            $statements[] = strtolower((string) $query->sql);
+            // MySQL quotes identifiers with backticks and SQLite with double quotes, so the
+            // recorded SQL is normalised to one quoting style before it is matched below.
+            $statements[] = strtolower(str_replace('`', '"', (string) $query->sql));
         });
 
         $this->post('/admin/qa/run')->assertRedirect();

@@ -98,7 +98,8 @@ test('privacy case corrections choose references instead of typing identifiers',
         await executor.goto('/operations/privacy');
         const execute = executor.getByRole('region', { name: 'Execute an approval' });
         const executeButton = execute.getByRole('button', { name: 'Execute recorded action' });
-        const receipt = execute.getByLabel('Approval receipt');
+        // Substring matching would also answer to "Case reference on the approval receipt", so pin the label.
+        const receipt = execute.getByLabel('Approval receipt', { exact: true });
         const receiptReference = execute.getByLabel('Case reference on the approval receipt');
         await expect(receipt).toHaveCount(0);
         await execute.getByLabel('Affected account').fill(`guardian-${info.project.name}`);

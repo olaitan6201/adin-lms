@@ -35,14 +35,14 @@ export function GroupsPanel({ groups, columns }: { groups: GroupRow[]; columns: 
 function groupCells(group: GroupRow): ReactNode[] {
     return [
         (
-            <div className="min-w-0">
+            <div key="group" className="min-w-0">
                 <p className="truncate text-[13px] font-medium text-ink-800">{group.name}</p>
                 <p className="truncate text-[11.5px] text-ink-400">{group.course}</p>
             </div>
         ),
-        <span className="text-[12.5px] text-ink-600">{`${group.members} members`}</span>,
-        <span className="text-[13px] tnum">{group.forums}</span>,
-        <span className="text-[13px] tnum">{group.posts}</span>,
-        <span className="text-[12.5px] text-ink-500">{group.last_post}</span>,
+        <span key="members" className="text-[12.5px] text-ink-600">{`${group.members} members`}</span>,
+        <span key="forums" className="text-[13px] tnum">{group.forums}</span>,
+        <span key="posts" className="text-[13px] tnum">{group.posts}</span>,
+        <span key="last" className="text-[12.5px] text-ink-500">{group.last_post}</span>,
     ];
 }

@@ -9,7 +9,6 @@ export function OfferingIntakeForm({ routes }: { routes: IntakeRoutes }) {
 
     useEffect(() => {
         const controller = new AbortController();
-        setLookup('loading');
         loadChoices(routes.options, controller.signal, setChoices, setLookup);
 
         return () => {

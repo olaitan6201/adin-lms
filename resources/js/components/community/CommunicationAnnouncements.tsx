@@ -86,13 +86,13 @@ function DeliveryRecoveryLink({ recoveryUrl }: { recoveryUrl: string }) {
 function announcementCells(row: AnnouncementRow): ReactNode[] {
     return [
         (
-            <div className="min-w-0">
+            <div key="notice" className="min-w-0">
                 <p className="line-clamp-2 text-[13px] font-medium text-ink-800">{row.body}</p>
                 <p className="truncate text-[11.5px] text-ink-400">{row.author}</p>
             </div>
         ),
-        <Badge tone="slate">{row.scope}</Badge>,
-        <span className="text-[13px] text-ink-500">{row.published}</span>,
-        <Badge tone={row.status === 'Sent' ? 'emerald' : 'amber'}>{row.status}</Badge>,
+        <Badge key="scope" tone="slate">{row.scope}</Badge>,
+        <span key="published" className="text-[13px] text-ink-500">{row.published}</span>,
+        <Badge key="status" tone={row.status === 'Sent' ? 'emerald' : 'amber'}>{row.status}</Badge>,
     ];
 }

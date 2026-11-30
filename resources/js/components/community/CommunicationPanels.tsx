@@ -56,18 +56,23 @@ export function ThreadsPanel({ threads, columns }: { threads: ThreadRead; column
 function forumCells(forum: ForumRow): ReactNode[] {
     return [
         (
-            <div className="min-w-0">
+            <div key="forum" className="min-w-0">
                 <p className="truncate text-[13px] font-medium text-ink-800">{forum.title}</p>
                 <p className="truncate text-[11.5px] text-ink-400">{forum.course}</p>
             </div>
         ),
-        <span className="text-[13px] tnum">{forum.threads}</span>,
-        <span className="text-[13px] tnum">{forum.posts}</span>,
-        <span className="text-[12.5px] text-ink-500">{forum.last_post}</span>,
+        <span key="threads" className="text-[13px] tnum">{forum.threads}</span>,
+        <span key="posts" className="text-[13px] tnum">{forum.posts}</span>,
+        <span key="last" className="text-[12.5px] text-ink-500">{forum.last_post}</span>,
         forum.moderate === null
-            ? <span className="text-[11.5px] text-ink-400">Not yours to moderate</span>
+            ? <span key="moderation" className="text-[11.5px] text-ink-400">Not yours to moderate</span>
             : (
-                <Action size="sm" href={forum.moderate} aria-label={`Moderate ${forum.title}`}>
+                <Action
+                    key="moderation"
+                    size="sm"
+                    href={forum.moderate}
+                    aria-label={`Moderate ${forum.title}`}
+                >
                     Moderate
                 </Action>
             ),
@@ -77,18 +82,23 @@ function forumCells(forum: ForumRow): ReactNode[] {
 function threadCells(thread: ThreadRow): ReactNode[] {
     return [
         (
-            <div className="min-w-0">
+            <div key="thread" className="min-w-0">
                 <p className="truncate text-[13px] font-medium text-ink-800">{thread.title}</p>
                 <p className="truncate text-[11.5px] text-ink-400">{thread.forum}</p>
             </div>
         ),
-        <span className="text-[13px] text-ink-600">{thread.author}</span>,
-        <span className="text-[13px] tnum">{thread.replies}</span>,
-        <span className="text-[12.5px] text-ink-500">{thread.updated}</span>,
+        <span key="author" className="text-[13px] text-ink-600">{thread.author}</span>,
+        <span key="replies" className="text-[13px] tnum">{thread.replies}</span>,
+        <span key="updated" className="text-[12.5px] text-ink-500">{thread.updated}</span>,
         thread.open === null
-            ? <span className="text-[11.5px] text-ink-400">Forum removed</span>
+            ? <span key="open" className="text-[11.5px] text-ink-400">Forum removed</span>
             : (
-                <Action size="sm" href={thread.open} aria-label={`Open ${thread.title}`}>
+                <Action
+                    key="open"
+                    size="sm"
+                    href={thread.open}
+                    aria-label={`Open ${thread.title}`}
+                >
                     Open
                 </Action>
             ),

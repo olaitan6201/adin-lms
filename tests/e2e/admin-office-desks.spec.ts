@@ -72,7 +72,7 @@ test('the content desk loads a real lesson register only after an offering is ch
     await page.getByRole('button', { name: 'Load library' }).press('Enter');
     await expect(page.getByRole('button', { name: 'Add lesson' }).first()).toBeVisible();
     await expect(page.getByRole('tab', { name: /Lessons/ })).toBeVisible();
-    await page.getByRole('tab', { name: /Checklist/ }).press('Enter');
+    await page.getByRole('tab', { name: /Authoring checklist/ }).press('Enter');
     await expect(page.getByRole('heading', { name: 'Authoring completeness' })).toBeVisible();
 });
 

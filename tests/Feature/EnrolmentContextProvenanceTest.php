@@ -42,7 +42,7 @@ final class EnrolmentContextProvenanceTest extends TestCase
         $legacy = Enrolment::factory()->for($student)->for($originalOffering)->create(['enrolled_at' => null]);
         if ($hasLegacyEvent) {
             AuditLog::forceCreate([
-                'subject_key' => $legacy->id,
+                'subject_key' => 'enrolments:'.$legacy->id,
                 'action' => RosterAuditAction::RegistrationStarted->value,
                 'occurred_at' => now(),
                 'details' => ['source_revision' => 2],
@@ -103,7 +103,7 @@ final class EnrolmentContextProvenanceTest extends TestCase
         app(DeliveryLinkRegister::class)->link($operator, $offering, $assignment->id, 'Exact taught revision verified');
         $this->assertSame(1, $this->importRegistration($student, $offering));
         $enrolment = Enrolment::sole();
-        $starts = AuditLog::where('subject_key', $enrolment->id)->where('action', RosterAuditAction::RegistrationStarted->value);
+        $starts = AuditLog::where('subject_key', 'enrolments:'.$enrolment->id)->where('action', RosterAuditAction::RegistrationStarted->value);
         $event = $starts->sole();
         $details = $event->details;
         $this->assertSame(RosterStartProvenance::InitialImport->value, $details['start_provenance']);

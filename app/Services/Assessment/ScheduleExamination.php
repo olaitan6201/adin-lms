@@ -26,7 +26,7 @@ final class ScheduleExamination
             AuditLog::forceCreate([
                 'action' => AssessmentEvent::ExaminationScheduled->value,
                 'actor_id' => $actor->id,
-                'subject_key' => $exam->id,
+                'subject_key' => AuditLog::subject($exam),
                 'occurred_at' => now(),
                 'details' => [
                     'item' => $item->id,

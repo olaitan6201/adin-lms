@@ -63,7 +63,7 @@ class GradeCalculation
                 GradeInput::forceCreate(['grade_id' => $grade->id] + $input);
             }
 
-            app(ScoreLedger::class)->audit(AssessmentEvent::GradeCalculated, $grade->id, $user->id);
+            app(ScoreLedger::class)->audit(AssessmentEvent::GradeCalculated, $grade, $user->id);
 
             return $grade;
         }, 3);

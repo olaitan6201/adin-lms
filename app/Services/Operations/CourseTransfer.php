@@ -46,7 +46,7 @@ final class CourseTransfer
                 }
 
                 $count = $backup ? (new NativeRestore)->store($backup, $entries, $target, $actor, $written) : count($chapters);
-                OperationsAudit::record($actor, OperationsEvent::CourseImported, $target->id, ['items' => $count]);
+                OperationsAudit::record($actor, OperationsEvent::CourseImported, $target, ['items' => $count]);
 
                 return $count;
             });
@@ -90,7 +90,7 @@ final class CourseTransfer
     {
         if ($format === CoursePackageFormat::Native) {
             $bytes = TextAssetArchive::write((new NativeBackup)->entries($offering, $actor));
-            OperationsAudit::record($actor, OperationsEvent::CourseExported, $offering->id, ['format' => $format->value]);
+            OperationsAudit::record($actor, OperationsEvent::CourseExported, $offering, ['format' => $format->value]);
 
             return $bytes;
         }
@@ -125,7 +125,7 @@ final class CourseTransfer
         $entries[$format->manifestName()] = (new ScormWriter)->manifest($chapters);
         (new CoursePackage)->unpack($entries);
         $bytes = TextAssetArchive::write($entries);
-        OperationsAudit::record($actor, OperationsEvent::CourseExported, $offering->id, [
+        OperationsAudit::record($actor, OperationsEvent::CourseExported, $offering, [
             'format' => $format->value,
             'chapters' => count($chapters),
         ]);

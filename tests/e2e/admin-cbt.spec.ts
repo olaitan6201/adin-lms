@@ -76,7 +76,7 @@ test('the officer schedules a sitting once the blueprint balances', async ({ pag
         expect(db.prepare('SELECT count(*) AS total FROM examinations WHERE item_id=?').get(item))
             .toEqual({ total: 1 });
         expect(db.prepare(`SELECT count(*) AS total FROM audit_logs a
-            JOIN examinations e ON e.id=a.subject_key
+            JOIN examinations e ON 'examinations:'||e.id=a.subject_key
             WHERE a.action='examination.scheduled' AND e.item_id=?`).get(item)).toEqual({ total: 1 });
 
         await exam.getByRole('button', { name: 'Blueprint' }).click();

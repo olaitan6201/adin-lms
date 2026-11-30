@@ -32,10 +32,10 @@ class PrivacyApprovalReceiptTest extends TestCase
         $this->assertSame($recorder->id, $record->recorded_by);
         $this->assertSame($executor->id, $record->executed_by);
         $this->assertDatabaseHas('audit_logs', [
-            'actor_id' => $recorder->id, 'action' => 'privacy.approved', 'subject_key' => $subject->id,
+            'actor_id' => $recorder->id, 'action' => 'privacy.approved', 'subject_key' => 'users:'.$subject->id,
         ]);
         $this->assertDatabaseHas('audit_logs', [
-            'actor_id' => $executor->id, 'action' => 'privacy.executed', 'subject_key' => $subject->id,
+            'actor_id' => $executor->id, 'action' => 'privacy.executed', 'subject_key' => 'users:'.$subject->id,
         ]);
         $this->assertSame($receipt, $this->auditDetail('privacy.executed', 'receipt'));
     }

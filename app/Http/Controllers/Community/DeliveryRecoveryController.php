@@ -41,7 +41,7 @@ final class DeliveryRecoveryController
 
             AuditLog::forceCreate([
                 'actor_id' => $request->user()->id,
-                'subject_key' => $row->id,
+                'subject_key' => AuditLog::subject($row),
                 'action' => CommunityAuditAction::DeliveryRetried->value,
                 'occurred_at' => now(),
                 'details' => ['attempts' => $row->attempt_count, 'failure' => $row->last_error_code],

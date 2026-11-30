@@ -39,12 +39,12 @@ class OperationsPrivacyTest extends TestCase
         $this->postJson("/operations/privacy/{$other->id}/execute/$id", ['reference' => 'CASE-01'])->assertNotFound();
         $this->postJson("$base/execute/$id", ['reference' => 'CASE-OTHER'])->assertUnprocessable()->assertJsonValidationErrors('reference');
         $this->assertSame(1, PrivacyConsent::where('user_id', $subject->id)->whereNotNull('withdrawn_at')->count());
-        $this->assertDatabaseMissing('audit_logs', ['action' => 'privacy.executed', 'subject_key' => $subject->id]);
+        $this->assertDatabaseMissing('audit_logs', ['action' => 'privacy.executed', 'subject_key' => 'users:'.$subject->id]);
         $this->postJson("$base/execute/$id", ['reference' => 'CASE-01'])->assertExactJson(['deleted' => 1]);
         $this->postJson("$base/execute/$id", ['reference' => 'CASE-01'])->assertConflict();
         $this->assertSame(1, PrivacyConsent::where('user_id', $subject->id)->whereNull('withdrawn_at')->count());
         $this->assertSame(1, PrivacyConsent::where('user_id', $other->id)->count());
-        $this->assertDatabaseHas('audit_logs', ['action' => 'privacy.executed', 'subject_key' => $subject->id]);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'privacy.executed', 'subject_key' => 'users:'.$subject->id]);
         $this->assertDatabaseHas('privacy_approval_receipts', ['id' => $id, 'subject_id' => $subject->id]);
     }
 
@@ -58,7 +58,7 @@ class OperationsPrivacyTest extends TestCase
         $this->operator();
         $this->postJson("$base/execute/$id")->assertUnprocessable()->assertJsonValidationErrors('reference');
         $this->postJson("$base/execute/$id", ['reference' => 'case-02'])->assertUnprocessable()->assertJsonMissingPath('account');
-        $this->assertDatabaseMissing('audit_logs', ['action' => 'privacy.executed', 'subject_key' => $subject->id]);
+        $this->assertDatabaseMissing('audit_logs', ['action' => 'privacy.executed', 'subject_key' => 'users:'.$subject->id]);
         $this->postJson("$base/execute/$id", ['reference' => 'CASE-02', 'include' => 'credentials', 'operation' => 'purge'])->assertOk()
             ->assertExactJson(['account' => $subject->fresh()->only(['id', 'full_name', 'email', 'status']), 'consents' => []]);
     }

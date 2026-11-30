@@ -41,7 +41,7 @@ class ExamSession
             if ($attempt->submitted_at || now()->gte($attempt->expires_at) || $latest !== $base) {
                 $this->ledger->audit(
                     AssessmentEvent::SaveRejected,
-                    $attempt->id,
+                    $attempt,
                     $user->id,
                     ['base' => $base],
                     $attempt->id,
@@ -96,7 +96,7 @@ class ExamSession
 
             $this->ledger->audit(
                 AssessmentEvent::ExamSubmitted,
-                $attempt->id,
+                $attempt,
                 $user?->id,
                 ['expired' => now()->gte($attempt->expires_at)],
                 $attempt->id,

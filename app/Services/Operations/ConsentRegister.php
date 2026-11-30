@@ -36,7 +36,7 @@ final class ConsentRegister
             }
 
             $event = $grant ? OperationsEvent::FeedbackGranted : OperationsEvent::FeedbackWithdrawn;
-            OperationsAudit::record($user, $event, $user->id);
+            OperationsAudit::record($user, $event, $user);
         });
     }
 

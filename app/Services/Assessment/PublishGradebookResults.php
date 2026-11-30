@@ -48,12 +48,12 @@ final class PublishGradebookResults
                 $grade->forceFill(['published_at' => $moment])->save();
                 $this->ledger->audit(
                     AssessmentEvent::GradePublished,
-                    $grade->id,
+                    $grade,
                     $actor->id,
                     ['reason' => self::REASON, 'publication' => $publication->version, 'revision' => $grade->revision],
                 );
             }
-            $this->ledger->audit(AssessmentEvent::GradePublished, $publication->id, $actor->id, [
+            $this->ledger->audit(AssessmentEvent::GradePublished, $publication, $actor->id, [
                 'reason' => self::REASON,
                 'gradebook' => $locked->id,
                 'version' => $publication->version,

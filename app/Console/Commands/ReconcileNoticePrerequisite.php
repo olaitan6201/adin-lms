@@ -30,13 +30,13 @@ class ReconcileNoticePrerequisite extends Command
 
         return DB::transaction(function () use ($id, $previous, $fraction, $evidence): int {
             $change = AuditLog::where('action', CommunityAuditAction::LessonPrerequisiteChanged->value)->lockForUpdate()->find($id);
-            if (! $change || $change->details !== null || AuditLog::where('subject_key', $id)
+            if (! $change || $change->details !== null || AuditLog::where('subject_key', AuditLog::entry($id))
                 ->where('action', CommunityAuditAction::PrerequisiteHistoryReconciled->value)->exists()) {
                 $this->error('Unknown change or history already recorded.');
 
                 return self::FAILURE;
             }
-            $lesson = Module::findOrFail($change->subject_key);
+            $lesson = Module::findOrFail(Str::after($change->subject_key, 'modules:'));
             if ($previous !== 'none' && ($lesson->id === strtolower($previous) ||
                 ! Module::whereOfferingId($lesson->offering_id)->whereKey($previous)->exists())) {
                 $this->error('Prior lesson must be a different lesson in the same offering.');
@@ -45,7 +45,7 @@ class ReconcileNoticePrerequisite extends Command
             }
             AuditLog::forceCreate([
                 'action' => CommunityAuditAction::PrerequisiteHistoryReconciled->value,
-                'subject_key' => $id,
+                'subject_key' => AuditLog::entry($id),
                 'occurred_at' => now(),
                 'details' => ['previous' => $previous === 'none' ? null : strtolower($previous),
                     'microsecond' => (int) $fraction, 'evidence' => $evidence],

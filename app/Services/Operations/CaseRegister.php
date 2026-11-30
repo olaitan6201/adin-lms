@@ -60,7 +60,7 @@ final class CaseRegister
 
     private function record(User $actor, PrivacyCaseFile $case): void
     {
-        OperationsAudit::record($actor, OperationsEvent::CaseAdvanced, $case->id, [
+        OperationsAudit::record($actor, OperationsEvent::CaseAdvanced, $case, [
             'kind' => $case->kind->value, 'stage' => $case->stage->value, 'reference' => $case->evidence,
         ]);
     }

@@ -68,7 +68,7 @@ final class MarkExamQuestions
                     'released_at' => ($data['release'] ?? false) ? now() : null,
                 ]);
             AuditLog::forceCreate([
-                'actor_id' => $marker->id, 'attempt_id' => $attempt->id, 'subject_key' => $score->id,
+                'actor_id' => $marker->id, 'attempt_id' => $attempt->id, 'subject_key' => AuditLog::subject($score),
                 'action' => AssessmentEvent::QuestionAwards->value, 'occurred_at' => now(),
                 'details' => ['revision' => $score->revision, 'reason' => $data['reason'], 'awards' => $snapshot],
             ]);

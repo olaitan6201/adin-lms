@@ -51,7 +51,7 @@ class OperationsPortabilityTest extends TestCase
         }
 
         $this->assertDatabaseCount('enrolments', 0);
-        $this->assertDatabaseHas('audit_logs', ['action' => 'course.exported', 'subject_key' => $source->id]);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'course.exported', 'subject_key' => 'offerings:'.$source->id]);
     }
 
     public function test_import_and_export_require_course_exchange_authority(): void
@@ -74,7 +74,7 @@ class OperationsPortabilityTest extends TestCase
             $this->getJson("/operations/courses/$course->id/export/$format")->assertUnprocessable()
                 ->assertJsonValidationErrors('package');
         }
-        $this->assertDatabaseMissing('audit_logs', ['action' => 'course.exported', 'subject_key' => $course->id]);
+        $this->assertDatabaseMissing('audit_logs', ['action' => 'course.exported', 'subject_key' => 'offerings:'.$course->id]);
     }
 
     public function test_invalid_packages_leave_the_target_unchanged(): void

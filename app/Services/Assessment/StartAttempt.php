@@ -58,7 +58,7 @@ class StartAttempt
                 'state' => AttemptState::Active,
             ]);
             $this->paper->generate($attempt);
-            $this->ledger->audit(AssessmentEvent::ExamStarted, $attempt->id, $user->id, [], $attempt->id);
+            $this->ledger->audit(AssessmentEvent::ExamStarted, $attempt, $user->id, [], $attempt->id);
 
             return $attempt;
         }, 3);

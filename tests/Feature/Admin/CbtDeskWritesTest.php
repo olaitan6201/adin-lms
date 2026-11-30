@@ -56,7 +56,7 @@ class CbtDeskWritesTest extends AssessmentCase
 
         $exam = Examination::sole();
         $this->assertSame('Mid-term', $item->fresh()->title);
-        $this->assertSame($exam->id, AuditLog::where('action', 'examination.scheduled')->sole()->subject_key);
+        $this->assertSame('examinations:'.$exam->id, AuditLog::where('action', 'examination.scheduled')->sole()->subject_key);
         $this->as($this->officer)->post('/admin/cbt/examinations', $payload)->assertSessionHasErrors('item');
         $this->assertSame(1, Examination::count());
 

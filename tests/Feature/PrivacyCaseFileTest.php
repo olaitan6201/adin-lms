@@ -35,7 +35,7 @@ class PrivacyCaseFileTest extends TestCase
         }
 
         $this->assertSame(PrivacyCaseStage::Closed, $case->fresh()->stage);
-        $this->assertDatabaseHas('audit_logs', ['action' => 'privacy.case_advanced', 'subject_key' => $case->id]);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'privacy.case_advanced', 'subject_key' => 'privacy_case_files:'.$case->id]);
         $this->withoutVite()->get('/operations/privacy')->assertInertia(fn (Page $p) => $p
             ->where('cases.data.0.evidence', 'RECEIPT-3')->where('cases.data.0.stage', 'closed')->has('cases.links')
             ->has('cases.data.0.receipts', 5)->where('cases.data.0.receipts.0.actor', $owner->full_name)

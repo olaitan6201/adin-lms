@@ -35,7 +35,7 @@ class ModerationEvidenceController
             'policy' => $grade->policy->only('version', 'rounding_rule'),
             'boundaries' => GradeBoundary::where('policy_id', $grade->policy_id)
                 ->orderByDesc('minimum_percent')->get(['minimum_percent', 'grade']),
-            'history' => AuditLog::where('subject_key', $grade->id)->orderBy('id')
+            'history' => AuditLog::where('subject_key', AuditLog::subject($grade))->orderBy('id')
                 ->with('actor:id,full_name')->get()->map(fn ($event) => [
                     'action' => $event->action,
                     'at' => $event->occurred_at,

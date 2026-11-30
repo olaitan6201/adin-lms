@@ -165,7 +165,7 @@ class NativeAssessmentPackageTest extends AssessmentCase
         $zip->close();
         $this->postJson("/operations/courses/$target->id/import", ['package' => $package])->assertUnprocessable();
         $this->assertDatabaseMissing('gradebooks', ['offering_id' => $target->id]);
-        $this->assertDatabaseMissing('audit_logs', ['action' => 'course.imported', 'subject_key' => $target->id]);
+        $this->assertDatabaseMissing('audit_logs', ['action' => 'course.imported', 'subject_key' => 'offerings:'.$target->id]);
         $foreign = QuestionBank::forceCreate(['topic' => 'Other department', 'course_id' => CurriculumCourse::factory()->create()->course_id]);
         ExamSlot::whereNotNull('draw_from_bank_id')->update(['draw_from_bank_id' => $foreign->id]);
         $this->getJson($path)->assertUnprocessable()->assertJsonValidationErrors('package');

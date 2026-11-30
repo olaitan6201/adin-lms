@@ -5,6 +5,7 @@ namespace App\Services\Admin;
 use App\Enums\Assessment\IntegrityEvent;
 use App\Models\AuditLog;
 use App\Models\Examination;
+use Illuminate\Support\Str;
 
 /**
  * Integrity and invigilation events recorded for sittings, newest first.
@@ -21,15 +22,7 @@ final class CbtIntegrityLog
             ->orderByDesc('occurred_at')
             ->limit($limit)
             ->get();
-        $examIds = $logs->map(function (AuditLog $log): ?string {
-            if ($log->attempt?->exam_id) {
-                return $log->attempt->exam_id;
-            }
-
-            return in_array($log->action, [IntegrityEvent::PolicySet->value, IntegrityEvent::PageHidden->value], true)
-                ? $log->subject_key
-                : null;
-        })->filter()->unique();
+        $examIds = $logs->map(fn (AuditLog $log): ?string => $this->examId($log))->filter()->unique();
         $titles = Examination::query()
             ->whereIn('id', $examIds)
             ->with('item:id,title')
@@ -37,10 +30,7 @@ final class CbtIntegrityLog
             ->mapWithKeys(fn (Examination $exam): array => [$exam->id => $exam->item?->title]);
 
         return $logs->map(function (AuditLog $log) use ($titles): array {
-            $examId = $log->attempt?->exam_id
-                ?? (in_array($log->action, [IntegrityEvent::PolicySet->value, IntegrityEvent::PageHidden->value], true)
-                    ? $log->subject_key
-                    : null);
+            $examId = $this->examId($log);
 
             return [
                 'time' => $log->occurred_at->timezone(config('app.timezone'))->format('d M, H:i'),
@@ -54,6 +44,17 @@ final class CbtIntegrityLog
                 'exam' => $titles[$examId] ?? null,
             ];
         })->all();
+    }
+
+    private function examId(AuditLog $log): ?string
+    {
+        if ($log->attempt?->exam_id) {
+            return $log->attempt->exam_id;
+        }
+
+        return in_array($log->action, [IntegrityEvent::PolicySet->value, IntegrityEvent::PageHidden->value], true)
+            ? Str::after($log->subject_key, 'examinations:')
+            : null;
     }
 
     private function label(string $action): string

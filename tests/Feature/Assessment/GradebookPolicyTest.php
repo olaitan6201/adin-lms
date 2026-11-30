@@ -35,7 +35,7 @@ class GradebookPolicyTest extends AssessmentCase
         $this->assertTrue($maximum->isEqualTo('10'));
         $this->assertDatabaseHas('audit_logs', [
             'action' => 'gradebook.activate',
-            'subject_key' => $book->id,
+            'subject_key' => 'gradebooks:'.$book->id,
             'actor_id' => $this->officer->id,
         ]);
     }
@@ -88,7 +88,7 @@ class GradebookPolicyTest extends AssessmentCase
         $this->assertSame(2, GradingPolicyItem::where('policy_id', $book->policy_id)->count());
         $this->assertDatabaseHas('audit_logs', [
             'action' => 'gradebook.amend',
-            'subject_key' => $book->id,
+            'subject_key' => 'gradebooks:'.$book->id,
             'actor_id' => $this->officer->id,
         ]);
     }

@@ -7,6 +7,7 @@ use App\Models\AuditLog;
 use App\Models\Examination;
 use App\Models\ExaminationAttempt;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 
 final class ExamIntegrity
@@ -18,7 +19,7 @@ final class ExamIntegrity
             abort_if(ExaminationAttempt::where('exam_id', $exam->id)->exists(), 409, 'Candidates have already started.');
             $policy = ['observe_visibility' => $observe, 'prevent_copy' => $preventCopy];
             $exam->forceFill(['security_policy' => array_merge($exam->security_policy ?? [], $policy)])->save();
-            $this->event(IntegrityEvent::PolicySet, $actor, $exam->id, null, $policy);
+            $this->event(IntegrityEvent::PolicySet, $actor, $exam, null, $policy);
         });
     }
 
@@ -47,26 +48,26 @@ final class ExamIntegrity
                 return;
             }
 
-            $this->event(IntegrityEvent::PageHidden, $actor, $attempt->exam_id, $attempt->id);
+            $this->event(IntegrityEvent::PageHidden, $actor, $attempt->exam, $attempt->id);
         }, 3);
     }
 
     public function review(Examination $exam, AuditLog $signal, User $actor, string $note): void
     {
         DB::transaction(function () use ($exam, $signal, $actor, $note) {
-            $signal = AuditLog::where('subject_key', $exam->id)->where('action', IntegrityEvent::PageHidden)
+            $signal = AuditLog::where('subject_key', AuditLog::subject($exam))->where('action', IntegrityEvent::PageHidden)
                 ->lockForUpdate()->findOrFail($signal->id);
-            abort_if(AuditLog::where('subject_key', $signal->id)->where('action', IntegrityEvent::Reviewed)->exists(), 409);
-            $this->event(IntegrityEvent::Reviewed, $actor, $signal->id, $signal->attempt_id, ['note' => $note]);
+            abort_if(AuditLog::where('subject_key', AuditLog::entry($signal->id))->where('action', IntegrityEvent::Reviewed)->exists(), 409);
+            $this->event(IntegrityEvent::Reviewed, $actor, $signal, $signal->attempt_id, ['note' => $note]);
         });
     }
 
-    private function event(IntegrityEvent $event, User $actor, string $subject, ?string $attempt, array $details = []): void
+    private function event(IntegrityEvent $event, User $actor, Model $subject, ?string $attempt, array $details = []): void
     {
         AuditLog::forceCreate([
             'action' => $event->value,
             'actor_id' => $actor->id,
-            'subject_key' => $subject,
+            'subject_key' => AuditLog::subject($subject),
             'attempt_id' => $attempt,
             'occurred_at' => now(),
             'details' => $details,

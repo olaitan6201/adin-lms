@@ -29,7 +29,7 @@ final class LegacyNoticeRuleTest extends CommunityTestCase
         $this->travel(3)->hours();
         $lesson->forceFill(['prerequisite_id' => null])->saveQuietly();
         $legacy = AuditLog::forceCreate([
-            'action' => CommunityAuditAction::LessonPrerequisiteChanged->value, 'subject_key' => $lesson->id, 'occurred_at' => now(),
+            'action' => CommunityAuditAction::LessonPrerequisiteChanged->value, 'subject_key' => 'modules:'.$lesson->id, 'occurred_at' => now(),
         ]);
         $notices = Notification::where('event_key', 'material:'.$version->id);
         $this->artisan('community:notify')->assertSuccessful();

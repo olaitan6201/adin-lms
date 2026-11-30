@@ -70,9 +70,9 @@ class AssignmentDeskAuthorityTest extends AssessmentCase
 
         $recorded = AuditLog::where('action', 'score.recorded')->sole();
         $moderated = AuditLog::where('action', 'score.moderated')->sole();
-        $this->assertSame($revisions[0]->id, $recorded->subject_key);
+        $this->assertSame('assessment_scores:'.$revisions[0]->id, $recorded->subject_key);
         $this->assertSame($this->marker->id, $recorded->actor_id);
-        $this->assertSame($revisions[1]->id, $moderated->subject_key);
+        $this->assertSame('assessment_scores:'.$revisions[1]->id, $moderated->subject_key);
         $this->assertSame($this->officer->id, $moderated->actor_id);
         $this->assertSame('Revised after the learner correction request', $moderated->details['reason']);
         $this->assertSame(6.0, (float) $moderated->details['previous_points']);

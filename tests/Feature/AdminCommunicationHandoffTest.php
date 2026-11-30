@@ -67,7 +67,7 @@ final class AdminCommunicationHandoffTest extends TestCase
 
         $this->assertSame('pending', $delivery->fresh()->status->value);
         $this->assertSame(1, AuditLog::where('action', 'community.delivery.retried')
-            ->where('subject_key', $delivery->id)
+            ->where('subject_key', AuditLog::subject($delivery))
             ->count());
     }
 

@@ -80,7 +80,7 @@ class GradebookController
         abort_unless($ownsResult || $staff, 404);
 
         $inputs = GradeInputResource::collection(app(FrozenGradeInputs::class)->forGrade($grade))->resolve($request);
-        $ledger->audit(AssessmentEvent::GradeExported, $grade->id, $request->user()->id);
+        $ledger->audit(AssessmentEvent::GradeExported, $grade, $request->user()->id);
 
         if ($request->query('format') === 'pdf') {
             return app(PublishedResultPdf::class)->download($grade, $inputs);

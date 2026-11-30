@@ -58,7 +58,7 @@ class ExamAuthorController
             ])->save();
             $events->audit(
                 AssessmentEvent::AccommodationApproved,
-                $record->id,
+                $record,
                 $request->user()->id,
                 $record->overrides,
             );

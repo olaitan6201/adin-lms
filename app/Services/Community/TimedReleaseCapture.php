@@ -42,7 +42,7 @@ final class TimedReleaseCapture
         $changedAt = now();
         AuditLog::forceCreate([
             'action' => CommunityAuditAction::LessonPrerequisiteChanged->value,
-            'subject_key' => $module->id,
+            'subject_key' => AuditLog::subject($module),
             'occurred_at' => $changedAt,
             'details' => ['previous' => $module->getRawOriginal('prerequisite_id'), 'microsecond' => $changedAt->micro],
         ]);
@@ -50,11 +50,11 @@ final class TimedReleaseCapture
 
     private function prerequisiteAt(Module $module, CarbonImmutable $at): ?string
     {
-        $changes = AuditLog::where('subject_key', $module->id)
+        $changes = AuditLog::where('subject_key', AuditLog::subject($module))
             ->where('action', CommunityAuditAction::LessonPrerequisiteChanged->value)
             ->where('occurred_at', '>=', $at)->orderBy('occurred_at')->orderBy('id');
         foreach ($changes->cursor() as $change) {
-            $details = $change->details ?? AuditLog::where('subject_key', $change->id)
+            $details = $change->details ?? AuditLog::where('subject_key', AuditLog::entry($change->id))
                 ->where('action', CommunityAuditAction::PrerequisiteHistoryReconciled->value)->first()?->details;
             if (! is_array($details) || ! array_key_exists('previous', $details) || ! isset($details['microsecond'])) {
                 throw new \RuntimeException("Missing rule history for {$change->id}; run community:reconcile-rule before retry.");

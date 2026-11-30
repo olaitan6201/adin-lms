@@ -62,7 +62,7 @@ foreach (['registered' => 1, 'withdrawn' => 2] as $state => $revision) {
     $row = DB::table('enrolments')->where('student_id', $student->id)->where('offering_id', $offering->id)->sole();
     $original ??= $row->id;
     if ($row->id !== $original || $row->status !== $state || (int) $row->source_revision !== $revision
-        || DB::table('audit_logs')->where('subject_key', $original)->where('action', 'roster.registration.started')->count() !== 1) {
+        || DB::table('audit_logs')->where('subject_key', 'enrolments:'.$original)->where('action', 'roster.registration.started')->count() !== 1) {
         throw new RuntimeException('Replay changed committed state or registration history.');
     }
     echo "PASS roster: contender $pid waited; revision $revision $state preserved; same enrolment and one interval.\n";

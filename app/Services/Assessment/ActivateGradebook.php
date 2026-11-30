@@ -54,7 +54,7 @@ class ActivateGradebook
             $this->snapshot($policy, $item, $row, $position);
         }
 
-        $this->ledger->audit(AssessmentEvent::GradebookActivated, $book->id, $actor->id, [
+        $this->ledger->audit(AssessmentEvent::GradebookActivated, $book, $actor->id, [
             'policy_id' => $policy->id,
             'version' => $policy->version,
         ]);
@@ -90,7 +90,7 @@ class ActivateGradebook
         }
 
         $book->forceFill(['policy_id' => $policy->id])->save();
-        $this->ledger->audit(AssessmentEvent::PolicyAmended, $book->id, $actor->id, [
+        $this->ledger->audit(AssessmentEvent::PolicyAmended, $book, $actor->id, [
             'previous_policy_id' => $previous->id,
             'policy_id' => $policy->id,
             'version' => $policy->version,

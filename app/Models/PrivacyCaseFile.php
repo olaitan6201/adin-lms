@@ -5,8 +5,8 @@ namespace App\Models;
 use App\Enums\OperationsEvent;
 use App\Enums\PrivacyCaseKind;
 use App\Enums\PrivacyCaseStage;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 
 final class PrivacyCaseFile extends DomainModel
 {
@@ -15,9 +15,11 @@ final class PrivacyCaseFile extends DomainModel
         return ['kind' => PrivacyCaseKind::class, 'stage' => PrivacyCaseStage::class];
     }
 
-    public function receipts(): HasMany
+    /** Advance receipts recorded against this case, oldest first. */
+    public function receipts(): Builder
     {
-        return $this->hasMany(AuditLog::class, 'subject_key')->where('action', OperationsEvent::CaseAdvanced->value)
+        return AuditLog::where('subject_key', AuditLog::subject($this))
+            ->where('action', OperationsEvent::CaseAdvanced->value)
             ->orderBy('occurred_at')->orderBy('id');
     }
 

@@ -81,7 +81,7 @@ final class NotificationSettingsController
     {
         AuditLog::forceCreate([
             'actor_id' => $request->user()->id,
-            'subject_key' => $request->user()->id,
+            'subject_key' => AuditLog::subject($request->user()),
             'action' => $action->value,
             'occurred_at' => now(),
             'details' => $details === [] ? null : $details,

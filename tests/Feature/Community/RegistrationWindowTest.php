@@ -76,7 +76,7 @@ final class RegistrationWindowTest extends CommunityTestCase
     private function start(string $login, CarbonImmutable $at): void
     {
         AuditLog::forceCreate([
-            'subject_key' => $this->registration($login)->id,
+            'subject_key' => 'enrolments:'.$this->registration($login)->id,
             'action' => RosterAuditAction::RegistrationStarted->value,
             'occurred_at' => $at,
             'details' => ['source_revision' => 2, 'start_provenance' => RosterStartProvenance::Reactivation->value],

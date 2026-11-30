@@ -36,7 +36,7 @@ final class ReviseAssignment
                 'group_work' => (bool) ($data['group_work'] ?? false),
                 'late_policy' => ['allow' => (bool) ($data['allow_late'] ?? false)],
             ])->save();
-            $this->ledger->audit(AssessmentEvent::AssignmentRevised, $locked->id, $actor->id, [
+            $this->ledger->audit(AssessmentEvent::AssignmentRevised, $locked, $actor->id, [
                 'before' => $before,
                 'after' => [
                     'title' => $item->title,

@@ -33,10 +33,10 @@ class GradebookPublishTest extends GradebookPublishCase
         $logs = AuditLog::where('action', 'grade.publish')->get()->keyBy('subject_key');
         $this->assertSame(3, $logs->count());
         $secondGrade = $this->gradeFor($second);
-        $this->assertSame($this->officer->id, $logs[$secondGrade->id]->actor_id);
-        $this->assertSame(1, $logs[$secondGrade->id]->details['publication']);
-        $this->assertSame($this->book()->id, $logs[$publication->id]->details['gradebook']);
-        $this->assertSame(2, $logs[$publication->id]->details['results']);
+        $this->assertSame($this->officer->id, $logs['grades:'.$secondGrade->id]->actor_id);
+        $this->assertSame(1, $logs['grades:'.$secondGrade->id]->details['publication']);
+        $this->assertSame($this->book()->id, $logs['gradebook_publications:'.$publication->id]->details['gradebook']);
+        $this->assertSame(2, $logs['gradebook_publications:'.$publication->id]->details['results']);
         $this->as($this->member->student->user)->get($this->sheetFor($this->member))->assertOk();
         $this->as($second->student->user)->get($this->sheetFor($second))->assertOk();
     }

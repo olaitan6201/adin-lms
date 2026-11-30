@@ -2,7 +2,9 @@
 
 namespace App\Services\Operations;
 
+use App\Enums\OperationsEvent;
 use App\Http\Resources\Operations\CaseFileResource;
+use App\Models\AuditLog;
 use App\Models\PrivacyCaseFile;
 use Illuminate\Pagination\Paginator;
 
@@ -39,9 +41,19 @@ final class PrivacyDeskPage
 
     private function cases(): Paginator
     {
-        return PrivacyCaseFile::with(['owner:id,full_name', 'receipts.actor:id,full_name'])
+        $cases = PrivacyCaseFile::with('owner:id,full_name')
             ->orderByDesc('updated_at')
             ->orderByDesc('id')
             ->simplePaginate(15);
+        $receipts = AuditLog::with('actor:id,full_name')
+            ->whereIn('subject_key', $cases->getCollection()->map(fn (PrivacyCaseFile $case): string => AuditLog::subject($case)))
+            ->where('action', OperationsEvent::CaseAdvanced->value)
+            ->orderBy('occurred_at')->orderBy('id')
+            ->get()->groupBy('subject_key');
+        $cases->getCollection()->each(function (PrivacyCaseFile $case) use ($receipts): void {
+            $case->setRelation('receipts', $receipts->get(AuditLog::subject($case), collect()));
+        });
+
+        return $cases;
     }
 }

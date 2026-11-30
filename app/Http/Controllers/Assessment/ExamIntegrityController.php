@@ -21,9 +21,10 @@ class ExamIntegrityController
     public function show(Examination $exam): Page
     {
         Gate::authorize('mark', $exam->item);
-        $signals = AuditLog::where('subject_key', $exam->id)->where('action', IntegrityEvent::PageHidden)
+        $signals = AuditLog::where('subject_key', AuditLog::subject($exam))->where('action', IntegrityEvent::PageHidden)
             ->with(['attempt.enrolment.student:id,matric_number'])->orderByDesc('id')->simplePaginate(30);
-        $reviews = AuditLog::whereIn('subject_key', $signals->pluck('id'))->where('action', IntegrityEvent::Reviewed)
+        $reviews = AuditLog::whereIn('subject_key', $signals->pluck('id')->map(fn (string $id): string => AuditLog::entry($id)))
+            ->where('action', IntegrityEvent::Reviewed)
             ->with('actor:id,full_name')->get()->keyBy('subject_key');
 
         return Inertia::render('Assessments/Integrity', [
@@ -36,8 +37,8 @@ class ExamIntegrityController
                 'learner' => $s->attempt->enrolment->student->matric_number,
                 'ordinal' => $s->attempt->ordinal,
                 'at' => $s->occurred_at,
-                'note' => $reviews->get($s->id)?->details['note'] ?? null,
-                'reviewer' => $reviews->get($s->id)?->actor?->full_name,
+                'note' => $reviews->get(AuditLog::entry($s->id))?->details['note'] ?? null,
+                'reviewer' => $reviews->get(AuditLog::entry($s->id))?->actor?->full_name,
             ]),
         ]);
     }

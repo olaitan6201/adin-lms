@@ -122,7 +122,7 @@ class AssignmentDeskTest extends AssessmentCase
         $this->assertSame(['pdf', 'docx'], $fresh->accepted_formats);
         $this->assertSame('Essay: revised', $fresh->item->title);
         $audit = AuditLog::where('action', 'assignment.revised')->firstOrFail();
-        $this->assertSame($assignment->id, $audit->subject_key);
+        $this->assertSame('assignments:'.$assignment->id, $audit->subject_key);
         $this->assertSame($this->officer->id, $audit->actor_id);
         $this->assertArrayHasKey('before', $audit->details);
     }

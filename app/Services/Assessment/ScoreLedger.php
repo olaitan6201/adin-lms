@@ -8,6 +8,7 @@ use App\Models\AssessmentScore;
 use App\Models\AuditLog;
 use App\Models\Enrolment;
 use Brick\Math\BigDecimal;
+use Illuminate\Database\Eloquent\Model;
 
 class ScoreLedger
 {
@@ -52,21 +53,21 @@ class ScoreLedger
             $details['supersedes'] = $previous->revision;
             $details['previous_points'] = DeskPoints::show((string) $previous->points);
         }
-        $this->audit($event, $score->id, $actor, $details);
+        $this->audit($event, $score, $actor, $details);
 
         return $score;
     }
 
     public function audit(
         AssessmentEvent $action,
-        string $subject,
+        Model $subject,
         ?string $actor,
         array $details = [],
         ?string $attempt = null,
     ): void {
         AuditLog::forceCreate([
             'action' => $action->value,
-            'subject_key' => $subject,
+            'subject_key' => AuditLog::subject($subject),
             'actor_id' => $actor,
             'occurred_at' => now(),
             'details' => $details,

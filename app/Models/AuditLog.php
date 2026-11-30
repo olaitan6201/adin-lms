@@ -20,7 +20,18 @@ class AuditLog extends DomainModel
      */
     public static function subject(Model $subject): string
     {
-        return $subject->getTable().':'.$subject->getKey();
+        return self::key($subject->getTable(), (string) $subject->getKey());
+    }
+
+    public static function key(string $table, string $key): string
+    {
+        return $table.':'.$key;
+    }
+
+    /** Address another trail entry, such as a review receipt for an earlier signal. */
+    public static function entry(string $id): string
+    {
+        return self::key((new self)->getTable(), $id);
     }
 
     protected function casts(): array

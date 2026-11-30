@@ -38,7 +38,7 @@ final class RegistrationInterval
         }
 
         AuditLog::forceCreate([
-            'subject_key' => $id,
+            'subject_key' => AuditLog::key('enrolments', $id),
             'action' => RosterAuditAction::RegistrationStarted->value,
             'occurred_at' => $start,
             'details' => [
@@ -62,7 +62,7 @@ final class RegistrationInterval
             ->groupBy('subject_key');
 
         $registrations->leftJoinSub($starts, 'registration_start', function (JoinClause $start): void {
-            $start->on(DB::raw('cast(enrolments.id as char(36))'), '=', 'registration_start.subject_key');
+            $start->on(DB::raw('cast(enrolments.id as char(36))'), '=', DB::raw("replace(registration_start.subject_key, 'enrolments:', '')"));
         })->whereRaw(
             'coalesce(registration_start.started_at, enrolments.enrolled_at, enrolments.updated_at, enrolments.created_at) <= ?',
             [$cutoff],
@@ -96,6 +96,6 @@ final class RegistrationInterval
     /** @return Builder<AuditLog> */
     private static function starts(string $enrolmentId): Builder
     {
-        return AuditLog::where('subject_key', $enrolmentId)->where('action', RosterAuditAction::RegistrationStarted);
+        return AuditLog::where('subject_key', AuditLog::key('enrolments', $enrolmentId))->where('action', RosterAuditAction::RegistrationStarted);
     }
 }

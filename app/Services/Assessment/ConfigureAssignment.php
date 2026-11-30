@@ -44,7 +44,7 @@ class ConfigureAssignment
                 ]);
             }
             if ($actor !== null) {
-                $this->ledger->audit(AssessmentEvent::AssignmentConfigured, $assignment->id, $actor->id, [
+                $this->ledger->audit(AssessmentEvent::AssignmentConfigured, $assignment, $actor->id, [
                     'item' => $item->id,
                     'title' => $item->title,
                 ]);

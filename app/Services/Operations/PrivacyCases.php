@@ -38,7 +38,7 @@ final class PrivacyCases
 
         $receipt = $this->record($operator, $subject, $operation, $reference, $days);
         $details = ['operation' => $operation->value, 'reference' => $reference, 'receipt' => $receipt->id];
-        OperationsAudit::record($operator, OperationsEvent::PrivacyApproved, $subject->id, $days === null ? $details : $details + ['days' => $days]);
+        OperationsAudit::record($operator, OperationsEvent::PrivacyApproved, $subject, $days === null ? $details : $details + ['days' => $days]);
 
         return $receipt;
     }
@@ -57,7 +57,7 @@ final class PrivacyCases
             $locked = User::whereKey($subject->id)->lockForUpdate()->firstOrFail();
             $result = $this->actions->run($operation, $locked, $receipt);
             $receipt->markSpent($operator);
-            OperationsAudit::record($operator, OperationsEvent::PrivacyExecuted, $subject->id, [
+            OperationsAudit::record($operator, OperationsEvent::PrivacyExecuted, $subject, [
                 'operation' => $operation->value, 'receipt' => $receipt->id,
             ]);
 

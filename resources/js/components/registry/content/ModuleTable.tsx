@@ -28,7 +28,7 @@ export function ModuleTable({
                     Add lesson
                 </Action>
             }
-            columns={['Order', 'Lesson', 'Kind', 'Items', 'Progress', 'State', '']}
+            columns={['Order', 'Lesson', 'Kind', 'Items', 'Learner progress', 'State', '']}
             rows={modules.map((module) => [
                 <span key="order" className="font-mono text-[11.5px] text-ink-500">
                     {module.order}

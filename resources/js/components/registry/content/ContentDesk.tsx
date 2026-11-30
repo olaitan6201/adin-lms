@@ -42,7 +42,7 @@ export function ContentDesk({
             eyebrow="Content library"
             title="Content library"
             description="Weekly lessons, the resources attached to them and the authoring checklist for one offering, read from the live content pipeline."
-            tabs={[['Lessons', counts.lessons], ['Resources', counts.resources], ['Checklist', checks.length]]}
+            tabs={[['Lessons', counts.lessons], ['Resource register', counts.resources], ['Authoring checklist', checks.length]]}
             active={tab}
             select={setTab}
             actions={

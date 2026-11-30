@@ -1,7 +1,7 @@
 import { PortalField } from '@/components/forms/PortalForm';
 import { ExamWindowControls } from '@/components/assessments/exams/ExamWindowControls';
 import { FixedQuestionSelections } from '@/components/assessments/questions/FixedQuestionSelections';
-import { RandomTopicSlots } from '@/components/assessments/questions/RandomTopicSlots';
+import { RandomTopicSlots, type DrawRow } from '@/components/assessments/questions/RandomTopicSlots';
 import type { CbtBlueprint, CbtDeskData } from '@/types/assessments/cbtDesk';
 
 export function ExaminationFields({
@@ -18,8 +18,8 @@ export function ExaminationFields({
     defaults: CbtDeskData['defaults'];
     points: Record<string, string>;
     setPoints: React.Dispatch<React.SetStateAction<Record<string, string>>>;
-    draws: string[];
-    setDraws: (values: string[]) => void;
+    draws: DrawRow[];
+    setDraws: (values: DrawRow[]) => void;
     total: string | null;
     errors: Record<string, string>;
 }) {

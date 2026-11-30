@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { SubmitButton } from '@/components/forms/PortalForm';
 import type { BankQuestion } from '@/components/assessments/contracts';
 import { FixedQuestionSelections } from './FixedQuestionSelections';
-import { RandomTopicSlots } from './RandomTopicSlots';
+import { RandomTopicSlots, type DrawRow } from './RandomTopicSlots';
 
 type Props = {
     item: string;
@@ -20,8 +20,8 @@ type Props = {
 
 export function QuestionPicker({ item, maximum, questions, topics }: Props) {
     const [points, setPoints] = useState<Record<string, string>>({});
-    const [draws, setDraws] = useState<string[]>([]);
-    const total = selectionTotal([...Object.values(points), ...draws]);
+    const [draws, setDraws] = useState<DrawRow[]>([]);
+    const total = selectionTotal([...Object.values(points), ...draws.map((row) => row.points)]);
 
     return (
         <Form

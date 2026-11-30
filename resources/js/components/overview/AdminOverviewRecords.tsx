@@ -4,27 +4,34 @@ import { Action } from '@/components/ui/controls/Action';
 import { Table } from '@/components/ui/data-display/Table';
 import type { AdminOverviewData } from '@/types/insights/adminOverview';
 
+const STATES: Record<string, { tone: string; label: string }> = {
+    good: { tone: 'emerald', label: 'On target' },
+    warn: { tone: 'amber', label: 'Watch' },
+    unknown: { tone: 'slate', label: 'Not measured' },
+};
+
 export function ServiceHealth({ service }: { service: AdminOverviewData['service'] }) {
     return (
         <Card title="Service health" subtitle={service.subtitle}>
             {service.metrics.length > 0 && (
                 <ul className="divide-y divide-ink-100">
-                    {service.metrics.map(metric => (
-                        <li key={metric.label} className="flex items-center justify-between gap-3 py-2.5">
-                            <span className="text-[13px] text-ink-600">{metric.label}</span>
-                            <span className="flex shrink-0 items-center gap-2">
-                                <span
-                                    className="whitespace-nowrap text-[13px] font-semibold text-ink-800 tnum"
-                                    title={`Target ${metric.target}`}
-                                >
-                                    {metric.value}
+                    {service.metrics.map(metric => {
+                        const state = STATES[metric.state] ?? STATES.unknown;
+                        return (
+                            <li key={metric.label} className="flex items-center justify-between gap-3 py-2.5">
+                                <span className="text-[13px] text-ink-600">{metric.label}</span>
+                                <span className="flex shrink-0 items-center gap-2">
+                                    <span
+                                        className="whitespace-nowrap text-[13px] font-semibold text-ink-800 tnum"
+                                        title={`Target ${metric.target}`}
+                                    >
+                                        {metric.value}
+                                    </span>
+                                    <Badge tone={state.tone}>{state.label}</Badge>
                                 </span>
-                                <Badge tone={metric.state === 'good' ? 'emerald' : 'amber'}>
-                                    {metric.state === 'good' ? 'On target' : 'Watch'}
-                                </Badge>
-                            </span>
-                        </li>
-                    ))}
+                            </li>
+                        );
+                    })}
                 </ul>
             )}
             {service.metrics.length === 0 && (

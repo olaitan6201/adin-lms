@@ -16,7 +16,7 @@ export type AdminOverviewData = {
     enrolment: Series & { session: string; subtitle: string };
     service: {
         subtitle: string;
-        metrics: { label: string; value: string; target: string; state: string }[];
+        metrics: { label: string; value: string; target: string; state: 'good' | 'warn' | 'unknown' }[];
         backup: { title: string; note: string } | null;
     };
     approvals: {

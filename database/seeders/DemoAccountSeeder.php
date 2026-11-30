@@ -111,7 +111,7 @@ class DemoAccountSeeder extends Seeder
             return;
         }
 
-        $officer = User::where('email', 'officer@adin-u.test')->firstOrFail();
+        $officer = User::where('email', 'officer@demo.example.test')->firstOrFail();
         (new GuardianAccess)->forceFill([
             'guardian_id' => $guardian->id,
             'student_id' => $student->id,

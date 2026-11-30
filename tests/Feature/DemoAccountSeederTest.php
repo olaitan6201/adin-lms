@@ -24,14 +24,14 @@ final class DemoAccountSeederTest extends TestCase
         $this->seed();
 
         $accounts = [
-            'root@demo.example.test' => RoleCode::SuperAdmin,
-            'ict@demo.example.test' => RoleCode::IctAdmin,
-            'dean@demo.example.test' => RoleCode::Dean,
-            'hod@demo.example.test' => RoleCode::HeadOfDepartment,
-            'exams@demo.example.test' => RoleCode::ExaminationOfficer,
-            'qa@demo.example.test' => RoleCode::QualityAssuranceOfficer,
-            'registrar@demo.example.test' => RoleCode::Registrar,
-            'guardian@demo.example.test' => RoleCode::Guardian,
+            'root@adin-u.test' => RoleCode::SuperAdmin,
+            'ict@adin-u.test' => RoleCode::IctAdmin,
+            'dean@adin-u.test' => RoleCode::Dean,
+            'hod@adin-u.test' => RoleCode::HeadOfDepartment,
+            'exams@adin-u.test' => RoleCode::ExaminationOfficer,
+            'qa@adin-u.test' => RoleCode::QualityAssuranceOfficer,
+            'registrar@adin-u.test' => RoleCode::Registrar,
+            'guardian@adin-u.test' => RoleCode::Guardian,
         ];
 
         foreach ($accounts as $email => $code) {
@@ -54,10 +54,10 @@ final class DemoAccountSeederTest extends TestCase
     {
         $this->seed();
 
-        $dean = RoleGrant::whereHas('user', fn ($user) => $user->where('email', 'dean@demo.example.test'))->sole();
+        $dean = RoleGrant::whereHas('user', fn ($user) => $user->where('email', 'dean@adin-u.test'))->sole();
         $this->assertSame(Faculty::where('code', 'DEMO-SCI')->sole()->id, $dean->accessScope->faculty_id);
 
-        $hod = RoleGrant::whereHas('user', fn ($user) => $user->where('email', 'hod@demo.example.test'))->sole();
+        $hod = RoleGrant::whereHas('user', fn ($user) => $user->where('email', 'hod@adin-u.test'))->sole();
         $this->assertSame(Department::where('code', 'DEMO-CS')->sole()->id, $hod->accessScope->department_id);
     }
 
@@ -65,7 +65,7 @@ final class DemoAccountSeederTest extends TestCase
     {
         $this->seed();
 
-        $guardian = User::where('email', 'guardian@demo.example.test')->sole();
+        $guardian = User::where('email', 'guardian@adin-u.test')->sole();
         $access = GuardianAccess::where('guardian_id', $guardian->id)->sole();
 
         $this->assertSame(Student::where('external_student_id', 'DEMO-ADA')->sole()->id, $access->student_id);

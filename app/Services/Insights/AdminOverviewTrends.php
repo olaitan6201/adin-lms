@@ -8,25 +8,29 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Carbon;
 
 /**
- * Month-end series for the overview cards. Every point is read from the scoped
- * offerings, so an empty term renders a flat series instead of fabricated history.
+ * Month-end series for the overview cards. The window is the current month and
+ * the six before it; every point is read from the scoped offerings, so an empty
+ * window renders a flat series instead of fabricated history.
  */
 final class AdminOverviewTrends
 {
-    /** @return array{labels: list<string>, enrolment: list<int>, delivery: list<int>, lecturers: list<int>, material: list<int>} */
-    public function series(Builder $offerings, ?string $startsOn): array
+    private const MONTHS_BACK = 6;
+
+    /** @return array{labels: list<string>, periods: list<string>, enrolment: list<int>, delivery: list<int>, lecturers: list<int>, material: list<int>} */
+    public function series(Builder $offerings): array
     {
-        $base = Carbon::parse($startsOn ?? now('UTC')->startOfMonth())->startOfMonth();
-        $labels = array_map(
-            fn (int $offset): string => $base->copy()->addMonths($offset)->format('M'),
-            range(0, 11),
+        $base = now('UTC')->startOfMonth()->subMonths(self::MONTHS_BACK);
+        $months = array_map(
+            fn (int $offset): Carbon => $base->copy()->addMonths($offset),
+            range(0, self::MONTHS_BACK),
         );
         $enrolment = $this->cumulative($this->studentStarts(clone $offerings), $base);
         $delivery = $this->cumulative($this->offeringStarts(clone $offerings), $base);
         $lecturers = $this->cumulative($this->lecturerStarts(clone $offerings), $base);
 
         return [
-            'labels' => $labels,
+            'labels' => array_map(fn (Carbon $month): string => $month->format('M'), $months),
+            'periods' => array_map(fn (Carbon $month): string => $month->format('Y-m'), $months),
             'enrolment' => $enrolment,
             'delivery' => $delivery,
             'lecturers' => $lecturers,
@@ -92,13 +96,13 @@ final class AdminOverviewTrends
             return [];
         }
 
-        $counts = array_fill(0, 12, 0);
+        $counts = array_fill(0, self::MONTHS_BACK + 1, 0);
         foreach ($modules as $module) {
             if ($module->first_at === null) {
                 continue;
             }
             $index = $this->index(Carbon::parse($module->first_at, 'UTC'), $base);
-            if ($index >= 0 && $index < 12) {
+            if ($index >= 0 && $index <= self::MONTHS_BACK) {
                 $counts[$index]++;
             }
         }
@@ -118,10 +122,10 @@ final class AdminOverviewTrends
      */
     private function cumulative(array $moments, Carbon $base): array
     {
-        $counts = array_fill(0, 12, 0);
+        $counts = array_fill(0, self::MONTHS_BACK + 1, 0);
         foreach ($moments as $moment) {
             $index = $this->index($moment, $base);
-            if ($index >= 0 && $index < 12) {
+            if ($index >= 0 && $index <= self::MONTHS_BACK) {
                 $counts[$index]++;
             }
         }

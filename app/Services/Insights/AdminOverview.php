@@ -26,7 +26,7 @@ final class AdminOverview
         $offerings = $this->scope->offerings($user, ReportAudience::Institution)
             ->reorder();
         $period = $this->academics->selectPeriod($offerings, $filters);
-        $series = $this->trends->series(clone $offerings, $period['starts_on']);
+        $series = $this->trends->series(clone $offerings);
         $snapshot = $this->academics->snapshot(clone $offerings, $series, $period);
         $canManageExams = $this->authority->institutionAllows($user, PermissionCode::ExaminationsManage);
         $examinations = $canManageExams
@@ -44,6 +44,7 @@ final class AdminOverview
                 'session' => $period['session'],
                 'subtitle' => 'Registered students at each month end',
                 'labels' => $series['labels'],
+                'periods' => $series['periods'],
                 'values' => $series['enrolment'],
             ],
             'service' => $this->health->summary(),
@@ -58,6 +59,7 @@ final class AdminOverview
             'delivery' => [
                 'subtitle' => 'Active course offerings at each month end',
                 'labels' => $series['labels'],
+                'periods' => $series['periods'],
                 'values' => $series['delivery'],
                 'live' => (int) end($delivery),
             ],

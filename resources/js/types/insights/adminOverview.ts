@@ -1,5 +1,5 @@
 type Metric = { label: string; value: number; color: string };
-type Series = { labels: string[]; values: number[] };
+type Series = { labels: string[]; periods: string[]; values: number[] };
 
 export type AdminOverviewTile = {
     label: string;

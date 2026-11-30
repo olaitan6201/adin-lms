@@ -58,10 +58,12 @@ export default function Overview({ overview }: { overview: AdminOverviewData }) 
                         >
                             <AreaChart
                                 labels={enrolment.labels}
+                                periods={enrolment.periods}
                                 values={enrolment.values}
                                 color="#10B981"
                                 height={250}
-                                label="Registered students over the session"
+                                label="Registered students by month"
+                                unit="registered students"
                             />
                         </Section>
                     }
@@ -79,7 +81,12 @@ export default function Overview({ overview }: { overview: AdminOverviewData }) 
                             subtitle={delivery.subtitle}
                             actions={<Badge tone="emerald">{delivery.live} live</Badge>}
                         >
-                            <DeliveryColumns labels={delivery.labels} values={delivery.values} />
+                            <DeliveryColumns
+                                labels={delivery.labels}
+                                periods={delivery.periods}
+                                values={delivery.values}
+                                unit="active course offerings"
+                            />
                         </Section>
                     }
                     right={

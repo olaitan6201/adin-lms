@@ -6,6 +6,16 @@ type Series = {
 };
 type Point = [number, number];
 
+const MONTH_FORMAT = new Intl.DateTimeFormat('en-GB', {
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+});
+
+function monthName(period: string): string {
+    return MONTH_FORMAT.format(new Date(`${period}-01T00:00:00Z`));
+}
+
 function smoothPath(points: Point[]) {
     return points
         .map(([x, y], index) => {
@@ -45,14 +55,18 @@ export function Sparkline({ color, values }: Series) {
 
 export function AreaChart({
     labels,
+    periods,
     height,
     label,
     values,
     color,
+    unit,
 }: Series & {
     labels: readonly string[];
+    periods: readonly string[];
     height: number;
     label: string;
+    unit: string;
 }) {
     const max = Math.max(...values, 1);
     const y = (ratio: number) => 16 + (height - 42) * (1 - ratio);
@@ -114,7 +128,7 @@ export function AreaChart({
                     strokeWidth="1.8"
                 >
                     <title>
-                        {labels[i]}: {values[i]}
+                        {monthName(periods[i])}: {values[i].toLocaleString()} {unit}
                     </title>
                 </circle>
             ))}
@@ -124,13 +138,16 @@ export function AreaChart({
 
 type DeliveryColumnsProps = {
     labels: readonly string[];
+    periods: readonly string[];
     values: readonly number[];
+    unit: string;
 };
 
-export function DeliveryColumns({ labels, values }: DeliveryColumnsProps) {
+export function DeliveryColumns({ labels, periods, values, unit }: DeliveryColumnsProps) {
     const slot = 482 / labels.length;
     const width = Math.min(slot * 0.55, 34);
     const max = Math.max(...values);
+    const highlightFrom = Math.floor(labels.length / 2);
     return (
         <svg
             viewBox="0 0 520 210"
@@ -154,7 +171,7 @@ export function DeliveryColumns({ labels, values }: DeliveryColumnsProps) {
                 return (
                     <g key={labels[i]}>
                         <title>
-                            {labels[i]}: {v}
+                            {monthName(periods[i])}: {v.toLocaleString()} {unit}
                         </title>
                         <rect
                             x={x - width / 2}
@@ -162,7 +179,7 @@ export function DeliveryColumns({ labels, values }: DeliveryColumnsProps) {
                             width={width}
                             height={h}
                             rx="5"
-                            fill={i >= 6 ? '#10B981' : '#AEBCCB'}
+                            fill={i >= highlightFrom ? '#10B981' : '#AEBCCB'}
                         />
                         <text
                             x={x}

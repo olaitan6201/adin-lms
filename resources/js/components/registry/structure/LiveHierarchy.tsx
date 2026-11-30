@@ -6,15 +6,21 @@ import { DepartmentHierarchyRow } from './DepartmentHierarchyRow';
 import { OversightScopeDrawer } from './OversightScopeDrawer';
 import type { Selection, StructureProps } from './liveRecords';
 
-type Hierarchy = Pick<StructureProps, 'faculties' | 'departments' | 'programmes' | 'student_count_session'>;
+type Hierarchy = Pick<StructureProps, 'faculties' | 'departments' | 'programmes' | 'student_count_session' | 'register'>;
 
 export function LiveHierarchy({ records, edit }: {
     records: Hierarchy;
     edit: (selection: Selection) => void;
 }) {
-    const { faculties, departments, programmes, student_count_session: studentCountSession } = records;
+    const { faculties, departments, programmes, student_count_session: studentCountSession, register } = records;
     const [oversightFacultyId, setOversightFacultyId] = useState<string | null>(null);
     const oversightFaculty = faculties.find(faculty => faculty.id === oversightFacultyId);
+    const levelsByCode = new Map(register.programmes.map(programme => [
+        programme.code,
+        register.levels
+            .filter(level => level.academic_programme_id === programme.id)
+            .map(level => level.label),
+    ]));
 
     return (
         <Card
@@ -50,12 +56,13 @@ export function LiveHierarchy({ records, edit }: {
                                     {!useCodeTile && (
                                         <p className="mt-0.5 text-xs wrap-anywhere text-ink-600">{faculty.code}</p>
                                     )}
-                                    <p className="mt-1 flex flex-wrap gap-x-2 gap-y-1 text-xs wrap-anywhere text-ink-600">
+                                    <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs wrap-anywhere text-ink-600">
                                         <span>
                                             {faculty.dean_names.length > 0
                                                 ? `Dean: ${faculty.dean_names.join(', ')}`
                                                 : 'No active dean assigned.'}
                                         </span>
+                                        <span aria-hidden="true" className="text-ink-300">·</span>
                                         <span>{children.length} {children.length === 1 ? 'department' : 'departments'}</span>
                                     </p>
                                 </div>
@@ -88,6 +95,7 @@ export function LiveHierarchy({ records, edit }: {
                                             key={department.id}
                                             department={department}
                                             programmes={programmes.filter(programme => programme.department_id === department.id)}
+                                            levelsByCode={levelsByCode}
                                             studentCountSession={studentCountSession}
                                             edit={edit}
                                         />

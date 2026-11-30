@@ -2,9 +2,22 @@ import { Action } from '@/components/ui/controls/Action';
 import { Badge } from '@/components/ui/data-display/Badge';
 import type { Department, Programme, Selection, StructureProps } from './liveRecords';
 
-export function DepartmentHierarchyRow({ department, programmes, studentCountSession, edit }: {
+function programmeBadges(programme: Programme, labels: string[]) {
+    if (labels.length === 0) {
+        return <Badge key={programme.id}>{programme.code}</Badge>;
+    }
+
+    return labels.map(label => (
+        <Badge key={`${programme.id}-${label}`}>
+            {/^\d+$/.test(label) ? `${programme.code} L${label}` : `${programme.code} ${label}`}
+        </Badge>
+    ));
+}
+
+export function DepartmentHierarchyRow({ department, programmes, levelsByCode, studentCountSession, edit }: {
     department: Department;
     programmes: Programme[];
+    levelsByCode: Map<string, string[]>;
     studentCountSession: StructureProps['student_count_session'];
     edit: (selection: Selection) => void;
 }) {
@@ -26,13 +39,17 @@ export function DepartmentHierarchyRow({ department, programmes, studentCountSes
                     {!useCodeTile && (
                         <p className="mt-0.5 text-xs wrap-anywhere text-ink-600">{department.code}</p>
                     )}
-                    <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs wrap-anywhere text-ink-600">
-                        <span>{programmeCount} home {programmeCount === 1 ? 'programme' : 'programmes'}</span>
-                        <span>{lecturers} active lecturer {lecturers === 1 ? 'account' : 'accounts'}</span>
+                    <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs wrap-anywhere text-ink-600">
+                        <span>{programmeCount} {programmeCount === 1 ? 'programme' : 'programmes'}</span>
+                        <span aria-hidden="true" className="text-ink-300">|</span>
+                        <span>{lecturers} {lecturers === 1 ? 'lecturer' : 'lecturers'}</span>
                         {studentCountSession && students !== null && (
-                            <span>
-                                {students} active imported {students === 1 ? 'student' : 'students'} ({studentCountSession.label})
-                            </span>
+                            <>
+                                <span aria-hidden="true" className="text-ink-300">|</span>
+                                <span>
+                                    {students} {students === 1 ? 'student' : 'students'} ({studentCountSession.label})
+                                </span>
+                            </>
                         )}
                     </div>
                 </div>
@@ -47,9 +64,7 @@ export function DepartmentHierarchyRow({ department, programmes, studentCountSes
             </div>
             {programmes.length > 0 && (
                 <div className="mt-2 flex flex-wrap gap-1 [&>.badge]:max-w-full [&>.badge]:wrap-anywhere [&>.badge]:whitespace-normal">
-                    {programmes.map(programme => (
-                        <Badge key={programme.id}>{programme.code}</Badge>
-                    ))}
+                    {programmes.map(programme => programmeBadges(programme, levelsByCode.get(programme.code) ?? []))}
                 </div>
             )}
         </li>

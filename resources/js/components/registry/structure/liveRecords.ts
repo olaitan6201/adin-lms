@@ -10,7 +10,7 @@ export type Department = AcademicUnit & {
     active_lecturer_count: number;
     active_imported_student_count: number | null;
 };
-export type Programme = AcademicUnit & { department_id: string };
+export type Programme = AcademicUnit & { department_id: string; units: string | null };
 export type Session = { id: string; label: string; starts_on: string; ends_on: string };
 export type Semester = Omit<Session, 'label'> & { position: number; session_id: string };
 export type SharedProgramme = AcademicUnit;

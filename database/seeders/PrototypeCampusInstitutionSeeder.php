@@ -37,7 +37,43 @@ final class PrototypeCampusInstitutionSeeder extends Seeder
 
             $this->draft('PROTO-ENG120-2026-1', 'ENG120', 'Modern Poetry', 'PROTO-BA-ENG', $semester->id);
             $this->draft('PROTO-NUR120-2026-1', 'NUR120', 'Community Health Nursing', 'PROTO-BNUR', $semester->id);
+            $this->sharedRegister();
         });
+    }
+
+    /**
+     * The merged Programme card reads levels from the shared register by code, so each
+     * programme carries the levels its curriculum places courses at.
+     */
+    private function sharedRegister(): void
+    {
+        $programmes = DB::table('programmes')
+            ->whereIn('code', ['DEMO-BSC', 'PROTO-BA-ENG', 'PROTO-BSC-ACC', 'PROTO-BNUR'])
+            ->get(['id', 'code', 'name']);
+
+        foreach ($programmes as $programme) {
+            $shared = DB::table('academic_programmes')->where('code', $programme->code)->value('id')
+                ?? $this->insert('academic_programmes', ['code' => $programme->code, 'name' => $programme->name]);
+            $labels = DB::table('curriculum_courses as cc')
+                ->join('curricula as c', 'c.id', '=', 'cc.curriculum_id')
+                ->join('academic_levels as l', 'l.id', '=', 'cc.level_id')
+                ->where('c.programme_id', $programme->id)
+                ->where('c.version', 1)
+                ->distinct()
+                ->orderBy('l.label')
+                ->pluck('l.label');
+
+            foreach ($labels as $label) {
+                if (DB::table('programme_levels')->where('academic_programme_id', $shared)->where('code', $label)->exists()) {
+                    continue;
+                }
+
+                $this->insert('programme_levels', [
+                    'academic_programme_id' => $shared, 'code' => $label, 'label' => $label,
+                    'position' => intdiv((int) $label, 100),
+                ]);
+            }
+        }
     }
 
     /** @return array<string, string> level label => id */

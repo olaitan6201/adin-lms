@@ -75,7 +75,8 @@ final class PrototypeCampusPeopleSeeder extends Seeder
             ];
             $rows['students'][] = [
                 'id' => $student, 'external_student_id' => sprintf('PROTO-STU-%04d', $number), 'user_id' => $user,
-                'matric_number' => sprintf('AOU/2026/%04d', $number), 'created_at' => $at, 'updated_at' => $at,
+                'matric_number' => sprintf('AOU/2026/%04d', $number), 'status' => 'active',
+                'created_at' => $at, 'updated_at' => $at,
             ];
             $rows['student_sessions'][] = [
                 'id' => (string) Str::uuid7(), 'student_id' => $student, 'session_id' => $session,

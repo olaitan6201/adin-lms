@@ -10,9 +10,11 @@ use App\Enums\ScopeType;
 use App\Enums\StudentStatus;
 use App\Models\AcademicSession;
 use App\Models\Curriculum;
+use App\Models\CurriculumCourse;
 use App\Models\Lecturer;
 use App\Models\RoleGrant;
 use App\Models\StudentSession;
+use Brick\Math\BigDecimal;
 use Illuminate\Support\Collection;
 
 final class StructureMetrics
@@ -35,6 +37,7 @@ final class StructureMetrics
         $deans = $this->activeNames(RoleCode::Dean, $facultyIds);
         $heads = $this->activeNames(RoleCode::HeadOfDepartment, $departmentIds);
         $programmeCounts = $records['programmes']->countBy('department_id');
+        $units = $this->programmeUnits($programmeIds);
         $lecturers = $this->lecturerCounts($departmentIds);
         $studentSession = $this->studentCountSession($records['sessions'], $programmeIds);
         $students = $studentSession === null ? collect() : $this->studentCounts($studentSession, $programmeIds);
@@ -54,8 +57,13 @@ final class StructureMetrics
             ];
         }
 
+        $programmeMetrics = [];
+        foreach ($programmeIds as $id) {
+            $programmeMetrics[$id] = ['units' => $units->get($id)];
+        }
+
         return [
-            'facets' => ['faculties' => $facultyMetrics, 'departments' => $departmentMetrics],
+            'facets' => ['faculties' => $facultyMetrics, 'departments' => $departmentMetrics, 'programmes' => $programmeMetrics],
             'student_count_session' => $studentSession?->only('id', 'label'),
             'health' => [
                 'departments_with_active_hod' => $heads->count(),
@@ -100,6 +108,19 @@ final class StructureMetrics
             ->groupBy('department_id')
             ->selectRaw('department_id, count(*) as total')
             ->pluck('total', 'department_id');
+    }
+
+    /** @return Collection<string, string> programme id => exact credit total of its approved curriculum */
+    private function programmeUnits(Collection $programmeIds): Collection
+    {
+        return CurriculumCourse::query()
+            ->join('curricula', 'curricula.id', '=', 'curriculum_courses.curriculum_id')
+            ->whereIn('curricula.programme_id', $programmeIds)
+            ->where('curricula.status', CurriculumStatus::Approved)
+            ->groupBy('curricula.programme_id')
+            ->selectRaw('curricula.programme_id as programme_id, sum(curriculum_courses.credits) as units')
+            ->pluck('units', 'programme_id')
+            ->map(fn (mixed $units): string => (string) BigDecimal::of((string) $units)->strippedOfTrailingZeros());
     }
 
     private function studentCountSession(Collection $sessions, Collection $programmeIds): ?AcademicSession

@@ -6,6 +6,8 @@ use App\Models\AcademicLevel;
 use App\Models\AcademicPathway;
 use App\Models\AcademicProgramme;
 use App\Models\AcademicSession;
+use App\Models\Curriculum;
+use App\Models\CurriculumCourse;
 use App\Models\Department;
 use App\Models\Faculty;
 use App\Models\Programme;
@@ -54,6 +56,21 @@ class StructureDeskTest extends TestCase
             ->where('register.levels.0.academic_programme_id', $shared->id)
             ->where('register.levels.0.label', '300')
             ->where('actions.programmes', route('admin.structure.store', 'programmes', false)));
+    }
+
+    public function test_the_programme_card_totals_only_the_approved_curriculum_credits(): void
+    {
+        $this->academicUser();
+        $department = Department::factory()->create();
+        $programme = Programme::factory()->create(['department_id' => $department->id]);
+        $draft = Curriculum::factory()->create(['programme_id' => $programme->id, 'version' => 2, 'status' => 'draft']);
+        CurriculumCourse::factory()->create(['curriculum_id' => $draft->id, 'credits' => '9.0']);
+        $approved = Curriculum::factory()->create(['programme_id' => $programme->id, 'version' => 1, 'status' => 'approved']);
+        CurriculumCourse::factory()->create(['curriculum_id' => $approved->id, 'credits' => '3.0']);
+        CurriculumCourse::factory()->create(['curriculum_id' => $approved->id, 'credits' => '4.5']);
+
+        $this->get(route('admin.structure'))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('programmes.0.units', '7.5'));
     }
 
     public function test_the_programme_card_still_ships_register_programmes_without_a_department(): void

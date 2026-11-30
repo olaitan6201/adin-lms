@@ -10,6 +10,7 @@ type ProgrammeRow = {
     code: string;
     name: string;
     levels: string[];
+    units: string | null;
     department: string;
 };
 
@@ -36,6 +37,7 @@ function programmeRows(
         code: programme.code,
         name: programme.name,
         levels: [] as string[],
+        units: programme.units,
         department: names.get(programme.department_id) ?? unrecorded,
     }));
     const byCode = new Map(rows.map(row => [row.code, row]));
@@ -53,6 +55,7 @@ function programmeRows(
             code: programme.code,
             name: programme.name,
             levels: owned,
+            units: null,
             department: 'Institution-wide',
         });
     }
@@ -112,7 +115,7 @@ export function StructureProgrammes({ records, edit }: {
                     cell(row.code, 'font-mono text-xs font-medium text-ink-700'),
                     cell(row.name, 'font-medium text-ink-800'),
                     levelCell(row.levels),
-                    cell('No unit count recorded'),
+                    cell(row.units === null ? unrecorded : `${row.units} units`),
                     cell(row.department),
                 ])}
             />

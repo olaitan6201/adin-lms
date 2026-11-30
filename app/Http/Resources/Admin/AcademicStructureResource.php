@@ -25,7 +25,7 @@ final class AcademicStructureResource extends JsonResource
                 'id', 'code', 'name', 'faculty_id', 'hod_names', 'programme_count',
                 'active_lecturer_count', 'active_imported_student_count',
             ],
-            'programmes' => ['id', 'code', 'name', 'department_id'],
+            'programmes' => ['id', 'code', 'name', 'department_id', 'units'],
             'levels' => ['id', 'label'],
             'sessions' => ['id', 'label', 'starts_on', 'ends_on'],
             'semesters' => ['id', 'session_id', 'position', 'starts_on', 'ends_on'],

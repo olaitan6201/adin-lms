@@ -60,11 +60,19 @@ final class HierarchyChanges
         });
     }
 
-    public function deleteDepartment(Department $department): void
+    public function deleteDepartment(string $actor, Department $department): void
     {
         try {
-            DB::transaction(function () use ($department): void {
+            DB::transaction(function () use ($actor, $department): void {
+                $before = $department->only(['code', 'name', 'faculty_id']);
                 $department->delete();
+                AuditLog::forceCreate([
+                    'actor_id' => $actor,
+                    'subject_key' => $department->getTable().':'.$department->getKey(),
+                    'action' => OrganisationAuditAction::Removed,
+                    'occurred_at' => now(),
+                    'details' => ['before' => $before, 'after' => []],
+                ]);
             });
         } catch (QueryException $error) {
             if (! str_starts_with((string) $error->getCode(), '23')) {

@@ -37,9 +37,9 @@ class AcademicHierarchyController
         return to_route('academics.index');
     }
 
-    public function destroy(Department $department): RedirectResponse
+    public function destroy(Request $request, Department $department): RedirectResponse
     {
-        $this->changes->deleteDepartment($department);
+        $this->changes->deleteDepartment($request->user()->id, $department);
 
         return to_route('academics.index');
     }

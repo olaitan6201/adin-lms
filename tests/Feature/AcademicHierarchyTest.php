@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Enums\OrganisationAuditAction;
 use App\Models\AcademicSession;
+use App\Models\AuditLog;
 use App\Models\Department;
 use App\Models\Faculty;
 use App\Models\Programme;
@@ -69,6 +71,29 @@ class AcademicHierarchyTest extends TestCase
             ->where('sessions.0.ends_on', $dates['ends_on'])
             ->where('semesters.0.starts_on', $dates['starts_on'])
             ->where('semesters.0.ends_on', $dates['ends_on']));
+    }
+
+    public function test_a_removed_department_leaves_a_trail_and_a_refused_delete_leaves_none(): void
+    {
+        $actor = $this->academicUser();
+        $referenced = Department::factory()->create();
+        Programme::factory()->create(['department_id' => $referenced->id]);
+        $this->delete("/academics/departments/$referenced->id")->assertSessionHasErrors('department');
+        $this->assertDatabaseHas('departments', ['id' => $referenced->id]);
+        $this->assertDatabaseMissing('audit_logs', ['action' => 'organisation.removed']);
+
+        $lonely = Department::factory()->create(['code' => 'LON', 'name' => 'Lonely']);
+        $this->delete("/academics/departments/$lonely->id")->assertRedirectToRoute('academics.index');
+        $this->assertDatabaseMissing('departments', ['id' => $lonely->id]);
+        $audit = AuditLog::query()->where('subject_key', "departments:$lonely->id")
+            ->where('action', 'organisation.removed')->sole();
+        $this->assertSame($actor->id, $audit->actor_id);
+        $this->assertSame(
+            ['code' => 'LON', 'name' => 'Lonely', 'faculty_id' => $lonely->faculty_id],
+            $audit->details['before'],
+        );
+        $this->assertSame([], $audit->details['after']);
+        $this->assertSame(OrganisationAuditAction::Removed, $audit->organisationAction);
     }
 
     public function test_scoped_readers_cannot_open_another_department(): void

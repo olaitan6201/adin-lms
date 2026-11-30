@@ -3,79 +3,69 @@
 namespace Tests\Feature;
 
 use App\Models\Announcement;
-use App\Models\Forum;
-use App\Models\Notification;
-use App\Models\NotificationDelivery;
-use App\Models\Offering;
-use App\Models\Post;
 use App\Models\User;
-use Database\Seeders\DemoCampusSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia;
 use Tests\Support\AcademicAccess;
+use Tests\Support\CommunicationDeskFixtures;
 use Tests\TestCase;
 
 final class AdminCommunicationDeskTest extends TestCase
 {
-    use AcademicAccess, RefreshDatabase;
-
-    private Offering $offering;
-
-    private User $teacher;
+    use AcademicAccess, CommunicationDeskFixtures, RefreshDatabase;
 
     protected function setUp(): void
     {
         parent::setUp();
-        $this->seed(DemoCampusSeeder::class);
-        $this->offering = Offering::whereExternalOfferingId('DEMO-CSC101-2026-1')->firstOrFail();
-        $this->teacher = User::whereEmail('lecturer@demo.example.test')->firstOrFail();
+        $this->seedDeskCampus();
     }
 
-    public function test_the_desk_reads_announcements_forums_and_delivery_health(): void
+    public function test_the_desk_reads_the_prototype_panels_with_server_owned_columns(): void
     {
         $this->academicUser();
-        Announcement::forceCreate([
-            'author_id' => $this->teacher->id,
-            'body' => 'Semester registration closes on Friday.',
-            'published_at' => now(),
-        ]);
-        $forum = Forum::forceCreate([
-            'offering_id' => $this->offering->id,
-            'title' => 'Week 3 questions',
-        ]);
-        Post::forceCreate([
-            'forum_id' => $forum->id,
-            'author_id' => $this->teacher->id,
-            'body' => 'Bring your ledger workings.',
-            'posted_at' => now(),
-            'moderation_state' => 'visible',
-        ]);
-        $notification = Notification::forceCreate([
-            'recipient_id' => $this->teacher->id,
-            'event_key' => 'assessment.published',
-            'body' => 'Marks released',
-            'created_at' => now(),
-        ]);
-        NotificationDelivery::forceCreate([
-            'notification_id' => $notification->id,
-            'channel' => 'email',
-            'status' => 'failed',
-            'attempt_count' => 3,
-            'next_attempt_at' => now(),
-            'last_error_code' => 'SMTP_TIMEOUT',
-        ]);
+        $this->publishedNotice();
+        $forum = $this->openForum();
+        $postedAt = $forum->posts()->sole()->posted_at;
 
         $this->get('/admin/communication')->assertInertia(fn (AssertableInertia $page) => $page
             ->component('Admin/Communication')
+            ->where('columns.forums', ['Forum', 'Threads', 'Posts', 'Last activity', ''])
+            ->where('columns.threads', ['Thread', 'Author', 'Replies', 'Updated', ''])
+            ->where('columns.groups', ['Group', 'Members', 'Forums', 'Posts', 'Last activity'])
+            ->where('columns.announcements', ['Notice', 'Audience', 'Date', 'Status'])
+            ->has('forums', 1)
+            ->where('forums.0.title', 'Week 3 questions')
+            ->where('forums.0.threads', 1)
+            ->where('forums.0.posts', 1)
+            ->where('forums.0.last_post', $this->stamp($postedAt))
+            ->where('forums.0.moderate', null)
+            ->has('threads.list', 1)
+            ->where('threads.list.0.forum', 'Week 3 questions')
+            ->where('threads.hidden', 0)
+            ->has('groups')
+            ->has('messages', 0)
             ->has('announcements', 1)
             ->where('announcements.0.scope', 'Institution')
             ->where('announcements.0.author', $this->teacher->full_name)
-            ->has('forums', 1)
-            ->where('forums.0.title', 'Week 3 questions')
-            ->where('forums.0.posts', 1)
-            ->where('deliveries.failed', 1)
-            ->where('deliveries.failures.0.error', 'SMTP_TIMEOUT')
+            ->missing('deliveries')
             ->where('store', '/admin/communication/announcements'));
+    }
+
+    public function test_the_messages_panel_reads_only_the_actors_own_threads(): void
+    {
+        $actor = $this->academicUser();
+        $colleague = User::factory()->create();
+        $this->message($this->teacher, $actor, 'Marks will be posted on the board.');
+        $this->message($this->teacher, $colleague, 'A thread between two other people.');
+
+        $this->get('/admin/communication')
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->has('messages', 1)
+                ->where('messages.0.peer', $this->teacher->full_name)
+                ->where('messages.0.count', 1)
+                ->where('messages.0.messages.0.body', 'Marks will be posted on the board.')
+                ->where('messages.0.messages.0.mine', false))
+            ->assertDontSee('A thread between two other people.');
     }
 
     public function test_an_administrator_publishes_an_institution_announcement(): void

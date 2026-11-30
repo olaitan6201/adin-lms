@@ -87,7 +87,7 @@ test('the officer reads the policy, the history and downloads the sheet', async 
         await expect(page.getByRole('cell', { name: mark.title, exact: true })).toBeVisible();
         await expect(page.getByText('from 70% upwards')).toBeVisible();
 
-        await page.getByRole('button', { name: 'Change history' }).click();
+        await page.getByRole('button', { name: 'History', exact: true }).click();
         const change = page.getByRole('row').filter({ hasText: mark.matric });
         await expect(change).toContainText('new → 8');
         await expect(change).toContainText('Marked against the guide');

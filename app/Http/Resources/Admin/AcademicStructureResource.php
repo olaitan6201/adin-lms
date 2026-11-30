@@ -2,7 +2,6 @@
 
 namespace App\Http\Resources\Admin;
 
-use App\Services\Academics\HierarchyChanges;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -10,6 +9,9 @@ use Illuminate\Support\Arr;
 
 final class AcademicStructureResource extends JsonResource
 {
+    /** The kinds the desk's editors create or correct; levels and semester windows are listed, not authored, here. */
+    private const array EDITED = ['faculties', 'departments', 'programmes', 'sessions'];
+
     /**
      * Transform the resource into an array.
      *
@@ -38,7 +40,7 @@ final class AcademicStructureResource extends JsonResource
                 ))
                 ->all();
         }
-        foreach (HierarchyChanges::KINDS as $kind) {
+        foreach (self::EDITED as $kind) {
             $props['actions'][$kind] = route('admin.structure.store', $kind, false);
         }
         foreach (['template', 'columns', 'preview', 'store'] as $step) {

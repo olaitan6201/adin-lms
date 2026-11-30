@@ -30,8 +30,9 @@ class PortalShellTest extends TestCase
         $user = $this->academicUser();
         $this->get('/courses')->assertInertia(fn (AssertableInertia $page) => $page
             ->where('portalIdentity.name', $user->full_name)->where('portalIdentity.role', 'Institutional Admin')
-            ->where('academicLinks', fn ($links) => $links->pluck('href')->contains('/students')
-                && $links->pluck('href')->contains('/staff') && ! $links->pluck('href')->contains('/guardian')));
+            ->where('academicLinks', fn ($links) => $links->pluck('href')->contains('/admin/overview')
+                && $links->pluck('href')->contains('/admin/people') && ! $links->pluck('href')->contains('/guardian')
+                && ! $links->pluck('href')->contains('/students')));
         $this->get('/students')->assertOk();
         $this->get('/staff')->assertOk();
     }

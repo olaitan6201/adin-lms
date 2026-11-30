@@ -11,13 +11,20 @@ use Illuminate\Support\Facades\Route;
 
 class AcademicNavigation
 {
-    public function __construct(private ScopedAuthority $authority) {}
+    public function __construct(
+        private ScopedAuthority $authority,
+        private AdminNavigation $adminNavigation,
+    ) {}
 
     /** @return list<array{label:string, href:string}> */
     public function forUser(?User $user): array
     {
         if (! $user || $user->status !== AccountStatus::Active) {
             return [];
+        }
+
+        if ($this->authority->canAccessAdminWorkspace($user)) {
+            return $this->adminNavigation->flat($user);
         }
 
         $permissions = DB::table('role_grants')
@@ -55,11 +62,6 @@ class AcademicNavigation
 
         $managesStructure = $institution->contains('academics.manage');
         $readsCurriculum = $institution->intersect(['curriculum.edit', 'curriculum.approve', 'compliance.read'])->isNotEmpty();
-        $admin = $this->authority->canAccessAdminWorkspace($user);
-        $adminDesk = fn (string $label, string $route, bool $allowed): ?array => $admin
-            ? $this->link($label, $route, $allowed)
-            : null;
-        $adminCalendar = $admin && $user->can('view-admin-calendar');
 
         return array_values(
             array_filter([
@@ -72,37 +74,25 @@ class AcademicNavigation
                         'href' => route($managesStructure ? 'admin.structure' : 'academics.index', [], false),
                     ]
                     : null,
-                $adminDesk('Curriculum catalogue', 'admin.curriculum', $readsCurriculum),
                 $this->link('Student placements', 'admin.placements.index', $user->can('review-placements')),
                 $this->link('Curriculum', 'academics.curriculum.show', $readsCurriculum),
                 $institution->contains('offerings.manage')
                     ? ['label' => 'Delivery', 'href' => route('academics.delivery', [], false)]
                     : null,
-                $adminDesk('Course delivery', 'admin.delivery', $user->can('manage-delivery-links')),
                 $this->link('Delivery links', 'admin.delivery-links.index', $user->can('manage-delivery-links')),
-                $adminDesk('Content library', 'admin.content', $user->can('view-admin-content')),
-                $adminDesk('Course overview', 'admin.course', $user->can('view-admin-content')),
-                $adminDesk('Live classroom', 'admin.classroom', $user->can('manage-delivery-links')),
                 $this->link('Assignments', 'admin.assignments', $user->can('view-admin-assessments')),
                 $this->link('CBT examinations', 'admin.cbt', $user->can('view-admin-assessments')),
                 $this->link('Gradebook', 'admin.gradebook', $user->can('view-admin-assessments')),
                 $this->link('Attendance', 'admin.attendance', $user->can('view-admin-assessments')),
-                $adminDesk('Communication', 'admin.communication', $user->can('view-admin-communication')),
-                $adminCalendar
-                    ? ['label' => 'Calendar', 'href' => route('admin.calendar', [], false)]
-                    : $this->link('Calendar', 'insights.calendar', $calendar),
-                $adminDesk('Reports and analytics', 'admin.reports', $institution->contains('roster.read')),
+                $this->link('Calendar', 'insights.calendar', $calendar),
                 $this->link('Quality review', 'quality.index', $institution->contains('compliance.read')),
-                $adminDesk('Administration', 'admin.administration.index', $institution->contains('operations.manage')),
-                $adminDesk('System operations', 'operations.index', $institution->contains('operations.manage')),
                 $this->link('People and roles', 'accounts.index', $institution->contains('accounts.manage')),
                 $this->link('Student directory', 'students.index', $institution->contains('roster.read')),
                 $this->link('Staff directory', 'staff.index', $institution->contains('staff.manage')),
                 $this->link('Guardian progress', 'guardian.index', $institution->contains('progress.read_approved')),
                 $this->link('Check in to class', 'student.check-in.index', $student),
                 $this->link('Downloads', 'student.downloads', $student),
-                $adminDesk('Notification settings', 'admin.settings.notifications.index', true)
-                    ?? $this->link('Notification settings', 'community.notifications.settings'),
+                $this->link('Notification settings', 'community.notifications.settings'),
             ]),
         );
     }

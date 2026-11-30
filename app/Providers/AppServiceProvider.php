@@ -5,6 +5,8 @@ namespace App\Providers;
 use App\Enums\PermissionCode;
 use App\Models\User;
 use App\Services\Academics\AcademicNavigation;
+use App\Services\Academics\AcademicPeriod;
+use App\Services\Academics\AdminNavigation;
 use App\Services\Academics\PortalIdentity;
 use App\Services\Authority\ScopedAuthority;
 use App\Services\Identity\WorkspaceLanding;
@@ -58,6 +60,12 @@ class AppServiceProvider extends ServiceProvider
             absolute: false,
         )));
         Inertia::share('academicLinks', Inertia::always(fn () => app(AcademicNavigation::class)->forUser($identity->account(request()))));
+        Inertia::share('adminNavigation', Inertia::always(function () use ($identity) {
+            $user = $identity->account(request());
+
+            return $user ? app(AdminNavigation::class)->forUser($user) : [];
+        }));
+        Inertia::share('academicPeriod', Inertia::always(fn () => app(AcademicPeriod::class)->current()));
 
         Model::preventLazyLoading();
     }

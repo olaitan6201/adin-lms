@@ -21,7 +21,7 @@ export function PortalTopbar({ path, title, menu }: {
             <div className="flex h-16 items-center gap-3 border-b border-ink-100 bg-white/85 px-4 backdrop-blur-md sm:px-6">
                 {menu}
                 <div className="min-w-0">
-                    <p className="truncate text-[11px] font-medium tracking-[0.1em] text-ink-500 uppercase">
+                    <p className="truncate text-[11px] font-medium tracking-[0.1em] text-ink-400 uppercase">
                         {context}
                     </p>
                     <p className="truncate text-[15px] font-semibold tracking-[-0.01em] text-ink-900">

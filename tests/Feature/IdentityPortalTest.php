@@ -91,7 +91,7 @@ class IdentityPortalTest extends TestCase
         $this->delete("/accounts/$admin->id/access/$grant->id")->assertNotFound();
         $this->delete("$path/$grant->id")->assertRedirect();
         $this->assertDatabaseMissing('role_grants', ['id' => $grant->id]);
-        $this->assertDatabaseHas('audit_logs', ['actor_id' => $super->id, 'subject_key' => "user:$user->id", 'action' => 'role.revoked']);
+        $this->assertDatabaseHas('audit_logs', ['actor_id' => $super->id, 'subject_key' => "users:$user->id", 'action' => 'role.revoked']);
     }
 
     public function test_revoked_authority_is_rechecked_before_a_grant_is_written(): void
@@ -128,7 +128,7 @@ class IdentityPortalTest extends TestCase
         $this->assertDatabaseMissing('role_grants', ['user_id' => $target->id]);
         $this->assertDatabaseMissing('audit_logs', [
             'actor_id' => $actor->id,
-            'subject_key' => 'user:'.$target->id,
+            'subject_key' => 'users:'.$target->id,
             'action' => 'role.granted',
         ]);
     }

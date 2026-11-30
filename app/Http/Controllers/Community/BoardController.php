@@ -34,7 +34,7 @@ class BoardController
             ->where('offering_id', $offering->id)->orderBy('name')->get(['id', 'name']) : collect();
         $history = $teacher ? AuditLog::with('actor:id,full_name')
             ->where('action', StudyGroupAuditAction::Saved->value)
-            ->whereIn('subject_key', $groups->map(fn (StudyGroup $team): string => 'study-group:'.$team->id))
+            ->whereIn('subject_key', $groups->map(fn (StudyGroup $team): string => AuditLog::subject($team)))
             ->orderByDesc('occurred_at')
             ->orderByDesc('id')
             ->get()
@@ -52,7 +52,7 @@ class BoardController
                 'id' => $team->id,
                 'name' => $team->name,
                 'members' => $team->members->map->only(['enrolment_id'])->all(),
-                'history' => ($history['study-group:'.$team->id] ?? collect())
+                'history' => ($history[AuditLog::subject($team)] ?? collect())
                     ->map(fn (AuditLog $entry): array => [
                         'id' => $entry->id,
                         'occurred_at' => $entry->occurred_at->toIso8601String(),

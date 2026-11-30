@@ -48,7 +48,7 @@ class ChangeRoleGrant
                 $user->increment('auth_version');
                 WebSessions::revokeAll($user);
                 AuditLog::forceCreate([
-                    'subject_key' => 'user:'.$user->id, 'occurred_at' => now(),
+                    'subject_key' => AuditLog::subject($user), 'occurred_at' => now(),
                     'action' => $revoke ? 'role.revoked' : 'role.granted',
                     'actor_id' => $actorId,
                     'details' => ['role' => $code->value, 'scope' => $scopeKey, 'source' => $actorId ? 'web' : 'console'],

@@ -49,7 +49,7 @@ class CommunityBoard
                 AuditLog::forceCreate([
                     'actor_id' => $user->id,
                     'action' => CommunityAuditAction::PostHidden->value,
-                    'subject_key' => 'post:'.$post,
+                    'subject_key' => AuditLog::subject($row),
                     'occurred_at' => now(),
                 ]);
             }

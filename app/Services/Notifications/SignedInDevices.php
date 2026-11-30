@@ -55,7 +55,7 @@ final class SignedInDevices
                 AuthEvents::record($actor, AuthenticationOutcome::SessionRevoked);
                 AuditLog::forceCreate([
                     'actor_id' => $actor->id,
-                    'subject_key' => "session:$session->id",
+                    'subject_key' => AuditLog::subject($session),
                     'action' => AuthenticationOutcome::SessionRevoked->value,
                     'occurred_at' => now(),
                 ]);

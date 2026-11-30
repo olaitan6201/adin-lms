@@ -91,7 +91,7 @@ final class AdminCommunicationHandoffTest extends TestCase
         $this->assertSame('hidden', $post->fresh()->moderation_state->value);
         $this->assertSame(1, AuditLog::where('action', 'community.post.hidden')
             ->where('actor_id', $this->teacher->id)
-            ->where('subject_key', 'post:'.$post->id)
+            ->where('subject_key', 'posts:'.$post->id)
             ->count());
 
         $this->academicUser();

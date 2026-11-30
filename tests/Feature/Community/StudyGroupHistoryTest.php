@@ -40,7 +40,7 @@ class StudyGroupHistoryTest extends CommunityTestCase
         ])->sortBy('enrolment_id')->values()->all();
 
         $this->assertSame($teacher->id, $created->actor_id);
-        $this->assertSame('study-group:'.$team->id, $created->subject_key);
+        $this->assertSame('study_groups:'.$team->id, $created->subject_key);
         $this->assertSame($course->id, $created->details['offering_id']);
         $this->assertSame($team->id, $created->details['group_id']);
         $this->assertNull($created->details['name_before']);
@@ -87,7 +87,7 @@ class StudyGroupHistoryTest extends CommunityTestCase
         AuditLog::forceCreate([
             'actor_id' => $this->person('lecturer')->id,
             'action' => StudyGroupAuditAction::Saved->value,
-            'subject_key' => 'study-group:'.$foreign->id,
+            'subject_key' => 'study_groups:'.$foreign->id,
             'occurred_at' => now(),
             'details' => ['offering_id' => $otherCourse->id],
         ]);

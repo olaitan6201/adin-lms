@@ -34,7 +34,7 @@ class ActiveSessionController extends Controller
             $row = AuthSession::whereNull('revoked_at')->where('expires_at', '>', now())->lockForUpdate()->findOrFail($session);
             $row->forceFill(['revoked_at' => now()])->save();
             AuthEvents::record($row->user, AuthenticationOutcome::SessionRevoked);
-            AuditLog::forceCreate(['actor_id' => $request->user()->id, 'subject_key' => "session:$session",
+            AuditLog::forceCreate(['actor_id' => $request->user()->id, 'subject_key' => AuditLog::subject($row),
                 'action' => AuthenticationOutcome::SessionRevoked->value, 'occurred_at' => now()]);
         });
 

@@ -31,6 +31,6 @@ class ActiveSessionDirectoryTest extends TestCase
         $this->delete("$path/$first->id")->assertRedirect(route('security.sessions'));
         $this->get($path)->assertInertia(fn (AssertableInertia $p) => $p->has('sessions', 1)->where('sessions.0.id', $second->id));
         $this->assertNotNull($first->fresh()->revoked_at);
-        $this->assertDatabaseHas('audit_logs', ['subject_key' => "session:$first->id", 'actor_id' => $operator->id]);
+        $this->assertDatabaseHas('audit_logs', ['subject_key' => "auth_sessions:$first->id", 'actor_id' => $operator->id]);
     }
 }

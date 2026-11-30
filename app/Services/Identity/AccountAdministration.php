@@ -90,6 +90,6 @@ class AccountAdministration
 
     private function record(string $actor, User $user, string $action): void
     {
-        AuditLog::forceCreate(['actor_id' => $actor, 'subject_key' => 'user:'.$user->id, 'action' => $action, 'occurred_at' => now()]);
+        AuditLog::forceCreate(['actor_id' => $actor, 'subject_key' => AuditLog::subject($user), 'action' => $action, 'occurred_at' => now()]);
     }
 }

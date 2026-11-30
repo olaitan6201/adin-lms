@@ -68,7 +68,7 @@ class LecturerDirectoryController extends Controller
                     $request->safe()->only('user_id', 'department_id', 'staff_number'),
                 );
                 AuditLog::forceCreate([
-                    'subject_key' => 'lecturer:'.$staff->id,
+                    'subject_key' => AuditLog::subject($staff),
                     'action' => StaffAuditEvent::Registered->value,
                     'actor_id' => $request->user()->id,
                     'occurred_at' => now(),
@@ -100,7 +100,7 @@ class LecturerDirectoryController extends Controller
 
             $staff->forceFill(['department_id' => $department])->save();
             AuditLog::forceCreate(['actor_id' => $request->user()->id, 'action' => StaffAuditEvent::Transferred->value,
-                'subject_key' => "lecturer:$staff->id", 'occurred_at' => now(), 'details' => ['from' => $previous, 'to' => $department]]);
+                'subject_key' => AuditLog::subject($staff), 'occurred_at' => now(), 'details' => ['from' => $previous, 'to' => $department]]);
         });
 
         return back();

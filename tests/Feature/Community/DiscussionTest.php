@@ -54,7 +54,7 @@ class DiscussionTest extends CommunityTestCase
             1,
             AuditLog::where('action', 'community.post.hidden')
                 ->where('actor_id', $this->person('lecturer')->id)
-                ->where('subject_key', 'post:'.$post->id)
+                ->where('subject_key', 'posts:'.$post->id)
                 ->count(),
         );
         $this->actingAs($ada)

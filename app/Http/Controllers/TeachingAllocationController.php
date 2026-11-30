@@ -45,7 +45,7 @@ class TeachingAllocationController extends Controller
             );
             if ($changed) {
                 AuditLog::forceCreate([
-                    'subject_key' => 'offering:'.$offering->id,
+                    'subject_key' => AuditLog::subject($offering),
                     'actor_id' => $request->user()->id,
                     'occurred_at' => now(),
                     'action' => $remove

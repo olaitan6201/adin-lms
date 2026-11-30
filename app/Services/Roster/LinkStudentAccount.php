@@ -26,7 +26,7 @@ class LinkStudentAccount
 
             if ($student->user_id === null) {
                 $student->forceFill(['user_id' => $account->id])->save();
-                AuditLog::forceCreate(['subject_key' => 'student:'.$student->id, 'actor_id' => $actor?->id,
+                AuditLog::forceCreate(['subject_key' => AuditLog::subject($student), 'actor_id' => $actor?->id,
                     'action' => 'student.account_linked', 'occurred_at' => now(), 'details' => ['account' => $account->id]]);
             }
 

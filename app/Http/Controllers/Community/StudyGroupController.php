@@ -55,7 +55,7 @@ final class StudyGroupController
             AuditLog::forceCreate([
                 'actor_id' => $request->user()->id,
                 'action' => StudyGroupAuditAction::Saved->value,
-                'subject_key' => 'study-group:'.$team->id,
+                'subject_key' => AuditLog::subject($team),
                 'occurred_at' => now(),
                 'details' => [
                     'offering_id' => $offering->id,

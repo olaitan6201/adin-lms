@@ -53,7 +53,7 @@ final class NotificationDeskActionsTest extends NotificationPreferenceCase
 
         $this->assertDatabaseHas('audit_logs', [
             'actor_id' => $actor->id,
-            'subject_key' => "session:$revoked->id",
+            'subject_key' => "auth_sessions:$revoked->id",
             'action' => AuthenticationOutcome::SessionRevoked->value,
         ]);
         $this->assertSame(1, AuditLog::where('action', AuthenticationOutcome::SessionRevoked->value)->count());

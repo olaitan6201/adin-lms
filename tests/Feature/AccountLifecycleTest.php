@@ -69,7 +69,7 @@ class AccountLifecycleTest extends TestCase
         $this->assertNull($user->password_hash);
         Notification::assertSentTo($user, AccountResetLink::class);
         $this->artisan('identity:account', $args + ['--actor' => $admin->id])->assertFailed();
-        $this->assertDatabaseHas('audit_logs', ['actor_id' => $admin->id, 'action' => 'account.provisioned', 'subject_key' => 'user:'.$user->id]);
+        $this->assertDatabaseHas('audit_logs', ['actor_id' => $admin->id, 'action' => 'account.provisioned', 'subject_key' => 'users:'.$user->id]);
     }
 
     public function test_pre_version_browser_session_must_sign_in_again(): void

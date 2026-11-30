@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Enums\Learning\ClassStatus;
+use App\Enums\Learning\LearningEvent;
+use App\Models\AuditLog;
 use App\Models\ClassSession;
 use App\Models\Offering;
 use Database\Seeders\DemoCampusSeeder;
@@ -53,6 +55,22 @@ final class ClassSessionCodeTest extends TestCase
         $rotated = $class->fresh()->session_code;
         $this->assertNotSame($original, $rotated);
         $this->assertMatchesRegularExpression('/^DEMOCSC101-[A-Z0-9]{6}$/', (string) $rotated);
+
+        $entry = AuditLog::where('subject_key', 'classes:'.$class->id)->sole();
+        $this->assertSame(LearningEvent::CheckInCodeRotated->value, $entry->action);
+        $this->assertSame(auth()->id(), $entry->actor_id);
+        $this->assertStringNotContainsString($original, (string) json_encode($entry->details));
+        $this->assertStringNotContainsString($rotated, (string) json_encode($entry->details));
+    }
+
+    public function test_the_first_rotation_of_an_unallocated_code_leaves_no_trail(): void
+    {
+        $class = $this->lesson();
+
+        $this->post($this->codeUrl($class))->assertRedirect($this->registerUrl($class));
+
+        $this->assertNotNull($class->fresh()->session_code);
+        $this->assertSame(0, AuditLog::where('subject_key', 'classes:'.$class->id)->count());
     }
 
     public function test_a_cancelled_class_has_no_code_and_cannot_rotate_one(): void

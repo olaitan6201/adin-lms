@@ -8,6 +8,7 @@ use App\Services\Admin\AttendanceDeskPage;
 use App\Services\Learning\RegisterSaver;
 use App\Services\Learning\SessionCodes;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -25,9 +26,9 @@ final class AttendanceDeskController
         return Inertia::render('Admin/Attendance', $page->read($session));
     }
 
-    public function rotateCode(ClassSession $session, SessionCodes $codes): RedirectResponse
+    public function rotateCode(Request $request, ClassSession $session, SessionCodes $codes): RedirectResponse
     {
-        $codes->rotate($session);
+        $codes->rotate($session, $request->user());
 
         return to_route('admin.attendance.register', ['session' => $session->id]);
     }

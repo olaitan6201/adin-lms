@@ -3,7 +3,10 @@
 namespace App\Services\Learning;
 
 use App\Enums\Learning\ClassStatus;
+use App\Enums\Learning\LearningEvent;
+use App\Models\AuditLog;
 use App\Models\ClassSession;
+use App\Models\User;
 use Illuminate\Support\Str;
 
 /**
@@ -17,16 +20,42 @@ final class SessionCodes
             return null;
         }
 
-        return $session->session_code ?? $this->rotate($session);
+        return $session->session_code ?? $this->issue($session);
     }
 
-    public function rotate(ClassSession $session): string
+    public function rotate(ClassSession $session, ?User $actor): string
     {
         abort_if($session->status === ClassStatus::Cancelled, 409);
+        $superseded = $session->session_code !== null;
+        $code = $this->issue($session);
+        if ($superseded) {
+            $this->audit($session, $actor);
+        }
+
+        return $code;
+    }
+
+    private function issue(ClassSession $session): string
+    {
         $session->loadMissing('offering.curriculumCourse.course:id,code');
         $session->forceFill(['session_code' => $this->code($session)])->save();
 
         return $session->session_code;
+    }
+
+    /**
+     * The code itself is a short shared secret, so the trail records that it was withdrawn and
+     * by whom without repeating either value.
+     */
+    private function audit(ClassSession $session, ?User $actor): void
+    {
+        new AuditLog()->forceFill([
+            'subject_key' => 'classes:'.$session->id,
+            'action' => LearningEvent::CheckInCodeRotated->value,
+            'actor_id' => $actor?->id,
+            'occurred_at' => now(),
+            'details' => ['class' => $session->title],
+        ])->save();
     }
 
     private function code(ClassSession $session): string

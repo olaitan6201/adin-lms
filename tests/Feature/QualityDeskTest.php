@@ -3,20 +3,24 @@
 namespace Tests\Feature;
 
 use App\Enums\CurriculumStatus;
+use App\Enums\QualityAuditAction;
 use App\Enums\RoleCode;
 use App\Models\CourseOutcome;
 use App\Models\Curriculum;
 use App\Models\CurriculumCourse;
 use App\Models\OutcomeMapping;
 use App\Models\ProgrammeOutcome;
+use App\Models\QualityFinding;
 use App\Models\User;
 use App\Services\Authority\ChangeRoleGrant;
 use Database\Seeders\AuthoritySeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\BuildsQualityDesk;
 use Tests\TestCase;
 
 final class QualityDeskTest extends TestCase
 {
+    use BuildsQualityDesk;
     use RefreshDatabase;
 
     private function signIn(RoleCode $role): void
@@ -65,5 +69,39 @@ final class QualityDeskTest extends TestCase
         }
         $this->post("/academics/curriculum/$reviewed->id/approve")->assertForbidden();
         $this->assertSame(CurriculumStatus::Reviewed, $reviewed->fresh()->status);
+    }
+
+    /**
+     * The desk after a recorded run: the dates render, the browser shows the outcome the server
+     * wrote, and the next reviewer decision is a link the desk can actually be asked to follow.
+     */
+    public function test_desk_reloads_with_the_recorded_run_and_the_reviewers_next_action(): void
+    {
+        $this->signInQualityOfficer();
+        $this->seedComplianceCatalogue();
+        $this->post('/admin/qa/run')->assertRedirect(route('quality.index'));
+        $finding = QualityFinding::where('check_code', 'course_outline')->sole();
+
+        $props = $this->get('/admin/qa')->assertOk()->viewData('page')['props'];
+        $row = collect($props['findings'])->firstWhere('id', $finding->id);
+
+        $this->assertSame('Checks run 1 recorded.', $props['flash']);
+        $this->assertSame(1, $props['run']['sequence']);
+        $this->assertSame('completed', $props['run']['state']);
+        $this->assertNotSame('Never', $props['summary']['lastRun']);
+        $this->assertNotEmpty($props['checks']);
+        $this->assertNotSame('Not recorded', $row['age']);
+        $this->assertSame('Acknowledge', $row['decision']);
+        $this->assertSame("/admin/qa/findings/$finding->id/decision", $row['href']);
+
+        $this->post($row['href'], ['reason' => 'The lecturer was told to file the outline.'])
+            ->assertRedirect(route('quality.index'));
+        $this->assertSame('acknowledged', $finding->fresh()->state->value);
+        $this->assertSame('Finding marked Acknowledged.', session('status'));
+        $this->assertDatabaseHas('audit_logs', [
+            'subject_key' => 'quality_findings:'.$finding->id,
+            'action' => QualityAuditAction::FindingDecided->value,
+            'actor_id' => $this->qualityActor?->id,
+        ]);
     }
 }

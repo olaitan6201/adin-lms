@@ -1,103 +1,146 @@
-import { Head, Link } from '@inertiajs/react';
-import { PageHeader } from '@/components/ui/layout/PageHeader';
-import { RegistryFigures, RegistryPanel, RegistryTable } from '@/components/academics/RegistryPanel';
-import { status } from '@/components/registry/Records';
-import { EmptyState } from '@/components/ui/feedback/EmptyState';
+import { Head, router } from '@inertiajs/react';
+import { useEffect, useRef, useState } from 'react';
+import { Action } from '@/components/ui/controls/Action';
+import { Icon } from '@/components/icons/Icon';
 import { Note } from '@/components/ui/feedback/Note';
+import { PageHeader } from '@/components/ui/layout/PageHeader';
+import { CatalogueEvidence, type CatalogueVersion } from '@/components/academics/quality/CatalogueEvidence';
+import { ChecksPanel } from '@/components/academics/quality/ChecksPanel';
+import { ComplianceRunPanel } from '@/components/academics/quality/ComplianceRunPanel';
+import { FindingsPanel } from '@/components/academics/quality/FindingsPanel';
+import { HeaderAction } from '@/components/academics/quality/HeaderAction';
+import { ReviewQueuePanel } from '@/components/academics/quality/ReviewQueuePanel';
+import type { DeskActions, DeskCheck, DeskFinding, DeskQueueItem, DeskRun, DeskSummary } from '@/components/academics/quality/deskTypes';
 
-type Version = {
-    programme: string;
-    version: number;
-    framework: string | null;
-    href: string;
-};
 type Props = {
     approvedCount: number;
     reviewedCount: number;
     catalogueHref: string;
-    evidence: (Version & {
+    evidence: (CatalogueVersion & {
         mapped: number;
         outcomes: number;
     })[];
-    queue: Version[];
+    run: DeskRun | null;
+    summary: DeskSummary;
+    checks: DeskCheck[];
+    findings: DeskFinding[];
+    queue: DeskQueueItem[];
+    actions: DeskActions;
+    flash: string | null;
 };
 
-const rowHeader = 'border-t border-ink-100 px-4 py-3 text-left align-middle font-normal text-ink-700';
+export default function Quality({
+    approvedCount,
+    reviewedCount,
+    catalogueHref,
+    evidence,
+    run,
+    summary,
+    checks,
+    findings,
+    queue,
+    actions,
+    flash,
+}: Props) {
+    const [busy, setBusy] = useState(false);
+    const flashRef = useRef<HTMLParagraphElement>(null);
 
-function VersionLink({ row }: { row: Version }) {
-    return (
-        <Link className="link" href={row.href}>
-            {row.programme} · v{row.version}
-        </Link>
-    );
-}
+    useEffect(() => {
+        if (!flash) {
+            return;
+        }
 
-export default function Quality({ approvedCount, reviewedCount, catalogueHref, evidence, queue }: Props) {
+        flashRef.current?.focus();
+    }, [flash]);
+
+    function runChecksAgain() {
+        setBusy(true);
+
+        router.post(actions.run, {}, {
+            preserveScroll: true,
+            onFinish: () => setBusy(false),
+        });
+    }
+
     return (
         <main className="w-full min-w-0 space-y-5 wrap-anywhere">
             <Head title="QA and compliance" />
             <PageHeader
                 eyebrow="Quality assurance"
                 title="QA and compliance"
-                description="Inspect outcome coverage in approved curricula and track versions awaiting approval."
-            />
-            <Note>
-                This desk reads the institutional compliance record. Nothing here publishes a curriculum, grades an
-                attempt or releases a result.
-            </Note>
-            <RegistryPanel
-                title="Catalogue overview"
-                subtitle="Institution-wide curriculum versions"
+                description="The checks the institution runs against its own catalogue, and the findings that still need a decision."
                 actions={
-                    <Link className="btn btn-outline btn-sm" href={catalogueHref}>
-                        Open catalogue
-                    </Link>
+                    <>
+                        <Action
+                            disabled={busy}
+                            icon="refresh"
+                            onClick={runChecksAgain}
+                            variant="outline"
+                        >
+                            {busy ? 'Running checks' : 'Run checks again'}
+                        </Action>
+                        <HeaderAction
+                            href={actions.structure}
+                            icon="target"
+                            label="Report approved structure"
+                            reason="This account cannot open the academic core desk."
+                            variant="outline"
+                        />
+                        <HeaderAction
+                            download
+                            href={run === null ? null : actions.export}
+                            icon="download"
+                            label="Export report"
+                            reason="Run the checks before exporting a report."
+                            variant="primary"
+                        />
+                    </>
                 }
-            >
-                <RegistryFigures values={{ 'Approved versions': approvedCount, 'Awaiting approval': reviewedCount }} />
-            </RegistryPanel>
-            <RegistryPanel
-                title="Outcome mapping evidence"
-                subtitle={`Showing ${evidence.length} of ${approvedCount} approved versions. Open a version to inspect its mapping matrix.`}
-            >
-                {evidence.length ? (
-                    <RegistryTable
-                        title="Approved curriculum evidence"
-                        columns={['Programme version', 'Framework revision', 'Programme outcomes mapped']}
-                    >
-                        {evidence.map((row) => (
-                            <tr key={row.href}>
-                                <th scope="row" className={rowHeader}>
-                                    <VersionLink row={row} />
-                                </th>
-                                <td>{row.framework || 'Not recorded'}</td>
-                                <td className="tnum">{row.outcomes ? `${row.mapped} of ${row.outcomes}` : 'No outcomes recorded'}</td>
-                            </tr>
-                        ))}
-                    </RegistryTable>
-                ) : (
-                    <EmptyState title="No approved curriculum versions to inspect." />
-                )}
-            </RegistryPanel>
-            <RegistryPanel
-                title="Review queue"
-                subtitle={`Showing ${queue.length} of ${reviewedCount} reviewed versions awaiting approval.`}
-            >
-                {queue.length ? (
-                    <RegistryTable title="Versions awaiting approval" columns={['Programme version', 'State']}>
-                        {queue.map((row) => (
-                            <tr key={row.href}>
-                                <th scope="row" className={rowHeader}>
-                                    <VersionLink row={row} />
-                                </th>
-                                <td>{status('Awaiting approval', 'amber')}</td>
-                            </tr>
-                        ))}
-                    </RegistryTable>
-                ) : (
-                    <EmptyState title="No reviewed versions are awaiting approval." />
-                )}
-            </RegistryPanel>
+            />
+            {flash && (
+                <p
+                    ref={flashRef}
+                    className="rounded-xl border border-brand-200 bg-brand-50/70 px-3.5 py-3 text-[13px] leading-relaxed text-brand-900"
+                    role="status"
+                    tabIndex={-1}
+                >
+                    {flash}
+                </p>
+            )}
+            <Note tone="sky">
+                A reviewer sees the approved catalogue, the running checks and the open findings.
+                A reviewer cannot publish, grade or release a result.
+            </Note>
+            <ComplianceRunPanel
+                busy={busy}
+                onRun={runChecksAgain}
+                summary={summary}
+            />
+            <ChecksPanel
+                checks={checks}
+                exportHref={run === null ? null : actions.export}
+            />
+            <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+                <FindingsPanel findings={findings} />
+                <ReviewQueuePanel
+                    items={queue}
+                    reviewHref={actions.structure}
+                />
+            </div>
+            <CatalogueEvidence
+                approvedCount={approvedCount}
+                catalogueHref={catalogueHref}
+                evidence={evidence}
+                reviewedCount={reviewedCount}
+            />
+            <div className="flex items-center gap-2 text-[12px] text-ink-400">
+                <Icon
+                    aria-hidden
+                    className="h-4 w-4"
+                    name="history"
+                />
+                <span>Every check, finding and closure is written to the audit log with the reviewer as the actor.</span>
+            </div>
         </main>
     );
 }

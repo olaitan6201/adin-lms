@@ -58,7 +58,12 @@ Route::middleware(['auth', 'admin'])->group(function (): void {
 
     Route::prefix('admin')->group(function (): void {
         Route::get('overview', OverviewController::class)->middleware(['can:view-admin-overview', 'cache.headers:private;no_store'])->name('admin.overview');
-        Route::get('qa', QualityController::class)->middleware('can:view-quality-assurance')->name('quality.index');
+        Route::prefix('qa')->name('quality.')->controller(QualityController::class)->middleware(['can:view-quality-assurance', 'cache.headers:private;no_store'])->group(function (): void {
+            Route::get('/', 'index')->name('index');
+            Route::post('run', 'run')->middleware('throttle:10,1')->name('run');
+            Route::get('report.csv', 'export')->middleware('throttle:20,1')->name('export');
+            Route::post('findings/{finding}/decision', 'decide')->whereUuid('finding')->middleware('throttle:20,1')->name('finding.decide');
+        });
 
         Route::middleware('cache.headers:private;no_store')->group(function (): void {
             Route::get('curriculum', CurriculumDeskController::class)->middleware('can:view-academic-core')->name('admin.curriculum');

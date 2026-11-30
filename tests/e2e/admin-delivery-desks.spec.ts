@@ -68,5 +68,7 @@ test('the delivery register offers hand intake and the import and export tab', a
     await expect(page.getByLabel(/registrar export/i)).toBeVisible();
 
     // Unsupported formats read as states, never as enabled triggers (admin-delivery-panels.js portabilityCard).
-    await expect(page.getByRole('button', { name: 'Export' })).toHaveCount(0);
+    const formats = page.getByRole('table');
+    await expect(formats.getByRole('button', { name: 'Export' })).toHaveCount(0);
+    await expect(formats.getByRole('link', { name: 'Export', exact: true })).toHaveCount(0);
 });

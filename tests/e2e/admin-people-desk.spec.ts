@@ -30,7 +30,7 @@ function visible(page: Page, text: string) {
 }
 
 async function search(page: Page, term: string) {
-    const panel = page.getByRole('tabpanel', { name: 'Accounts' });
+    const panel = page.getByRole('tabpanel', { name: /^Staff and administrators/ });
     // The workspace chrome carries its own aria-label="Search" trigger, so the desk control is scoped to its tab.
     await panel.getByLabel('Find by name or email').fill(term);
     await panel.getByRole('button', { name: 'Search', exact: true }).click();

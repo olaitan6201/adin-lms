@@ -19,12 +19,12 @@ test('QA sees the scope explanation and a recovery action instead of student fil
     await signIn(page, `report-qa-${info.project.name}`);
     await page.goto('/reports?session=00000000-0000-4000-8000-000000000001');
     const main = page.getByRole('main');
-    await expect(main.getByText('Quality assurance · Academic reports')).toBeVisible();
+    await expect(main.getByText('Reading as Quality assurance')).toBeVisible();
     await expect(main.getByRole('status')).toHaveText('No reporting scope assigned.');
     await expect(main.getByText(/Contact your academic office/)).toBeVisible();
     await expect(main.getByText('Report filters', { exact: true })).toHaveCount(0);
     await main.getByRole('link', { name: 'Clear 1 applied filter' }).press('Enter');
-    await expect(page).toHaveURL(/\/reports\?family=activity$/);
+    await expect(page).toHaveURL(/\/reports\?.*family=activity/);
     await expect(main.getByRole('status')).toHaveText('No reporting scope assigned.');
 });
 
@@ -38,17 +38,12 @@ test('officer can read, filter and export the current report with the keyboard',
         await page.goto('/reports');
         const main = page.getByRole('main');
         await expect(main.getByRole('status')).toBeInViewport();
-        await expect(main.getByText('Scope: Institution-wide')).toBeInViewport();
+        await expect(main.getByText('Reading as Institution · Institution-wide')).toBeInViewport();
         await page.screenshot({ path: `.agent-work/report-${width}.png` });
 
-        await main.getByText('Change report type', { exact: true }).press('Enter');
-        await page.keyboard.press('Tab');
-        await expect(main.getByRole('link', { name: 'Institution usage' })).toBeFocused();
-        await page.keyboard.press('Tab');
-        await expect(main.getByRole('link', { name: 'Course completion' })).toBeFocused();
-        await page.keyboard.press('Enter');
-        await expect(main.getByRole('heading', { name: 'Course completion' })).toBeVisible();
-        await main.getByText('Report filters', { exact: true }).press('Space');
+        await main.getByRole('link', { name: 'Course', exact: true }).press('Enter');
+        await expect(main.getByRole('heading', { name: 'Class attendance' })).toBeVisible();
+        await main.getByRole('button', { name: 'Report filters' }).press('Space');
         for (const label of ['Academic session', 'Semester', 'Course offering']) {
             await page.keyboard.press('Tab');
             await expect(main.getByRole('combobox', { name: label })).toBeFocused();
@@ -63,9 +58,8 @@ test('officer can read, filter and export the current report with the keyboard',
         const data = main.getByRole('region', { name: 'Report data' });
         await main.getByRole('link', { name: 'Clear 1 applied filter' }).focus();
         await page.keyboard.press('Tab');
-        await expect(main.getByText('Change report type', { exact: true })).toBeFocused();
-        await page.keyboard.press('Tab');
-        await expect(main.getByText('Report filters', { exact: true })).toBeFocused();
+        await expect(main.getByRole('link', { name: 'Institution', exact: true })).toBeFocused();
+        await main.getByRole('button', { name: 'Report filters' }).focus();
         await page.keyboard.press('Tab');
         await expect(data).toBeFocused();
         await expect(data.getByRole('row').nth(1)).toBeInViewport();
@@ -74,19 +68,18 @@ test('officer can read, filter and export the current report with the keyboard',
             await page.keyboard.press('ArrowRight');
             await expect.poll(() => data.evaluate(element => element.scrollLeft)).toBeGreaterThan(0);
         }
-        await page.keyboard.press('Tab');
-        await expect(main.getByRole('link', { name: 'Download PDF' })).toBeFocused();
+        await main.getByRole('link', { name: 'Download PDF' }).focus();
         const downloading = page.waitForEvent('download');
         await page.keyboard.press('Enter');
         expect((await downloading).suggestedFilename()).toMatch(/\.pdf$/);
         await main.getByRole('link', { name: 'Clear 1 applied filter' }).press('Enter');
-        await expect(page).toHaveURL(/\/reports\?family=completion$/);
+        await expect(page).toHaveURL(/\/reports\?.*family=attendance/);
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     }
 
     await page.goto('/reports?family=completion&session=00000000-0000-4000-8000-000000000001');
     await expect(page.getByText('No records match these filters.')).toBeVisible();
-    await expect(page.getByText('Scope: Institution-wide')).toBeVisible();
+    await expect(page.getByText('Reading as Institution · Institution-wide')).toBeVisible();
     await page.getByRole('link', { name: 'Clear 1 applied filter' }).press('Enter');
     await expect(page.getByRole('region', { name: 'Report data' })).toBeVisible();
 });

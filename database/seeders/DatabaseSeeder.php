@@ -22,5 +22,8 @@ class DatabaseSeeder extends Seeder
             $this->call(DemoTeachingWeekSeeder::class);
             $this->call(DemoQuestionBankSeeder::class);
         }
+        if (app()->environment('local')) {
+            $this->call(PrototypeCampusSeeder::class);
+        }
     }
 }

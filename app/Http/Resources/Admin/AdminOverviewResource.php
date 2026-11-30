@@ -21,8 +21,9 @@ final class AdminOverviewResource extends JsonResource
             ->map(fn (array $row): array => [
                 'id' => $row['href'],
                 'title' => $row['title'],
-                'meta' => $row['context'],
                 'status' => $row['kind'],
+                'requestedBy' => $row['requester'] ?? 'Not recorded',
+                'waiting' => $this->waiting($row['at']),
                 'href' => $row['href'],
             ])
             ->all();
@@ -57,6 +58,15 @@ final class AdminOverviewResource extends JsonResource
             'activity' => $activity,
             'links' => $overview['links'],
         ];
+    }
+
+    private function waiting(?string $at): string
+    {
+        if ($at === null) {
+            return 'Not recorded';
+        }
+
+        return str_replace(' ago', '', Carbon::parse($at)->diffForHumans(['parts' => 1]));
     }
 
     private function exam(object $row, Carbon $asOf): array

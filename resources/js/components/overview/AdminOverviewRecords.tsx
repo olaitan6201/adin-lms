@@ -23,13 +23,18 @@ export function Approvals({ approvals }: { approvals: AdminOverviewData['approva
             className="[&_.tbl_th]:text-ink-500"
         >
             <Table
-                columns={['Item', 'Type', 'Details', 'Action']}
+                columns={['Item', 'Type', 'Requested by', 'Waiting', 'Action']}
                 empty="Nothing is waiting for approval."
                 rowKeys={approvals.map(item => item.id)}
                 rows={approvals.map(item => [
                     item.title,
                     <Badge key="kind" tone="slate">{item.status}</Badge>,
-                    item.meta,
+                    <span key="requester" className="text-[13px] text-ink-500">
+                        {item.requestedBy}
+                    </span>,
+                    <span key="waiting" className="text-[13px] text-ink-500">
+                        {item.waiting}
+                    </span>,
                     <Action
                         key="action"
                         href={item.href}

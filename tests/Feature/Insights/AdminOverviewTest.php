@@ -101,6 +101,41 @@ final class AdminOverviewTest extends InsightCase
         );
     }
 
+    public function test_approval_queue_names_who_requested_each_decision_and_how_long_it_has_waited(): void
+    {
+        $this->travelTo(now()->parse('2026-11-26 12:00:00 UTC'));
+        $this->assessmentFixture($this->loginAs('ada'));
+        $admin = $this->loginAs('officer');
+        app(ChangeRoleGrant::class)->apply($admin->id, RoleCode::SuperAdmin, 'institution', false);
+        app(ChangeRoleGrant::class)->apply($admin->id, RoleCode::ExaminationOfficer, 'institution', false);
+        Curriculum::factory()->create(['status' => 'reviewed']);
+        DB::table('grades')->where('revision', 3)->update(['published_at' => null, 'moderation_status' => 'pending']);
+        $grade = DB::table('grades')->where('revision', 3)->value('id');
+        $draft = Offering::where('status', 'draft')->firstOrFail();
+        $lecturer = User::where('email', 'lecturer@demo.example.test')->sole();
+        $this->record('audit_logs', [
+            'actor_id' => $lecturer->id,
+            'action' => 'grade.calculated',
+            'subject_key' => "grades:$grade",
+            'occurred_at' => now()->subHours(6),
+        ]);
+        $this->record('audit_logs', [
+            'actor_id' => $admin->id,
+            'action' => 'delivery.offering.created',
+            'subject_key' => "offerings:{$draft->id}",
+            'occurred_at' => now()->subDays(2),
+        ]);
+
+        $rows = collect($this->data(route('admin.overview'))['overview']['approvals'])->keyBy('status');
+        $this->assertSame(['Result moderation', 'Curriculum approval', 'Draft offering'], $rows->keys()->all());
+        $this->assertSame('Demo Lecturer', $rows['Result moderation']['requestedBy']);
+        $this->assertSame('6 hours', $rows['Result moderation']['waiting']);
+        $this->assertSame('Not recorded', $rows['Curriculum approval']['requestedBy']);
+        $this->assertSame('Not recorded', $rows['Curriculum approval']['waiting']);
+        $this->assertSame('Demo Academic Officer', $rows['Draft offering']['requestedBy']);
+        $this->assertSame('2 days', $rows['Draft offering']['waiting']);
+    }
+
     public function test_institution_overview_preserves_term_selection_and_rejects_an_unknown_term(): void
     {
         $this->loginAs('officer');

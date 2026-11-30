@@ -6,7 +6,7 @@ export type AdminOverviewData = {
     tiles: { label: string; value: string | null; deltaLabel: string; icon: string }[];
     enrolment: Series & { session: string };
     service: { metrics: Metric[]; note: string };
-    approvals: { id: string; title: string; meta: string; status: string; href: string }[];
+    approvals: { id: string; title: string; status: string; requestedBy: string; waiting: string; href: string }[];
     examinations: {
         available: boolean;
         bank: Metric[];

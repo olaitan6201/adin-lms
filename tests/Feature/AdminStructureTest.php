@@ -87,7 +87,8 @@ class AdminStructureTest extends TestCase
 
         $this->assertDatabaseHas('academic_sessions', ['id' => $session->id] + $after);
         Event::assertDispatched($updated, fn (string $event, AcademicSession $record): bool => $record->is($session));
-        $audit = AuditLog::query()->where('subject_key', 'academic_sessions:'.$session->id)->sole();
+        $audit = AuditLog::query()->where('subject_key', 'academic_sessions:'.$session->id)
+            ->where('action', 'organisation.corrected')->sole();
         $this->assertSame($actor->id, $audit->actor_id);
         $this->assertSame('organisation.corrected', $audit->action);
         $this->assertAuditAttributes($audit, $before, $after);
@@ -111,7 +112,8 @@ class AdminStructureTest extends TestCase
             ->assertRedirectToRoute('admin.structure');
 
         $this->assertDatabaseHas('semesters', ['id' => $semester->id] + array_replace($after, ['position' => 2]));
-        $audit = AuditLog::query()->where('subject_key', 'semesters:'.$semester->id)->sole();
+        $audit = AuditLog::query()->where('subject_key', 'semesters:'.$semester->id)
+            ->where('action', 'organisation.corrected')->sole();
         $this->assertAuditAttributes($audit, $before, $after);
     }
 

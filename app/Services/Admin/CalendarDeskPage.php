@@ -2,15 +2,25 @@
 
 namespace App\Services\Admin;
 
+use App\Enums\CalendarEventKind;
 use App\Models\AssessmentItem;
 use App\Models\Assignment;
+use App\Models\CalendarEvent;
 use App\Models\ClassSession;
 use App\Models\Examination;
 use App\Models\TeachingAllocation;
+use App\Models\User;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Gate;
 
 final class CalendarDeskPage
 {
+    /** @var int Days in the past the desk still publishes. */
+    public const LOOKBACK_DAYS = 30;
+
+    /** @var int Days ahead the desk publishes. */
+    public const LOOKAHEAD_DAYS = 120;
+
     /**
      * @return array{
      *     today: string,
@@ -19,36 +29,67 @@ final class CalendarDeskPage
      *     kinds: list<array{kind: string, tone: string}>,
      *     milestones: list<array<string, mixed>>,
      *     defaultTime: string,
-     *     defaultCourse: string
+     *     defaultCourse: string,
+     *     create_href: string|null,
+     *     reference_href: string|null
      * }
      */
-    public function read(): array
+    public function read(User $actor): array
     {
         $now = CarbonImmutable::now(config('app.timezone'));
-        $from = $now->subDays(30)->utc();
-        $until = $now->addDays(120)->utc();
+        $from = $now->subDays(self::LOOKBACK_DAYS)->utc();
+        $until = $now->addDays(self::LOOKAHEAD_DAYS)->utc();
         $presenters = $this->presenters();
 
         $events = [
+            ...$this->institutional($from, $until),
             ...$this->classes($from, $until, $presenters),
             ...$this->deadlines($from, $until),
             ...$this->examinations($from, $until),
         ];
         usort($events, fn (array $a, array $b): int => ($a['date'].$a['time']) <=> ($b['date'].$b['time']));
+        $canRecord = Gate::forUser($actor)->allows('create', CalendarEvent::class);
 
         return [
             'today' => $now->format('Y-m-d'),
             'term' => 'Institution schedule',
             'events' => $events,
-            'kinds' => [
-                ['kind' => 'Teaching', 'tone' => 'sky'],
-                ['kind' => 'Deadline', 'tone' => 'amber'],
-                ['kind' => 'Examination', 'tone' => 'rose'],
-            ],
+            'kinds' => array_map(
+                fn (CalendarEventKind $kind): array => ['kind' => $kind->value, 'tone' => $kind->tone()],
+                CalendarEventKind::cases(),
+            ),
             'milestones' => [],
             'defaultTime' => '09:00',
             'defaultCourse' => 'Institution',
+            'create_href' => $canRecord ? route('admin.calendar.events.store', absolute: false) : null,
+            'reference_href' => $canRecord ? route('admin.calendar.events.references', absolute: false) : null,
         ];
+    }
+
+    /**
+     * Institutional dates recorded on this desk, as opposed to the dates that belong
+     * to a teaching or assessment record.
+     *
+     * @return list<array<string, string>>
+     */
+    private function institutional(CarbonImmutable $from, CarbonImmutable $until): array
+    {
+        return CalendarEvent::query()
+            ->with('recorder:id,full_name')
+            ->whereBetween('starts_at', [$from, $until])
+            ->orderBy('starts_at')
+            ->limit(200)
+            ->get()
+            ->map(fn (CalendarEvent $event): array => [
+                'id' => $event->id,
+                'date' => $event->starts_at->timezone(config('app.timezone'))->format('Y-m-d'),
+                'time' => $event->starts_at->timezone(config('app.timezone'))->format('H:i'),
+                'title' => $event->title,
+                'course' => $event->reference ?: 'Institution',
+                'kind' => $event->kind->value,
+                'owner' => $event->recorder?->full_name ?: 'Registrar',
+            ])
+            ->all();
     }
 
     /** @return array<string, string> */
@@ -84,7 +125,7 @@ final class CalendarDeskPage
                     'time' => $starts->format('H:i'),
                     'title' => $session->title,
                     'course' => $offering?->curriculumCourse?->course?->code ?? (string) $offering?->external_offering_id,
-                    'kind' => 'Teaching',
+                    'kind' => CalendarEventKind::Teaching->value,
                     'owner' => $presenters[$session->offering_id] ?? 'Course team',
                 ];
             })
@@ -103,7 +144,7 @@ final class CalendarDeskPage
             ->map(fn (Assignment $assignment): array => $this->event(
                 $assignment->item,
                 $assignment->due_at,
-                'Deadline',
+                CalendarEventKind::Deadline,
                 'Assessment deadline',
             ))
             ->all();
@@ -121,14 +162,14 @@ final class CalendarDeskPage
             ->map(fn (Examination $examination): array => $this->event(
                 $examination->item,
                 $examination->opens_at,
-                'Examination',
+                CalendarEventKind::Examination,
                 'Examinations Office',
             ))
             ->all();
     }
 
     /** @return array<string, string> */
-    private function event(?AssessmentItem $item, CarbonImmutable $at, string $kind, string $owner): array
+    private function event(?AssessmentItem $item, CarbonImmutable $at, CalendarEventKind $kind, string $owner): array
     {
         $offering = $item?->gradebook?->offering;
         $starts = $at->timezone(config('app.timezone'));
@@ -139,7 +180,7 @@ final class CalendarDeskPage
             'time' => $starts->format('H:i'),
             'title' => $item?->title ?? 'Assessment',
             'course' => $offering?->curriculumCourse?->course?->code ?? (string) $offering?->external_offering_id,
-            'kind' => $kind,
+            'kind' => $kind->value,
             'owner' => $owner,
         ];
     }

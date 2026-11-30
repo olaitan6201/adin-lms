@@ -70,6 +70,21 @@ final class ReferenceOptions
     }
 
     /**
+     * The same catalogue rows, keyed by course code instead of the course uuid, for
+     * references that persist the code an operator recognises, such as a calendar date
+     * recorded against one course.
+     *
+     * @return list<array{value: string, label: string, description: string|null}>
+     */
+    public function courseCodes(string $query): array
+    {
+        return array_map(
+            static fn (array $option): array => [...$option, 'value' => (string) $option['description']],
+            $this->courses($query),
+        );
+    }
+
+    /**
      * @return list<array{value: string, label: string, description: string|null}>
      */
     public function faculties(string $query): array

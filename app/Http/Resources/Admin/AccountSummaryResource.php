@@ -4,16 +4,30 @@ namespace App\Http\Resources\Admin;
 
 use App\Enums\RoleCode;
 use App\Models\RoleGrant;
+use App\Services\Admin\PeopleDeskReadModel;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
+/**
+ * One row of the people desk account register. The desk eager loads the grants and
+ * their scope references, so nothing here may touch a relation lazily.
+ */
 final class AccountSummaryResource extends JsonResource
 {
     private bool $exposeRoles = false;
 
+    private string $lastActive = '';
+
     public function withRoles(bool $expose = true): static
     {
         $this->exposeRoles = $expose;
+
+        return $this;
+    }
+
+    public function withLastActive(?string $elapsed): static
+    {
+        $this->lastActive = $elapsed ?? '';
 
         return $this;
     }
@@ -45,11 +59,29 @@ final class AccountSummaryResource extends JsonResource
             'full_name' => $this->full_name,
             'status' => $this->status->value,
             'privileged' => $privileged,
+            'unit' => $this->unit(),
+            'mfa' => $this->roleGrants->contains(fn (RoleGrant $grant): bool => PeopleDeskReadModel::requiresMfa($grant->role->code)),
+            'last_active' => $this->lastActive,
             'status_href' => route('accounts.status', $this->id, false),
             $this->mergeWhen($this->exposeRoles, [
                 'roles' => $roles,
                 'access_href' => route('accounts.access', $this->id, false),
             ]),
         ];
+    }
+
+    /** The faculty or department the account's authority is anchored to, if it has one. */
+    private function unit(): ?string
+    {
+        foreach ($this->roleGrants as $grant) {
+            $scope = $grant->accessScope;
+            $named = $scope?->faculty?->name ?? $scope?->department?->name;
+
+            if ($named !== null && $named !== '') {
+                return $named;
+            }
+        }
+
+        return $this->roleGrants->isNotEmpty() ? 'Institution-wide' : null;
     }
 }

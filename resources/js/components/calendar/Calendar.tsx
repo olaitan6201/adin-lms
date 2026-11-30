@@ -1,45 +1,55 @@
 import { useState } from 'react';
 import { Icon } from '@/components/icons/Icon';
 import { Action } from '@/components/ui/controls/Action';
-import { Badge } from '@/components/ui/data-display/Badge';
+import { Note } from '@/components/ui/feedback/Note';
 import { Card } from '@/components/ui/layout/Card';
 import { PageHeader } from '@/components/ui/layout/PageHeader';
 import type { CalendarEvent as Entry, ScheduleData } from '@/types/calendar/calendar';
 import { Drawer } from '@/components/ui/overlays/DialogDrawer';
 import { type TeachingRole } from '@/types/identity/roles';
-import { calendarMonth, monthOffset } from './calendarMonth';
-import { EventEditor, type EventDraft } from './EventEditor';
+import { calendarMonth } from './calendarMonth';
+import { EventDetail } from './EventDetail';
+import { EventEditor } from './EventEditor';
 import { exportCalendar } from './exportCalendar';
 import { WorkspaceMonthGrid } from './WorkspaceMonthGrid';
 
 import { CalendarAgenda } from './CalendarAgenda';
 
-export function Calendar({ role, data, allowAdd = true }: {
+/** The order the shared calendar offers the date filters, not the store's declaration order. */
+const FILTER_ORDER = ['Examination', 'Deadline', 'Teaching'];
+
+function filterLabels(kinds: ScheduleData['kinds']): string[] {
+    const available = kinds.map(({ kind }) => kind);
+    const ordered = FILTER_ORDER.filter((kind) => available.includes(kind));
+
+    return ['All', ...ordered, ...available.filter((kind) => !FILTER_ORDER.includes(kind))];
+}
+
+export function Calendar({ role, data }: {
     data: ScheduleData;
     role: TeachingRole;
-    allowAdd?: boolean;
 }) {
-    const { today, term, events: calendarEvents, kinds: calendarKinds, milestones } = data;
+    const { today, term, events, kinds, milestones, flash } = data;
     const [offset, setOffset] = useState(0);
     const [filter, setFilter] = useState('All');
-    const [events, setEvents] = useState(calendarEvents);
     const [selected, setSelected] = useState<Entry | 'new' | null>(null);
     const { title: month, days, firstDate } = calendarMonth(today, offset);
     const visibleEvents = filter === 'All' ? events : events.filter((event) => event.kind === filter);
+    const createHref = data.create_href;
+    const referenceHref = data.reference_href;
+    const adding = selected === 'new';
+    const detail = selected && selected !== 'new' ? selected : null;
 
-    function addEvent(draft: EventDraft) {
-        const event = { ...draft, id: crypto.randomUUID(), owner: 'You' };
-        setEvents((current) => [...current, event]);
-        setOffset(monthOffset(today, draft.date));
+    function recorded() {
         setFilter('All');
         setSelected(null);
     }
 
-    const add = (
+    const add = createHref ? (
         <Action icon="plus" variant="primary" onClick={() => setSelected('new')}>
             Add event
         </Action>
-    );
+    ) : null;
     const upcoming = events
         .filter((e) => e.date >= today)
         .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))
@@ -55,10 +65,15 @@ export function Calendar({ role, data, allowAdd = true }: {
                         <Action icon="download" onClick={() => exportCalendar(events)}>
                             Export calendar
                         </Action>
-                        {allowAdd && add}
+                        {add}
                     </>
                 }
             />
+            {flash && (
+                <Note role="status" aria-live="polite" tone="emerald">
+                    {flash}
+                </Note>
+            )}
             <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
                 <Card
                     title={month}
@@ -69,7 +84,7 @@ export function Calendar({ role, data, allowAdd = true }: {
                             <Action icon="calendar" size="sm" onClick={() => setOffset(0)}>
                                 Today
                             </Action>
-                            {allowAdd && (
+                            {createHref && (
                                 <Action
                                     icon="plus"
                                     size="sm"
@@ -104,7 +119,7 @@ export function Calendar({ role, data, allowAdd = true }: {
                         </div>
                         <div className="max-w-full min-w-0 overflow-x-auto" data-scroll>
                             <div className="inline-flex items-center gap-0.5 rounded-lg bg-ink-100 p-0.5">
-                                {['All', 'Examination', 'Deadline', 'Teaching'].map((kind) => (
+                                {filterLabels(kinds).map((kind) => (
                                     <button
                                         key={kind}
                                         type="button"
@@ -127,32 +142,27 @@ export function Calendar({ role, data, allowAdd = true }: {
                 </Card>
                 <CalendarAgenda
                     upcoming={upcoming}
-                    calendarKinds={calendarKinds}
+                    calendarKinds={kinds}
                     milestones={milestones}
                     onSelect={setSelected}
                 />
             </div>
             {selected && (
-                <Drawer title={selected === 'new' ? 'Add event' : selected.title} close={() => setSelected(null)}>
-                    {selected === 'new' ? (
+                <Drawer
+                    title={detail ? detail.title : 'Add event'}
+                    close={() => setSelected(null)}
+                >
+                    {adding && createHref !== null && referenceHref !== null && (
                         <EventEditor
+                            action={createHref}
+                            kinds={kinds}
                             defaultDate={offset === 0 ? today : firstDate}
                             defaultTime={data.defaultTime}
-                            defaultCourse={data.defaultCourse}
-                            kinds={calendarKinds}
-                            onSave={addEvent}
+                            referenceHref={referenceHref}
+                            onRecorded={recorded}
                         />
-                    ) : (
-                        <>
-                            <Badge>{selected.kind}</Badge>
-                            <p>
-                                {selected.date} · {selected.time} WAT
-                            </p>
-                            <p>
-                                {selected.course} · {selected.owner}
-                            </p>
-                        </>
                     )}
+                    {detail && <EventDetail event={detail} />}
                 </Drawer>
             )}
         </div>

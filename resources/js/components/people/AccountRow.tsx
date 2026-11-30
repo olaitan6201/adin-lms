@@ -57,6 +57,28 @@ export function AccountIdentity({ account }: { account: AccountSummary }) {
     );
 }
 
+export function AccountUnit({ account }: { account: AccountSummary }) {
+    if (!account.unit) {
+        return <span className="text-ink-500">No scope granted</span>;
+    }
+
+    return <span className="text-[13px] text-ink-600">{account.unit}</span>;
+}
+
+export function MfaStanding({ enrolled }: { enrolled: boolean }) {
+    return enrolled
+        ? <Badge tone="emerald">Enrolled</Badge>
+        : <Badge tone="amber">Not enrolled</Badge>;
+}
+
+export function LastActive({ elapsed }: { elapsed: string }) {
+    if (!elapsed) {
+        return <span className="text-ink-500">Never signed in</span>;
+    }
+
+    return <span className="text-[13px] text-ink-500">{elapsed}</span>;
+}
+
 export function AccountActions({ account, permissions, self }: {
     account: AccountSummary;
     permissions: PeoplePermissions;
@@ -95,6 +117,15 @@ export function AccountRow({ account, permissions, self }: {
                     <RoleChips roles={account.roles} />
                 </td>
             )}
+            <td>
+                <AccountUnit account={account} />
+            </td>
+            <td>
+                <MfaStanding enrolled={account.mfa} />
+            </td>
+            <td>
+                <LastActive elapsed={account.last_active} />
+            </td>
             <td>
                 <StatusBadge status={account.status} />
             </td>

@@ -2,6 +2,7 @@ import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { Textarea } from '@/components/ui/textarea';
+import { SearchableSelect } from '@/components/forms/SearchableSelect';
 import { useId, useState } from 'react';
 import type { Field as FieldSpec } from './RecordForm';
 import { RecordCheckboxes } from './RecordCheckboxes';
@@ -31,6 +32,19 @@ export function RecordField({ field, error }: {
 
     if (field.multiple && field.options) {
         return <RecordCheckboxes field={field} options={field.options} />;
+    }
+
+    if (field.lookup) {
+        return (
+            <SearchableSelect
+                href={field.lookup}
+                name={field.name}
+                label={field.label}
+                hint={field.description}
+                error={error}
+                required={!field.optional}
+            />
+        );
     }
 
     return (

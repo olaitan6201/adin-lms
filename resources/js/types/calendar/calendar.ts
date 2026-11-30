@@ -23,4 +23,7 @@ export type ScheduleData = {
     }[];
     defaultTime: string;
     defaultCourse: string;
+    create_href: string | null;
+    reference_href: string | null;
+    flash: string | null;
 };

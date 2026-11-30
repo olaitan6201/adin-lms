@@ -13,6 +13,9 @@ export type AccountSummary = {
     email: string;
     status: AccountStatus;
     privileged: boolean;
+    unit: string | null;
+    mfa: boolean;
+    last_active: string;
     status_href: string;
     roles?: RoleRef[];
     access_href?: string;
@@ -22,6 +25,29 @@ export type RoleMatrixRow = {
     code: string;
     scope: ScopeType;
     permissions: string[];
+};
+
+export type RoleRegisterRow = {
+    code: string;
+    scope: ScopeType;
+    users: number;
+    mfa: boolean;
+};
+
+export type StudentRecord = {
+    id: string;
+    name: string;
+    matric: string;
+    programme: string | null;
+    level: string | null;
+    status: string | null;
+    history_href: string;
+};
+
+export type PeopleCounts = {
+    accounts: number;
+    students: number | null;
+    roles: number;
 };
 
 export type PeoplePermissions = {
@@ -40,11 +66,15 @@ export type PeopleProps = {
     };
     self: string;
     permissions: PeoplePermissions;
+    counts: PeopleCounts;
+    student_records: StudentRecord[];
     role_matrix: RoleMatrixRow[];
+    role_register: RoleRegisterRow[];
     permission_codes: string[];
     directory_href: string;
     provision_href: string;
     students_href: string | null;
+    sessions_href: string | null;
     flash: string | null;
     flash_focus: string | null;
 };

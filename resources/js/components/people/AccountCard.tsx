@@ -1,5 +1,13 @@
 import type { ReactNode } from 'react';
-import { AccountActions, AccountIdentity, RoleChips, StatusBadge } from './AccountRow';
+import {
+    AccountActions,
+    AccountIdentity,
+    AccountUnit,
+    LastActive,
+    MfaStanding,
+    RoleChips,
+    StatusBadge,
+} from './AccountRow';
 import type { AccountSummary, PeoplePermissions } from './types';
 
 function CardSection({ label, children }: { label: string; children: ReactNode }) {
@@ -27,6 +35,15 @@ export function AccountCard({ account, permissions, self }: {
                         <RoleChips roles={account.roles} />
                     </CardSection>
                 )}
+                <CardSection label="Unit">
+                    <AccountUnit account={account} />
+                </CardSection>
+                <CardSection label="MFA">
+                    <MfaStanding enrolled={account.mfa} />
+                </CardSection>
+                <CardSection label="Last active">
+                    <LastActive elapsed={account.last_active} />
+                </CardSection>
                 <CardSection label="Status">
                     <StatusBadge status={account.status} />
                 </CardSection>

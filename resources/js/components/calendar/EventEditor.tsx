@@ -1,73 +1,45 @@
-import type { FormEvent } from 'react';
-import { Field } from '@/components/ui/controls/Field';
-import type { CalendarEvent, ScheduleData } from '@/types/calendar/calendar';
+import RecordForm, { field, type Field } from '@/components/academics/RecordForm';
+import type { ScheduleData } from '@/types/calendar/calendar';
 
-export type EventDraft = Omit<CalendarEvent, 'id' | 'owner'>;
-
-type EditorProps = Pick<ScheduleData, 'defaultTime' | 'defaultCourse' | 'kinds'> & {
+type EditorProps = {
+    action: string;
+    kinds: ScheduleData['kinds'];
     defaultDate: string;
-    onSave: (draft: EventDraft) => void;
+    defaultTime: string;
+    referenceHref: string;
+    onRecorded: () => void;
 };
 
-export function EventEditor({ defaultDate, defaultTime, defaultCourse, kinds, onSave }: EditorProps) {
-    function submit(event: FormEvent<HTMLFormElement>) {
-        event.preventDefault();
-        const fields = new FormData(event.currentTarget);
-        const value = (key: keyof EventDraft) => String(fields.get(key)).trim();
-
-        onSave({
-            date: value('date'),
-            time: value('time'),
-            title: value('title'),
-            course: value('course'),
-            kind: value('kind'),
-        });
-    }
+/**
+ * Records an institutional date through the calendar desk create endpoint.
+ * The desk is the source of truth: after a successful visit the page props carry
+ * the new date, so nothing here keeps a draft of it. The course is chosen from a
+ * server-backed catalogue search, and the same existence rule is revalidated on submit.
+ */
+export function EventEditor({ action, kinds, defaultDate, defaultTime, referenceHref, onRecorded }: EditorProps) {
+    const fields: Field[] = [
+        { ...field('title', 'Title'), maxLength: 191 },
+        { ...field('date', 'Date'), type: 'date', initial: defaultDate },
+        { ...field('time', 'Time (WAT, UTC+01:00)'), type: 'time', initial: defaultTime },
+        {
+            ...field('kind', 'Event type'),
+            options: kinds.map(({ kind }) => ({ id: kind, name: kind })),
+        },
+        {
+            ...field('reference', 'Course or unit'),
+            optional: true,
+            lookup: referenceHref,
+            description: 'Leave empty for a date that applies to the whole institution.',
+        },
+    ];
 
     return (
-        <form className="space-y-4" onSubmit={submit}>
-            <Field label="Title">
-                <input
-                    name="title"
-                    className="input"
-                    required
-                    pattern=".*\S.*"
-                />
-            </Field>
-            <Field label="Date">
-                <input
-                    name="date"
-                    type="date"
-                    className="input"
-                    required
-                    defaultValue={defaultDate}
-                />
-            </Field>
-            <Field label="Time (WAT, UTC+01:00)">
-                <input
-                    name="time"
-                    type="time"
-                    className="input"
-                    required
-                    defaultValue={defaultTime}
-                />
-            </Field>
-            <Field label="Course">
-                <input
-                    name="course"
-                    className="input"
-                    defaultValue={defaultCourse}
-                    required
-                />
-            </Field>
-            <Field label="Event type">
-                <select className="select" name="kind">
-                    {kinds.map(({ kind }) => (
-                        <option key={kind}>{kind}</option>
-                    ))}
-                </select>
-            </Field>
-            <button className="btn btn-primary">Save event</button>
-        </form>
+        <RecordForm
+            title="Save event"
+            action={action}
+            fields={fields}
+            preserveScroll
+            onSuccess={onRecorded}
+        />
     );
 }

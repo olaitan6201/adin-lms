@@ -3,10 +3,12 @@ import { useEffect, useRef } from 'react';
 import { PageHeader } from '@/components/ui/layout/PageHeader';
 import { RegistryPanel } from '@/components/academics/RegistryPanel';
 import { Tabs } from '@/components/ui/navigation/Tabs';
-import { AccountsTab } from '@/components/people/AccountsTab';
-import { RoleMatrix } from '@/components/people/RoleMatrix';
-import { StudentsTab } from '@/components/people/StudentsTab';
 import { Note } from '@/components/ui/feedback/Note';
+import { AccountsTab } from '@/components/people/AccountsTab';
+import { PeopleHeaderActions } from '@/components/people/PeopleHeaderActions';
+import { RoleMatrix } from '@/components/people/RoleMatrix';
+import { RoleRegister } from '@/components/people/RoleRegister';
+import { StudentsTab } from '@/components/people/StudentsTab';
 import type { PeopleProps } from '@/components/people/types';
 
 function focusStatusTrigger(accountId: string): boolean {
@@ -34,13 +36,17 @@ export default function People({
     pagination,
     self,
     permissions,
-    role_matrix,
-    permission_codes,
-    directory_href,
-    provision_href,
-    students_href,
+    counts,
+    student_records: students,
+    role_matrix: roleMatrix,
+    role_register: roleRegister,
+    permission_codes: permissionCodes,
+    directory_href: directoryHref,
+    provision_href: provisionHref,
+    students_href: studentsHref,
+    sessions_href: sessionsHref,
     flash,
-    flash_focus,
+    flash_focus: flashFocus,
 }: PeopleProps) {
     const flashRef = useRef<HTMLParagraphElement>(null);
     useEffect(() => {
@@ -48,12 +54,12 @@ export default function People({
             return;
         }
 
-        if (flash_focus && focusStatusTrigger(flash_focus)) {
+        if (flashFocus && focusStatusTrigger(flashFocus)) {
             return;
         }
 
         flashRef.current?.focus();
-    }, [flash, flash_focus]);
+    }, [flash, flashFocus]);
 
     const notice = flash ? (
         <Note
@@ -66,10 +72,18 @@ export default function People({
             {flash}
         </Note>
     ) : undefined;
+    const header = (
+        <PeopleHeaderActions
+            provisionHref={provisionHref}
+            sessionsHref={sessionsHref}
+            canProvision={permissions.provision}
+        />
+    );
     const items = [
         {
-            id: 'accounts',
-            label: 'Accounts',
+            id: 'staff',
+            label: 'Staff and administrators',
+            count: counts.accounts,
             content: (
                 <AccountsTab
                     accounts={accounts}
@@ -78,24 +92,44 @@ export default function People({
                     next={pagination.next}
                     self={self}
                     permissions={permissions}
-                    directoryHref={directory_href}
-                    provisionHref={provision_href}
+                    directoryHref={directoryHref}
+                    provisionHref={provisionHref}
                 />
             ),
         },
-        ...(students_href
-            ? [{ id: 'students', label: 'Students', content: <StudentsTab studentsHref={students_href} /> }]
+        ...(studentsHref
+            ? [{
+                id: 'students',
+                label: 'Students',
+                count: counts.students ?? 0,
+                content: (
+                    <StudentsTab
+                        students={students}
+                        total={counts.students ?? 0}
+                        directoryHref={studentsHref}
+                    />
+                ),
+            }]
             : []),
         {
             id: 'roles',
             label: 'Roles and permissions',
+            count: counts.roles,
             content: (
-                <RegistryPanel
-                    title="Roles and permissions"
-                    subtitle={`Read-only. ${role_matrix.length} roles · ${permission_codes.length} permissions, derived from the role catalogue.`}
-                >
-                    <RoleMatrix rows={role_matrix} permissionCodes={permission_codes} />
-                </RegistryPanel>
+                <div className="space-y-5">
+                    <RegistryPanel
+                        title="Role register"
+                        subtitle="Every role carries an explicit scope, and the holder count is read from stored grants."
+                    >
+                        <RoleRegister roles={roleRegister} />
+                    </RegistryPanel>
+                    <RegistryPanel
+                        title="Roles and permissions"
+                        subtitle={`Read-only. ${roleMatrix.length} roles · ${permissionCodes.length} permissions, derived from the role catalogue.`}
+                    >
+                        <RoleMatrix rows={roleMatrix} permissionCodes={permissionCodes} />
+                    </RegistryPanel>
+                </div>
             ),
         },
     ];
@@ -106,12 +140,13 @@ export default function People({
             <PageHeader
                 eyebrow="Identity and authority"
                 title="People and roles"
-                description="Find an institutional account, inspect the roles it has been granted, and change its LMS access status."
+                description="Staff, student profiles and the permissions that decide who can see and change what."
+                actions={header}
             />
             <Tabs
                 label="People sections"
                 items={items}
-                defaultActive="accounts"
+                defaultActive="staff"
                 notice={notice}
             />
         </main>

@@ -1,4 +1,5 @@
 import { Form, Link } from '@inertiajs/react';
+import { Badge } from '@/components/ui/data-display/Badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { RegistryPanel, RegistryTable } from '@/components/academics/RegistryPanel';
@@ -45,11 +46,16 @@ export function AccountsTab({
     provisionHref,
 }: Props) {
     const columns = permissions.inspect_roles
-        ? ['Account', 'Roles', 'Status', 'Actions']
-        : ['Account', 'Status', 'Actions'];
+        ? ['Person', 'Role', 'Unit', 'MFA', 'Last active', 'Status', 'Actions']
+        : ['Person', 'Unit', 'MFA', 'Last active', 'Status', 'Actions'];
 
     return (
-        <RegistryPanel title="Account directory" headingId="people-accounts">
+        <RegistryPanel
+            title="Account directory"
+            subtitle="Roles that carry oversight, academic or technical authority"
+            headingId="people-accounts"
+            actions={<Badge tone="slate">{accounts.length} shown</Badge>}
+        >
             {permissions.provision && <ProvisionAccount action={provisionHref} />}
             <Form
                 action={directoryHref}

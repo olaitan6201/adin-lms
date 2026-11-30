@@ -11,6 +11,8 @@ export type Field = {
     name: string;
     label: string;
     options?: Choice[];
+    /** Server-backed lookup endpoint: the value is chosen from results, never typed. */
+    lookup?: string;
     type?: string;
     initial?: string;
     optional?: boolean;

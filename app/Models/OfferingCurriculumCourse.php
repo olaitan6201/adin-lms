@@ -17,8 +17,6 @@ use LogicException;
  */
 final class OfferingCurriculumCourse extends DomainModel
 {
-    public const UPDATED_AT = null;
-
     private const EVIDENCE_FIELDS = ['linked_by', 'confirmation_note', 'confirmed_at'];
 
     protected $fillable = ['offering_id', 'curriculum_course_id', 'linked_by', 'confirmation_note', 'confirmed_at'];

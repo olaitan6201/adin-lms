@@ -9,8 +9,6 @@ final class PlacementUpdate extends DomainModel
 {
     use AppendOnly;
 
-    public const UPDATED_AT = null;
-
     protected $fillable = [
         'official_registration_id', 'update_number', 'academic_pathway_id', 'academic_session_id',
         'entry_cohort_id', 'programme_level_id', 'effective_on', 'submitted_by',

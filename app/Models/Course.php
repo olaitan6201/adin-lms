@@ -12,8 +12,6 @@ class Course extends DomainModel
 
     protected $table = 'courses';
 
-    public const UPDATED_AT = null;
-
     public function department(): BelongsTo
     {
         return $this->belongsTo(Department::class, 'department_id');

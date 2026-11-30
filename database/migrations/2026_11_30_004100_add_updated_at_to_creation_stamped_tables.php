@@ -15,6 +15,14 @@ return new class extends Migration
         'notifications',
         'material_versions',
         'grading_policies',
+        'courses',
+        'entry_cohorts',
+        'curriculum_choice_groups',
+        'curriculum_choice_options',
+        'offering_curriculum_courses',
+        'placement_updates',
+        'enrolment_academic_contexts',
+        'official_registrations',
     ];
 
     public function up(): void

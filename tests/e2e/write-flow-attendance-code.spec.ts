@@ -28,20 +28,25 @@ async function bridgeFetch(page: import('@playwright/test').Page, offering: stri
     return { status: response.status(), body: (await response.text()).slice(0, 300) };
 }
 
-test('session code: opening the register allocates a code and a revisit keeps the same one', async ({ page }) => {
+test('session code: the register shows no code until the officer issues one, then keeps it', async ({ page }) => {
     const session = newClass('held', -2);
     try {
         await loginAs(page, role);
         await page.goto(`/admin/attendance/${session}/register`);
         await expect(page.getByRole('heading', { name: 'Manual session code' })).toBeVisible({ timeout: 20_000 });
-        const shown = (await page.locator('output').first().textContent())?.trim() ?? '';
-        const stored = sessionCode(session);
-        record(`session-code | first open | shown=${shown} stored=${stored}`);
-        expect(shown, 'the desk must show the allocated code').toMatch(CODE_PATTERN);
-        expect(stored).toBe(shown);
+        await expect(page.getByText('No session code issued yet')).toBeVisible();
+        expect(sessionCode(session), 'opening a register must not allocate a code the class may never use').toBeNull();
+
+        await page.getByRole('button', { name: 'Issue code' }).press('Enter');
+        await expect(page.getByRole('status').filter({ hasText: 'Session code issued.' })).toBeVisible({ timeout: 20_000 });
+        const issued = sessionCode(session);
+        expect(issued).toMatch(CODE_PATTERN);
 
         await page.goto(`/admin/attendance/${session}/register`);
-        expect(sessionCode(session), 'revisiting the register must not re-roll the code').toBe(stored);
+        const shown = (await page.locator('output').first().textContent())?.trim() ?? '';
+        record(`session-code | issue then revisit | issued=${issued} shown=${shown}`);
+        expect(shown, 'the desk must show the issued code').toBe(issued ?? '');
+        expect(sessionCode(session), 'revisiting the register must not re-roll the code').toBe(issued);
     } finally {
         dropClass(session);
     }
@@ -56,10 +61,14 @@ test('session code: rotating replaces the code, keeps the course prefix and leav
         await page.getByRole('radiogroup', { name: first.name }).getByText('present', { exact: true }).click();
         await page.getByRole('button', { name: 'Save register' }).last().press('Enter');
         await expect(page.getByRole('status').filter({ hasText: 'Attendance saved.' })).toBeVisible({ timeout: 20_000 });
-        const before = sessionCode(session);
         const marks = attendanceRows(session);
+        expect(sessionCode(session), 'saving a register must not allocate a code as a side effect').toBeNull();
 
         await page.goto(`/admin/attendance/${session}/register`);
+        await page.getByRole('button', { name: 'Issue code' }).press('Enter');
+        await expect(page.getByRole('button', { name: 'Refresh code' })).toBeVisible({ timeout: 20_000 });
+        const before = sessionCode(session);
+
         await page.getByRole('button', { name: 'Refresh code' }).press('Enter');
         await expect(page.getByRole('status').filter({ hasText: 'Session code refreshed.' })).toBeVisible({ timeout: 20_000 });
         const after = sessionCode(session);
@@ -75,15 +84,23 @@ test('session code: rotating replaces the code, keeps the course prefix and leav
 
 test('session code: a rotation of a live code is audited', async ({ page }) => {
     const session = newClass('held', -2);
+    const probe: Probe = {
+        flow: 'session-code',
+        method: 'POST',
+        path: `/admin/attendance/${session}/code`,
+        label: 'issue the first code',
+        expect: [302],
+    };
     try {
         await loginAs(page, role);
         await page.goto(`/admin/attendance/${session}/register`);
+        await assertProbe(page, probe, role);
         const before = sessionCode(session);
-        await assertProbe(
-            page,
-            { flow: 'session-code', method: 'POST', path: `/admin/attendance/${session}/code`, label: 'rotate live code', expect: [302] },
-            role,
-        );
+        expect(before).toMatch(CODE_PATTERN);
+        const onIssue = one('select count(*) from audit_logs where subject_key = ?', `classes:${session}`);
+        expect(Number(onIssue), 'issuing a first code supersedes nothing, so it must leave no trail').toBe(0);
+
+        await assertProbe(page, { ...probe, label: 'rotate live code' }, role);
         const after = sessionCode(session);
         expect(after).toMatch(CODE_PATTERN);
         expect(after).not.toBe(before);
@@ -101,7 +118,8 @@ test('session code: a cancelled class is never given a code and cannot be rotate
         await loginAs(page, role);
         await page.goto(`/admin/attendance/${session}/register`);
         await expect(page.getByRole('heading', { name: 'Manual session code' })).toHaveCount(0);
-        expect(sessionCode(session), 'SessionCodes::ensure() must not allocate for a cancelled class').toBeNull();
+        await expect(page.getByRole('button', { name: 'Issue code' })).toHaveCount(0);
+        expect(sessionCode(session), 'a cancelled class must never hold a check-in code').toBeNull();
         await assertProbe(
             page,
             { flow: 'session-code', method: 'POST', path: `/admin/attendance/${session}/code`, label: 'rotate cancelled code', expect: [409] },

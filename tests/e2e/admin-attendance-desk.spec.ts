@@ -141,14 +141,18 @@ test('the officer must explain a corrected mark before the desk accepts it', asy
     }
 });
 
-test('the officer refreshes the session code without altering the register', async ({ page }) => {
+test('the officer issues then refreshes the session code without altering the register', async ({ page }) => {
     const db = examDatabase();
     const session = scheduledSession(db);
     try {
         await loginOffice(page);
         await openRegister(page, session);
         const before = manualMarks(db, session.id);
+        expect(code(db, session), 'opening a register must leave the code unallocated').toBeNull();
+        await page.getByRole('button', { name: 'Issue code' }).press('Enter');
+        await expect(page.getByRole('status').filter({ hasText: 'Session code issued.' })).toBeVisible();
         const issued = code(db, session);
+        expect(issued).not.toBeNull();
         await page.getByRole('button', { name: 'Refresh code' }).press('Enter');
         await expect(page.getByRole('status').filter({ hasText: 'Session code refreshed.' })).toBeVisible();
         expect(code(db, session)).not.toBe(issued);

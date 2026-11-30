@@ -61,6 +61,8 @@ export default function AdminAttendance({
             return;
         }
 
+        const message = register.session.code === null ? 'Session code issued.' : 'Session code refreshed.';
+
         router.post(
             register.code,
             {},
@@ -68,7 +70,7 @@ export default function AdminAttendance({
                 preserveScroll: true,
                 onStart: () => setBusy(true),
                 onFinish: () => setBusy(false),
-                onSuccess: () => notify('Session code refreshed.'),
+                onSuccess: () => notify(message),
             },
         );
     }

@@ -14,15 +14,6 @@ use Illuminate\Support\Str;
  */
 final class SessionCodes
 {
-    public function ensure(ClassSession $session): ?string
-    {
-        if ($session->status === ClassStatus::Cancelled) {
-            return null;
-        }
-
-        return $session->session_code ?? $this->issue($session);
-    }
-
     public function rotate(ClassSession $session, ?User $actor): string
     {
         abort_if($session->status === ClassStatus::Cancelled, 409);

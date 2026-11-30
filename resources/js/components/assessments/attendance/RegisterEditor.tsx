@@ -89,10 +89,10 @@ export function RegisterEditor({
                     explain={explainMark}
                 />
             </Card>
-            {(!persisted || session.code) && (
+            {!(persisted && session.state === 'cancelled') && (
                 <SessionVerification
                     course={session.course}
-                    code={persisted ? (session.code ?? '') : `${session.course}-${codeSuffix ?? ''}`}
+                    code={persisted ? (session.code ?? null) : `${session.course}-${codeSuffix ?? ''}`}
                     persisted={persisted}
                     rotate={rotateCode}
                     busy={busy}

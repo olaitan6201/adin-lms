@@ -27,15 +27,18 @@ final class ClassSessionCodeTest extends TestCase
         $this->actingAs($this->academicUser('examination_officer'));
     }
 
-    public function test_opening_a_register_allocates_one_code_that_later_visits_keep(): void
+    public function test_opening_a_register_leaves_the_code_unallocated_until_an_officer_issues_one(): void
     {
         $class = $this->lesson();
 
         $this->get($this->registerUrl($class))->assertInertia(fn (AssertableInertia $page) => $page
             ->where('register.code', $this->codeUrl($class))
-            ->where('register.session.code', fn (string $code) => preg_match('/^DEMOCSC101-[A-Z0-9]{6}$/', $code) === 1));
+            ->where('register.session.code', null));
+        $this->assertNull($class->fresh()->session_code);
 
+        $this->post($this->codeUrl($class))->assertSessionHasNoErrors();
         $code = $class->fresh()->session_code;
+        $this->assertMatchesRegularExpression('/^DEMOCSC101-[A-Z0-9]{6}$/', (string) $code);
 
         $this->get($this->registerUrl($class))->assertInertia(
             fn (AssertableInertia $page) => $page->where('register.session.code', $code),
@@ -45,7 +48,7 @@ final class ClassSessionCodeTest extends TestCase
     public function test_rotating_the_code_replaces_it_and_returns_to_the_register(): void
     {
         $class = $this->lesson();
-        $this->get($this->registerUrl($class));
+        $this->post($this->codeUrl($class));
         $original = $class->fresh()->session_code;
 
         $this->post($this->codeUrl($class))
@@ -63,7 +66,7 @@ final class ClassSessionCodeTest extends TestCase
         $this->assertStringNotContainsString($rotated, (string) json_encode($entry->details));
     }
 
-    public function test_the_first_rotation_of_an_unallocated_code_leaves_no_trail(): void
+    public function test_issuing_the_first_code_of_a_class_leaves_no_trail(): void
     {
         $class = $this->lesson();
 

@@ -46,3 +46,25 @@ test('the attendance desk disables opening a register it does not have', async (
     const button = html.slice(html.lastIndexOf('<button', label), label);
     assert.match(button, /\sdisabled=/);
 });
+
+async function verification(props) {
+    const { SessionVerification } = await server.ssrLoadModule(
+        '/resources/js/components/assessments/attendance/SessionVerification.tsx',
+    );
+
+    return renderToStaticMarkup(createElement(SessionVerification, props));
+}
+
+// A register opens without a code now, so the panel must read as un-issued instead of as a blank secret.
+test('the verification panel issues a code a live class does not have yet', async () => {
+    const missing = await verification({ course: 'CSC101', code: null, persisted: true });
+    assert.match(missing, /No session code issued yet/);
+    assert.match(missing, /Issue code/);
+    assert.doesNotMatch(missing, /Refresh code/);
+    assert.doesNotMatch(missing, /undefined|NaN|null/);
+
+    const shown = await verification({ course: 'CSC101', code: 'CSC101-AB12CD', persisted: true });
+    assert.match(shown, /<output>CSC101-AB12CD<\/output>/);
+    assert.match(shown, /Refresh code/);
+    assert.doesNotMatch(shown, /No session code issued yet/);
+});

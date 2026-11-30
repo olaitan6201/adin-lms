@@ -19,10 +19,8 @@ final class AttendanceDeskController
         return Inertia::render('Admin/Attendance', $page->read());
     }
 
-    public function register(AttendanceDeskPage $page, ClassSession $session, SessionCodes $codes): Response
+    public function register(AttendanceDeskPage $page, ClassSession $session): Response
     {
-        $codes->ensure($session);
-
         return Inertia::render('Admin/Attendance', $page->read($session));
     }
 

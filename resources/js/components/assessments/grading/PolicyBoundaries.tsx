@@ -1,7 +1,7 @@
 import { ValidatedInput } from '@/components/assessments/ValidatedFields';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
-import { type PolicyDefinition } from './policyDefaults';
+import { emptyBoundary, type PolicyDefinition } from './policyDefaults';
 
 export function PolicyBoundaries({
     boundaries,
@@ -18,7 +18,10 @@ export function PolicyBoundaries({
         <>
             {' '}
             {boundaries.map((boundary, index) => (
-                <fieldset className="grid min-w-0 gap-4 rounded-lg border p-4" key={index}>
+                <fieldset
+                    className="grid min-w-0 gap-4 rounded-lg border p-4"
+                    key={boundary.clientKey ?? index}
+                >
                     <legend className="px-1 text-base font-semibold">Boundary {index + 1}</legend>
                     <Label className="grid min-w-0 gap-2 leading-normal">
                         Minimum percent
@@ -58,7 +61,7 @@ export function PolicyBoundaries({
                 variant="outline"
                 type="button"
                 disabled={boundaries.length >= 40}
-                onClick={() => change([...boundaries, { minimum: '', grade: '' }])}
+                onClick={() => change([...boundaries, emptyBoundary()])}
             >
                 Add boundary
             </Button>

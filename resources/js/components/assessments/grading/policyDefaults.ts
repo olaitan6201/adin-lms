@@ -1,11 +1,14 @@
 import type { PolicyItem } from './PolicyItemFields';
 
+export type PolicyBoundary = {
+    clientKey?: string;
+    minimum: string;
+    grade: string;
+};
+
 export type PolicyDefinition = {
     rounding: string;
-    boundaries: {
-        minimum: string;
-        grade: string;
-    }[];
+    boundaries: PolicyBoundary[];
     items: PolicyItem[];
 };
 
@@ -21,8 +24,29 @@ export const emptyItem = (): PolicyItem => ({
     criteria: [],
 });
 
+export const emptyBoundary = (): PolicyBoundary => ({
+    clientKey: crypto.randomUUID(),
+    minimum: '',
+    grade: '',
+});
+
+export const withClientKeys = <Row extends { clientKey?: string }>(rows: Row[]): Row[] =>
+    rows.map((row) => (row.clientKey === undefined ? { ...row, clientKey: crypto.randomUUID() } : row));
+
+export const hydratePolicy = (policy: PolicyDefinition): PolicyDefinition => ({
+    ...policy,
+    boundaries: withClientKeys(policy.boundaries),
+    items: policy.items.map((item) => ({
+        ...item,
+        criteria: withClientKeys(item.criteria).map((criterion) => ({
+            ...criterion,
+            levels: withClientKeys(criterion.levels),
+        })),
+    })),
+});
+
 export const emptyPolicy = (): PolicyDefinition => ({
     rounding: 'half_up',
-    boundaries: [{ minimum: '0', grade: '' }],
+    boundaries: [{ ...emptyBoundary(), minimum: '0' }],
     items: [emptyItem()],
 });

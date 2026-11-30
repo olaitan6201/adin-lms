@@ -2,7 +2,7 @@ import { NativeSelectOption } from '@/components/ui/native-select';
 import { ValidatedSelect, ValidatedTextarea } from '@/components/assessments/ValidatedFields';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
-import { emptyItem, emptyPolicy, type PolicyDefinition } from './policyDefaults';
+import { emptyItem, emptyPolicy, hydratePolicy, type PolicyDefinition } from './policyDefaults';
 import { useState } from 'react';
 import { Post } from '../Post';
 import { PolicyItemFields, type PolicyItem } from './PolicyItemFields';
@@ -16,7 +16,7 @@ type SetupBookProps = {
 };
 
 export function SetupBook({ url, policy }: SetupBookProps) {
-    const [data, setData] = useState<PolicyDefinition>(() => policy ?? emptyPolicy());
+    const [data, setData] = useState<PolicyDefinition>(() => (policy ? hydratePolicy(policy) : emptyPolicy()));
     const updateItem = (index: number, patch: Partial<PolicyItem>) => {
         setData((current) => ({
             ...current,

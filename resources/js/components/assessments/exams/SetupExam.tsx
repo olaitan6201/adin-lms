@@ -9,7 +9,9 @@ import { Check, Field } from '../Fields';
 import { questionKinds } from '@/components/assessments/contracts';
 
 export function SetupExam({ id }: { id: string }) {
-    const [count, setCount] = useState(1);
+    const [slots, setSlots] = useState<{ clientKey: string }[]>(() => [
+        { clientKey: crypto.randomUUID() },
+    ]);
 
     return (
         <Post url={`/assessment-items/${id}/exam`} button="Create examination">
@@ -27,11 +29,11 @@ export function SetupExam({ id }: { id: string }) {
                 value="1"
             />
             <Check name="shuffle" label="Shuffle choices" />
-            {Array.from({ length: count }, (_, i) => {
+            {slots.map((slot, i) => {
                 const n = `questions[${i}]`;
 
                 return (
-                    <fieldset className="grid min-w-0 gap-4 rounded-lg border p-4" key={i}>
+                    <fieldset className="grid min-w-0 gap-4 rounded-lg border p-4" key={slot.clientKey}>
                         <legend className="px-1 text-base font-semibold">Slot {i + 1}</legend>
                         <Field name={`${n}[topic]`} label="Question bank topic" />
                         <Label className="grid min-w-0 gap-2 leading-normal">
@@ -68,7 +70,11 @@ export function SetupExam({ id }: { id: string }) {
                     </fieldset>
                 );
             })}
-            <Button variant="outline" type="button" onClick={() => setCount(count + 1)}>
+            <Button
+                variant="outline"
+                type="button"
+                onClick={() => setSlots([...slots, { clientKey: crypto.randomUUID() }])}
+            >
                 Add slot
             </Button>
         </Post>

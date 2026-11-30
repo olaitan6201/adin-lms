@@ -4,6 +4,11 @@ import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { useRef } from 'react';
 
+export type DrawRow = {
+    clientKey: string;
+    points: string;
+};
+
 export function RandomTopicSlots({
     topics,
     draws,
@@ -13,8 +18,8 @@ export function RandomTopicSlots({
         id: string;
         topic: string;
     }[];
-    draws: string[];
-    setDraws: (values: string[]) => void;
+    draws: DrawRow[];
+    setDraws: (values: DrawRow[]) => void;
 }) {
     const addSlot = useRef<HTMLButtonElement>(null);
     function removeSlot() {
@@ -28,8 +33,8 @@ export function RandomTopicSlots({
     return (
         <fieldset className="grid min-w-0 gap-4 rounded border p-4">
             <legend className="px-2 font-semibold">Random topic slots</legend>
-            {draws.map((value, i) => (
-                <div key={i} className="grid gap-3 border-b pb-4 sm:grid-cols-2">
+            {draws.map((row, i) => (
+                <div key={row.clientKey} className="grid gap-3 border-b pb-4 sm:grid-cols-2">
                     <Label className="grid min-w-0 gap-1">
                         Topic for draw {i + 1}
                         <ValidatedSelect required name={`draws[${i}][bank_id]`}>
@@ -49,8 +54,10 @@ export function RandomTopicSlots({
                             min="0.00000001"
                             step="0.00000001"
                             required
-                            value={value}
-                            onChange={(e) => setDraws(draws.map((s, n) => (n === i ? e.target.value : s)))}
+                            value={row.points}
+                            onChange={(e) =>
+                                setDraws(draws.map((s, n) => (n === i ? { ...s, points: e.target.value } : s)))
+                            }
                         />
                     </Label>
                 </div>
@@ -61,7 +68,7 @@ export function RandomTopicSlots({
                     variant="outline"
                     type="button"
                     disabled={!topics.length || draws.length >= 200}
-                    onClick={() => setDraws([...draws, '1'])}
+                    onClick={() => setDraws([...draws, { clientKey: crypto.randomUUID(), points: '1' }])}
                 >
                     Add random slot
                 </Button>

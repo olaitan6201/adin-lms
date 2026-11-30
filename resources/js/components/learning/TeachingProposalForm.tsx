@@ -12,7 +12,11 @@ type ProposalFormProps = {
 };
 
 export function TeachingProposalForm({ base, previous }: ProposalFormProps) {
-    const [count, setCount] = useState(previous?.snapshot.weeks.length ?? 1);
+    const [weeks, setWeeks] = useState<{ clientKey: string }[]>(() =>
+        Array.from({ length: previous?.snapshot.weeks.length ?? 1 }, () => ({
+            clientKey: crypto.randomUUID(),
+        })),
+    );
     return (
         <section className="course-panel course-pad">
             <h2 className="text-xl font-semibold">{previous ? 'Revise your proposal' : 'Propose a teaching plan'}</h2>
@@ -37,8 +41,8 @@ export function TeachingProposalForm({ base, previous }: ProposalFormProps) {
                         defaultValue={previous?.snapshot.introduction}
                     />
                 </Label>
-                {Array.from({ length: count }, (_, i) => (
-                    <fieldset key={i} className="grid gap-3">
+                {weeks.map((week, i) => (
+                    <fieldset key={week.clientKey} className="grid gap-3">
                         <legend>Week {i + 1}</legend>
                         <Label className="grid gap-2">
                             Week {i + 1} title
@@ -65,13 +69,17 @@ export function TeachingProposalForm({ base, previous }: ProposalFormProps) {
                     <Button
                         variant="outline"
                         type="button"
-                        disabled={count >= 32}
-                        onClick={() => setCount(count + 1)}
+                        disabled={weeks.length >= 32}
+                        onClick={() => setWeeks([...weeks, { clientKey: crypto.randomUUID() }])}
                     >
                         Add week
                     </Button>
-                    {count > 1 && (
-                        <Button variant="outline" type="button" onClick={() => setCount(count - 1)}>
+                    {weeks.length > 1 && (
+                        <Button
+                            variant="outline"
+                            type="button"
+                            onClick={() => setWeeks(weeks.slice(0, -1))}
+                        >
                             Remove last week
                         </Button>
                     )}

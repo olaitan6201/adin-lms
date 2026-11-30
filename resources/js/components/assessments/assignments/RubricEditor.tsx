@@ -4,11 +4,13 @@ import { Button } from '@/components/ui/button';
 import { RubricLevelFields } from './RubricLevelFields';
 
 export type RubricLevel = {
+    clientKey?: string;
     label: string;
     points: string;
     description: string;
 };
 export type RubricCriterion = {
+    clientKey?: string;
     title: string;
     description: string;
     levels: RubricLevel[];
@@ -40,11 +42,12 @@ export function RubricEditor({ index, criteria, maximum, onChange }: Props) {
         onChange([
             ...criteria,
             {
+                clientKey: crypto.randomUUID(),
                 title: '',
                 description: '',
                 levels: [
-                    { label: '', points: '0', description: '' },
-                    { label: '', points: '', description: '' },
+                    { clientKey: crypto.randomUUID(), label: '', points: '0', description: '' },
+                    { clientKey: crypto.randomUUID(), label: '', points: '', description: '' },
                 ],
             },
         ]);
@@ -57,7 +60,10 @@ export function RubricEditor({ index, criteria, maximum, onChange }: Props) {
                 total mark directly.
             </p>
             {criteria.map((criterion, criterionIndex) => (
-                <fieldset className="grid min-w-0 gap-4 rounded-lg border p-4" key={criterionIndex}>
+                <fieldset
+                    className="grid min-w-0 gap-4 rounded-lg border p-4"
+                    key={criterion.clientKey ?? criterionIndex}
+                >
                     <legend className="px-1 text-base font-semibold">Criterion {criterionIndex + 1}</legend>
                     <Label className="grid min-w-0 gap-2 leading-normal">
                         Criterion title
@@ -82,7 +88,7 @@ export function RubricEditor({ index, criteria, maximum, onChange }: Props) {
                     </Label>
                     {criterion.levels.map((level, levelIndex) => (
                         <RubricLevelFields
-                            key={levelIndex}
+                            key={level.clientKey ?? levelIndex}
                             levelIndex={levelIndex}
                             level={level}
                             maximum={maximum}
@@ -104,7 +110,10 @@ export function RubricEditor({ index, criteria, maximum, onChange }: Props) {
                         disabled={criterion.levels.length >= 20}
                         onClick={() =>
                             updateCriterion(criterionIndex, {
-                                levels: [...criterion.levels, { label: '', points: '', description: '' }],
+                                levels: [
+                                    ...criterion.levels,
+                                    { clientKey: crypto.randomUUID(), label: '', points: '', description: '' },
+                                ],
                             })
                         }
                     >

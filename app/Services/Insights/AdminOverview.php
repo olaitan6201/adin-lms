@@ -58,8 +58,8 @@ final class AdminOverview
             'canManageExams' => $canManageExams,
             'delivery' => [
                 'subtitle' => 'Active course offerings at each month end',
-                'labels' => $series['labels'],
-                'periods' => $series['periods'],
+                'labels' => $series['delivery_labels'],
+                'periods' => $series['delivery_periods'],
                 'values' => $series['delivery'],
                 'live' => (int) end($delivery),
             ],

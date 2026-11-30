@@ -82,7 +82,13 @@ final class AdminOverviewTest extends InsightCase
         $this->assertSame(['May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov'], $overview['enrolment']['labels']);
         $this->assertSame(['2026-05', '2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11'], $overview['enrolment']['periods']);
         $this->assertCount(7, $overview['enrolment']['values']);
-        $this->assertCount(7, $overview['delivery']['values']);
+        $this->assertSame(
+            ['Dec', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov'],
+            $overview['delivery']['labels'],
+        );
+        $this->assertSame('2025-12', $overview['delivery']['periods'][0]);
+        $this->assertSame('2026-11', $overview['delivery']['periods'][11]);
+        $this->assertCount(12, $overview['delivery']['values']);
         $this->assertContains('Database probe', array_column($overview['service']['metrics'], 'label'));
         $this->assertFalse($overview['examinations']['available']);
         $this->assertSame([], $overview['examinations']['exams']);

@@ -11,19 +11,26 @@ use App\Models\DomainModel;
 use App\Models\ProgrammeLevel;
 use App\Models\Specialization;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use LogicException;
 
 final class StructureRegister
 {
+    /**
+     * The register collections the structure desk renders, keyed for its resource.
+     *
+     * Specializations and pathways stay behind the import desk and its own lookups;
+     * reading them here would put records on every page view that no panel shows.
+     *
+     * @return array{programmes: Collection<int, AcademicProgramme>, levels: Collection<int, ProgrammeLevel>}
+     */
     public function records(): array
     {
         return [
             'programmes' => AcademicProgramme::query()->orderBy('name')->orderBy('code')->get(),
             'levels' => ProgrammeLevel::query()->orderBy('position')->orderBy('code')->orderBy('id')->get(),
-            'specializations' => Specialization::query()->orderBy('name')->orderBy('code')->orderBy('id')->get(),
-            'pathways' => AcademicPathway::query()->orderBy('id')->get(),
         ];
     }
 

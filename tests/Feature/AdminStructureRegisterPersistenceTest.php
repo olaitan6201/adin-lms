@@ -11,6 +11,7 @@ use App\Models\AuditLog;
 use App\Models\Department;
 use App\Models\ProgrammeLevel;
 use App\Models\Specialization;
+use App\Services\Academics\StructureRegister;
 use App\Services\Operations\OperationsAudit;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -87,7 +88,7 @@ class AdminStructureRegisterPersistenceTest extends TestCase
         $this->assertNull($before->created_at);
         $this->assertNull($before->updated_at);
 
-        $revision = $this->get(route('admin.structure'))->assertOk()->viewData('page')['props']['register']['levels'][0]['revision'];
+        $revision = StructureRegister::revision(ProgrammeLevel::query()->sole());
         $this->travelTo(Carbon::parse('2030-05-15 10:30:00'));
         $this->patch(route('admin.structure.register.update', ['programme-levels', $level['id']]), array_replace($level, [
             'revision' => $revision,

@@ -7,6 +7,8 @@ use App\Models\AuditLog;
 use App\Models\Department;
 use App\Models\Faculty;
 use App\Models\Programme;
+use App\Models\ProgrammeLevel;
+use App\Services\Academics\StructureRegister;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -49,8 +51,8 @@ class AdminStructureRegisterTest extends TestCase
         $this->get(route('admin.structure'))->assertInertia(fn (AssertableInertia $page) => $page
             ->has('register.programmes', 2)
             ->has('register.levels', 2)
-            ->where('register.specializations.0.department_id', $department->id)
-            ->has('register.pathways', 2)
+            ->missing('register.specializations')
+            ->missing('register.pathways')
             ->missing('register.programmes.0.department_id'));
     }
 
@@ -130,7 +132,7 @@ class AdminStructureRegisterTest extends TestCase
 
     private function levelRevision(): string
     {
-        return $this->get(route('admin.structure'))->assertOk()->viewData('page')['props']['register']['levels'][0]['revision'];
+        return StructureRegister::revision(ProgrammeLevel::query()->sole());
     }
 
     private function specialization(Department $department): string

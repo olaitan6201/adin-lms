@@ -5,23 +5,17 @@ import { RecordField } from '@/components/academics/RecordField';
 import { field, type Field } from '@/components/academics/RecordForm';
 import { Action } from '@/components/ui/controls/Action';
 import { MountedDialog } from '@/components/ui/overlays/MountedDialog';
-import type { Selection, StructureKind, StructureProps } from './liveRecords';
+import type { EditableKind, Selection, StructureProps } from './liveRecords';
 
-const labels: Record<StructureKind, string> = {
+const labels: Record<EditableKind, string> = {
     faculties: 'faculty',
     departments: 'department',
-    programmes: 'legacy programme',
-    levels: 'academic level',
+    programmes: 'programme',
     sessions: 'session',
-    semesters: 'semester',
 };
 
-function fieldsFor(kind: StructureKind, structure: StructureProps): Field[] {
+function fieldsFor(kind: EditableKind, structure: StructureProps): Field[] {
     const name = [field('code', 'Code'), field('name', kind === 'programmes' ? 'Programme' : 'Name')];
-    const dates = [
-        { name: 'starts_on', label: 'Starts on', type: 'date' },
-        { name: 'ends_on', label: 'Ends on', type: 'date' },
-    ];
 
     switch (kind) {
         case 'faculties':
@@ -30,15 +24,12 @@ function fieldsFor(kind: StructureKind, structure: StructureProps): Field[] {
             return [...name, field('faculty_id', 'Parent faculty', structure.faculties)];
         case 'programmes':
             return [...name, field('department_id', 'Department', structure.departments)];
-        case 'levels':
-            return [field('label', 'Level label')];
         case 'sessions':
-            return [field('label', 'Session label'), ...dates];
-        case 'semesters': {
-            const sessions = structure.sessions.map(({ id, label }) => ({ id, name: label }));
-
-            return [field('session_id', 'Session', sessions), field('position', 'Semester number'), ...dates];
-        }
+            return [
+                field('label', 'Session label'),
+                { name: 'starts_on', label: 'Resumption date', type: 'date' },
+                { name: 'ends_on', label: 'Session end', type: 'date' },
+            ];
     }
 }
 

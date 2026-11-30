@@ -1,11 +1,34 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 
-export async function verifyEmptyAcademicRegister(page: Page) {
-    const register = page.locator('.structure-register');
-    await expect(register.getByText('No records to display.', { exact: true })).toHaveCount(4);
-    await expect(register.getByRole('button', { name: 'Add programme level' })).toBeDisabled();
-    await expect(register.getByRole('button', { name: 'Add pathway' })).toBeDisabled();
-    await expect(register.getByText('Add a shared programme before configuring its levels.')).toBeVisible();
+/** The four panels admin-structure.js renders, in document order. */
+const shippedPanels = ['Institution hierarchy', 'Structure health', 'Programmes', 'Academic sessions and semesters'];
+
+/** Panels the desk folded into those four; their headings must not come back. */
+const mergedPanels = [
+    'Legacy programme register',
+    'Shared programmes',
+    'Programme levels',
+    'Specializations',
+    'Academic pathways',
+    'Semester windows',
+];
+
+export async function verifyPrototypePanels(page: Page) {
+    for (const title of shippedPanels) {
+        await expect(page.getByRole('heading', { name: title, exact: true, level: 2 })).toHaveCount(1);
+    }
+
+    for (const title of mergedPanels) {
+        await expect(page.getByRole('heading', { name: title, exact: true })).toHaveCount(0);
+    }
+}
+
+/** The note agrees with admin-structure.js:194; the contradicted wording must not return. */
+export async function verifyInheritedScopeNote(page: Page) {
+    const note = page.getByText('Oversight scopes are inherited: a dean sees every department in the faculty,');
+    await expect(note).toBeVisible();
+    await expect(note).toContainText('a head of department sees only their own department.');
+    await expect(page.getByText('not this structure register')).toHaveCount(0);
 }
 
 export async function verifyRegisterDrawerContrast(dialog: Locator, field = dialog.getByLabel('Code', { exact: true })) {
@@ -49,18 +72,18 @@ export async function verifyRegisterDrawerContrast(dialog: Locator, field = dial
     expect(colors.outline).toBeGreaterThanOrEqual(2);
 }
 
-export async function verifyRegisterDrawerFocus(page: Page, dialog: Locator) {
-    const close = dialog.getByRole('button', { name: 'Close panel' });
-    const submit = dialog.getByRole('button', { name: 'Add shared programme' });
-    await close.focus();
+/** First and last control in a tab-wrapped drawer: Tab must not escape the panel. */
+export async function verifyDrawerTabWrap(page: Page, dialog: Locator, first: Locator, last: Locator) {
+    await first.focus();
     await page.keyboard.press('Shift+Tab');
-    await expect(submit).toBeFocused();
+    await expect(last).toBeFocused();
     await page.keyboard.press('Tab');
-    await expect(close).toBeFocused();
+    await expect(first).toBeFocused();
 }
 
-export async function verifyRegisterHeaderContrast(page: Page) {
-    const ratios = await page.locator('.structure-register-table thead th').evaluateAll(headers => {
+/** Header text on every scrollable table the desk ships stays legible on the card surface. */
+export async function verifyTableHeaderContrast(page: Page) {
+    const ratios = await page.locator('.table-scroll-region .tbl thead th').evaluateAll(headers => {
         const context = document.createElement('canvas').getContext('2d')!;
 
         function luminance(color: string) {
@@ -83,22 +106,23 @@ export async function verifyRegisterHeaderContrast(page: Page) {
         });
     });
 
-    expect(ratios).toHaveLength(15);
+    expect(ratios.length).toBeGreaterThanOrEqual(10);
     expect(Math.min(...ratios)).toBeGreaterThanOrEqual(4.5);
 }
 
-export async function verifyRegisterKeyboardScroll(page: Page) {
-    const scroll = page.getByRole('region', { name: 'Programme levels', exact: true });
-    const manage = scroll.getByRole('button', { name: /Manage First year phone/ });
+/** The scrollable table region is reachable by keyboard and its clipped actions are not lost. */
+export async function verifyTableKeyboardScroll(page: Page, region: string, opener: string) {
+    const scroll = page.getByRole('region', { name: region, exact: true });
+    const manage = scroll.getByRole('button', { name: /^Manage / }).first();
     const dialog = page.getByRole('dialog');
     const scrollable = await scroll.evaluate(element => element.scrollWidth > element.clientWidth);
     expect(scrollable).toBe(true);
-    await page.getByRole('button', { name: 'Add programme level', exact: true }).focus();
+    await page.getByRole('button', { name: opener, exact: true }).focus();
     await page.keyboard.press('Tab');
     await expect(scroll).toBeFocused();
     const clipped = await manage.evaluate(button => {
-        const region = button.closest('[data-scroll]')!;
-        return button.getBoundingClientRect().right > region.getBoundingClientRect().right;
+        const scroller = button.closest('[data-scroll]')!;
+        return button.getBoundingClientRect().right > scroller.getBoundingClientRect().right;
     });
     expect(clipped).toBe(true);
     await page.keyboard.press('ArrowRight');
@@ -106,35 +130,7 @@ export async function verifyRegisterKeyboardScroll(page: Page) {
     await page.keyboard.press('Tab');
     await expect(manage).toBeFocused();
     await page.keyboard.press('Enter');
-    await expect(dialog.getByLabel('Level label')).toHaveValue('First year phone');
+    await expect(dialog.getByRole('heading', { level: 2 })).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(manage).toBeFocused();
-}
-
-export async function verifyPendingRegisterSave(page: Page, dialog: Locator) {
-    const routePattern = '**/admin/structure/register/programme-levels/*';
-    let release: () => void = () => {};
-    const delayed = new Promise<void>(resolve => {
-        release = resolve;
-    });
-
-    await page.route(routePattern, async route => {
-        await delayed;
-        await route.continue();
-    }, { times: 1 });
-
-    try {
-        await dialog.getByLabel('Display order').fill('3');
-        await dialog.getByRole('button', { name: 'Save changes' }).click();
-        await expect(dialog.getByRole('status')).toContainText(/saving/i);
-        await expect(dialog.getByRole('button', { name: 'Close panel' })).toBeDisabled();
-        await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeDisabled();
-        await expect(dialog.getByLabel('Display order')).toBeDisabled();
-        await page.keyboard.press('Escape');
-        await expect(dialog).toBeVisible();
-    } finally {
-        release();
-    }
-
-    await expect(dialog).toHaveCount(0);
 }

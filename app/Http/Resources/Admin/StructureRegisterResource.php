@@ -2,9 +2,7 @@
 
 namespace App\Http\Resources\Admin;
 
-use App\Enums\StructureRegisterKind;
 use App\Models\DomainModel;
-use App\Services\Academics\StructureRegister;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Arr;
@@ -12,7 +10,12 @@ use Illuminate\Support\Arr;
 final class StructureRegisterResource extends JsonResource
 {
     /**
-     * Transform the resource into an array.
+     * The shared register folded into the desk's merged Programme card.
+     *
+     * Only the columns that card renders are served: a code, a title and the level
+     * badges carried onto the department row of the same code. Specializations and
+     * pathways reach the register through the CSV import desk, which reads and audits
+     * them itself, so they are not carried on every structure page view.
      *
      * @return array<string, mixed>
      */
@@ -20,21 +23,13 @@ final class StructureRegisterResource extends JsonResource
     {
         $fields = [
             'programmes' => ['id', 'code', 'name'],
-            'levels' => ['id', 'code', 'label', 'position', 'academic_programme_id'],
-            'specializations' => ['id', 'code', 'name', 'department_id'],
-            'pathways' => ['id', 'academic_programme_id', 'specialization_id'],
+            'levels' => ['id', 'label', 'academic_programme_id'],
         ];
         $props = [];
         foreach ($fields as $key => $allowed) {
-            $props[$key] = $this->resource[$key]->map(function (DomainModel $model) use ($allowed, $key): array {
-                $revision = $key === 'pathways' ? [] : ['revision' => StructureRegister::revision($model)];
-
-                return Arr::only($model->attributesToArray(), $allowed) + $revision;
-            })->all();
-        }
-
-        foreach (StructureRegisterKind::cases() as $kind) {
-            $props['actions'][$kind->value] = route('admin.structure.register.store', $kind->value, false);
+            $props[$key] = $this->resource[$key]
+                ->map(fn (DomainModel $model): array => Arr::only($model->attributesToArray(), $allowed))
+                ->all();
         }
 
         return $props;

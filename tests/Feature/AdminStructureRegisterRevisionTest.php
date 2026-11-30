@@ -8,7 +8,9 @@ use App\Models\AuditLog;
 use App\Models\DomainModel;
 use App\Models\ProgrammeLevel;
 use App\Models\Specialization;
+use App\Services\Academics\StructureRegister;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\AcademicAccess;
@@ -17,6 +19,13 @@ use Tests\TestCase;
 class AdminStructureRegisterRevisionTest extends TestCase
 {
     use AcademicAccess, RefreshDatabase;
+
+    /** The columns the register's correction request accepts for each editable kind. */
+    private const array EDITABLE = [
+        'programmes' => ['code', 'name'],
+        'levels' => ['academic_programme_id', 'code', 'label', 'position'],
+        'specializations' => ['department_id', 'code', 'name'],
+    ];
 
     #[DataProvider('editableRecords')]
     public function test_same_second_reversal_does_not_revalidate_the_original_revision(
@@ -52,7 +61,9 @@ class AdminStructureRegisterRevisionTest extends TestCase
         }
 
         $this->assertCount(3, array_unique($tokens));
-        $this->assertArrayNotHasKey('revision_number', $reversed);
+        foreach ($this->servedRows() as $row) {
+            $this->assertArrayNotHasKey('revision_number', $row);
+        }
         $this->assertSame(2, $afterChange->revision_number);
         $this->assertSame('Corrected description', $afterChange->getAttribute($field));
         $this->assertSame(3, $record->refresh()->revision_number);
@@ -101,8 +112,23 @@ class AdminStructureRegisterRevisionTest extends TestCase
 
     private function registerRow(string $register, DomainModel $record): array
     {
-        $page = $this->get(route('admin.structure'))->assertOk()->viewData('page');
+        $fresh = $record->fresh();
 
-        return collect($page['props']['register'][$register])->firstWhere('id', $record->getKey());
+        return array_replace(
+            Arr::only($fresh->attributesToArray(), self::EDITABLE[$register]),
+            ['id' => $fresh->getKey(), 'revision' => StructureRegister::revision($fresh)],
+        );
+    }
+
+    /**
+     * The register rows the desk serves, so the raw counter stays off the page.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function servedRows(): array
+    {
+        $register = $this->get(route('admin.structure'))->assertOk()->viewData('page')['props']['register'];
+
+        return [...$register['programmes'], ...$register['levels']];
     }
 }

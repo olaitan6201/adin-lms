@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { expect, type Locator, type Page } from '@playwright/test';
-import { verifyRegisterDrawerContrast } from './structure-register-accessibility';
+import { verifyDrawerTabWrap, verifyRegisterDrawerContrast } from './structure-register-accessibility';
+import { card } from './structure-register-assertions';
 import { structureSpreadsheet } from './structure-spreadsheet';
 
 const fields = ['kind', 'code', 'name', 'department_code', 'programme_code', 'specialization_code', 'position'];
@@ -42,6 +43,12 @@ export async function verifySharedRegisterImport(page: Page, suffix: string, dep
     await page.keyboard.press('Tab');
     await verifyRegisterDrawerContrast(drawer, position);
     await position.selectOption('6');
+    await verifyDrawerTabWrap(
+        page,
+        drawer,
+        drawer.getByRole('link', { name: /download.*csv/i }),
+        drawer.getByRole('button', { name: 'Preview import' }),
+    );
     await drawer.getByRole('button', { name: 'Preview import' }).click();
     const summary = drawer.getByText(/4 to add.*nothing saved yet/i);
     await expect(summary).toBeVisible();
@@ -56,9 +63,7 @@ export async function verifySharedRegisterImport(page: Page, suffix: string, dep
     const observer = await page.context().newPage();
     try {
         await observer.goto(page.url());
-        const programmes = observer.getByRole('region', { name: 'Shared programmes', exact: true });
-        await expect(programmes).toBeVisible();
-        await expect(programmes.getByRole('row').filter({ hasText: programme })).toHaveCount(0);
+        await expect(card(observer, 'Programmes').getByRole('row').filter({ hasText: programme })).toHaveCount(0);
     } finally {
         await observer.close();
     }
@@ -67,11 +72,12 @@ export async function verifySharedRegisterImport(page: Page, suffix: string, dep
     await expect(drawer).toHaveCount(0);
     await expect(trigger).toBeFocused();
     await page.reload();
-    const pathways = page.getByRole('region', { name: 'Academic pathways', exact: true });
-    const row = pathways.getByRole('row').filter({ hasText: `Imported specialization ${suffix}` });
-    await expect(row).toContainText(`Imported programme ${suffix}`);
-    await expect(page.getByRole('region', { name: 'Programme levels', exact: true })
-        .getByRole('row').filter({ hasText: `Imported level ${suffix}` })).toContainText('IMPLVL');
+    const imported = card(page, 'Programmes').getByRole('row').filter({ hasText: programme });
+    await expect(imported).toContainText(`Imported programme ${suffix}`);
+    await expect(imported).toContainText('Institution-wide');
+    await expect(imported).toContainText(`Imported level ${suffix}`);
+    await expect(card(page, 'Programmes').getByRole('row').filter({ hasText: `Imported specialization ${suffix}` }))
+        .toHaveCount(0);
 }
 
 async function confirmWithPendingCheck(page: Page, drawer: Locator) {

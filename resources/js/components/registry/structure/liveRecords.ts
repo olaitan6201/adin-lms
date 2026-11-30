@@ -1,4 +1,3 @@
-import type { RegisterRecords } from './registerRecords';
 import type { ImportUrls } from './structureImportFields';
 
 type AcademicUnit = { id: string; code: string; name: string };
@@ -14,6 +13,13 @@ export type Department = AcademicUnit & {
 export type Programme = AcademicUnit & { department_id: string };
 export type Session = { id: string; label: string; starts_on: string; ends_on: string };
 export type Semester = Omit<Session, 'label'> & { position: number; session_id: string };
+export type SharedProgramme = AcademicUnit;
+/** The level badges the merged Programme card carries onto a row of the same code. */
+export type SharedProgrammeLevel = {
+    id: string;
+    label: string;
+    academic_programme_id: string;
+};
 
 type Records = {
     faculties: Faculty[];
@@ -24,10 +30,12 @@ type Records = {
     semesters: Semester[];
 };
 
-export type StructureKind = keyof Records;
+/** The kinds the desk's editors can create or correct; levels and semester windows are read-only here. */
+export type EditableKind = 'faculties' | 'departments' | 'programmes' | 'sessions';
+
 export type StructureProps = Records & {
-    register: RegisterRecords;
-    actions: Record<StructureKind, string>;
+    register: { programmes: SharedProgramme[]; levels: SharedProgrammeLevel[] };
+    actions: Record<EditableKind, string>;
     import: ImportUrls;
     registerImport: ImportUrls;
     student_count_session: Pick<Session, 'id' | 'label'> | null;
@@ -38,5 +46,5 @@ export type StructureProps = Records & {
 };
 
 export type Selection = {
-    [Kind in StructureKind]: { kind: Kind; record?: Records[Kind][number] };
-}[StructureKind] | { kind: 'unit' };
+    [Kind in EditableKind]: { kind: Kind; record?: Records[Kind][number] };
+}[EditableKind] | { kind: 'unit' };

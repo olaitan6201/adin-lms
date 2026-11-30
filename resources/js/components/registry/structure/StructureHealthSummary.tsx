@@ -1,8 +1,7 @@
 import { Icon } from '@/components/icons/Icon';
-import { Action } from '@/components/ui/controls/Action';
 import { Details } from '@/components/registry/Records';
 import { Card } from '@/components/ui/layout/Card';
-import type { Selection, StructureProps } from './liveRecords';
+import type { StructureProps } from './liveRecords';
 
 const healthTones = {
     complete: { classes: 'border-brand-200 bg-brand-50/60 text-brand-900', icon: 'check' },
@@ -10,84 +9,115 @@ const healthTones = {
     empty: { classes: 'border-ink-100 bg-ink-50 text-ink-700', icon: null },
 };
 
-function HealthCheck({ title, count, total, complete, empty }: {
+type Check = {
+    tone: keyof typeof healthTones;
     title: string;
-    count: number;
-    total: number;
-    complete: string;
-    empty: string;
-}) {
-    const tone = total === 0 ? healthTones.empty : count === total ? healthTones.complete : healthTones.missing;
+    detail: string;
+};
+
+function departmentLeadership(covered: number, total: number): Check {
+    if (total === 0) {
+        return { tone: 'empty', title: 'No departments to check', detail: 'Add a department to review its head.' };
+    }
+
+    if (covered === total) {
+        return { tone: 'complete', title: 'All departments have an assigned head', detail: `${covered} of ${total} departments covered` };
+    }
+
+    return {
+        tone: 'missing',
+        title: `${total - covered} departments lack an assigned head`,
+        detail: `${covered} of ${total} departments covered`,
+    };
+}
+
+function curriculumApproval(approved: number, total: number): Check {
+    if (total === 0) {
+        return { tone: 'empty', title: 'No programmes to check', detail: 'Add a programme to review its curriculum.' };
+    }
+
+    if (approved === total) {
+        return { tone: 'complete', title: 'All programmes have an approved curriculum', detail: `${approved} of ${total} programmes covered` };
+    }
+
+    return {
+        tone: 'missing',
+        title: `${total - approved} programmes lack an approved curriculum`,
+        detail: `${approved} of ${total} programmes covered`,
+    };
+}
+
+function levelRange(labels: string[]): string {
+    if (labels.length === 0) {
+        return 'None defined';
+    }
+
+    const first = labels[0];
+    const last = labels[labels.length - 1];
+
+    return first === last ? first : `${first} to ${last}`;
+}
+
+function semestersPerSession(sessions: StructureProps['sessions'], semesters: StructureProps['semesters']): string {
+    if (sessions.length === 0) {
+        return 'No sessions recorded';
+    }
+
+    const counts = sessions.map(session => semesters.filter(semester => semester.session_id === session.id).length);
+    const fewest = Math.min(...counts);
+    const most = Math.max(...counts);
+
+    return fewest === most ? String(most) : `${fewest} to ${most}`;
+}
+
+function HealthCheck({ tone, title, detail }: Check) {
+    const style = healthTones[tone];
 
     return (
-        <li className={`flex items-start gap-2.5 rounded-xl border p-3 ${tone.classes}`}>
-            {tone.icon && <Icon name={tone.icon} className="mt-0.5 size-4 shrink-0" />}
+        <div className={`flex items-start gap-2.5 rounded-xl border p-3 ${style.classes}`}>
+            {style.icon && <Icon name={style.icon} className="mt-0.5 size-4 shrink-0" />}
             <div>
                 <p className="text-[13px] font-semibold">{title}</p>
-                <p className="mt-0.5 text-xs">
-                    {total === 0 ? empty : `${count} of ${total} ${complete}.`}
-                    {count < total && ` ${total - count} missing.`}
-                </p>
+                <p className="mt-0.5 text-xs">{detail}</p>
             </div>
-        </li>
+        </div>
     );
 }
 
-type Level = HealthRecords['levels'][number];
+type HealthRecords = Pick<StructureProps, 'departments' | 'programmes' | 'levels' | 'sessions' | 'semesters' | 'health'>;
 
-function LevelChips({ levels, edit }: { levels: Level[]; edit: (selection: Selection) => void }) {
-    const choose = (level?: Level) => edit({ kind: 'levels', record: level });
-
-    return (
-        <span className="flex flex-wrap items-center justify-end gap-1">
-            {levels.length === 0 && <span className="font-normal text-ink-600">No levels configured.</span>}
-            {levels.map(level => (
-                <Action key={level.id} size="sm" onClick={() => choose(level)}>
-                    {level.label}
-                </Action>
-            ))}
-            <Action size="sm" onClick={() => choose()}>Add level</Action>
-        </span>
+export function StructureHealthSummary({ records }: { records: HealthRecords }) {
+    const leadership = departmentLeadership(
+        records.health.departments_with_active_hod,
+        records.departments.length,
     );
-}
-
-type HealthRecords = Pick<StructureProps, 'faculties' | 'departments' | 'programmes' | 'levels' | 'sessions' | 'semesters' | 'health'>;
-
-export function StructureHealthSummary({ records, edit }: {
-    records: HealthRecords;
-    edit: (selection: Selection) => void;
-}) {
-    const facultiesWithDepartments = new Set(records.departments.map(department => department.faculty_id));
-    const sessionsWithSemesters = new Set(records.semesters.map(semester => semester.session_id));
-    const emptyFaculties = records.faculties.filter(faculty => !facultiesWithDepartments.has(faculty.id)).length;
-    const emptySessions = records.sessions.filter(session => !sessionsWithSemesters.has(session.id)).length;
+    const curricula = curriculumApproval(
+        records.health.programmes_with_approved_curriculum,
+        records.programmes.length,
+    );
 
     return (
         <Card title="Structure health" subtitle="Checks run on the current structure">
-            <ul className="space-y-3">
+            <div className="space-y-3">
                 <HealthCheck
-                    title="Department leadership"
-                    count={records.health.departments_with_active_hod}
-                    total={records.departments.length}
-                    complete="departments have an active head"
-                    empty="No departments to check."
+                    tone={leadership.tone}
+                    title={leadership.title}
+                    detail={leadership.detail}
                 />
                 <HealthCheck
-                    title="Legacy curriculum approval"
-                    count={records.health.programmes_with_approved_curriculum}
-                    total={records.programmes.length}
-                    complete="programmes have an approved curriculum"
-                    empty="No programmes to check."
+                    tone={curricula.tone}
+                    title={curricula.title}
+                    detail={curricula.detail}
                 />
-            </ul>
-            <div className="mt-4 rounded-xl border border-ink-100 p-3.5">
-                <Details
-                    entries={[
-                        ['Faculties without departments', emptyFaculties],
-                        ['Sessions without semesters', emptySessions],
-                        ['Legacy academic levels', <LevelChips key="levels" levels={records.levels} edit={edit} />],
-                    ]}
-                />
+                <div className="rounded-xl border border-ink-100 p-3.5">
+                    <Details
+                        entries={[
+                            ['Levels defined', levelRange(records.levels.map(level => level.label))],
+                            ['Semesters per session', semestersPerSession(records.sessions, records.semesters)],
+                            ['Oversight scope rule', 'Dean = faculty, HoD = department'],
+                        ]}
+                    />
+                </div>
             </div>
         </Card>
     );

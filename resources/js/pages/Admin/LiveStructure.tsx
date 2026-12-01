@@ -6,15 +6,14 @@ import { StructureHealthSummary } from '@/components/registry/structure/Structur
 import { StructureProgrammes } from '@/components/registry/structure/StructureProgrammes';
 import { StructureSessions } from '@/components/registry/structure/StructureSessions';
 import type { Selection, StructureProps } from '@/components/registry/structure/liveRecords';
+import { toast, Toaster } from '@/components/ui/feedback/Toaster';
 import { Note } from '@/components/ui/feedback/Note';
 import { PageHeader } from '@/components/ui/layout/PageHeader';
 
 export default function LiveStructure(props: StructureProps) {
     const [selection, select] = useState<Selection | null>(null);
-    const [notice, setNotice] = useState('');
 
     function open(next: Selection) {
-        setNotice('');
         select(next);
     }
 
@@ -24,7 +23,7 @@ export default function LiveStructure(props: StructureProps) {
 
     function saved() {
         close();
-        setNotice('Structure record saved.');
+        toast('Structure record saved.');
     }
 
     return (
@@ -36,7 +35,6 @@ export default function LiveStructure(props: StructureProps) {
                 description="The hierarchy that oversight, roster scope and reporting resolve through: every faculty, department and programme sits inside it."
             />
             <div className="space-y-5">
-                <p role="status" className={notice ? 'text-sm font-medium text-brand-800' : 'sr-only'}>{notice}</p>
                 <div className="grid items-start gap-5 xl:grid-cols-[2fr_1fr]">
                     <LiveHierarchy records={props} />
                     <StructureHealthSummary records={props} />
@@ -48,6 +46,7 @@ export default function LiveStructure(props: StructureProps) {
                     a head of department sees only their own department.
                 </Note>
             </div>
+            <Toaster />
             {selection && (
                 <StructureEditor
                     selection={selection}

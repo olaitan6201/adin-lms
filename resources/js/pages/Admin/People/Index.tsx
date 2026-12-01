@@ -1,9 +1,9 @@
-import { Head } from '@inertiajs/react';
-import { useEffect, useRef } from 'react';
+import { Head, router } from '@inertiajs/react';
+import { useEffect } from 'react';
 import { PageHeader } from '@/components/ui/layout/PageHeader';
 import { RegistryPanel } from '@/components/academics/RegistryPanel';
 import { Tabs } from '@/components/ui/navigation/Tabs';
-import { Note } from '@/components/ui/feedback/Note';
+import { toast, Toaster } from '@/components/ui/feedback/Toaster';
 import { AccountsTab } from '@/components/people/AccountsTab';
 import { RoleMatrix } from '@/components/people/RoleMatrix';
 import { RoleRegister } from '@/components/people/RoleRegister';
@@ -53,30 +53,21 @@ export default function People({
     flash,
     flash_focus: flashFocus,
 }: PeopleProps) {
-    const flashRef = useRef<HTMLParagraphElement>(null);
     useEffect(() => {
         if (!flash) {
             return;
         }
 
-        if (flashFocus && focusStatusTrigger(flashFocus)) {
-            return;
+        toast(flash);
+
+        if (flashFocus) {
+            focusStatusTrigger(flashFocus);
         }
 
-        flashRef.current?.focus();
+        router.replaceProp('flash', null);
+        router.replaceProp('flash_focus', null);
     }, [flash, flashFocus]);
 
-    const notice = flash ? (
-        <Note
-            ref={flashRef}
-            role="status"
-            aria-live="polite"
-            tabIndex={-1}
-            tone="emerald"
-        >
-            {flash}
-        </Note>
-    ) : undefined;
     const items = [
         {
             id: 'staff',
@@ -151,8 +142,8 @@ export default function People({
                 label="People sections"
                 items={items}
                 defaultActive="staff"
-                notice={notice}
             />
+            <Toaster />
         </main>
     );
 }

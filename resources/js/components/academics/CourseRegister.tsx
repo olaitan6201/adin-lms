@@ -17,7 +17,7 @@ export function CourseRegister({ workspace, other, course, courses, departments,
         <RegistryPanel
             id="course-catalogue"
             title="Course catalogue"
-            subtitle="Approved and draft course definitions, each with the numbered revisions that carry its credit units."
+            subtitle="Course codes, each with the numbered revisions that hold its state and credit units."
             actions={<Badge tone="slate">{`${courses.length} courses`}</Badge>}
         >
             <CoreSelection

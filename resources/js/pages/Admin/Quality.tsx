@@ -139,7 +139,7 @@ export default function Quality({
                     className="h-4 w-4"
                     name="history"
                 />
-                <span>Every check, finding and closure is written to the audit log with the reviewer as the actor.</span>
+                <span>Every check run, finding, decision and export is written to the audit log with the reviewer as the actor.</span>
             </div>
         </main>
     );

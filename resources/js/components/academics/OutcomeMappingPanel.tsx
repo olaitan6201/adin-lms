@@ -22,11 +22,11 @@ export function OutcomeMappingPanel({ curriculum, curricula, workspace, edit, ac
             id="outcome-mapping"
             title="Course outcome to programme outcome mapping"
             subtitle="Course outcomes mapped to the programme outcomes quality assurance reports against"
-            actions={
+            actions={curriculum === null ? undefined : (
                 <Badge tone="emerald">
-                    NUC CCMAS format
+                    {`Framework: ${curriculum.framework_revision || 'not recorded'}`}
                 </Badge>
-            }
+            )}
         >
             <CoreSelection
                 workspace={workspace}
@@ -50,7 +50,8 @@ export function OutcomeMappingPanel({ curriculum, curricula, workspace, edit, ac
                         contribution only; it holds no 0 to 3 weight per pair, so no shading scale is published.
                     </p>
                     <Note tone="emerald">
-                        Each mapping change is versioned. QA reports the approved structure for the current session.
+                        The audit trail records each mapping added to a draft; removing one deletes the row and leaves
+                        no audit entry. Quality assurance checks every approved version, not one session.
                     </Note>
                     <CurriculumOutcomes
                         curriculum={curriculum}

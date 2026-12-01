@@ -21,7 +21,7 @@ test('QA can inspect an approved version from its mapping evidence with the keyb
     await expect(main.getByRole('heading', { name: 'Findings' })).toBeVisible();
     await expect(main.getByRole('heading', { name: 'Review queue' })).toBeVisible();
     await expect(main.getByText('Nothing is waiting for a review decision.')).toBeVisible();
-    await expect(main.getByText('Every check, finding and closure is written to the audit log with the reviewer as the actor.')).toBeVisible();
+    await expect(main.getByText('Every check run, finding, decision and export is written to the audit log with the reviewer as the actor.')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.screenshot({ path: info.outputPath('quality-desk.png'), fullPage: true });
     const evidence = main.getByRole('region', { name: 'Approved curriculum evidence' });

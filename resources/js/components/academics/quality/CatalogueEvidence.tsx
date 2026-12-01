@@ -38,7 +38,7 @@ export function CatalogueEvidence({ approvedCount, reviewedCount, catalogueHref,
         <>
             <RegistryPanel
                 title="Catalogue overview"
-                subtitle="Institution-wide curriculum versions"
+                subtitle="Curriculum versions on the programme catalogue"
                 actions={
                     <Link
                         className="btn btn-outline btn-sm"

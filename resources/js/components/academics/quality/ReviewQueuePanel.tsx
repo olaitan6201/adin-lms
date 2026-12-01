@@ -25,7 +25,7 @@ function queueTone(state: string): string {
 export function ReviewQueuePanel({ items, reviewHref }: { items: DeskQueueItem[]; reviewHref: string | null }) {
     return (
         <RegistryPanel
-            subtitle="Structures, outcome mappings and record corrections submitted for review"
+            subtitle="Curriculum structures, outline revisions and placement corrections awaiting a decision"
             title="Review queue"
             actions={reviewHref === null ? (
                 <span className="flex flex-wrap items-center justify-end gap-2">
@@ -54,7 +54,7 @@ export function ReviewQueuePanel({ items, reviewHref }: { items: DeskQueueItem[]
         >
             {items.length === 0 && (
                 <EmptyState
-                    description="Reviewed course structures, approved outline revisions and unaccepted record corrections appear here."
+                    description="Reviewed course structures, reviewed outline revisions and unaccepted placement corrections appear here."
                     icon="inbox"
                     title="Nothing is waiting for a review decision."
                 />

@@ -120,7 +120,7 @@ test('offline navigation never replays a submission or displays a cached private
     const privateUrl = page.url();
     const menu = page.getByRole('button', { name: 'Menu', exact: true });
     if (await menu.isVisible()) await menu.click();
-    await page.getByRole('button', { name: 'Sign out', exact: true }).click();
+    await page.getByRole('button', { name: 'Sign out of this session', exact: true }).click();
     await page.waitForURL(url => url.href !== privateUrl);
     await page.goto(privateUrl);
     await expect(page).toHaveURL(/\/login$/);

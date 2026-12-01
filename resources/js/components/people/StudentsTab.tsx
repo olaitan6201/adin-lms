@@ -1,5 +1,4 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { Action } from '@/components/ui/controls/Action';
 import { buttonVariants } from '@/components/ui/button';
 import { cn } from 'cn';
 import { Badge } from '@/components/ui/data-display/Badge';
@@ -123,12 +122,11 @@ function StudentRow({ student, url }: {
 }
 
 /** The students tab: roster figures, the learner table and the student record drawer. */
-export function StudentsTab({ students, total, stats, studentRecord, directoryHref }: {
+export function StudentsTab({ students, total, stats, studentRecord }: {
     students: StudentRecord[];
     total: number;
     stats: StudentStats | null;
     studentRecord: StudentDrawerRecord | null;
-    directoryHref: string;
 }) {
     const { url } = usePage<{ url: string }>();
     const closeStudent = () => {
@@ -140,19 +138,7 @@ export function StudentsTab({ students, total, stats, studentRecord, directoryHr
             title="Student records"
             subtitle="Provisioned learning profiles linked to the enrolment feed"
             headingId="people-students"
-            actions={(
-                <div className="flex items-center gap-2">
-                    <Badge tone="emerald">{total.toLocaleString()} total</Badge>
-                    <Action
-                        icon="upload"
-                        variant="primary"
-                        size="sm"
-                        href={directoryHref}
-                    >
-                        Import roster
-                    </Action>
-                </div>
-            )}
+            actions={<Badge tone="emerald">{total.toLocaleString()} total</Badge>}
         >
             {stats && <StatTiles stats={stats} />}
             {!students.length && <p>No student profiles have been imported yet.</p>}

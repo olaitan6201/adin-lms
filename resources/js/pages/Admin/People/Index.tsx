@@ -119,7 +119,6 @@ export default function People({
                         total={counts.students ?? 0}
                         stats={studentStats}
                         studentRecord={studentRecord}
-                        directoryHref={studentsHref}
                     />
                 ),
             }]

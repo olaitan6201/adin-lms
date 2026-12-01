@@ -148,7 +148,6 @@ test('the students tab reports roster figures and opens the record drawer', asyn
     await expect(panel.getByText('Attendance alerts')).toBeVisible();
     await expect(panel.getByRole('columnheader', { name: 'Attendance' })).toBeVisible();
     await expect(panel.getByRole('columnheader', { name: 'GPA' })).toBeVisible();
-    await expect(panel.getByRole('link', { name: 'Import roster' })).toBeVisible();
 
     await panel.getByRole('link', { name: `Open record for ${student.source_name}` }).click();
     await expect(page).toHaveURL(new RegExp(`[?&]student=${student.id}`));

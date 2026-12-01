@@ -11,10 +11,10 @@ function DrawerField({ label, value }: {
     value: string;
 }) {
     return (
-        <label className="block">
+        <div>
             <span className="label">{label}</span>
-            <input className="input" value={value} readOnly />
-        </label>
+            <p className="text-[13px] text-ink-800">{value}</p>
+        </div>
     );
 }
 
@@ -47,7 +47,7 @@ function LearningHistory({ record }: {
     );
 }
 
-/** The student record drawer: profile fields and the learning history of published results. */
+/** The read-only student record drawer: profile fields and the learning history of published results. */
 export function StudentDetailsDrawer({ record, close }: {
     record: StudentDrawerRecord;
     close: () => void;
@@ -77,7 +77,7 @@ export function StudentDetailsDrawer({ record, close }: {
             <div className="grid grid-cols-2 gap-3">
                 <DrawerField label="Programme" value={current?.programme ?? 'No session yet'} />
                 <DrawerField label="Level" value={current?.level ?? 'Unplaced'} />
-                <DrawerField label="Email" value={student.source_email ?? ''} />
+                <DrawerField label="Email" value={student.source_email ?? 'Not recorded'} />
                 <DrawerField label="Status" value={student.status ? statusLabel(student.status) : 'Not recorded'} />
             </div>
             <LearningHistory record={record} />

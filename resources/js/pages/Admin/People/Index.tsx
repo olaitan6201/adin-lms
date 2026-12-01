@@ -5,7 +5,6 @@ import { RegistryPanel } from '@/components/academics/RegistryPanel';
 import { Tabs } from '@/components/ui/navigation/Tabs';
 import { Note } from '@/components/ui/feedback/Note';
 import { AccountsTab } from '@/components/people/AccountsTab';
-import { PeopleHeaderActions } from '@/components/people/PeopleHeaderActions';
 import { RoleMatrix } from '@/components/people/RoleMatrix';
 import { RoleRegister } from '@/components/people/RoleRegister';
 import { StudentsTab } from '@/components/people/StudentsTab';
@@ -77,12 +76,6 @@ export default function People({
             {flash}
         </Note>
     ) : undefined;
-    const header = (
-        <PeopleHeaderActions
-            provisionHref={provisionHref}
-            canProvision={permissions.provision}
-        />
-    );
     const items = [
         {
             id: 'staff',
@@ -151,7 +144,6 @@ export default function People({
                 eyebrow="Identity and authority"
                 title="People and roles"
                 description="Staff, student profiles and the permissions that decide who can see and change what."
-                actions={header}
             />
             <Tabs
                 label="People sections"

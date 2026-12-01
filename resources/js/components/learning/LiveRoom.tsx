@@ -8,7 +8,7 @@ export function LiveRoom({ room }: { room: Room }) {
     return (
         <Card
             title="Live room preview"
-            subtitle="Screen sharing with live question and answer, plus attendance and participation capture"
+            subtitle="Presenter, elapsed time and the attendance marked for the class in session"
         >
             <div className="overflow-hidden rounded-xl border border-ink-200 bg-ink-900">
                 <div className="flex items-center justify-between gap-3 border-b border-white/10 px-4 py-2.5">
@@ -89,7 +89,7 @@ export function LiveRoom({ room }: { room: Room }) {
                         <span>Record</span>
                     </button>
                     <span className="ml-auto text-[11.5px] text-ink-400">
-                        Attendance and participation are captured automatically
+                        Room controls stay inactive here: conferencing runs on the class's own meeting link
                     </span>
                 </div>
             </div>

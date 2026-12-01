@@ -93,8 +93,8 @@ export default function Classroom({
                 <SessionTable liveClasses={liveClasses} openDetails={openDetails} openSchedule={openSchedule} />
                 <Recordings archive={archive} />
                 <Note tone="sky">
-                    Conferencing is vendor neutral. A session can run on any provider that issues a meeting link, and
-                    every session keeps its own attendance and participation record.
+                    Conferencing is vendor neutral: a class may carry any secure meeting link, and each class keeps
+                    its own attendance register.
                 </Note>
             </div>
             <SessionDrawer

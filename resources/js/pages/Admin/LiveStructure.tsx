@@ -33,7 +33,7 @@ export default function LiveStructure(props: StructureProps) {
             <PageHeader
                 eyebrow="Academic organisation"
                 title="Academic structure"
-                description="The hierarchy that scopes every other module: oversight, rosters, curricula and reporting all resolve through it."
+                description="The hierarchy that oversight, roster scope and reporting resolve through: every faculty, department and programme sits inside it."
             />
             <div className="space-y-5">
                 <p role="status" className={notice ? 'text-sm font-medium text-brand-800' : 'sr-only'}>{notice}</p>

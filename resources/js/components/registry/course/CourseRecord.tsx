@@ -125,7 +125,7 @@ export function CourseRecord({ course, structure, policy, routes }: CourseDeskDa
             {course === null && (
                 <Note>
                     Choose a course to read the listing it holds, the outcomes and programme mapping it carries, the
-                    lesson sequence its offerings publish and the assessment plan those offerings are marked against.
+                    lesson sequence its offerings carry and the assessment plan those offerings are marked against.
                     Nothing is edited here: course identities, revisions and curriculum listings are approved in the
                     academic core register.
                 </Note>

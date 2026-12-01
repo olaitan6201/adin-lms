@@ -35,7 +35,7 @@ export function SessionSettingsDrawer({ session, semesters, action, close, saved
     return (
         <Drawer
             title={`${session.label} session settings`}
-            subtitle="Dates, semesters and reporting cut-offs"
+            subtitle="Session label, resumption date and session end"
             close={close}
         >
             <Form
@@ -86,9 +86,9 @@ export function SessionSettingsDrawer({ session, semesters, action, close, saved
                             )}
                         </section>
                         <Note>
-                            Roster imports attach each learner to this session, and the session window decides
-                            which intake the desk counts. Changing these dates does not rewrite imported records
-                            or published results.
+                            Roster imports attach each learner to the session named in the feed row. The desk counts
+                            imported students from the one session whose window holds today, and changing these dates
+                            rewrites no imported record.
                         </Note>
                         <div className="flex justify-end gap-2">
                             <Action onClick={close} variant="outline">Cancel</Action>

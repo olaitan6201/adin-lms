@@ -28,7 +28,7 @@ export function StructureSessions({ records, edit, saved }: {
         <>
             <Records
                 title="Academic sessions and semesters"
-                subtitle="Session windows drive roster scope, course delivery and reporting periods"
+                subtitle="Session windows set the current intake the desks count; semester windows are what offerings are timed to"
                 columns={['Session', 'State', 'Window', 'Semesters', '']}
                 keyboardScroll
                 rowKeys={records.sessions.map(session => session.id)}

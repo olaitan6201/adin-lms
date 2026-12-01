@@ -50,8 +50,8 @@ export function AllowListEditor({
     return (
         <div className="space-y-3">
             <Note tone="sky">
-                A type is stored only while the library can validate it. Anything else is refused on save, named in the
-                message below, and recorded as a security event.
+                A type is stored only while the library can validate it. Anything else is refused on save and named in
+                the message below; an upload the library refuses is recorded as a security event.
             </Note>
             {groups.map((row) => (
                 <AllowListGroupEditor

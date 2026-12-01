@@ -39,7 +39,7 @@ function Prerequisites({ prerequisites }: { prerequisites: CoursePrerequisite[] 
     return (
         <Card
             title="Entry requirement"
-            subtitle="Courses a student must hold before this listing"
+            subtitle="Courses recorded as required before this listing"
             actions={status(`${prerequisites.length} recorded`)}
         >
             {prerequisites.length === 0 ? (
@@ -64,7 +64,7 @@ export function CourseOverview(props: CourseOverviewProps) {
     return (
         <Card
             title="Course overview"
-            subtitle="The text a student reads before registering"
+            subtitle="The purpose and outline recorded for this listing"
             actions={status(definition.state === null ? 'Not approved' : cap(definition.state))}
         >
             <div className="space-y-5">

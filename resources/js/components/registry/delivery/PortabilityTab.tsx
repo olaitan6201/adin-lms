@@ -36,8 +36,8 @@ export function PortabilityTab({
             />
             {portability === null && (
                 <EmptyState
-                    title="Capability register not served yet"
-                    description="The desk controller has to hand the DeliveryPortabilityRegister rows to this page; no format support is shown until it does."
+                    title="Capability register unavailable"
+                    description="The format register could not be read, so no format support is shown until it is."
                 />
             )}
             <div className="grid gap-5 xl:grid-cols-2">

@@ -61,8 +61,8 @@ export function DeliveryRegister({
             submit: 'Unpublish offering',
             body: (
                 <p className="text-[13px] leading-relaxed text-ink-600">
-                    {`Unpublishing ${label} withdraws the course from students who are not yet enrolled. Existing `
-                        + 'enrolments, submissions and results are kept, and the lifecycle revalidates the change.'}
+                    {`Unpublishing ${label} hides the course from every student, including those already enrolled. `
+                        + 'Existing enrolments, submissions and results are kept, and the lifecycle revalidates the change.'}
                 </p>
             ),
             message: `${label} was unpublished. Enrolled records are unchanged.`,

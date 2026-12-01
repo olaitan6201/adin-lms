@@ -46,7 +46,7 @@ export function CoursePlan({ outcomes, structure, policy, mapping }: CoursePlanP
             />
             <Records
                 title="Course structure"
-                subtitle="The lesson sequence published through the offerings of this course"
+                subtitle="The lesson sequence carried by the offerings of this course, drafts included"
                 columns={['Offering', 'Sequence', 'Topic', 'Kind', 'Materials', 'State']}
                 rowKeys={structure.map((module) => module.id)}
                 rows={structure.map((module) => [

@@ -76,7 +76,7 @@ async function addSession(page: Page, suffix: string) {
     await expect(session).toContainText('None recorded');
     await session.getByRole('button', { name: `Manage Calendar ${suffix}` }).click();
     await expect(dialog.getByRole('heading', { name: `Calendar ${suffix} session settings` })).toBeVisible();
-    await expect(dialog.getByText('Roster imports attach each learner to this session, and the session window decides'))
+    await expect(dialog.getByText('Roster imports attach each learner to the session named in the feed row'))
         .toBeVisible();
     await expect(dialog.getByLabel('Resumption date')).toHaveValue('2028-01-10');
     await dialog.getByLabel('Session label').fill(`Corrected ${suffix}`);

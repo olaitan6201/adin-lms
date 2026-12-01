@@ -59,11 +59,11 @@ export function OfferingSettings({
             {offering.state === 'published' && (
                 <Card
                     title="Unpublish this offering"
-                    subtitle="Withdraws the course from students who are not yet enrolled"
+                    subtitle="Hides the offering from every student, enrolled or not"
                 >
                     <p className="text-[13px] leading-relaxed text-ink-600">
-                        Unpublishing keeps the existing enrolments, submissions and results. Students already enrolled
-                        keep access to the material they have been given, and the offering leaves the live pipeline.
+                        Unpublishing keeps the existing enrolments, submissions and results. Learner access returns
+                        only when the offering is published again, and the offering leaves the live pipeline.
                     </p>
                     <div className="mt-3 flex flex-wrap items-center gap-2">
                         <Action

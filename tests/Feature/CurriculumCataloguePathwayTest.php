@@ -34,8 +34,6 @@ class CurriculumCataloguePathwayTest extends TestCase
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->component('Academics/Catalogue')
                 ->where('version', null)
-                ->where('edit', false)
-                ->where('approve', false)
                 ->where('versions', [
                     ['id' => $legacy->id, 'name' => 'Applied Mathematics', 'version' => 1, 'status' => 'draft'],
                     ['id' => $linked->id, 'name' => 'Data Engineering · Computing', 'version' => 3, 'status' => 'reviewed'],
@@ -52,8 +50,6 @@ class CurriculumCataloguePathwayTest extends TestCase
         $this->get(route('academics.curriculum.show', $linked))
             ->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page
-                ->where('edit', true)
-                ->where('approve', true)
                 ->where('entries', [])
                 ->where('courseOutcomes', [])
                 ->where('programmeOutcomes', [])
@@ -74,7 +70,7 @@ class CurriculumCataloguePathwayTest extends TestCase
                 ->etc());
     }
 
-    public function test_legacy_selection_retains_curriculum_detail_and_actor_permissions(): void
+    public function test_legacy_selection_retains_curriculum_detail(): void
     {
         $this->academicUser();
         $legacy = Curriculum::factory()->for(Programme::factory()->state(['name' => 'Applied Mathematics']))->create();
@@ -83,8 +79,6 @@ class CurriculumCataloguePathwayTest extends TestCase
         $this->get(route('academics.curriculum.show', $legacy))
             ->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page
-                ->where('edit', true)
-                ->where('approve', false)
                 ->where('version.id', $legacy->id)
                 ->where('version.programme_id', $legacy->programme_id)
                 ->where('version.pathway', null)
@@ -93,7 +87,6 @@ class CurriculumCataloguePathwayTest extends TestCase
                 ->where('programmeOutcomes.0.statement', 'Solve problems')
                 ->has('mappings', 1)
                 ->has('prerequisites', 1)
-                ->where('programmes', [['id' => $legacy->programme_id, 'name' => 'Applied Mathematics']])
                 ->etc());
     }
 

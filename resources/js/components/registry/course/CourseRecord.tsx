@@ -32,11 +32,6 @@ function CourseActions({ course, routes }: { course: CourseRecordData | null; ro
                     Course revisions in academic core
                 </Action>
             )}
-            {routes.curriculum !== null && (
-                <Action variant="primary" icon="edit" href={routes.curriculum}>
-                    Edit listing in academic core
-                </Action>
-            )}
         </>
     );
 }
@@ -45,12 +40,10 @@ function CourseBody({
     course,
     structure,
     policy,
-    mapping,
 }: {
     course: CourseRecordData;
     structure: CourseModule[];
     policy: CoursePolicy | null;
-    mapping: string | null;
 }) {
     const definition = course.definition;
 
@@ -72,7 +65,6 @@ function CourseBody({
                 outcomes={course.outcomes}
                 structure={structure}
                 policy={policy}
-                mapping={mapping}
             />
             <CourseDeliveryRecord offerings={course.offerings} />
         </>
@@ -141,7 +133,6 @@ export function CourseRecord({ course, structure, policy, routes }: CourseDeskDa
                     course={course}
                     structure={structure}
                     policy={policy}
-                    mapping={routes.curriculum}
                 />
             )}
         </main>

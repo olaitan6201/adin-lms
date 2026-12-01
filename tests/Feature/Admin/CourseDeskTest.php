@@ -76,8 +76,7 @@ class CourseDeskTest extends AssessmentCase
                 ->where('policy.items.0.maximum', '10')
                 ->where('routes.page', '/admin/course')
                 ->where('routes.courses', '/admin/course/courses')
-                ->where('routes.revision', '/admin/academic-core?course='.$listing->course_id)
-                ->where('routes.curriculum', '/admin/academic-core?curriculum='.$listing->curriculum_id));
+                ->where('routes.revision', '/admin/academic-core?course='.$listing->course_id));
     }
 
     public function test_a_course_without_delivery_rows_reads_with_documented_empty_sections(): void
@@ -106,8 +105,7 @@ class CourseDeskTest extends AssessmentCase
                 ->where('course', null)
                 ->where('structure', [])
                 ->where('policy', null)
-                ->where('routes.revision', null)
-                ->where('routes.curriculum', null));
+                ->where('routes.revision', null));
 
         $this->as($this->administrator())->get('/admin/course?course='.$orphan->id)
             ->assertOk()
@@ -120,8 +118,7 @@ class CourseDeskTest extends AssessmentCase
                 ->where('course.offerings', [])
                 ->where('structure', [])
                 ->where('policy', null)
-                ->where('routes.revision', null)
-                ->where('routes.curriculum', null));
+                ->where('routes.revision', null));
 
         $this->as($this->administrator())->get('/admin/course?course=not-a-uuid')
             ->assertSessionHasErrors('course');

@@ -17,13 +17,13 @@ class AcademicAuthorityTest extends TestCase
     public static function roles(): array
     {
         return [
-            ['institutional_admin', ['Dashboard', 'Academic structure', 'People and roles', 'Curriculum catalogue', 'Course delivery', 'Content library', 'Course overview', 'Live classroom', 'Communication', 'Calendar', 'Reports and analytics', 'Notification settings'], true, false],
-            ['super_admin', ['Dashboard', 'Academic structure', 'People and roles', 'Curriculum catalogue', 'Course delivery', 'Content library', 'Course overview', 'Live classroom', 'Assignments', 'CBT examinations', 'Gradebook', 'Attendance', 'Communication', 'Calendar', 'Reports and analytics', 'QA and compliance', 'Administration', 'Notification settings'], true, true],
-            ['quality_assurance_officer', ['Curriculum catalogue', 'QA and compliance', 'Notification settings'], false, false],
-            ['dean', ['Organisation', 'Calendar', 'Notification settings'], false, false],
-            ['head_of_department', ['Organisation', 'Calendar', 'Notification settings'], false, false],
-            ['student', ['Calendar', 'Notification settings'], false, false],
-            ['registrar', ['Student placements', 'Notification settings'], false, false],
+            ['institutional_admin', ['Dashboard', 'Academic structure', 'People and roles', 'Curriculum catalogue', 'Course delivery', 'Content library', 'Course overview', 'Live classroom', 'Communication', 'Calendar', 'Reports and analytics', 'Notification settings'], true],
+            ['super_admin', ['Dashboard', 'Academic structure', 'People and roles', 'Curriculum catalogue', 'Course delivery', 'Content library', 'Course overview', 'Live classroom', 'Assignments', 'CBT examinations', 'Gradebook', 'Attendance', 'Communication', 'Calendar', 'Reports and analytics', 'QA and compliance', 'Administration', 'Notification settings'], true],
+            ['quality_assurance_officer', ['Curriculum catalogue', 'QA and compliance', 'Notification settings'], false],
+            ['dean', ['Organisation', 'Calendar', 'Notification settings'], false],
+            ['head_of_department', ['Organisation', 'Calendar', 'Notification settings'], false],
+            ['student', ['Calendar', 'Notification settings'], false],
+            ['registrar', ['Student placements', 'Notification settings'], false],
         ];
     }
 
@@ -32,7 +32,6 @@ class AcademicAuthorityTest extends TestCase
         string $role,
         array $labels,
         bool $manage,
-        bool $approve,
     ): void {
         $department = Department::factory()->create();
         $scope = match ($role) {
@@ -75,11 +74,14 @@ class AcademicAuthorityTest extends TestCase
 
         $version = Curriculum::factory()->create(['status' => 'reviewed']);
         $this->post('/academics/organisation/levels', ['label' => '200'])->assertStatus($manage ? 302 : 403);
+
+        // Course content and curriculum versions belong to the platform that owns them, so the
+        // catalogue is read-only here and its former write endpoints answer no route or method.
         $this->post('/academics/curriculum', [
             'programme_id' => $version->programme_id,
             'framework_revision' => '2026',
-        ])->assertStatus($manage ? 302 : 403);
-        $this->post("/academics/curriculum/$version->id/approve")->assertStatus($approve ? 302 : 403);
-        $this->assertSame($approve ? 'approved' : 'reviewed', $version->refresh()->status->value);
+        ])->assertMethodNotAllowed();
+        $this->post("/academics/curriculum/$version->id/approve")->assertNotFound();
+        $this->assertSame('reviewed', $version->refresh()->status->value);
     }
 }

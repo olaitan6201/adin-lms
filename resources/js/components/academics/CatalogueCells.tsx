@@ -35,11 +35,17 @@ export function stateBadge(entry: CatalogueCourse) {
     return <Badge tone={stateTones[entry.state]}>{statusLabel[entry.state]}</Badge>;
 }
 
-export function openTarget(workspace: string, course: string, curriculum?: string): string {
-    const query = new URLSearchParams({ section: 'catalogue', course });
-    if (curriculum) {
-        query.set('curriculum', curriculum);
+/** Points the catalogue URL at one course drawer, or at the plain register when the id is null. */
+export function drawerTarget(url: string, course: string | null): string {
+    const [path, query = ''] = url.split('?');
+    const params = new URLSearchParams(query);
+    if (course === null) {
+        params.delete('course');
+    } else {
+        params.set('course', course);
     }
 
-    return `${workspace}?${query}`;
+    const search = params.toString();
+
+    return search === '' ? path : `${path}?${search}`;
 }

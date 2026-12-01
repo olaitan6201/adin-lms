@@ -1,53 +1,32 @@
-import { Head, router, usePage } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
+import { Head, usePage } from '@inertiajs/react';
+import { useState } from 'react';
 import { CourseCatalogue } from '@/components/academics/CourseCatalogue';
-import { CurriculumAdoptions } from '@/components/academics/CurriculumAdoptions';
 import { CurriculumVersions } from '@/components/academics/CurriculumVersions';
-import { MappingDrawer } from '@/components/academics/MappingDrawer';
-import { OutcomeMappingPanel } from '@/components/academics/OutcomeMappingPanel';
-import { PathwayCurriculumRegister } from '@/components/academics/PathwayCurriculumRegister';
 import {
-    requestedDrawer,
     requestedSection,
     type Section,
 } from '@/components/academics/academicCoreLocation';
 import type { AcademicCoreProps } from '@/components/academics/academicCoreTypes';
-import { Action } from '@/components/ui/controls/Action';
-import { toast, Toaster } from '@/components/ui/feedback/Toaster';
+import { Icon } from '@/components/icons/Icon';
 import { PageHeader } from '@/components/ui/layout/PageHeader';
 import { Sections } from '@/components/ui/navigation/Sections';
 
 export default function AcademicCore(props: AcademicCoreProps) {
-    const { edit, approve, links, actions, course, curriculum, flash } = props;
+    const { links, course } = props;
     const page = usePage();
     const [section, setSection] = useState<Section>(() => requestedSection(page.url));
-    const [mappingOpen, setMappingOpen] = useState(() => requestedDrawer(page.url));
-
-    useEffect(() => {
-        if (!flash) {
-            return;
-        }
-
-        toast(flash);
-        router.replaceProp('flash', null);
-    }, [flash]);
 
     const items = [
         {
             id: 'catalogue' as const,
             label: 'Course catalogue',
-            count: props.courses.length,
+            count: props.course_total,
             panel: (
                 <CourseCatalogue
-                    workspace={links.workspace}
                     courses={props.courses}
                     course={course}
-                    departments={props.departments}
-                    levels={props.levels}
-                    curriculum={curriculum}
-                    edit={edit}
-                    approve={approve}
-                    actions={actions}
+                    course_total={props.course_total}
+                    course_pagination={props.course_pagination}
                 />
             ),
         },
@@ -56,57 +35,10 @@ export default function AcademicCore(props: AcademicCoreProps) {
             label: 'Programme versions',
             count: props.curricula.length,
             panel: (
-                <>
-                    <CurriculumVersions
-                        curricula={props.curricula}
-                        workspace={links.workspace}
-                    />
-                    <PathwayCurriculumRegister
-                        workspace={links.workspace}
-                        other={course?.id}
-                        curriculum={curriculum}
-                        curricula={props.curricula}
-                        pathways={props.pathways}
-                        edit={edit}
-                        approve={approve}
-                        actions={actions}
-                    />
-                    <CurriculumAdoptions
-                        curriculum={curriculum}
-                        sessions={props.sessions}
-                        cohorts={props.cohorts}
-                        edit={edit}
-                        approve={approve}
-                        actions={actions}
-                    />
-                </>
-            ),
-        },
-        {
-            id: 'mapping' as const,
-            label: 'Outcome mapping',
-            panel: (
-                <OutcomeMappingPanel
-                    curriculum={curriculum}
-                    edit={edit}
-                    actions={actions}
-                />
+                <CurriculumVersions curricula={props.curricula} />
             ),
         },
     ];
-
-    function openVersionRegister() {
-        setSection('versions');
-    }
-
-    function closeMapping() {
-        setMappingOpen(false);
-        const query: Record<string, string> = { section };
-        if (curriculum) {
-            query.curriculum = curriculum.id;
-        }
-        router.get(links.workspace, query, { preserveScroll: true, preserveState: true, replace: true });
-    }
 
     return (
         <main className="registry-desk min-w-0">
@@ -116,22 +48,17 @@ export default function AcademicCore(props: AcademicCoreProps) {
                 title="Curriculum catalogue"
                 description="Course definitions, programme versions and the outcome mapping that QA reports against."
                 actions={
-                    <>
-                        <Action
-                            disabled
-                            icon="download"
-                            variant="outline"
-                        >
-                            Export curriculum
-                        </Action>
-                        <Action
-                            icon="plus"
-                            variant="primary"
-                            onClick={openVersionRegister}
-                        >
-                            New curriculum version
-                        </Action>
-                    </>
+                    <a
+                        className="btn btn-outline"
+                        download
+                        href={links.export}
+                    >
+                        <Icon
+                            className="h-4 w-4"
+                            name="download"
+                        />
+                        <span>Export curriculum</span>
+                    </a>
                 }
             />
             <Sections
@@ -139,14 +66,6 @@ export default function AcademicCore(props: AcademicCoreProps) {
                 active={section}
                 change={setSection}
             />
-            {curriculum !== null && mappingOpen && (
-                <MappingDrawer
-                    curriculum={curriculum}
-                    workspace={links.workspace}
-                    close={closeMapping}
-                />
-            )}
-            <Toaster />
         </main>
     );
 }

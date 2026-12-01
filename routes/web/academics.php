@@ -26,10 +26,6 @@ Route::middleware('auth')->prefix('academics')->name('academics.')->group(functi
 
     Route::controller(CurriculumCatalogueController::class)->prefix('curriculum')->group(function (): void {
         Route::get('/{version?}', 'index')->whereUuid('version')->name('curriculum.show');
-        Route::post('/', 'store')->name('curriculum.store');
-        Route::post('/{version}/{action}', 'change')->whereUuid('version')->whereIn('action', [
-            'entry', 'prerequisite', 'course-outcome', 'programme-outcome', 'mapping', 'unmap', 'review', 'approve', 'fork',
-        ])->name('curriculum.change');
     });
 
     Route::controller(OfferingDeliveryController::class)->prefix('delivery')->group(function (): void {

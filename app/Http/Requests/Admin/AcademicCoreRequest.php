@@ -24,7 +24,7 @@ final class AcademicCoreRequest extends FormRequest
     {
         return [
             'course' => ['nullable', 'uuid'],
-            'curriculum' => ['nullable', 'uuid'],
+            'course_page' => ['nullable', 'integer', 'min:1'],
         ];
     }
 }

@@ -4,9 +4,11 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Requests\Admin\AcademicCoreRequest;
 use App\Http\Resources\Admin\AcademicCoreResource;
+use App\Services\Academics\AcademicCoreCatalogueExport;
 use App\Services\Academics\AcademicCorePage;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 final class AcademicCoreController
 {
@@ -17,8 +19,13 @@ final class AcademicCoreController
             AcademicCoreResource::make($page->read(
                 $request->user(),
                 $request->validated('course'),
-                $request->validated('curriculum'),
+                (int) ($request->validated('course_page') ?? 1),
             ))->resolve($request),
         );
+    }
+
+    public function export(AcademicCoreCatalogueExport $export): StreamedResponse
+    {
+        return $export->download();
     }
 }

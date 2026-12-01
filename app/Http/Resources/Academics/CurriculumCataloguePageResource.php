@@ -7,7 +7,6 @@ use App\Models\CourseOutcome;
 use App\Models\CurriculumCourse;
 use App\Models\OutcomeMapping;
 use App\Models\Prerequisite;
-use App\Models\Programme;
 use App\Models\ProgrammeOutcome;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -21,8 +20,6 @@ final class CurriculumCataloguePageResource extends JsonResource
         $version = $page['version'];
 
         return [
-            'edit' => $page['edit'],
-            'approve' => $page['approve'],
             'entries' => $page['entries']->map($this->entry(...))->all(),
             'courseOutcomes' => $page['courseOutcomes']->map(fn (CourseOutcome $outcome): array => [
                 'id' => $outcome->id,
@@ -37,9 +34,6 @@ final class CurriculumCataloguePageResource extends JsonResource
             'version' => $version === null
                 ? null
                 : CurriculumCatalogueSelectionResource::make($version)->resolve($request),
-            'academicCoreUrl' => $version?->academic_pathway_id === null
-                ? null
-                : route('admin.academic-core', ['curriculum' => $version->id], false),
             'approverName' => $page['approverName'],
             'mappings' => $page['mappings']->map(fn (OutcomeMapping $mapping): array => [
                 'id' => $mapping->id,
@@ -50,10 +44,6 @@ final class CurriculumCataloguePageResource extends JsonResource
                 'id' => $prerequisite->id,
                 'curriculum_course_id' => $prerequisite->curriculum_course_id,
                 'required_course_id' => $prerequisite->required_course_id,
-            ])->all(),
-            'programmes' => $page['programmes']->map(fn (Programme $programme): array => [
-                'id' => $programme->id,
-                'name' => $programme->name,
             ])->all(),
             'versions' => CurriculumCatalogueListingResource::make($page['versions'])->resolve($request),
             'levels' => $page['levels']->map(fn (AcademicLevel $level): array => [

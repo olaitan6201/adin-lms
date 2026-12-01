@@ -82,7 +82,6 @@ export type CourseDeskRoutes = {
     page: string;
     courses: string;
     revision: string | null;
-    curriculum: string | null;
 };
 
 export type CourseDeskData = {

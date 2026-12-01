@@ -22,7 +22,7 @@ final class CurriculumDeskController
             AcademicCoreResource::make($page->read(
                 $request->user(),
                 $request->validated('course'),
-                $request->validated('curriculum'),
+                (int) ($request->validated('course_page') ?? 1),
             ))->resolve($request),
         );
     }

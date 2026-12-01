@@ -1,5 +1,4 @@
 import { Records, cap, status } from '@/components/registry/Records';
-import { Action } from '@/components/ui/controls/Action';
 import { Note } from '@/components/ui/feedback/Note';
 import type { CourseModule, CourseOutcome, CoursePolicy } from '@/types/registry/course';
 
@@ -7,29 +6,15 @@ type CoursePlanProps = {
     outcomes: CourseOutcome[];
     structure: CourseModule[];
     policy: CoursePolicy | null;
-    mapping: string | null;
 };
 
-export function CoursePlan({ outcomes, structure, policy, mapping }: CoursePlanProps) {
+export function CoursePlan({ outcomes, structure, policy }: CoursePlanProps) {
     return (
         <>
             <Records
                 title="Learning outcomes and programme mapping"
                 subtitle="CCMAS mapping checked at approval and re-checked by quality assurance"
-                actions={
-                    mapping ? (
-                        <Action
-                            size="sm"
-                            variant="primary"
-                            icon="target"
-                            href={mapping}
-                        >
-                            Edit outcomes in academic core
-                        </Action>
-                    ) : (
-                        status(`${outcomes.length} recorded`)
-                    )
-                }
+                actions={status(`${outcomes.length} recorded`)}
                 columns={['Ref', 'Course learning outcome', 'Programme outcomes']}
                 rowKeys={outcomes.map((outcome) => outcome.id)}
                 rows={outcomes.map((outcome, index) => [

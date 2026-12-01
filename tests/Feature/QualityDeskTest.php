@@ -69,8 +69,6 @@ final class QualityDeskTest extends TestCase
         foreach ([$props['catalogueHref'], $props['evidence'][0]['href'], $props['queue'][0]['href']] as $href) {
             $this->get($href)->assertOk();
         }
-        $this->post("/academics/curriculum/$reviewed->id/approve")->assertForbidden();
-        $this->assertSame(CurriculumStatus::Reviewed, $reviewed->fresh()->status);
     }
 
     /**

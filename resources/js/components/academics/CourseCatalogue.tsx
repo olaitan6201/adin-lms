@@ -1,53 +1,52 @@
-import { Link, router } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
-import { Action } from '@/components/ui/controls/Action';
 import { Badge } from '@/components/ui/data-display/Badge';
-import { openTarget, placement, requirementBadge, stateBadge } from './CatalogueCells';
+import {
+    Pagination,
+    PaginationContent,
+    PaginationItem,
+    PaginationNext,
+    PaginationPrevious,
+} from '@/components/ui/pagination';
+import { drawerTarget, placement, requirementBadge, stateBadge } from './CatalogueCells';
 import { CourseDefinitionDrawer } from './CourseDefinitionDrawer';
-import { NewCourseDrawer } from './NewCourseDrawer';
+import { focusAfterRegistryNavigation } from './registryFocus';
 import { RegistryPanel, RegistryTable } from './RegistryPanel';
 import type { AcademicCoreProps } from './academicCoreTypes';
 
 type CatalogueProps = Pick<
     AcademicCoreProps,
-    'courses' | 'course' | 'departments' | 'levels' | 'edit' | 'approve' | 'curriculum'
-> & {
-    workspace: string;
-    actions: Pick<AcademicCoreProps['actions'], 'courseStore' | 'revisionStore' | 'revisions' | 'definitions'>;
-};
+    'courses' | 'course' | 'course_total' | 'course_pagination'
+>;
 
-export function CourseCatalogue({ workspace, courses, course, departments, levels, edit, approve, curriculum, actions }: CatalogueProps) {
-    const [adding, setAdding] = useState(false);
+export function CourseCatalogue({ courses, course, course_total, course_pagination }: CatalogueProps) {
+    const { url } = usePage<{ url: string }>();
+    const [pending, setPending] = useState(false);
     const selected = courses.find((entry) => entry.id === course?.id) ?? null;
+    const { previous, next } = course_pagination;
 
     function closeCourse() {
-        const query: Record<string, string> = { section: 'catalogue' };
-        if (curriculum) {
-            query.curriculum = curriculum.id;
-        }
-        router.get(workspace, query, { preserveScroll: true, preserveState: true, replace: true });
+        router.visit(drawerTarget(url, null), {
+            only: ['course'],
+            preserveScroll: true,
+            preserveState: true,
+        });
     }
+
+    function focusHeading() {
+        focusAfterRegistryNavigation('course-catalogue');
+    }
+
+    const start = () => setPending(true);
+    const finish = () => setPending(false);
 
     return (
         <RegistryPanel
             id="course-catalogue"
+            headingId="course-catalogue"
             title="Course catalogue"
             subtitle="Approved and draft course definitions with credit units, prerequisites and level placement"
-            actions={
-                <div className="flex flex-wrap items-center justify-end gap-2">
-                    <Badge tone="slate">{`${courses.length} courses`}</Badge>
-                    {edit && (
-                        <Action
-                            icon="plus"
-                            size="sm"
-                            variant="primary"
-                            onClick={() => setAdding(true)}
-                        >
-                            Add course
-                        </Action>
-                    )}
-                </div>
-            }
+            actions={<Badge tone="slate">{`${course_total.toLocaleString()} courses`}</Badge>}
         >
             {courses.length === 0 && (
                 <p className="text-sm text-muted-foreground">No course identities have been recorded yet.</p>
@@ -68,7 +67,10 @@ export function CourseCatalogue({ workspace, courses, course, departments, level
                             <td>{stateBadge(entry)}</td>
                             <td className="text-right">
                                 <Link
-                                    href={openTarget(workspace, entry.id, curriculum?.id)}
+                                    href={drawerTarget(url, entry.id)}
+                                    only={['course']}
+                                    preserveScroll
+                                    preserveState
                                     aria-label={`Open ${entry.code}`}
                                     className="btn btn-outline btn-sm"
                                 >
@@ -79,22 +81,44 @@ export function CourseCatalogue({ workspace, courses, course, departments, level
                     ))}
                 </RegistryTable>
             )}
+            {(previous || next) && (
+                <Pagination>
+                    <PaginationContent>
+                        {previous && (
+                            <PaginationItem>
+                                <PaginationPrevious
+                                    href={previous}
+                                    only={['courses', 'course_pagination']}
+                                    preserveScroll
+                                    preserveState
+                                    onStart={start}
+                                    onFinish={finish}
+                                    onSuccess={focusHeading}
+                                />
+                            </PaginationItem>
+                        )}
+                        {next && (
+                            <PaginationItem>
+                                <PaginationNext
+                                    href={next}
+                                    only={['courses', 'course_pagination']}
+                                    preserveScroll
+                                    preserveState
+                                    onStart={start}
+                                    onFinish={finish}
+                                    onSuccess={focusHeading}
+                                />
+                            </PaginationItem>
+                        )}
+                        {pending && <li role="status">Loading page…</li>}
+                    </PaginationContent>
+                </Pagination>
+            )}
             {course && selected && (
                 <CourseDefinitionDrawer
                     entry={selected}
                     course={course}
-                    levels={levels}
-                    edit={edit}
-                    approve={approve}
-                    actions={actions}
                     close={closeCourse}
-                />
-            )}
-            {adding && (
-                <NewCourseDrawer
-                    departments={departments}
-                    action={actions.courseStore}
-                    close={() => setAdding(false)}
                 />
             )}
         </RegistryPanel>

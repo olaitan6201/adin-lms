@@ -76,8 +76,6 @@ class CurriculumCatalogueLegacyPayloadTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->component('Academics/Catalogue')
-                ->where('edit', false)
-                ->where('approve', false)
                 ->where('approverName', 'Catalogue Approver')
                 ->where('entries', [
                     $this->entryPayload($earlier, 'ZOO100'),
@@ -103,10 +101,6 @@ class CurriculumCatalogueLegacyPayloadTest extends TestCase
                     'curriculum_course_id' => $earlier->id,
                     'required_course_id' => $laterCourse->id,
                 ]])
-                ->where('programmes', [
-                    ['id' => $otherProgramme->id, 'name' => 'Accounting'],
-                    ['id' => $programme->id, 'name' => 'Zoology'],
-                ])
                 ->where('levels', [
                     ['id' => $introductory->id, 'name' => 'First Year'],
                     ['id' => $advanced->id, 'name' => 'Second Year'],

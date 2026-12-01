@@ -1,24 +1,17 @@
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Button } from '@/components/ui/button';
-import RecordForm, { type Field } from './RecordForm';
 import type { Entry, CatalogueProps } from './catalogueTypes';
+
 type Props = Pick<CatalogueProps, 'entries' | 'levels' | 'prerequisites'> & {
     entry: Entry;
-    draft: boolean;
-    path: string;
-    entryFields: Field[];
 };
 
-function initialField(field: Field, entry: Entry) {
-    const value = field.name === 'compulsory' ? Number(entry.compulsory) : entry[field.name as keyof Entry];
-    return { ...field, initial: String(value) };
-}
-
-export function CatalogueCourseRow({ entry, levels, entries, prerequisites, draft, path, entryFields }: Props) {
+export function CatalogueCourseRow({ entry, levels, entries, prerequisites }: Props) {
     const requiredCodes = prerequisites
         .filter((p) => p.curriculum_course_id === entry.id)
         .map((p) => entries.find((course) => course.course_id === p.required_course_id)?.code)
         .join(', ');
+
     return (
         <Collapsible asChild>
             <tbody>
@@ -57,13 +50,6 @@ export function CatalogueCourseRow({ entry, levels, entries, prerequisites, draf
                                 {entry.compulsory ? 'Compulsory' : 'Elective'}
                             </p>
                             <p>Prerequisites: {requiredCodes || 'None'}</p>
-                            {draft && (
-                                <RecordForm
-                                    title="Save course"
-                                    action={`${path}/entry`}
-                                    fields={entryFields.map((field) => initialField(field, entry))}
-                                />
-                            )}
                         </td>
                     </tr>
                 </CollapsibleContent>

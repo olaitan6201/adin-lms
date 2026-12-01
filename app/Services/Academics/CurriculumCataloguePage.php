@@ -9,7 +9,6 @@ use App\Models\Curriculum;
 use App\Models\CurriculumCourse;
 use App\Models\OutcomeMapping;
 use App\Models\Prerequisite;
-use App\Models\Programme;
 use App\Models\ProgrammeOutcome;
 use App\Models\User;
 use App\Services\Authority\ScopedAuthority;
@@ -24,11 +23,11 @@ final class CurriculumCataloguePage
 
     /**
      * @return array{
-     *     edit: bool, approve: bool, version: Curriculum|null, approverName: string|null,
+     *     version: Curriculum|null, approverName: string|null,
      *     entries: Collection<int, CurriculumCourse>, courseOutcomes: Collection<int, CourseOutcome>,
      *     programmeOutcomes: Collection<int, ProgrammeOutcome>, mappings: Collection<int, OutcomeMapping>,
-     *     prerequisites: Collection<int, Prerequisite>, programmes: Collection<int, Programme>,
-     *     versions: Collection<int, Curriculum>, levels: Collection<int, AcademicLevel>
+     *     prerequisites: Collection<int, Prerequisite>, versions: Collection<int, Curriculum>,
+     *     levels: Collection<int, AcademicLevel>
      * }
      */
     public function read(User $user, ?Curriculum $version): array
@@ -38,11 +37,8 @@ final class CurriculumCataloguePage
         abort_unless($edit || $approve || $this->authority->institutionAllows($user, PermissionCode::ComplianceRead), 403);
 
         return $this->legacyDetails($version) + [
-            'edit' => $edit,
-            'approve' => $approve,
             'version' => $version === null ? null : $this->versions->selection($version),
             'approverName' => $version?->approvedBy()->value('full_name'),
-            'programmes' => Programme::query()->orderBy('name')->get(['id', 'name']),
             'versions' => $this->versions->listing(),
             'levels' => AcademicLevel::query()->orderBy('label')->get(['id', 'label']),
         ];

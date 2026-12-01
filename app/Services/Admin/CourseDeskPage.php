@@ -54,11 +54,11 @@ final class CourseDeskPage
             'course' => null,
             'structure' => [],
             'policy' => null,
-            'routes' => ['page' => $this->page(), 'courses' => $this->courses(), 'revision' => null, 'curriculum' => null],
+            'routes' => ['page' => $this->page(), 'courses' => $this->courses(), 'revision' => null],
         ];
     }
 
-    /** @return array{page: string, courses: string, revision: string|null, curriculum: string|null} */
+    /** @return array{page: string, courses: string, revision: string|null} */
     private function routes(User $actor, ?CurriculumCourse $listing): array
     {
         $core = $listing !== null && $actor->can('view-academic-core');
@@ -67,9 +67,6 @@ final class CourseDeskPage
             'page' => $this->page(),
             'courses' => $this->courses(),
             'revision' => $core ? $this->core(['course' => (string) $listing->course_id]) : null,
-            'curriculum' => $core && $listing->curriculum?->academic_pathway_id !== null
-                ? $this->core(['curriculum' => (string) $listing->curriculum_id])
-                : null,
         ];
     }
 

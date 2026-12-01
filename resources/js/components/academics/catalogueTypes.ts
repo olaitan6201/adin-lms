@@ -31,15 +31,11 @@ export type Outcome = {
 };
 
 export type CatalogueProps = {
-    academicCoreUrl: string | null;
     approverName: string | null;
-    edit: boolean;
-    approve: boolean;
     versions: (Pick<Version, 'id' | 'version' | 'status'> & Choice)[];
     version: Version | null;
     entries: Entry[];
     levels: Choice[];
-    programmes: Choice[];
     courseOutcomes: Outcome[];
     programmeOutcomes: Outcome[];
     mappings: {

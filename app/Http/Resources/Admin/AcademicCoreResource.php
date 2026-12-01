@@ -18,35 +18,36 @@ final class AcademicCoreResource extends JsonResource
     {
         $data = $this->resource;
         $course = $data['course'];
-        $curriculum = $data['curriculum'];
         $totals = $data['versionTotals'] ?? [];
+        $pages = $data['coursePages'];
 
         return [
-            'edit' => $data['edit'],
-            'approve' => $data['approve'],
             'links' => [
                 'workspace' => route($request->route()->getName(), absolute: false),
                 'structure' => $data['structure'] ? route('admin.structure', absolute: false) : null,
+                'export' => route('admin.academic-core.export', absolute: false),
                 'legacyCatalogue' => route('academics.curriculum.show', absolute: false),
             ],
-            'departments' => $data['departments']->map(fn ($row) => ['id' => $row->id, 'name' => "$row->name ($row->code)"]),
-            'levels' => $data['levels']->map(fn ($row) => ['id' => $row->id, 'name' => $row->label]),
             'courses' => $data['courses'],
-            'pathways' => $data['pathways']->map(fn (AcademicPathway $row) => ['id' => $row->id, 'name' => self::pathwayName($row)]),
-            'sessions' => $data['sessions']->map(fn ($row) => ['id' => $row->id, 'name' => $row->label]),
-            'cohorts' => $data['cohorts']->map(fn ($row) => ['id' => $row->id, 'name' => "$row->label ($row->code)"]),
-            'course' => $course === null ? null : AcademicCoreCourseResource::make($course)->resolve($request),
+            'course_total' => $data['courseTotal'],
+            'course_pagination' => [
+                'previous' => $this->coursePageUrl($request, $pages['previous']),
+                'next' => $this->coursePageUrl($request, $pages['next']),
+            ],
+            'course' => $course === null ? null : ['id' => $course->id, 'name' => $course->code],
             'curricula' => $data['curricula']->map(
                 fn (Curriculum $row) => $this->version($row, $totals[$row->id] ?? null),
             ),
-            'curriculum' => $curriculum === null ? null : AcademicCoreCurriculumResource::make($curriculum)->resolve($request),
-            'actions' => AcademicCoreActionsResource::make([
-                'course' => $course,
-                'curriculum' => $curriculum,
-                'courses' => $data['courses'],
-            ])->resolve($request),
-            'flash' => $request->session()->get('status'),
         ];
+    }
+
+    private function coursePageUrl(Request $request, ?int $page): ?string
+    {
+        if ($page === null) {
+            return null;
+        }
+
+        return route((string) $request->route()->getName(), ['section' => 'catalogue', 'course_page' => (string) $page], absolute: false);
     }
 
     public static function curriculumName(Curriculum $version): string

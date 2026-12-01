@@ -101,7 +101,7 @@ class AdminDeskRoutesTest extends TestCase
             ->where('links.workspace', '/admin/curriculum')
             ->has('courses')
             ->has('curricula')
-            ->has('actions'));
+            ->has('course_pagination'));
         $this->get('/admin/academic-core')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
             ->component('Admin/AcademicCore')
             ->where('links.workspace', '/admin/academic-core'));

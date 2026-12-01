@@ -32,7 +32,7 @@ export default function AcademicCore(props: AcademicCoreProps) {
         },
         {
             id: 'versions' as const,
-            label: 'Programme versions',
+            label: 'Curriculum versions',
             count: props.curricula.length,
             panel: (
                 <CurriculumVersions curricula={props.curricula} />

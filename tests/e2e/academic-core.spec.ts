@@ -6,7 +6,7 @@ import { academicPathwayFixture } from './academic-core-pathway-fixture';
 
 const workspace = '/admin/academic-core';
 const catalogueSection = 'Course catalogue';
-const curriculumSection = 'Programme versions';
+const curriculumSection = 'Curriculum versions';
 
 function sectionPattern(label: string) {
     return new RegExp(`^${label} \\d+$`);

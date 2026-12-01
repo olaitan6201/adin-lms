@@ -37,7 +37,7 @@ export function Drawer({
         <MountedDialog
             labelledBy={heading}
             close={dismiss}
-            className={`fixed inset-y-0 right-0 left-auto m-0 ml-auto flex h-dvh max-h-dvh w-full max-w-md flex-col bg-white p-0 shadow-xl backdrop:bg-ink-900/45 ${className}`}
+            className={`fixed inset-y-0 right-0 left-auto m-0 ml-auto flex h-dvh max-h-dvh w-full max-w-[560px] flex-col bg-white p-0 shadow-xl backdrop:bg-ink-900/45 ${className}`}
             wrapTabFocus={wrapTabFocus}
         >
             <header className="flex shrink-0 items-start justify-between gap-3 border-b border-ink-100 px-5 py-4">

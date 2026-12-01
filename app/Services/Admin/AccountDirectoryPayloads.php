@@ -2,6 +2,7 @@
 
 namespace App\Services\Admin;
 
+use App\Enums\RoleCode;
 use App\Http\Resources\Admin\AccountAccessResource;
 use App\Http\Resources\Admin\AccountSummaryResource;
 use App\Models\Student;
@@ -46,8 +47,8 @@ final class AccountDirectoryPayloads
     }
 
     /**
-     * The person drawer payload, loaded only when the request names one account and
-     * the actor may inspect grants at all.
+     * The person drawer payload, loaded only when the request names one account the
+     * actor may inspect: never the setup super-admin accounts or the actor's own record.
      */
     public function person(Request $request, ?string $accountId, bool $inspectRoles): ?array
     {
@@ -56,6 +57,14 @@ final class AccountDirectoryPayloads
         }
 
         $account = User::findOrFail($accountId);
+        $setup = $account->id === $request->user()->id
+            || $account->roleGrants()
+                ->whereHas('role', fn ($query) => $query->where('code', RoleCode::SuperAdmin))
+                ->exists();
+        if ($setup) {
+            return null;
+        }
+
         $details = $this->access->details($request->user(), $account);
 
         return (new AccountAccessResource($details))->resolve($request);

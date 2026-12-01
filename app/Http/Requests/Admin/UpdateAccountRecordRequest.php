@@ -28,7 +28,7 @@ class UpdateAccountRecordRequest extends FormRequest
     {
         return [
             'email' => ['sometimes', 'nullable', 'email', 'max:191'],
-            'role' => ['sometimes', 'nullable', 'string', Rule::enum(RoleCode::class)],
+            'role' => ['sometimes', 'nullable', 'string', Rule::enum(RoleCode::class)->except(RoleCode::SuperAdmin)],
             'reference' => ['nullable', 'string', 'max:191'],
             'idle_minutes' => ['sometimes', 'nullable', 'integer', Rule::in(self::IDLE_OPTIONS)],
         ];

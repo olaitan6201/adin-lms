@@ -19,10 +19,17 @@ final class AccountAccessResource extends JsonResource
     public function toArray(Request $request): array
     {
         $details = $this->resource;
-        $roles = array_map(fn (RoleCode $role): array => [
-            'code' => $role->value,
-            'scope' => $role->scope()->value,
-        ], RoleCode::cases());
+        // The setup super-admin account is not an assignable option in the desk.
+        $roles = array_map(
+            fn (RoleCode $role): array => [
+                'code' => $role->value,
+                'scope' => $role->scope()->value,
+            ],
+            array_values(array_filter(
+                RoleCode::cases(),
+                fn (RoleCode $role): bool => $role !== RoleCode::SuperAdmin,
+            )),
+        );
 
         $grants = $details['grants']->map(function (RoleGrant $grant) use ($details): array {
             $permissions = $details['permissions']->get($grant->role_id, collect());

@@ -68,11 +68,13 @@ export function AccountFilters({ q, filters, directoryHref, exportHref, roleRegi
                                     Role
                                     <NativeSelect name="role" defaultValue={filters.role ?? ''}>
                                         <NativeSelectOption value="">Any role</NativeSelectOption>
-                                        {roleRegister.map((row) => (
-                                            <NativeSelectOption key={row.code} value={row.code}>
-                                                {roleLabel(row.code)}
-                                            </NativeSelectOption>
-                                        ))}
+                                        {roleRegister
+                                            .filter((row) => row.code !== 'super_admin')
+                                            .map((row) => (
+                                                <NativeSelectOption key={row.code} value={row.code}>
+                                                    {roleLabel(row.code)}
+                                                </NativeSelectOption>
+                                            ))}
                                     </NativeSelect>
                                 </label>
                                 <Button disabled={processing} size="sm">

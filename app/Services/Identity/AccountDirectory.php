@@ -12,11 +12,12 @@ final class AccountDirectory
 {
     /**
      * The search term matches names, emails, staff and student identifiers and the faculty or
-     * department name a grant is anchored to, so the desk's placeholder reads true.
+     * department name a grant is anchored to, so the desk's placeholder reads true. The
+     * viewing administrator never sees the setup super-admin accounts or their own record.
      *
      * @return Builder<User>
      */
-    public function query(string $term, ?AccountStatus $status = null, ?RoleCode $role = null): Builder
+    public function query(string $term, ?AccountStatus $status = null, ?RoleCode $role = null, ?User $actor = null): Builder
     {
         return User::query()
             ->with([
@@ -24,6 +25,9 @@ final class AccountDirectory
                 'lecturer:id,user_id,staff_number',
                 'student:id,user_id,matric_number',
             ])
+            ->when($actor !== null, fn (Builder $accounts): Builder => $accounts
+                ->whereDoesntHave('roleGrants.role', fn (Builder $grants): Builder => $grants->where('code', RoleCode::SuperAdmin))
+                ->whereKeyNot($actor->getKey()))
             ->when($status !== null, fn (Builder $accounts): Builder => $accounts->where('status', $status))
             ->when($role !== null, fn (Builder $accounts): Builder => $accounts->whereHas(
                 'roleGrants.role',
@@ -41,9 +45,9 @@ final class AccountDirectory
             });
     }
 
-    public function search(string $term, ?AccountStatus $status = null, ?RoleCode $role = null): Paginator
+    public function search(string $term, ?AccountStatus $status = null, ?RoleCode $role = null, ?User $actor = null): Paginator
     {
-        return $this->query($term, $status, $role)
+        return $this->query($term, $status, $role, $actor)
             ->orderBy('email')
             ->simplePaginate(40, ['id', 'email', 'full_name', 'status'])
             ->withQueryString();

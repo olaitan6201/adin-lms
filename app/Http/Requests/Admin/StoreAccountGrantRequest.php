@@ -17,7 +17,7 @@ class StoreAccountGrantRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'role' => ['required', Rule::enum(RoleCode::class)],
+            'role' => ['required', Rule::enum(RoleCode::class)->except(RoleCode::SuperAdmin)],
             'reference' => 'nullable|string|max:191',
         ];
     }

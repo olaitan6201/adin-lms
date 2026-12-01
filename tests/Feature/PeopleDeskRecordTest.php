@@ -109,6 +109,19 @@ final class PeopleDeskRecordTest extends TestCase
         $this->assertSame(1, RoleGrant::query()->where('user_id', $self->id)->count());
     }
 
+    public function test_the_setup_role_cannot_be_assigned_through_the_desk(): void
+    {
+        $this->academicUser('super_admin');
+        $target = User::factory()->create();
+
+        $this->put("/accounts/$target->id", ['role' => 'super_admin', 'reference' => 'institution'])
+            ->assertSessionHasErrors(['role']);
+        $this->post("/accounts/$target->id/access", ['role' => 'super_admin', 'reference' => 'institution'])
+            ->assertSessionHasErrors(['role']);
+
+        $this->assertSame(0, RoleGrant::query()->where('user_id', $target->id)->count());
+    }
+
     public function test_accounts_without_administration_cannot_save_records(): void
     {
         $this->academicUser('examination_officer');

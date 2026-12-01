@@ -77,6 +77,26 @@ final class PeopleDeskTest extends TestCase
                 ->where('accounts.0.privileged', true));
     }
 
+    public function test_the_directory_hides_setup_super_admins_and_the_viewing_account(): void
+    {
+        $actor = $this->academicUser('super_admin');
+        $fellow = User::factory()->create(['email' => 'setup-fellow@example.test']);
+        app(ChangeRoleGrant::class)->apply($fellow->id, RoleCode::SuperAdmin, 'institution', false);
+        $visible = User::factory()->create(['email' => 'visible@example.test']);
+
+        $this->get('/admin/people?q=example.test')
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->has('accounts', 1)
+                ->where('accounts.0.email', 'visible@example.test'));
+
+        $content = $this->get('/admin/people/export?q=example.test')
+            ->assertOk()
+            ->streamedContent();
+        $this->assertStringNotContainsString('setup-fellow@example.test', $content);
+        $this->assertStringNotContainsString($actor->email, $content);
+        $this->assertStringContainsString('visible@example.test', $content);
+    }
+
     public function test_role_matrix_matches_the_catalogue_order(): void
     {
         $this->academicUser();

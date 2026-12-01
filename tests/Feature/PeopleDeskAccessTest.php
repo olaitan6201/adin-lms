@@ -62,4 +62,28 @@ final class PeopleDeskAccessTest extends TestCase
                 ->where('access', null)
                 ->where('permissions.revoke_sessions', false));
     }
+
+    public function test_setup_super_admins_and_the_viewer_have_no_drawer_payload(): void
+    {
+        $actor = $this->academicUser('super_admin');
+        $setup = User::factory()->create(['email' => 'setup-holder@example.test']);
+        app(ChangeRoleGrant::class)->apply($setup->id, RoleCode::SuperAdmin, 'institution', false);
+
+        $this->get("/admin/people?account=$setup->id")
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('access', null));
+        $this->get("/admin/people?account=$actor->id")
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('access', null));
+    }
+
+    public function test_the_drawer_role_options_exclude_the_setup_role(): void
+    {
+        $this->academicUser('super_admin');
+        $target = User::factory()->create();
+
+        $this->get("/admin/people?account=$target->id")
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('access.roles', fn ($roles): bool => collect($roles)
+                    ->pluck('code')
+                    ->doesntContain('super_admin')));
+    }
 }

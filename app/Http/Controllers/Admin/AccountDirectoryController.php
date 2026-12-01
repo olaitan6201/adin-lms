@@ -40,7 +40,7 @@ class AccountDirectoryController extends Controller
     ): Response {
         $search = $request->validated('q') ?? '';
         $facets = $request->facets();
-        $accounts = $directory->search($search, $facets['status'], $facets['role']);
+        $accounts = $directory->search($search, $facets['status'], $facets['role'], $request->user());
         $actor = $request->user();
         $inspectRoles = $actor->can('viewAccess', User::class);
         $students = $authority->institutionAllows($actor, PermissionCode::RosterRead);
@@ -100,7 +100,7 @@ class AccountDirectoryController extends Controller
 
         return $export->stream(
             $request->user(),
-            $directory->query($search, $facets['status'], $facets['role']),
+            $directory->query($search, $facets['status'], $facets['role'], $request->user()),
             $search,
             $facets['status'],
             $facets['role'],

@@ -7,7 +7,7 @@ import { Note } from '@/components/ui/feedback/Note';
 import { Badge } from '@/components/ui/data-display/Badge';
 import { AccountIdentityCard } from './AccountIdentityCard';
 import { AccountPermissionsModal } from './AccountPermissionsModal';
-import { MfaStanding, StatusBadge } from './AccountRow';
+import { StatusBadge } from './AccountRow';
 import { AccountStatusControl } from './AccountStatusControl';
 import { InitialsAvatar } from './PersonAvatar';
 import { roleLabel, scopeLabel } from './labels';
@@ -101,7 +101,9 @@ export function AccountDetailsDrawer({ account, permissions, self, details, idle
                             {roleLabel(role.code)}
                         </Badge>
                     )}
-                    <MfaStanding enrolled={account.mfa} />
+                    {account.mfa
+                        ? <Badge tone="emerald">MFA enrolled</Badge>
+                        : <Badge tone="amber">MFA not enrolled</Badge>}
                     <StatusBadge status={account.status} />
                     {details && <Badge tone="slate">Sessions: {details.session_count}</Badge>}
                 </div>

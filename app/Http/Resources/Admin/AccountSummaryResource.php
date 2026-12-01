@@ -61,6 +61,7 @@ final class AccountSummaryResource extends JsonResource
             'privileged' => $privileged,
             'unit' => $this->unit(),
             'identifier' => $this->lecturer?->staff_number ?? $this->student?->matric_number ?? $this->email,
+            'staff_id' => $this->lecturer?->staff_number ?? $this->student?->matric_number,
             'mfa' => $this->roleGrants->contains(fn (RoleGrant $grant): bool => PeopleDeskReadModel::requiresMfa($grant->role->code)),
             'last_active' => $this->lastActive,
             'idle_minutes' => $this->idle_timeout_minutes,

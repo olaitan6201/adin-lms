@@ -15,6 +15,7 @@ export type AccountSummary = {
     privileged: boolean;
     unit: string | null;
     identifier: string;
+    staff_id: string | null;
     mfa: boolean;
     last_active: string;
     idle_minutes: number | null;

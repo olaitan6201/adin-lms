@@ -38,7 +38,7 @@ function ReadonlyIdentity({ account, idleMinutes }: {
     return (
         <div className="grid grid-cols-2 gap-3">
             <Field label="Staff ID">
-                <input className="input" value={account.identifier} readOnly />
+                <input className="input" value={account.staff_id ?? 'Not recorded'} readOnly />
             </Field>
             <Field label="Email">
                 <input className="input" value={account.email} readOnly />
@@ -74,6 +74,7 @@ export function AccountIdentityCard({ account, details, idleMinutes }: {
     const reference = kind ? referenceCopy[kind] : undefined;
     const referenceHref = kind && details.reference_hrefs ? details.reference_hrefs[kind] : null;
     const idleValue = details.account.idle_minutes ?? idleMinutes;
+    const unchangedRole = role === (details.grants[0]?.role ?? '');
 
     return (
         <Form
@@ -85,7 +86,7 @@ export function AccountIdentityCard({ account, details, idleMinutes }: {
             {({ errors }) => (
                 <FormFeedback errors={errors}>
                     <Field label="Staff ID">
-                        <input className="input" value={account.identifier} readOnly />
+                        <input className="input" value={account.staff_id ?? 'Not recorded'} readOnly />
                     </Field>
                     <Field label="Email">
                         <input className="input" name="email" defaultValue={details.account.email} />
@@ -105,17 +106,6 @@ export function AccountIdentityCard({ account, details, idleMinutes }: {
                             ))}
                         </select>
                     </Field>
-                    {reference && referenceHref && (
-                        <SearchableSelect
-                            key={referenceHref}
-                            href={referenceHref}
-                            name="reference"
-                            required
-                            error={errors.reference}
-                            label={reference.label}
-                            hint={reference.hint}
-                        />
-                    )}
                     <Field label="Idle logout">
                         <select className="select" name="idle_minutes" defaultValue={idleValue}>
                             {idleOptions.map((minutes) => (
@@ -125,6 +115,17 @@ export function AccountIdentityCard({ account, details, idleMinutes }: {
                             ))}
                         </select>
                     </Field>
+                    {reference && referenceHref && (
+                        <SearchableSelect
+                            key={referenceHref}
+                            href={referenceHref}
+                            name="reference"
+                            required={!unchangedRole}
+                            error={errors.reference}
+                            label={reference.label}
+                            hint={reference.hint}
+                        />
+                    )}
                 </FormFeedback>
             )}
         </Form>

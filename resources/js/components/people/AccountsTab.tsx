@@ -69,8 +69,8 @@ export function AccountsTab({
     const openAccount = new URLSearchParams(url.split('?')[1] ?? '').get('account');
     const selected = accounts.find((account) => account.id === openAccount) ?? null;
     const columns = permissions.inspect_roles
-        ? ['Person', 'Role', 'Unit', 'MFA', 'Last active', 'Status', { label: 'Actions', width: '100px' }]
-        : ['Person', 'Unit', 'MFA', 'Last active', 'Status', { label: 'Actions', width: '100px' }];
+        ? ['Person', 'Role', { label: 'Unit', minWidth: '7rem' }, 'MFA', 'Last active', 'Status', { label: 'Actions', width: '100px' }]
+        : ['Person', { label: 'Unit', minWidth: '7rem' }, 'MFA', 'Last active', 'Status', { label: 'Actions', width: '100px' }];
     const filtered = filters.status !== null || filters.role !== null;
     const hasPages = previous !== null || next !== null;
     const start = () => setPending(true);

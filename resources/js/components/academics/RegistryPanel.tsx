@@ -44,7 +44,7 @@ export function RegistryFigures({ values }: { values: Record<string, number> }) 
     );
 }
 
-export type RegistryColumn = string | { label: string; width?: string };
+export type RegistryColumn = string | { label: string; width?: string; minWidth?: string };
 
 export function RegistryTable({
     columns,
@@ -81,7 +81,10 @@ export function RegistryTable({
                                 <th
                                     key={cell.label}
                                     scope="col"
-                                    style={cell.width ? { width: cell.width } : undefined}
+                                    style={{
+                                        width: cell.width,
+                                        minWidth: cell.minWidth,
+                                    }}
                                 >
                                     {cell.label}
                                 </th>

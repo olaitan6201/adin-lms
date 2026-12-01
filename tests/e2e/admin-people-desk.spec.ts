@@ -157,7 +157,6 @@ test('the students tab reports roster figures and opens the record drawer', asyn
     // text match is not unique — the matric just needs to be present in the drawer.
     expect(await drawer.getByText(student.matric_number).count()).toBeGreaterThan(0);
     await expect(drawer.getByText('Learning history')).toBeVisible();
-    await expect(drawer.getByRole('link', { name: 'Open full record' })).toBeVisible();
 
     await drawer.getByRole('button', { name: 'Close', exact: true }).click();
     await expect(page).not.toHaveURL(new RegExp(`[?&]student=`));

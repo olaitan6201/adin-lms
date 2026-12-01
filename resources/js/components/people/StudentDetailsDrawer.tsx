@@ -1,5 +1,4 @@
-import { Link } from '@inertiajs/react';
-import { Button, buttonVariants } from '@/components/ui/button';
+import { Button } from '@/components/ui/button';
 import { RegistryPanel } from '@/components/academics/RegistryPanel';
 import { Drawer } from '@/components/ui/overlays/DialogDrawer';
 import { InitialsAvatar } from './PersonAvatar';
@@ -64,14 +63,9 @@ export function StudentDetailsDrawer({ record, close }: {
             close={close}
             wrapTabFocus
             footer={(
-                <>
-                    <Button type="button" variant="outline" onClick={close}>
-                        Close
-                    </Button>
-                    <Link className={buttonVariants()} href={student.history_href}>
-                        Open full record
-                    </Link>
-                </>
+                <Button type="button" variant="outline" onClick={close}>
+                    Close
+                </Button>
             )}
         >
             <div className="grid grid-cols-2 gap-3">

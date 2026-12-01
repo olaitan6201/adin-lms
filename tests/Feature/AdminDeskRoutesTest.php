@@ -133,7 +133,7 @@ class AdminDeskRoutesTest extends TestCase
             ->has('withheldScopes', 1));
         $this->get('/community/notification-settings')->assertInertia(fn (AssertableInertia $page) => $page
             ->component('Community/NotificationSettings')
-            ->where('sessionsUrl', '/security/sessions'));
+            ->where('sessionsUrl', '/profile'));
     }
 
     public function test_navigation_links_the_administrator_to_each_desk(): void

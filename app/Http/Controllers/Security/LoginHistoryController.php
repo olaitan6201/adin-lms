@@ -22,7 +22,7 @@ class LoginHistoryController extends Controller
         return Inertia::render('Security/LoginHistory', [
             'events' => LoginEventResource::collection($events->items())->resolve($request),
             'sessionsUrl' => $authority->institutionAllows($request->user(), PermissionCode::OperationsManage)
-                ? route('security.sessions', [], false) : null,
+                ? route('profile.edit', [], false) : null,
             'previous' => $events->previousPageUrl(),
             'next' => $events->nextPageUrl(),
         ]);

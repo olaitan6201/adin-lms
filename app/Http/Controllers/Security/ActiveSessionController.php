@@ -11,22 +11,9 @@ use App\Services\Security\AuthEvents;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Inertia\Inertia;
-use Inertia\Response;
 
 class ActiveSessionController extends Controller
 {
-    public function index(Request $request, ScopedAuthority $authority): Response
-    {
-        abort_unless($authority->institutionAllows($request->user(), 'operations.manage'), 403);
-        $rows = AuthSession::join('users', 'users.id', '=', 'auth_sessions.user_id')
-            ->whereNull('revoked_at')->where('expires_at', '>', now())->where('users.status', 'active')
-            ->orderByDesc('last_seen')->orderBy('auth_sessions.id')
-            ->simplePaginate(40, ['auth_sessions.id', 'full_name', 'email', 'last_seen', 'expires_at']);
-
-        return Inertia::render('Security/Sessions', ['sessions' => $rows->items(), 'previous' => $rows->previousPageUrl(), 'next' => $rows->nextPageUrl()]);
-    }
-
     public function destroy(Request $request, string $session, ScopedAuthority $authority): RedirectResponse
     {
         abort_unless($authority->institutionAllows($request->user(), 'operations.manage'), 403);
@@ -38,8 +25,8 @@ class ActiveSessionController extends Controller
                 'action' => AuthenticationOutcome::SessionRevoked->value, 'occurred_at' => now()]);
         });
 
-        // Revoke starts from the security desk or a people-desk drawer, so return to where the
-        // request came from instead of always routing to the security desk.
-        return back(fallback: route('security.sessions'));
+        // Revoke starts from the profile register or a people-desk drawer, so return to where
+        // the request came from instead of always routing to the profile.
+        return back(fallback: route('profile.edit'));
     }
 }

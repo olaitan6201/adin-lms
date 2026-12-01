@@ -48,7 +48,6 @@ export default function People({
     export_href: exportHref,
     provision_href: provisionHref,
     students_href: studentsHref,
-    sessions_href: sessionsHref,
     idle_minutes: idleMinutes,
     access,
     flash,
@@ -81,7 +80,6 @@ export default function People({
     const header = (
         <PeopleHeaderActions
             provisionHref={provisionHref}
-            sessionsHref={sessionsHref}
             canProvision={permissions.provision}
         />
     );

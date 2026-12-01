@@ -9,29 +9,29 @@ use Tests\Support\AcademicAccess;
 use Tests\TestCase;
 
 /**
- * The two header actions the people desk offers: the live session monitor and account
- * provisioning. The session link is handed out with the same institutional authority the
- * session screen aborts on, so the header can neither advertise nor omit a screen by accident.
+ * The people desk header action: account provisioning through the same form the
+ * account register panel uses. Session revocation lives on the profile register,
+ * not this desk.
  */
 final class PeopleDeskHeaderActionsTest extends TestCase
 {
     use AcademicAccess, RefreshDatabase;
 
-    public function test_the_session_monitor_link_tracks_the_authority_that_opens_it(): void
+    public function test_the_people_desk_offers_no_session_monitor_action(): void
     {
         $this->academicUser();
         $this->get('/admin/people')->assertInertia(fn (Assert $page) => $page
             ->component('Admin/People/Index')
-            ->where('sessions_href', null)
+            ->missing('sessions_href')
             ->where('permissions.provision', true)
             ->where('provision_href', '/accounts'));
-        $this->get('/security/sessions')->assertForbidden();
+        $this->get('/security/sessions')->assertNotFound();
 
         $this->academicUser('super_admin');
         $this->get('/admin/people')->assertInertia(fn (Assert $page) => $page
-            ->where('sessions_href', '/security/sessions')
+            ->missing('sessions_href')
             ->where('counts.accounts', 2));
-        $this->get('/security/sessions')->assertOk();
+        $this->get('/security/sessions')->assertNotFound();
     }
 
     public function test_the_add_person_action_provisions_an_account_without_an_upstream_identity(): void

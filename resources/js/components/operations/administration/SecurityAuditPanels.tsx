@@ -1,7 +1,6 @@
 import { RegistryPanel, RegistryTable } from '@/components/academics/RegistryPanel';
 import { Badge } from '@/components/ui/data-display/Badge';
 import { EmptyState } from '@/components/ui/feedback/EmptyState';
-import { Link } from '@inertiajs/react';
 import type { AuditContext, AuditRow, DeskRoutes, SecurityContext, SecurityEventRow } from './deskTypes';
 
 const LEVELS: Record<string, [string, string]> = {
@@ -58,21 +57,13 @@ function AuditRowView({ row }: { row: AuditRow }) {
     );
 }
 
-export function SecurityEventsCard({ security, routes }: { security: SecurityContext; routes: DeskRoutes }) {
+export function SecurityEventsCard({ security }: { security: SecurityContext }) {
     return (
         <RegistryPanel
             title="Security events"
             subtitle="Failed password and authenticator checks, revoked sessions and expiries in the last 24 hours"
             actions={
-                <>
-                    <Badge tone={security.windowCount > 0 ? 'amber' : 'slate'}>{security.windowCount} in 24 hours</Badge>
-                    <Link
-                        className="btn btn-outline btn-sm"
-                        href={routes.sessions}
-                    >
-                        Session monitor ({security.activeSessions})
-                    </Link>
-                </>
+                <Badge tone={security.windowCount > 0 ? 'amber' : 'slate'}>{security.windowCount} in 24 hours</Badge>
             }
         >
             {security.events.length === 0 ? (

@@ -1,15 +1,16 @@
 import { Button } from '@/components/ui/button';
-import { Form, Head, Link } from '@inertiajs/react';
-import { RecordHeading, RecordPanel } from '@/components/shared/records/WorkspaceRecord';
+import { Form, Link } from '@inertiajs/react';
+import { RecordPanel } from '@/components/shared/records/WorkspaceRecord';
 
-type Session = {
+export type ActiveSessionRow = {
     id: string;
     full_name: string;
     email: string;
     last_seen: string;
     expires_at: string;
 };
-function ActiveSession({ session }: { session: Session }) {
+
+function ActiveSession({ session }: { session: ActiveSessionRow }) {
     return (
         <li className="flex flex-wrap items-center justify-between gap-3 py-3">
             <div>
@@ -34,28 +35,27 @@ function ActiveSession({ session }: { session: Session }) {
     );
 }
 
-export default function Sessions({ sessions, previous, next }: {
-    sessions: Session[];
+/** The live session register on the profile: check the account, then revoke its session. */
+export function ActiveSessions({ sessions, previous, next }: {
+    sessions: ActiveSessionRow[];
     previous: string | null;
-    next: string | null
+    next: string | null;
 }) {
     return (
-        <main className="grid min-w-0 gap-5 wrap-anywhere">
-            <Head title="Active sessions" />
-            <RecordHeading
-                title="Active sessions"
-                area="ICT operations"
-                description="Check the account and last active time before revoking a session. That device must then sign in again."
-            />
-            <RecordPanel title="Session register">
-                {!sessions.length && <p>No active sessions.</p>}
-                <ol className="divide-y">
-                    {sessions.map((s) => (
-                        <ActiveSession key={s.id} session={s} />
-                    ))}
-                </ol>
-                {previous && <Link href={previous}>Previous page</Link>} {next && <Link href={next}>Next page</Link>}
-            </RecordPanel>
-        </main>
+        <RecordPanel
+            title="Active sessions"
+            description="Check the account and last active time before revoking a session. That device must then sign in again."
+        >
+            {!sessions.length && <p>No active sessions.</p>}
+            <ol className="divide-y">
+                {sessions.map((s) => (
+                    <ActiveSession key={s.id} session={s} />
+                ))}
+            </ol>
+            <div className="flex gap-4">
+                {previous && <Link href={previous}>Previous page</Link>}
+                {next && <Link href={next}>Next page</Link>}
+            </div>
+        </RecordPanel>
     );
 }

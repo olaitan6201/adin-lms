@@ -25,6 +25,6 @@ final class NotificationSettingsTest extends CommunityTestCase
         $this->artisan('authority:grant', ['user' => $officer->id, 'role' => 'ict_admin', 'scope' => 'institution'])->assertSuccessful();
         $this->actingAs($officer)->withSession(['security.mfa_user' => $officer->id])
             ->get(route('community.notifications.settings'))
-            ->assertInertia(fn (Assert $page) => $page->where('sessionsUrl', '/security/sessions'));
+            ->assertInertia(fn (Assert $page) => $page->where('sessionsUrl', '/profile'));
     }
 }

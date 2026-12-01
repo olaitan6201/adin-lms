@@ -1,4 +1,4 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head } from '@inertiajs/react';
 import { PageHeader } from '@/components/ui/layout/PageHeader';
 import { Tabs } from '@/components/ui/navigation/Tabs';
 import { Action } from '@/components/ui/controls/Action';
@@ -86,10 +86,7 @@ export default function Administration({
                         label: 'Security and audit',
                         content: (
                             <div className="space-y-5">
-                                <SecurityEventsCard
-                                    security={security}
-                                    routes={routes}
-                                />
+                                <SecurityEventsCard security={security} />
                                 <AuditTrailCard
                                     audit={audit}
                                     routes={routes}
@@ -128,14 +125,7 @@ export default function Administration({
             />
             <p className="text-[12.5px] text-ink-500">
                 Identity, retention, monitoring and backup evidence are saved by the operations endpoints and stay
-                governed by the operations and privacy permissions; revoked sessions are handled in the{' '}
-                <Link
-                    className="underline"
-                    href={routes.sessions}
-                >
-                    session monitor
-                </Link>
-                .
+                governed by the operations and privacy permissions.
             </p>
         </main>
     );

@@ -47,7 +47,6 @@ export type DeskSettings = {
 
 export type DeskRoutes = {
     auditExport: string;
-    sessions: string;
     privacyDesk: string;
     consentDesk: string;
     exchangeDesk: string;
@@ -69,7 +68,6 @@ export type PrivacyContext = {
 export type SecurityContext = {
     events: SecurityEventRow[];
     windowCount: number;
-    activeSessions: number;
 };
 
 export type AuditContext = {

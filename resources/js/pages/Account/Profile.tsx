@@ -1,17 +1,23 @@
 import { Form, Head, Link } from '@inertiajs/react';
 import { PortalField, SubmitButton } from '@/components/forms/PortalForm';
 import { RecordHeading, RecordPanel } from '@/components/shared/records/WorkspaceRecord';
+import { ActiveSessions, type ActiveSessionRow } from './ActiveSessions';
 
 type ProfileProps = {
     sharedProgressUrl: string | null;
     guardianPermissionsUrl: string | null;
+    activeSessions: {
+        sessions: ActiveSessionRow[];
+        previous: string | null;
+        next: string | null;
+    } | null;
     profile: {
         full_name: string;
         email: string;
     };
 };
 
-export default function Profile({ profile, sharedProgressUrl, guardianPermissionsUrl }: ProfileProps) {
+export default function Profile({ profile, sharedProgressUrl, guardianPermissionsUrl, activeSessions }: ProfileProps) {
     return (
         <main className="space-y-6">
             <Head title="My profile" />
@@ -65,6 +71,13 @@ export default function Profile({ profile, sharedProgressUrl, guardianPermission
                     </Link>
                 </RecordPanel>
             </div>
+            {activeSessions && (
+                <ActiveSessions
+                    sessions={activeSessions.sessions}
+                    previous={activeSessions.previous}
+                    next={activeSessions.next}
+                />
+            )}
         </main>
     );
 }

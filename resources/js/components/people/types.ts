@@ -158,7 +158,6 @@ export type PeopleProps = {
     export_href: string;
     provision_href: string;
     students_href: string | null;
-    sessions_href: string | null;
     idle_minutes: number;
     access: AccessDetails | null;
     flash: string | null;

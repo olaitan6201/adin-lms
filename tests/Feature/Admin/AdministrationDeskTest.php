@@ -53,7 +53,6 @@ final class AdministrationDeskTest extends TestCase
             ->where('privacy.retentionDays', null)
             ->where('routes.privacyDesk', '/operations/privacy')
             ->where('routes.consentDesk', '/operations/consent')
-            ->where('routes.sessions', '/security/sessions')
             ->where('routes.auditExport', '/admin/administration/audit/export'));
     }
 

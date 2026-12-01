@@ -36,7 +36,6 @@ Route::middleware('auth')->group(function (): void {
         Route::get('login-events', LoginHistoryController::class)->name('events');
 
         Route::prefix('sessions')->controller(ActiveSessionController::class)->group(function (): void {
-            Route::get('/', 'index')->name('sessions');
             Route::delete('{session}', 'destroy')->whereUuid('session')->name('sessions.revoke');
         });
     });

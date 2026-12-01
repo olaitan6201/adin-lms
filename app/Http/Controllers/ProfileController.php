@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\PermissionCode;
 use App\Http\Requests\UpdateProfileRequest;
 use App\Http\Resources\ProfileResource;
+use App\Models\AuthSession;
 use App\Services\Authority\ScopedAuthority;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,7 +22,20 @@ class ProfileController extends Controller
                 ? route('guardian.index', [], false) : null,
             'guardianPermissionsUrl' => $authority->institutionAllows($request->user(), PermissionCode::GrantsManage)
                 ? route('guardian.permissions.index', [], false) : null,
+            'activeSessions' => $authority->institutionAllows($request->user(), PermissionCode::OperationsManage)
+                ? $this->activeSessionRegister() : null,
         ]);
+    }
+
+    /** @return array<string, mixed> */
+    private function activeSessionRegister(): array
+    {
+        $rows = AuthSession::join('users', 'users.id', '=', 'auth_sessions.user_id')
+            ->whereNull('revoked_at')->where('expires_at', '>', now())->where('users.status', 'active')
+            ->orderByDesc('last_seen')->orderBy('auth_sessions.id')
+            ->simplePaginate(40, ['auth_sessions.id', 'full_name', 'email', 'last_seen', 'expires_at']);
+
+        return ['sessions' => $rows->items(), 'previous' => $rows->previousPageUrl(), 'next' => $rows->nextPageUrl()];
     }
 
     public function update(UpdateProfileRequest $request): RedirectResponse

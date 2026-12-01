@@ -3,12 +3,11 @@
 namespace App\Services\Admin;
 
 use App\Enums\AuthenticationOutcome;
-use App\Models\AuthSession;
 use App\Models\LoginEvent;
 
 /**
  * Security feed for the administration desk: authentication events from the
- * login ledger inside the 24-hour window, plus the live session count.
+ * login ledger inside the 24-hour window.
  */
 final class SecurityDeskRows
 {
@@ -39,11 +38,6 @@ final class SecurityDeskRows
     {
         return LoginEvent::whereIn('outcome', array_map(fn (AuthenticationOutcome $case): string => $case->value, self::MONITORED))
             ->where('occurred_at', '>=', now()->subDay())->count();
-    }
-
-    public function activeSessions(): int
-    {
-        return AuthSession::whereNull('revoked_at')->where('expires_at', '>', now())->count();
     }
 
     private static function label(AuthenticationOutcome $outcome): string

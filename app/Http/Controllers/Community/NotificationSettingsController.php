@@ -21,7 +21,7 @@ final class NotificationSettingsController
             'profileUrl' => route('profile.edit', [], false),
             'deskUrl' => $desk ? route('admin.settings.notifications.index', [], false) : null,
             'sessionsUrl' => $authority->institutionAllows($user, PermissionCode::OperationsManage)
-                ? route('security.sessions', [], false) : null,
+                ? route('profile.edit', [], false) : null,
         ]);
     }
 }

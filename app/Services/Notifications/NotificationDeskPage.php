@@ -41,7 +41,7 @@ final class NotificationDeskPage
             'quietHours' => $this->quietHours($profile),
             'devices' => SignedInDeviceResource::collection($this->devices->list($user, $request))->resolve($request),
             'canSignOutDevices' => $sessions,
-            'sessionsUrl' => $sessions ? route('security.sessions', absolute: false) : null,
+            'sessionsUrl' => $sessions ? route('profile.edit', absolute: false) : null,
             'actions' => [
                 'save' => route('admin.settings.notifications.update', absolute: false),
                 'test' => route('admin.settings.notifications.test', absolute: false),

@@ -43,7 +43,6 @@ final class AdministrationDeskPage
             'security' => [
                 'events' => $this->security->events(),
                 'windowCount' => $this->security->windowCount(),
-                'activeSessions' => $this->security->activeSessions(),
             ],
             'audit' => [
                 'rows' => $this->audit->rows(),
@@ -85,7 +84,6 @@ final class AdministrationDeskPage
     {
         return [
             'auditExport' => route('admin.administration.audit.export', absolute: false),
-            'sessions' => route('security.sessions', absolute: false),
             'privacyDesk' => route('operations.privacy', absolute: false),
             'consentDesk' => route('operations.consent.show', absolute: false),
             'exchangeDesk' => route('operations.courses', absolute: false),

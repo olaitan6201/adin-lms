@@ -81,7 +81,6 @@ class AccountDirectoryController extends Controller
             'export_href' => route('accounts.export', $trail, false),
             'provision_href' => route('accounts.store', absolute: false),
             'students_href' => $students ? route('students.index', absolute: false) : null,
-            'sessions_href' => $monitor ? route('security.sessions', absolute: false) : null,
             'idle_minutes' => (int) config('session.lifetime'),
             'access' => $payloads->person($request, $request->validated('account'), $inspectRoles),
             'student_record' => $payloads->learner($request, $request->validated('student'), $students),

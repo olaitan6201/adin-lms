@@ -26,7 +26,7 @@ final class AcademicCoreResource extends JsonResource
             'links' => [
                 'workspace' => route($request->route()->getName(), absolute: false),
                 'structure' => $data['structure'] ? route('admin.structure', absolute: false) : null,
-                'export' => route('admin.academic-core.export', absolute: false),
+                'export' => route('admin.academic-core.export', $this->exportFilters($data['courseFilters'] ?? []), absolute: false),
                 'legacyCatalogue' => route('academics.curriculum.show', absolute: false),
                 'programmeOptions' => route('admin.academic-core.programmes', absolute: false),
                 'specialisationOptions' => route('admin.academic-core.specialisations', absolute: false),
@@ -59,6 +59,20 @@ final class AcademicCoreResource extends JsonResource
         $query['course_page'] = (string) $page;
 
         return route((string) $request->route()->getName(), $query, absolute: false);
+    }
+
+    /**
+     * The download carries the facets the table is currently filtered by.
+     *
+     * @param  array{q?: string|null, level?: string|null, semester?: int|null, requirement?: string|null}  $filters
+     * @return array<string, int|string>
+     */
+    private function exportFilters(array $filters): array
+    {
+        return array_filter(
+            $filters,
+            fn (int|string|null $value): bool => $value !== null && $value !== '',
+        );
     }
 
     public static function curriculumName(Curriculum $version): string

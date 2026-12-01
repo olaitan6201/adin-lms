@@ -33,4 +33,19 @@ final class AcademicCoreRequest extends FormRequest
             'requirement' => ['nullable', Rule::in(['core', 'elective', 'general_studies'])],
         ];
     }
+
+    /**
+     * The catalogue facets the table and its export share.
+     *
+     * @return array{q: string|null, level: string|null, semester: int|string|null, requirement: string|null}
+     */
+    public function catalogueFilters(): array
+    {
+        return [
+            'q' => $this->validated('q'),
+            'level' => $this->validated('level'),
+            'semester' => $this->validated('semester'),
+            'requirement' => $this->validated('requirement'),
+        ];
+    }
 }

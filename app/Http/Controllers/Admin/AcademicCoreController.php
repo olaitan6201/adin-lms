@@ -23,20 +23,15 @@ final class AcademicCoreController
                 $request->user(),
                 $request->validated('course'),
                 (int) ($request->validated('course_page') ?? 1),
-                [
-                    'q' => $request->validated('q'),
-                    'level' => $request->validated('level'),
-                    'semester' => $request->validated('semester'),
-                    'requirement' => $request->validated('requirement'),
-                ],
+                $request->catalogueFilters(),
                 $request->validated('version'),
             ))->resolve($request),
         );
     }
 
-    public function export(AcademicCoreCatalogueExport $export): StreamedResponse
+    public function export(AcademicCoreRequest $request, AcademicCoreCatalogueExport $export): StreamedResponse
     {
-        return $export->download();
+        return $export->download($request->catalogueFilters());
     }
 
     public function programmes(Request $request, ReferenceOptions $options): JsonResponse

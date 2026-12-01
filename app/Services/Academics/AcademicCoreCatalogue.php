@@ -22,10 +22,9 @@ final class AcademicCoreCatalogue
      */
     public function read(int $page = 1, array $filters = []): array
     {
-        $query = $this->filtered($filters);
+        $query = $this->courses($filters);
         $total = (clone $query)->count();
-        $courses = $query->orderBy('courses.code')
-            ->simplePaginate(self::ROWS_PER_PAGE, ['courses.id', 'courses.code'], 'course_page', $page);
+        $courses = $query->simplePaginate(self::ROWS_PER_PAGE, ['courses.id', 'courses.code'], 'course_page', $page);
 
         return [
             'rows' => $this->rows->for($courses->getCollection()),
@@ -56,6 +55,17 @@ final class AcademicCoreCatalogue
                 ->all(),
             'requirements' => ['core', 'elective', 'general_studies'],
         ];
+    }
+
+    /**
+     * The courses the catalogue lists for these filters, in table order. The export
+     * walks the same query so a filtered download matches the filtered table.
+     *
+     * @param  array{q?: string|null, level?: string|null, semester?: int|string|null, requirement?: string|null}  $filters
+     */
+    public function courses(array $filters = []): Builder
+    {
+        return $this->filtered($filters)->orderBy('courses.code');
     }
 
     /**

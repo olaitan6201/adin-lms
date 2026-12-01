@@ -2,14 +2,14 @@
 
 namespace App\Services\Academics;
 
-use App\Models\Course;
 use Illuminate\Database\Eloquent\Collection;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * Streams every course the catalogue lists, across all pages, with the columns the table
- * shows. It reads courses and curricula only: no answer keys, attempts or unpublished grades.
+ * Streams every course the catalogue lists for the active filters, across all pages, with
+ * the columns the table shows. It reads courses and curricula only: no answer keys,
+ * attempts or unpublished grades.
  */
 final class AcademicCoreCatalogueExport
 {
@@ -17,11 +17,17 @@ final class AcademicCoreCatalogueExport
 
     private const CHUNK = 250;
 
-    public function __construct(private readonly AcademicCoreCatalogueRows $rows) {}
+    public function __construct(
+        private readonly AcademicCoreCatalogue $catalogue,
+        private readonly AcademicCoreCatalogueRows $rows,
+    ) {}
 
-    public function download(): StreamedResponse
+    /**
+     * @param  array{q?: string|null, level?: string|null, semester?: int|string|null, requirement?: string|null}  $filters
+     */
+    public function download(array $filters = []): StreamedResponse
     {
-        return response()->streamDownload(function (): void {
+        return response()->streamDownload(function () use ($filters): void {
             $output = fopen('php://output', 'wb');
 
             if ($output === false) {
@@ -30,7 +36,7 @@ final class AcademicCoreCatalogueExport
 
             try {
                 $this->line($output, self::COLUMNS);
-                Course::query()->orderBy('code')->chunk(self::CHUNK, function (Collection $courses) use ($output): void {
+                $this->catalogue->courses($filters)->chunk(self::CHUNK, function (Collection $courses) use ($output): void {
                     foreach ($this->rows->for($courses) as $row) {
                         $this->line($output, $this->columns($row));
                     }

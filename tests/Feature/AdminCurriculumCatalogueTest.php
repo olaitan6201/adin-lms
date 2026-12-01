@@ -87,6 +87,7 @@ final class AdminCurriculumCatalogueTest extends TestCase
                 ->where('courses.0.code', 'ACC202')
                 ->where('course_filters.level', 'Year two')
                 ->where('course_filters.semester', 2)
+                ->where('links.export', route('admin.academic-core.export', ['level' => 'Year two', 'semester' => 2], absolute: false))
                 ->etc());
     }
 

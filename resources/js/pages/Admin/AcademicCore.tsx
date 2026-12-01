@@ -1,36 +1,38 @@
-import { Head, usePage } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
-import { CourseRegister } from '@/components/academics/CourseRegister';
+import { CourseCatalogue } from '@/components/academics/CourseCatalogue';
 import { CurriculumAdoptions } from '@/components/academics/CurriculumAdoptions';
 import { CurriculumVersions } from '@/components/academics/CurriculumVersions';
+import { MappingDrawer } from '@/components/academics/MappingDrawer';
 import { OutcomeMappingPanel } from '@/components/academics/OutcomeMappingPanel';
 import { PathwayCurriculumRegister } from '@/components/academics/PathwayCurriculumRegister';
+import {
+    requestedDrawer,
+    requestedSection,
+    type Section,
+} from '@/components/academics/academicCoreLocation';
 import type { AcademicCoreProps } from '@/components/academics/academicCoreTypes';
 import { Action } from '@/components/ui/controls/Action';
-import { Note } from '@/components/ui/feedback/Note';
 import { PageHeader } from '@/components/ui/layout/PageHeader';
 import { Sections } from '@/components/ui/navigation/Sections';
-
-const sections = ['catalogue', 'versions', 'mapping'] as const;
-
-type Section = (typeof sections)[number];
 
 export default function AcademicCore(props: AcademicCoreProps) {
     const { edit, approve, links, actions, course, curriculum } = props;
     const page = usePage();
     const [section, setSection] = useState<Section>(() => requestedSection(page.url));
+    const [mappingOpen, setMappingOpen] = useState(() => requestedDrawer(page.url));
     const items = [
         {
             id: 'catalogue' as const,
             label: 'Course catalogue',
             count: props.courses.length,
             panel: (
-                <CourseRegister
+                <CourseCatalogue
                     workspace={links.workspace}
-                    other={curriculum?.id}
-                    course={course}
                     courses={props.courses}
+                    course={course}
                     departments={props.departments}
+                    curriculum={curriculum}
                     edit={edit}
                     approve={approve}
                     actions={actions}
@@ -46,7 +48,6 @@ export default function AcademicCore(props: AcademicCoreProps) {
                     <CurriculumVersions
                         curricula={props.curricula}
                         workspace={links.workspace}
-                        selected={curriculum?.id}
                     />
                     <PathwayCurriculumRegister
                         workspace={links.workspace}
@@ -75,8 +76,6 @@ export default function AcademicCore(props: AcademicCoreProps) {
             panel: (
                 <OutcomeMappingPanel
                     curriculum={curriculum}
-                    curricula={props.curricula}
-                    workspace={links.workspace}
                     edit={edit}
                     actions={actions}
                 />
@@ -88,6 +87,15 @@ export default function AcademicCore(props: AcademicCoreProps) {
         setSection('versions');
     }
 
+    function closeMapping() {
+        setMappingOpen(false);
+        const query: Record<string, string> = { section };
+        if (curriculum) {
+            query.curriculum = curriculum.id;
+        }
+        router.get(links.workspace, query, { preserveScroll: true, preserveState: true, replace: true });
+    }
+
     return (
         <main className="registry-desk min-w-0">
             <Head title="Curriculum catalogue" />
@@ -96,33 +104,36 @@ export default function AcademicCore(props: AcademicCoreProps) {
                 title="Curriculum catalogue"
                 description="Course definitions, programme versions and the outcome mapping that QA reports against."
                 actions={
-                    <Action
-                        icon="plus"
-                        variant="primary"
-                        onClick={openVersionRegister}
-                    >
-                        New curriculum version
-                    </Action>
+                    <>
+                        <Action
+                            disabled
+                            icon="download"
+                            variant="outline"
+                        >
+                            Export curriculum
+                        </Action>
+                        <Action
+                            icon="plus"
+                            variant="primary"
+                            onClick={openVersionRegister}
+                        >
+                            New curriculum version
+                        </Action>
+                    </>
                 }
             />
-            <div className="space-y-2">
-                {!edit && !approve && <Note>You have read-only access to this register.</Note>}
-                <Note>
-                    No export is published from this register, so neither the curriculum list nor the outcome matrix can
-                    be downloaded here.
-                </Note>
-            </div>
-            <Sections items={items} active={section} change={setSection} />
+            <Sections
+                items={items}
+                active={section}
+                change={setSection}
+            />
+            {curriculum !== null && mappingOpen && (
+                <MappingDrawer
+                    curriculum={curriculum}
+                    workspace={links.workspace}
+                    close={closeMapping}
+                />
+            )}
         </main>
     );
-}
-
-/**
- * A deep link such as ?section=mapping opens that tab; otherwise the prototype default.
- */
-function requestedSection(url: string): Section {
-    const query = url.slice(url.indexOf('?') + 1);
-    const requested = new URLSearchParams(query).get('section');
-
-    return sections.find((id) => id === requested) ?? 'catalogue';
 }

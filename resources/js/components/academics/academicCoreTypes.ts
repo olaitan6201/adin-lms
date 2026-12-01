@@ -15,6 +15,18 @@ export type CourseRevision = {
 
 type Course = Choice & { revisions: CourseRevision[] };
 
+export type CatalogueCourse = Choice & {
+    code: string;
+    title: string | null;
+    units: string | null;
+    level: string | null;
+    semester: number | null;
+    requirement: 'core' | 'elective' | 'general_studies' | null;
+    prerequisite: string | null;
+    state: AcademicStatus | null;
+    revision: string | null;
+};
+
 export type CurriculumEntry = {
     id: string;
     course_id: string;
@@ -96,7 +108,7 @@ export type AcademicCoreProps = {
     approve: boolean;
     links: { workspace: string; structure: string | null; legacyCatalogue: string };
     departments: Choice[];
-    courses: Choice[];
+    courses: CatalogueCourse[];
     pathways: Choice[];
     sessions: Choice[];
     cohorts: Choice[];

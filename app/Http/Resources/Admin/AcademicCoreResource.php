@@ -30,7 +30,7 @@ final class AcademicCoreResource extends JsonResource
                 'legacyCatalogue' => route('academics.curriculum.show', absolute: false),
             ],
             'departments' => $data['departments']->map(fn ($row) => ['id' => $row->id, 'name' => "$row->name ($row->code)"]),
-            'courses' => $data['courses']->map(fn ($row) => ['id' => $row->id, 'name' => $row->code]),
+            'courses' => $data['courses'],
             'pathways' => $data['pathways']->map(fn (AcademicPathway $row) => ['id' => $row->id, 'name' => self::pathwayName($row)]),
             'sessions' => $data['sessions']->map(fn ($row) => ['id' => $row->id, 'name' => $row->label]),
             'cohorts' => $data['cohorts']->map(fn ($row) => ['id' => $row->id, 'name' => "$row->label ($row->code)"]),

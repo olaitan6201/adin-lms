@@ -18,7 +18,7 @@ export function RegistryPanel({
     return (
         <section id={id} className="card min-w-0 scroll-mt-20" tabIndex={id ? -1 : undefined}>
             <div className="card-head">
-                <div className="min-w-0 flex-1">
+                <div className="min-w-0">
                     <h2 className="card-title" id={headingId} tabIndex={headingId ? -1 : undefined}>
                         {title}
                     </h2>

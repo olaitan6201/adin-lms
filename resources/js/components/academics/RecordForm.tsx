@@ -16,6 +16,7 @@ export type Field = {
     type?: string;
     initial?: string;
     optional?: boolean;
+    disabled?: boolean;
     multiple?: boolean;
     min?: number;
     max?: number;

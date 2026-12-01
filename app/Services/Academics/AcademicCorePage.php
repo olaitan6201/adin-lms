@@ -22,6 +22,7 @@ final class AcademicCorePage
     public function __construct(
         private ScopedAuthority $authority,
         private AcademicCoreCurriculumView $curricula,
+        private AcademicCoreCatalogue $catalogue,
     ) {}
 
     public function read(User $actor, ?string $courseId, ?string $curriculumId): array
@@ -39,7 +40,7 @@ final class AcademicCorePage
             'approve' => $approve,
             'structure' => $this->authority->institutionAllows($actor, PermissionCode::AcademicsManage),
             'departments' => Department::query()->orderBy('name')->orderBy('code')->get(['id', 'name', 'code']),
-            'courses' => Course::query()->orderBy('code')->get(['id', 'code']),
+            'courses' => $this->catalogue->read(),
             'pathways' => AcademicPathway::query()
                 ->where('status', StructureRegisterStatus::Active)
                 ->with(['programme:id,name,code', 'specialization:id,department_id,name,code', 'specialization.department:id,code'])

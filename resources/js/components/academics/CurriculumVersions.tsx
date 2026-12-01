@@ -12,10 +12,9 @@ const statusTones: Record<CurriculumVersion['status'], string> = {
 /**
  * The Curriculum versions table: one row per programme curriculum version.
  */
-export function CurriculumVersions({ curricula, workspace, selected }: {
+export function CurriculumVersions({ curricula, workspace }: {
     curricula: AcademicCoreProps['curricula'];
     workspace: string;
-    selected?: string;
 }) {
     return (
         <RegistryPanel
@@ -32,10 +31,7 @@ export function CurriculumVersions({ curricula, workspace, selected }: {
                     columns={['Code', 'Programme', 'Level', 'Units', 'Version', 'Approved', '']}
                 >
                     {curricula.map((version) => (
-                        <tr
-                            key={version.id}
-                            className={version.id === selected ? 'bg-muted/40' : undefined}
-                        >
+                        <tr key={version.id}>
                             <td className="wrap-anywhere font-mono text-xs text-ink-700">
                                 {version.code}
                             </td>
@@ -76,12 +72,13 @@ export function CurriculumVersions({ curricula, workspace, selected }: {
 }
 
 /**
- * Deep link into the Outcome mapping tab with this version selected.
+ * Deep link that selects this version and opens its outcome mapping drawer on the versions tab.
  */
 function mappingTarget(workspace: string, version: CurriculumVersion): string {
     const query = new URLSearchParams({
         curriculum: version.id,
-        section: 'mapping',
+        section: 'versions',
+        open: 'mapping',
     });
 
     return `${workspace}?${query}`;

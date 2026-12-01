@@ -24,6 +24,7 @@ export function RecordField({ field, error }: {
         name: field.name,
         required: !field.optional,
         defaultValue: field.initial,
+        disabled: field.disabled,
         autoComplete: field.autoComplete,
         maxLength: field.maxLength,
         'aria-invalid': error ? true : undefined,

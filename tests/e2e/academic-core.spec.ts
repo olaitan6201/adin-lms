@@ -1,7 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
-import { verifyCourseEditorKeyboard } from './academic-core-accessibility';
 import { academicPathwayFixture } from './academic-core-pathway-fixture';
 
 const workspace = '/admin/academic-core';
@@ -29,6 +28,14 @@ async function openEditor(page: Page, title: string) {
     }
 
     return details;
+}
+
+async function openCourseCreator(page: Page) {
+    await page.getByRole('button', { name: 'Add course', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Add a course' });
+    await expect(dialog).toBeVisible();
+
+    return dialog;
 }
 
 async function signIn(page: Page, suffix: string) {
@@ -66,12 +73,14 @@ test('reviews a revision, publishes a pathway curriculum and records adoption', 
     const courseCode = `QA-CORE-${suffix}`;
     const title = `Confirmed course revision ${suffix}`;
 
-    await showSection(page, courseSection, true);
-    const course = await openEditor(page, 'New course identity');
-    await verifyCourseEditorKeyboard(page, course);
-    await course.getByLabel('Department', { exact: true }).selectOption({ label: fixture.department });
-    await course.getByLabel('Course code').fill(courseCode);
-    await course.getByRole('button', { name: 'Add course', exact: true }).press('Enter');
+    const create = await openCourseCreator(page);
+    const department = create.getByLabel('Department', { exact: true });
+    await department.focus();
+    await page.keyboard.press('Tab');
+    await expect(create.getByLabel('Course code')).toBeFocused();
+    await department.selectOption({ label: fixture.department });
+    await create.getByLabel('Course code').fill(courseCode);
+    await create.getByRole('button', { name: 'Save course', exact: true }).press('Enter');
     await expect(page).toHaveURL(/course=/);
     const revisionEditor = await openEditor(page, 'New course revision');
     await revisionEditor.getByLabel('Title', { exact: true }).fill(title);
@@ -83,13 +92,15 @@ test('reviews a revision, publishes a pathway curriculum and records adoption', 
     await openEditor(page, 'Approve reviewed revision');
     await page.getByRole('button', { name: 'Approve revision', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Approve revision', exact: true })).toHaveCount(0);
-    const duplicate = await openEditor(page, 'New course identity');
+    await page.getByRole('dialog', { name: /^QA-CORE-/ }).getByRole('button', { name: 'Close', exact: true }).click();
+    const duplicate = await openCourseCreator(page);
     await duplicate.getByLabel('Department', { exact: true }).selectOption({ label: fixture.department });
     await duplicate.getByLabel('Course code').fill(courseCode);
-    await duplicate.getByRole('button', { name: 'Add course', exact: true }).click();
+    await duplicate.getByRole('button', { name: 'Save course', exact: true }).click();
     const errors = duplicate.getByRole('group', { name: 'Check your entries' });
     await expect(errors).toContainText(/already in use|already been taken/);
     await expect(errors).toBeFocused();
+    await duplicate.getByRole('button', { name: 'Close', exact: true }).click();
 
     await showSection(page, curriculumSection, true);
     const curriculum = await openEditor(page, 'New pathway curriculum');

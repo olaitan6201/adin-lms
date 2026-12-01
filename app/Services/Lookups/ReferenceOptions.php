@@ -2,14 +2,17 @@
 
 namespace App\Services\Lookups;
 
+use App\Models\AcademicProgramme;
 use App\Models\Course;
 use App\Models\Department;
 use App\Models\Faculty;
 use App\Models\Lecturer;
 use App\Models\Offering;
+use App\Models\Specialization;
 use App\Models\Student;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 
 final class ReferenceOptions
 {
@@ -139,6 +142,68 @@ final class ReferenceOptions
                 'value' => $faculty->code,
                 'label' => $faculty->name,
                 'description' => $faculty->code,
+            ])
+            ->all();
+    }
+
+    /**
+     * Programmes that already carry at least one pathway curriculum version, for the
+     * Curriculum versions filter. The picker narrows a long register; the desk filters
+     * the loaded rows by the programme code the option returns.
+     *
+     * @return list<array{value: string, label: string, description: string|null}>
+     */
+    public function curriculumProgrammes(string $query): array
+    {
+        return AcademicProgramme::query()
+            ->whereExists(fn (QueryBuilder $exists) => $exists
+                ->selectRaw('1')
+                ->from('curricula')
+                ->join('academic_pathways', 'academic_pathways.id', '=', 'curricula.academic_pathway_id')
+                ->whereColumn('academic_pathways.academic_programme_id', 'academic_programmes.id')
+                ->whereNotNull('curricula.academic_pathway_id'))
+            ->where(function (Builder $builder) use ($query): void {
+                LikeSearch::contains($builder, 'name', $query);
+                LikeSearch::contains($builder, 'code', $query, or: true);
+            })
+            ->orderBy('name')
+            ->limit(20)
+            ->get(['code', 'name'])
+            ->map(fn (AcademicProgramme $programme): array => [
+                'value' => $programme->code,
+                'label' => $programme->name,
+                'description' => $programme->code,
+            ])
+            ->all();
+    }
+
+    /**
+     * Specialisations used by a pathway curriculum version. The value is the same
+     * department/specialisation code the versions table shows.
+     *
+     * @return list<array{value: string, label: string, description: string|null}>
+     */
+    public function curriculumSpecialisations(string $query): array
+    {
+        return Specialization::query()
+            ->whereExists(fn (QueryBuilder $exists) => $exists
+                ->selectRaw('1')
+                ->from('curricula')
+                ->join('academic_pathways', 'academic_pathways.id', '=', 'curricula.academic_pathway_id')
+                ->whereColumn('academic_pathways.specialization_id', 'specializations.id')
+                ->whereNotNull('curricula.academic_pathway_id'))
+            ->where(function (Builder $builder) use ($query): void {
+                LikeSearch::contains($builder, 'name', $query);
+                LikeSearch::contains($builder, 'code', $query, or: true);
+            })
+            ->with('department:id,code')
+            ->orderBy('name')
+            ->limit(20)
+            ->get(['id', 'department_id', 'code', 'name'])
+            ->map(fn (Specialization $specialization): array => [
+                'value' => "{$specialization->department->code}/{$specialization->code}",
+                'label' => $specialization->name,
+                'description' => "{$specialization->department->code}/{$specialization->code}",
             ])
             ->all();
     }

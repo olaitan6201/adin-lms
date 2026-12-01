@@ -41,6 +41,7 @@ export default function AcademicCore(props: AcademicCoreProps) {
                 <CurriculumVersions
                     curricula={props.curricula}
                     version={props.version}
+                    links={links}
                 />
             ),
         },

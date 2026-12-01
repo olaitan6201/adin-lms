@@ -122,7 +122,14 @@ test('reads the catalogue, its second page and a programme version', async ({ pa
     await expect(versionDrawer).toHaveCount(0);
 
     const other = suffix === 'desktop' ? 'phone' : 'desktop';
-    await versions.getByRole('textbox', { name: 'Search curriculum versions' }).fill(`CORE-${suffix}`);
+
+    await versions.getByRole('combobox', { name: 'Programme', exact: true }).fill(`Core test programme ${suffix}`);
+    await page.getByRole('option', { name: new RegExp(`^Core test programme ${suffix}`) }).click();
+    await expect(versions.getByRole('row').filter({ hasText: `CORE-${other}` })).toHaveCount(0);
+    await versions.getByRole('button', { name: 'Clear filters' }).click();
+    await expect(versions.getByRole('row').filter({ hasText: `CORE-${other}` })).toBeVisible();
+
+    await versions.getByRole('combobox', { name: 'Level', exact: true }).selectOption(`Core test level ${suffix}`);
     await expect(versions.getByRole('row').filter({ hasText: `CORE-${other}` })).toHaveCount(0);
     await versions.getByRole('button', { name: 'Clear filters' }).click();
     await expect(versions.getByRole('row').filter({ hasText: `CORE-${other}` })).toBeVisible();

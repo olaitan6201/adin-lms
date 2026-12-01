@@ -33,6 +33,7 @@ final class AcademicCoreVersionsTest extends TestCase
                 ->where('curricula.0.pathway', $specialization->name)
                 ->where('curricula.0.pathway_code', "{$specialization->department->code}/{$specialization->code}")
                 ->where('curricula.0.level', 'Year one–Year two')
+                ->where('curricula.0.levels', ['Year one', 'Year two'])
                 ->where('curricula.0.units', '6.25')
                 ->where('curricula.0.version', 2)
                 ->where('curricula.0.status', 'approved')
@@ -91,5 +92,32 @@ final class AcademicCoreVersionsTest extends TestCase
                 ->where('version.courses.0.category', 'core')
                 ->where('version.courses.0.credits', '3.125')
                 ->etc());
+    }
+
+    public function test_the_versions_filter_pickers_offer_pathway_programmes_and_specialisations(): void
+    {
+        $this->academicUser('super_admin');
+        $version = $this->pathwayVersion(CurriculumStatus::Approved);
+        $programme = $version->academicPathway->programme;
+        $specialization = $version->academicPathway->specialization;
+        $pathwayCode = "{$specialization->department->code}/{$specialization->code}";
+
+        $this->getJson(route('admin.academic-core.programmes', ['q' => $programme->code]))
+            ->assertOk()
+            ->assertJsonCount(1, 'options')
+            ->assertJsonPath('options.0.value', $programme->code)
+            ->assertJsonPath('options.0.label', $programme->name)
+            ->assertJsonPath('options.0.description', $programme->code);
+
+        $this->getJson(route('admin.academic-core.specialisations', ['q' => $specialization->name]))
+            ->assertOk()
+            ->assertJsonCount(1, 'options')
+            ->assertJsonPath('options.0.value', $pathwayCode)
+            ->assertJsonPath('options.0.label', $specialization->name)
+            ->assertJsonPath('options.0.description', $pathwayCode);
+
+        $this->getJson(route('admin.academic-core.programmes', ['q' => mb_substr($programme->code, 0, 1)]))
+            ->assertOk()
+            ->assertJsonCount(0, 'options');
     }
 }

@@ -125,6 +125,8 @@ Route::middleware(['auth', 'admin'])->group(function (): void {
     Route::prefix('admin/academic-core')->name('admin.academic-core')->middleware(['can:view-academic-core', 'cache.headers:private;no_store'])->group(function (): void {
         Route::get('/', [AcademicCoreController::class, 'index'])->name('');
         Route::get('export', [AcademicCoreController::class, 'export'])->middleware('throttle:20,1')->name('.export');
+        Route::get('programmes', [AcademicCoreController::class, 'programmes'])->middleware('throttle:60,1')->name('.programmes');
+        Route::get('specialisations', [AcademicCoreController::class, 'specialisations'])->middleware('throttle:60,1')->name('.specialisations');
     });
 
     Route::prefix('accounts')->name('accounts.')->group(function (): void {

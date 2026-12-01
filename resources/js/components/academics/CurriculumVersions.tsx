@@ -5,7 +5,7 @@ import { versionTarget } from './academicCoreLocation';
 import { CurriculumVersionDrawer } from './CurriculumVersionDrawer';
 import { RegistryPanel, RegistryTable } from './RegistryPanel';
 import { VersionFilters, emptyVersionFilters, type VersionFilterState } from './VersionFilters';
-import { matchesVersionFilters, versionProgrammes } from './versionFiltering';
+import { matchesVersionFilters, versionLevels } from './versionFiltering';
 import {
     statusLabel,
     type AcademicCoreProps,
@@ -22,17 +22,19 @@ const statusTones: Record<CurriculumVersion['status'], string> = {
  * The Curriculum versions table. Each row is one revision of a programme pathway;
  * Open shows the full record, including every course assigned to the version.
  */
-export function CurriculumVersions({ curricula, version }: {
+export function CurriculumVersions({ curricula, version, links }: {
     curricula: AcademicCoreProps['curricula'];
     version: AcademicCoreProps['version'];
+    links: AcademicCoreProps['links'];
 }) {
     const { url } = usePage<{ url: string }>();
     const [filters, setFilters] = useState<VersionFilterState>(emptyVersionFilters);
+    const [resetKey, setResetKey] = useState(0);
     const visible = curricula.filter((entry) => matchesVersionFilters(entry, filters));
-    const active = [filters.programme, filters.status, filters.assignments]
+    const active = [filters.programme, filters.specialisation, filters.level, filters.status, filters.assignments]
         .filter((value) => value !== '')
-        .length + (filters.q.trim() === '' ? 0 : 1);
-    const programmes = versionProgrammes(curricula);
+        .length;
+    const levels = versionLevels(curricula);
 
     function changeFilters(patch: Partial<VersionFilterState>) {
         setFilters((current) => ({ ...current, ...patch }));
@@ -40,6 +42,7 @@ export function CurriculumVersions({ curricula, version }: {
 
     function clearFilters() {
         setFilters(emptyVersionFilters);
+        setResetKey((current) => current + 1);
     }
 
     function closeVersion() {
@@ -59,10 +62,13 @@ export function CurriculumVersions({ curricula, version }: {
         >
             <VersionFilters
                 value={filters}
-                programmes={programmes}
+                levels={levels}
                 active={active}
                 change={changeFilters}
                 clear={clearFilters}
+                resetKey={resetKey}
+                programmeHref={links.programmeOptions}
+                specialisationHref={links.specialisationOptions}
             />
             {visible.length === 0 && (
                 <p className="text-sm text-muted-foreground">

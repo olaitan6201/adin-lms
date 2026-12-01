@@ -25,6 +25,7 @@ export type CurriculumVersion = Choice & {
     pathway: string;
     pathway_code: string;
     level: string;
+    levels: string[];
     units: string;
     version: number;
     status: AcademicStatus;
@@ -74,7 +75,14 @@ export type CurriculumVersionDetail = {
 };
 
 export type AcademicCoreProps = {
-    links: { workspace: string; structure: string | null; export: string; legacyCatalogue: string };
+    links: {
+        workspace: string;
+        structure: string | null;
+        export: string;
+        legacyCatalogue: string;
+        programmeOptions: string;
+        specialisationOptions: string;
+    };
     courses: CatalogueCourse[];
     course_total: number;
     course_pagination: { previous: string | null; next: string | null };

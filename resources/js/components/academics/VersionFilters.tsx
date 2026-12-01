@@ -1,78 +1,96 @@
-import { Icon } from '@/components/icons/Icon';
+import { SearchableSelect } from '@/components/forms/SearchableSelect';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { statusLabel } from './academicCoreTypes';
 
 export type VersionFilterState = {
-    q: string;
     programme: string;
+    specialisation: string;
+    level: string;
     status: string;
     assignments: string;
 };
 
 export const emptyVersionFilters: VersionFilterState = {
-    q: '',
     programme: '',
+    specialisation: '',
+    level: '',
     status: '',
     assignments: '',
 };
 
-/** The versions search row. The whole version list is already loaded, so filtering is instant. */
-export function VersionFilters({ value, programmes, active, change, clear }: {
+/**
+ * The versions filter bar. Programme and specialisation are institutional references,
+ * so they use the server-backed searchable picker instead of a dropdown that overflows.
+ * The whole version list is already loaded, so filtering itself is instant.
+ */
+export function VersionFilters({ value, levels, active, change, clear, resetKey, programmeHref, specialisationHref }: {
     value: VersionFilterState;
-    programmes: { code: string; name: string }[];
+    levels: string[];
     active: number;
     change: (patch: Partial<VersionFilterState>) => void;
     clear: () => void;
+    resetKey: number;
+    programmeHref: string;
+    specialisationHref: string;
 }) {
     return (
-        <div className="flex flex-wrap items-center gap-2 border-b border-ink-100 pb-4">
-            <label className="relative min-w-0 flex-1 basis-56">
-                <span className="sr-only">Search curriculum versions</span>
-                <Icon
-                    name="search"
-                    className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400"
+        <div className="flex flex-wrap items-end gap-3 border-b border-ink-100 pb-4">
+            <div className="w-full sm:w-56">
+                <SearchableSelect
+                    key={`programme-${resetKey}`}
+                    href={programmeHref}
+                    name="programme"
+                    label="Programme"
+                    onSelect={(option) => change({ programme: option?.value ?? '' })}
                 />
-                <Input
-                    value={value.q}
-                    placeholder="Search programme, specialisation or code"
-                    aria-label="Search curriculum versions"
-                    className="pl-9"
-                    onChange={(event) => change({ q: event.currentTarget.value })}
+            </div>
+            <div className="w-full sm:w-56">
+                <SearchableSelect
+                    key={`specialisation-${resetKey}`}
+                    href={specialisationHref}
+                    name="specialisation"
+                    label="Specialisation"
+                    onSelect={(option) => change({ specialisation: option?.value ?? '' })}
                 />
+            </div>
+            <label className="grid gap-1.5 text-sm font-medium">
+                Level
+                <NativeSelect
+                    value={value.level}
+                    onChange={(event) => change({ level: event.currentTarget.value })}
+                >
+                    <NativeSelectOption value="">Any level</NativeSelectOption>
+                    {levels.map((level) => (
+                        <NativeSelectOption key={level} value={level}>
+                            {level}
+                        </NativeSelectOption>
+                    ))}
+                </NativeSelect>
             </label>
-            <NativeSelect
-                aria-label="Filter by programme"
-                value={value.programme}
-                onChange={(event) => change({ programme: event.currentTarget.value })}
-            >
-                <NativeSelectOption value="">Any programme</NativeSelectOption>
-                {programmes.map((programme) => (
-                    <NativeSelectOption key={programme.code} value={programme.code}>
-                        {`${programme.name} (${programme.code})`}
-                    </NativeSelectOption>
-                ))}
-            </NativeSelect>
-            <NativeSelect
-                aria-label="Filter by status"
-                value={value.status}
-                onChange={(event) => change({ status: event.currentTarget.value })}
-            >
-                <NativeSelectOption value="">Any status</NativeSelectOption>
-                <NativeSelectOption value="draft">{statusLabel.draft}</NativeSelectOption>
-                <NativeSelectOption value="reviewed">{statusLabel.reviewed}</NativeSelectOption>
-                <NativeSelectOption value="approved">{statusLabel.approved}</NativeSelectOption>
-            </NativeSelect>
-            <NativeSelect
-                aria-label="Filter by course assignments"
-                value={value.assignments}
-                onChange={(event) => change({ assignments: event.currentTarget.value })}
-            >
-                <NativeSelectOption value="">With or without courses</NativeSelectOption>
-                <NativeSelectOption value="assigned">Courses assigned</NativeSelectOption>
-                <NativeSelectOption value="unassigned">No courses assigned</NativeSelectOption>
-            </NativeSelect>
+            <label className="grid gap-1.5 text-sm font-medium">
+                Status
+                <NativeSelect
+                    value={value.status}
+                    onChange={(event) => change({ status: event.currentTarget.value })}
+                >
+                    <NativeSelectOption value="">Any status</NativeSelectOption>
+                    <NativeSelectOption value="draft">{statusLabel.draft}</NativeSelectOption>
+                    <NativeSelectOption value="reviewed">{statusLabel.reviewed}</NativeSelectOption>
+                    <NativeSelectOption value="approved">{statusLabel.approved}</NativeSelectOption>
+                </NativeSelect>
+            </label>
+            <label className="grid gap-1.5 text-sm font-medium">
+                Assigned courses
+                <NativeSelect
+                    value={value.assignments}
+                    onChange={(event) => change({ assignments: event.currentTarget.value })}
+                >
+                    <NativeSelectOption value="">Any coverage</NativeSelectOption>
+                    <NativeSelectOption value="assigned">Courses assigned</NativeSelectOption>
+                    <NativeSelectOption value="unassigned">No courses assigned</NativeSelectOption>
+                </NativeSelect>
+            </label>
             {active > 0 && (
                 <Button
                     type="button"

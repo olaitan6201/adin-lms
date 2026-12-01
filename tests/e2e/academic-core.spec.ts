@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import { verifyCourseEditorKeyboard } from './academic-core-accessibility';
-import { configureAcademicPathway } from './academic-core-structure-fixture';
+import { academicPathwayFixture } from './academic-core-pathway-fixture';
 
 const workspace = '/admin/academic-core';
 const courseSection = 'Course catalogue';
@@ -55,11 +55,12 @@ test('reviews a revision, publishes a pathway curriculum and records adoption', 
     await page.goto(workspace);
     await showSection(page, curriculumSection, true);
     if (suffix === 'desktop') {
-        await expect(page.getByText('No curriculum version records are available.')).toBeVisible();
+        // Phone runs after desktop in the same shard database, so its versions table is no longer empty.
+        await expect(page.getByText('No pathway curriculum versions exist yet.')).toBeVisible();
     }
     await showSection(page, courseSection, true);
 
-    const fixture = await configureAcademicPathway(page, suffix);
+    const fixture = academicPathwayFixture(suffix);
     await page.goto(workspace);
     await expect(page.getByRole('heading', { name: 'Curriculum catalogue', exact: true, level: 1 })).toBeVisible();
     const courseCode = `QA-CORE-${suffix}`;

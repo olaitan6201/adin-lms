@@ -33,6 +33,7 @@ if (! $run || ! $sandbox || ! str_starts_with($run, $sandbox.'/run-')
 
 require __DIR__.'/workspace-fixtures.php';
 require_once __DIR__.'/placement-fixtures.php';
+require_once __DIR__.'/academic-core-fixtures.php';
 
 umask(0077);
 $offering = Offering::where('external_offering_id', 'DEMO-CSC101-2026-1')->sole();
@@ -56,6 +57,7 @@ foreach (['desktop', 'phone'] as $project) {
         $academicAdmin = User::factory()->create(['email' => "academic-core-{$project}@demo.example.test"]);
         app(ChangeRoleGrant::class)->apply($academicAdmin->id, RoleCode::SuperAdmin, 'institution', false);
         file_put_contents($run."/academic-core-{$project}.factor", enrollFixtureAuthenticator($academicAdmin), LOCK_EX);
+        seedAcademicCoreFixture($run, $project);
     }
     $exchange = 'exchange-'.$project;
     $reader = User::factory()->create(['email' => "$exchange-reader@demo.example.test"]);

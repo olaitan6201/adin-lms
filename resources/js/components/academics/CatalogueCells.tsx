@@ -1,4 +1,5 @@
 import { Badge } from '@/components/ui/data-display/Badge';
+import { queryTarget } from './academicCoreLocation';
 import { statusLabel, type AcademicStatus, type CatalogueCourse } from './academicCoreTypes';
 
 const stateTones: Record<AcademicStatus, string> = {
@@ -37,15 +38,5 @@ export function stateBadge(entry: CatalogueCourse) {
 
 /** Points the catalogue URL at one course drawer, or at the plain register when the id is null. */
 export function drawerTarget(url: string, course: string | null): string {
-    const [path, query = ''] = url.split('?');
-    const params = new URLSearchParams(query);
-    if (course === null) {
-        params.delete('course');
-    } else {
-        params.set('course', course);
-    }
-
-    const search = params.toString();
-
-    return search === '' ? path : `${path}?${search}`;
+    return queryTarget(url, { course });
 }

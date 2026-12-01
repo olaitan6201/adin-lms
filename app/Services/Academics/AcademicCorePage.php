@@ -16,10 +16,16 @@ final class AcademicCorePage
     public function __construct(
         private ScopedAuthority $authority,
         private AcademicCoreCatalogue $catalogue,
+        private AcademicCoreVersionDetail $versionDetail,
     ) {}
 
-    public function read(User $actor, ?string $courseId, int $coursePage = 1): array
-    {
+    public function read(
+        User $actor,
+        ?string $courseId,
+        int $coursePage = 1,
+        array $courseFilters = [],
+        ?string $versionId = null,
+    ): array {
         $edit = $this->authority->institutionAllows($actor, PermissionCode::CurriculumEdit);
         $approve = $this->authority->institutionAllows($actor, PermissionCode::CurriculumApprove);
         abort_unless($edit || $approve || $this->authority->institutionAllows($actor, PermissionCode::ComplianceRead), 403);
@@ -27,7 +33,8 @@ final class AcademicCorePage
         $versions = Curriculum::query()->whereNotNull('academic_pathway_id')
             ->with(['academicPathway.programme', 'academicPathway.specialization.department'])
             ->orderBy('academic_pathway_id')->orderByDesc('version')->get();
-        $catalogue = $this->catalogue->read($coursePage);
+        $catalogue = $this->catalogue->read($coursePage, $courseFilters);
+        $version = $this->versionDetail->read($versionId);
 
         return [
             'structure' => $this->authority->institutionAllows($actor, PermissionCode::AcademicsManage),
@@ -35,8 +42,19 @@ final class AcademicCorePage
             'courseTotal' => $catalogue['total'],
             'coursePages' => ['previous' => $catalogue['previous'], 'next' => $catalogue['next']],
             'course' => $this->course($courseId),
+            'courseFilters' => [
+                'q' => $courseFilters['q'] ?? null,
+                'level' => $courseFilters['level'] ?? null,
+                'semester' => isset($courseFilters['semester']) ? (int) $courseFilters['semester'] : null,
+                'requirement' => $courseFilters['requirement'] ?? null,
+            ],
+            'courseFilterOptions' => $this->catalogue->options(),
             'curricula' => $versions,
             'versionTotals' => $this->versionTotals($versions->modelKeys()),
+            'versionDetail' => $version === null ? null : $version + [
+                'totals' => $this->versionTotals([$version['version']->id])[$version['version']->id]
+                    ?? ['units' => '0', 'levels' => []],
+            ],
         ];
     }
 

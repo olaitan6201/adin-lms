@@ -14,7 +14,9 @@ function sectionPattern(label: string) {
 
 async function showSection(page: Page, label: string) {
     const pattern = sectionPattern(label);
-    await page.getByRole('tab', { name: pattern }).click();
+    const tab = page.getByRole('tab', { name: pattern });
+    await tab.click();
+    await expect(tab).toHaveAttribute('data-state', 'active');
 
     return page.getByRole('tabpanel', { name: pattern });
 }
@@ -81,12 +83,50 @@ test('reads the catalogue, its second page and a programme version', async ({ pa
     await catalogue.getByRole('link', { name: 'Go to previous page' }).click();
     await expect(catalogue.getByRole('row').filter({ hasText: course })).toBeVisible();
 
+    await catalogue.getByRole('button', { name: 'Filters' }).click();
+    await catalogue.getByRole('textbox', { name: 'Search courses' }).fill(course);
+    await catalogue.getByRole('button', { name: 'Apply filters' }).click();
+    await expect(page).toHaveURL(new RegExp(`q=${course}`));
+    await expect(catalogue.getByRole('row').filter({ hasText: course })).toBeVisible();
+    await expect(catalogue.getByText('1 course', { exact: true })).toBeVisible();
+    await expect(catalogue.getByRole('row').filter({ hasText: 'QA-SORT-22' })).toHaveCount(0);
+    await page.screenshot({ path: info.outputPath('academic-core-catalogue-filters.png'), animations: 'disabled' });
+
+    await catalogue.getByRole('button', { name: 'Filters' }).click();
+    await catalogue.getByRole('link', { name: 'Clear' }).click();
+    await expect(page).not.toHaveURL(/q=/);
+    await expect(catalogue.getByRole('row').filter({ hasText: course })).toBeVisible();
+    await expect(catalogue.getByRole('row').filter({ hasText: 'QA-SORT-22' })).toHaveCount(0);
+
     const versions = await showSection(page, curriculumSection);
     const versionRow = versions.getByRole('row').filter({ hasText: `CORE-${suffix}` });
     await expect(versionRow).toContainText(`Core test programme ${suffix}`);
+    await expect(versionRow).toContainText(`Core test specialization ${suffix}`);
     await expect(versionRow).toContainText(`Core test level ${suffix}`);
     await expect(versionRow).toContainText('3.25');
-    await expect(versionRow).toContainText('v1 approved');
+    await expect(versionRow).toContainText('v1');
+    await expect(versionRow).toContainText('Approved');
+    await expect(versions.getByRole('columnheader', { name: 'Levels' })).toBeVisible();
+    await expect(versions.getByRole('columnheader', { name: 'Units' })).toBeVisible();
+
+    await versionRow.getByRole('link', { name: `Open Core test programme ${suffix} version 1` }).click();
+    const versionDrawer = page.getByRole('dialog', {
+        name: `Core test programme ${suffix} · Core test specialization ${suffix}`,
+    });
+    await expect(versionDrawer).toBeVisible();
+    await expect(versionDrawer).toContainText('Assigned courses (1)');
+    await expect(versionDrawer).toContainText(course);
+    await expect(versionDrawer).toContainText(`Core test level ${suffix}`);
+    await page.screenshot({ path: info.outputPath('academic-core-version-drawer.png'), animations: 'disabled' });
+    await versionDrawer.getByRole('button', { name: 'Close', exact: true }).click();
+    await expect(versionDrawer).toHaveCount(0);
+
+    const other = suffix === 'desktop' ? 'phone' : 'desktop';
+    await versions.getByRole('textbox', { name: 'Search curriculum versions' }).fill(`CORE-${suffix}`);
+    await expect(versions.getByRole('row').filter({ hasText: `CORE-${other}` })).toHaveCount(0);
+    await versions.getByRole('button', { name: 'Clear filters' }).click();
+    await expect(versions.getByRole('row').filter({ hasText: `CORE-${other}` })).toBeVisible();
+
     await expect(versions.getByText('Programme version detail')).toHaveCount(0);
     await expect(versions.getByText('Cohorts and adoption')).toHaveCount(0);
     await expect(versions.getByText('Choose a curriculum version')).toHaveCount(0);

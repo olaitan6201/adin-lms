@@ -1,6 +1,16 @@
+import { Link, router, usePage } from '@inertiajs/react';
+import { useState } from 'react';
 import { Badge } from '@/components/ui/data-display/Badge';
+import { versionTarget } from './academicCoreLocation';
+import { CurriculumVersionDrawer } from './CurriculumVersionDrawer';
 import { RegistryPanel, RegistryTable } from './RegistryPanel';
-import { statusLabel, type AcademicCoreProps, type CurriculumVersion } from './academicCoreTypes';
+import { VersionFilters, emptyVersionFilters, type VersionFilterState } from './VersionFilters';
+import { matchesVersionFilters, versionProgrammes } from './versionFiltering';
+import {
+    statusLabel,
+    type AcademicCoreProps,
+    type CurriculumVersion,
+} from './academicCoreTypes';
 
 const statusTones: Record<CurriculumVersion['status'], string> = {
     draft: 'amber',
@@ -9,52 +19,112 @@ const statusTones: Record<CurriculumVersion['status'], string> = {
 };
 
 /**
- * The Curriculum versions table: one row per programme curriculum version.
+ * The Curriculum versions table. Each row is one revision of a programme pathway;
+ * Open shows the full record, including every course assigned to the version.
  */
-export function CurriculumVersions({ curricula }: {
+export function CurriculumVersions({ curricula, version }: {
     curricula: AcademicCoreProps['curricula'];
+    version: AcademicCoreProps['version'];
 }) {
+    const { url } = usePage<{ url: string }>();
+    const [filters, setFilters] = useState<VersionFilterState>(emptyVersionFilters);
+    const visible = curricula.filter((entry) => matchesVersionFilters(entry, filters));
+    const active = [filters.programme, filters.status, filters.assignments]
+        .filter((value) => value !== '')
+        .length + (filters.q.trim() === '' ? 0 : 1);
+    const programmes = versionProgrammes(curricula);
+
+    function changeFilters(patch: Partial<VersionFilterState>) {
+        setFilters((current) => ({ ...current, ...patch }));
+    }
+
+    function clearFilters() {
+        setFilters(emptyVersionFilters);
+    }
+
+    function closeVersion() {
+        router.visit(versionTarget(url, null), {
+            only: ['version'],
+            preserveScroll: true,
+            preserveState: true,
+        });
+    }
+
     return (
         <RegistryPanel
             id="curriculum-versions"
+            headingId="curriculum-versions"
             title="Curriculum versions"
-            subtitle="Approved versions are retained; changes create a new version rather than overwriting"
+            subtitle="Approved versions are kept; a change creates a new version rather than overwriting. Open a version to see its pathway, approval evidence and assigned courses."
         >
-            {curricula.length === 0 && (
-                <p className="text-sm text-muted-foreground">No pathway curriculum versions exist yet.</p>
+            <VersionFilters
+                value={filters}
+                programmes={programmes}
+                active={active}
+                change={changeFilters}
+                clear={clearFilters}
+            />
+            {visible.length === 0 && (
+                <p className="text-sm text-muted-foreground">
+                    {curricula.length === 0
+                        ? 'No pathway curriculum versions exist yet.'
+                        : 'No curriculum versions match these filters.'}
+                </p>
             )}
-            {curricula.length > 0 && (
+            {visible.length > 0 && (
                 <RegistryTable
                     title="Curriculum versions"
-                    columns={['Code', 'Programme', 'Level', 'Units', 'Version', 'Approved']}
+                    columns={[
+                        'Programme',
+                        'Specialisation',
+                        'Version',
+                        'Status',
+                        'Levels',
+                        'Units',
+                        'Approved',
+                        { label: '', width: '90px' },
+                    ]}
                 >
-                    {curricula.map((version) => (
-                        <tr key={version.id}>
-                            <td className="wrap-anywhere font-mono text-[12px] font-medium text-ink-700">
-                                {version.code}
+                    {visible.map((entry) => (
+                        <tr key={entry.id}>
+                            <td className="wrap-anywhere">
+                                <div className="font-medium text-ink-800">{entry.programme}</div>
+                                <div className="font-mono text-[11.5px] text-ink-500">{entry.code}</div>
                             </td>
-                            <td className="wrap-anywhere font-medium text-ink-800">
-                                {version.programme}
+                            <td className="wrap-anywhere">
+                                <div className="text-[13px] text-ink-700">{entry.pathway}</div>
+                                <div className="font-mono text-[11.5px] text-ink-500">{entry.pathway_code}</div>
                             </td>
+                            <td className="tnum text-[13px]">{`v${entry.version}`}</td>
                             <td>
-                                <Badge tone="slate">
-                                    {version.level}
+                                <Badge tone={statusTones[entry.status]}>
+                                    {statusLabel[entry.status]}
                                 </Badge>
                             </td>
-                            <td className="tnum text-[13px]">
-                                {version.units}
-                            </td>
-                            <td>
-                                <Badge tone={statusTones[version.status]}>
-                                    {`v${version.version} ${statusLabel[version.status].toLowerCase()}`}
-                                </Badge>
-                            </td>
-                            <td className="text-[13px] text-ink-500">
-                                {version.approved ?? 'Not approved'}
+                            <td className="text-[13px] text-ink-500">{entry.level}</td>
+                            <td className="tnum text-[13px]">{entry.units}</td>
+                            <td className="text-[13px] text-ink-500">{entry.approved ?? '—'}</td>
+                            <td className="text-right">
+                                <Link
+                                    href={versionTarget(url, entry.id)}
+                                    only={['version']}
+                                    preserveScroll
+                                    preserveState
+                                    aria-label={`Open ${entry.programme} version ${entry.version}`}
+                                    className="btn btn-outline btn-sm"
+                                >
+                                    Open
+                                </Link>
                             </td>
                         </tr>
                     ))}
                 </RegistryTable>
+            )}
+            {version && (
+                <CurriculumVersionDrawer
+                    detail={version}
+                    close={closeVersion}
+                />
             )}
         </RegistryPanel>
     );

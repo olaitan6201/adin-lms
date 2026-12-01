@@ -10,20 +10,42 @@ import {
 } from '@/components/ui/pagination';
 import { drawerTarget, placement, requirementBadge, stateBadge } from './CatalogueCells';
 import { CourseDefinitionDrawer } from './CourseDefinitionDrawer';
+import { CourseFilters } from './CourseFilters';
 import { focusAfterRegistryNavigation } from './registryFocus';
 import { RegistryPanel, RegistryTable } from './RegistryPanel';
 import type { AcademicCoreProps } from './academicCoreTypes';
 
 type CatalogueProps = Pick<
     AcademicCoreProps,
-    'courses' | 'course' | 'course_total' | 'course_pagination'
+    | 'courses'
+    | 'course'
+    | 'course_total'
+    | 'course_pagination'
+    | 'course_filters'
+    | 'course_filter_options'
+    | 'links'
 >;
 
-export function CourseCatalogue({ courses, course, course_total, course_pagination }: CatalogueProps) {
+export function CourseCatalogue({
+    courses,
+    course,
+    course_total,
+    course_pagination,
+    course_filters,
+    course_filter_options,
+    links,
+}: CatalogueProps) {
     const { url } = usePage<{ url: string }>();
     const [pending, setPending] = useState(false);
     const selected = courses.find((entry) => entry.id === course?.id) ?? null;
     const { previous, next } = course_pagination;
+    const filtered = Boolean(
+        course_filters.q
+        || course_filters.level
+        || course_filters.semester !== null
+        || course_filters.requirement,
+    );
+    const total = `${course_total.toLocaleString()} ${course_total === 1 ? 'course' : 'courses'}`;
 
     function closeCourse() {
         router.visit(drawerTarget(url, null), {
@@ -46,10 +68,20 @@ export function CourseCatalogue({ courses, course, course_total, course_paginati
             headingId="course-catalogue"
             title="Course catalogue"
             subtitle="Approved and draft course definitions with credit units, prerequisites and level placement"
-            actions={<Badge tone="slate">{`${course_total.toLocaleString()} courses`}</Badge>}
+            actions={<Badge tone="slate">{total}</Badge>}
         >
+            <CourseFilters
+                filters={course_filters}
+                options={course_filter_options}
+                action={links.workspace}
+                clearHref={`${links.workspace}?section=catalogue`}
+            />
             {courses.length === 0 && (
-                <p className="text-sm text-muted-foreground">No course identities have been recorded yet.</p>
+                <p className="text-sm text-muted-foreground">
+                    {filtered
+                        ? 'No courses match these filters.'
+                        : 'No course identities have been recorded yet.'}
+                </p>
             )}
             {courses.length > 0 && (
                 <RegistryTable

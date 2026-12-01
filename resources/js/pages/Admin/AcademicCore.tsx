@@ -27,6 +27,9 @@ export default function AcademicCore(props: AcademicCoreProps) {
                     course={course}
                     course_total={props.course_total}
                     course_pagination={props.course_pagination}
+                    course_filters={props.course_filters}
+                    course_filter_options={props.course_filter_options}
+                    links={links}
                 />
             ),
         },
@@ -35,7 +38,10 @@ export default function AcademicCore(props: AcademicCoreProps) {
             label: 'Curriculum versions',
             count: props.curricula.length,
             panel: (
-                <CurriculumVersions curricula={props.curricula} />
+                <CurriculumVersions
+                    curricula={props.curricula}
+                    version={props.version}
+                />
             ),
         },
     ];
@@ -46,7 +52,7 @@ export default function AcademicCore(props: AcademicCoreProps) {
             <PageHeader
                 eyebrow="Curriculum and catalogue"
                 title="Curriculum catalogue"
-                description="Course definitions, programme versions and the outcome mapping that QA reports against."
+                description="Course definitions and programme versions, with credit units, level placement and approval evidence."
                 actions={
                     <a
                         className="btn btn-outline"

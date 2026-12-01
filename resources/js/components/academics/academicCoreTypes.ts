@@ -22,6 +22,8 @@ export type CatalogueCourse = {
 export type CurriculumVersion = Choice & {
     code: string;
     programme: string;
+    pathway: string;
+    pathway_code: string;
     level: string;
     units: string;
     version: number;
@@ -29,12 +31,57 @@ export type CurriculumVersion = Choice & {
     approved: string | null;
 };
 
+export type CatalogueRequirement = 'core' | 'elective' | 'general_studies';
+
+export type CatalogueFilters = {
+    q: string | null;
+    level: string | null;
+    semester: number | null;
+    requirement: CatalogueRequirement | null;
+};
+
+export type CatalogueFilterOptions = {
+    levels: string[];
+    semesters: number[];
+    requirements: CatalogueRequirement[];
+};
+
+export type CurriculumVersionCourse = {
+    id: string;
+    code: string;
+    title: string;
+    level: string | null;
+    semester: number | null;
+    category: string | null;
+    credits: string;
+};
+
+export type CurriculumVersionDetail = {
+    id: string;
+    programme: string;
+    programme_code: string;
+    specialisation: string;
+    specialisation_code: string;
+    department: string;
+    version: number;
+    status: AcademicStatus;
+    framework_revision: string | null;
+    approved: string | null;
+    approved_by: string | null;
+    levels: string;
+    units: string;
+    courses: CurriculumVersionCourse[];
+};
+
 export type AcademicCoreProps = {
     links: { workspace: string; structure: string | null; export: string; legacyCatalogue: string };
     courses: CatalogueCourse[];
     course_total: number;
     course_pagination: { previous: string | null; next: string | null };
+    course_filters: CatalogueFilters;
+    course_filter_options: CatalogueFilterOptions;
     course: Course | null;
+    version: CurriculumVersionDetail | null;
     curricula: CurriculumVersion[];
 };
 

@@ -4,6 +4,7 @@ namespace App\Http\Resources\Admin;
 
 use App\Models\AcademicPathway;
 use App\Models\Curriculum;
+use Brick\Math\BigDecimal;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -35,6 +36,9 @@ final class AcademicCoreResource extends JsonResource
                 'next' => $this->coursePageUrl($request, $pages['next']),
             ],
             'course' => $course === null ? null : ['id' => $course->id, 'name' => $course->code],
+            'course_filters' => $data['courseFilters'],
+            'course_filter_options' => $data['courseFilterOptions'],
+            'version' => $this->versionDetail($data['versionDetail']),
             'curricula' => $data['curricula']->map(
                 fn (Curriculum $row) => $this->version($row, $totals[$row->id] ?? null),
             ),
@@ -47,7 +51,12 @@ final class AcademicCoreResource extends JsonResource
             return null;
         }
 
-        return route((string) $request->route()->getName(), ['section' => 'catalogue', 'course_page' => (string) $page], absolute: false);
+        $query = $request->query();
+        unset($query['course'], $query['version'], $query['course_page']);
+        $query['section'] = 'catalogue';
+        $query['course_page'] = (string) $page;
+
+        return route((string) $request->route()->getName(), $query, absolute: false);
     }
 
     public static function curriculumName(Curriculum $version): string
@@ -64,19 +73,72 @@ final class AcademicCoreResource extends JsonResource
      */
     private function version(Curriculum $version, ?array $totals): array
     {
-        $programme = $version->academicPathway->programme;
+        $pathway = $version->academicPathway;
+        $programme = $pathway->programme;
+        $specialization = $pathway->specialization;
 
         return [
             'id' => $version->id,
             'name' => self::curriculumName($version),
             'code' => $programme->code,
             'programme' => $programme->name,
+            'pathway' => $specialization->name,
+            'pathway_code' => "{$specialization->department->code}/{$specialization->code}",
             'level' => self::levelSpan($totals['levels'] ?? []),
             'units' => $totals['units'] ?? '0',
             'version' => (int) $version->version,
             'status' => $version->status->value,
             'approved' => $version->approved_at?->timezone(config('app.timezone'))->format('d M Y'),
         ];
+    }
+
+    /**
+     * The drawer record: pathway identity, approval evidence, totals and assigned courses.
+     *
+     * @param  array{version: Curriculum, assignments: iterable<object>, totals: array{units: string, levels: list<string>}}|null  $detail
+     * @return array<string, mixed>|null
+     */
+    private function versionDetail(?array $detail): ?array
+    {
+        if ($detail === null) {
+            return null;
+        }
+
+        $version = $detail['version'];
+        $pathway = $version->academicPathway;
+        $programme = $pathway->programme;
+        $specialization = $pathway->specialization;
+        $totals = $detail['totals'];
+
+        return [
+            'id' => $version->id,
+            'programme' => $programme->name,
+            'programme_code' => $programme->code,
+            'specialisation' => $specialization->name,
+            'specialisation_code' => "{$specialization->department->code}/{$specialization->code}",
+            'department' => $specialization->department->name,
+            'version' => (int) $version->version,
+            'status' => $version->status->value,
+            'framework_revision' => $version->framework_revision,
+            'approved' => $version->approved_at?->timezone(config('app.timezone'))->format('d M Y'),
+            'approved_by' => $version->approvedBy?->name,
+            'levels' => self::levelSpan($totals['levels']),
+            'units' => $totals['units'],
+            'courses' => collect($detail['assignments'])->map(fn (object $row): array => [
+                'id' => $row->course_id,
+                'code' => $row->code,
+                'title' => $row->title ?: ($row->revision_title ?: 'Untitled course'),
+                'level' => $row->level_label,
+                'semester' => $row->semester_position === null ? null : (int) $row->semester_position,
+                'category' => $row->category,
+                'credits' => self::credits($row->credits),
+            ])->all(),
+        ];
+    }
+
+    private static function credits(mixed $value): string
+    {
+        return (string) BigDecimal::of((string) $value)->strippedOfTrailingZeros();
     }
 
     /**

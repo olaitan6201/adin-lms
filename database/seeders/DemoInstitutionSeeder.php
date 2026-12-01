@@ -11,7 +11,7 @@ use LogicException;
  * The prototype's academic hierarchy: three faculties, seven departments and seven
  * programmes with their curricula. The offering seeder adds the courses and sections.
  */
-final class PrototypeCampusInstitutionSeeder extends Seeder
+final class DemoInstitutionSeeder extends Seeder
 {
     /**
      * Programme code => [title, department code, home level, pathway-only approval].

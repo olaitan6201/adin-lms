@@ -12,7 +12,7 @@ use LogicException;
  * The people behind the prototype campus: 1,692 learners and 95 lecturing staff,
  * of whom 76 hold active accounts, across the seven departments.
  */
-final class PrototypeCampusPeopleSeeder extends Seeder
+final class DemoPeopleSeeder extends Seeder
 {
     private const FIRST = ['Ada', 'Tunde', 'Chioma', 'Emeka', 'Aisha', 'Ibrahim', 'Ngozi', 'Femi', 'Zainab', 'Yusuf', 'Blessing', 'Peter', 'Maryam', 'Chinedu', 'Folake', 'Obinna', 'Halima', 'Segun', 'Amina', 'Kelechi', 'Ifeoma', 'Bola', 'Sadiq', 'Ruth'];
 

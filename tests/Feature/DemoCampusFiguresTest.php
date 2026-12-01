@@ -14,7 +14,7 @@ use Tests\TestCase;
  * The local prototype campus seeds ordinary domain records only; the dashboard
  * derives the prototype's figures from those rows.
  */
-final class PrototypeCampusSeederTest extends TestCase
+final class DemoCampusFiguresTest extends TestCase
 {
     use RefreshDatabase;
 

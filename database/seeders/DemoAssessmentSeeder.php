@@ -13,7 +13,7 @@ use LogicException;
  * audit trail shown on the prototype dashboard. Every row is an ordinary
  * domain record; the dashboard derives its counts from them.
  */
-final class PrototypeCampusAssessmentSeeder extends Seeder
+final class DemoAssessmentSeeder extends Seeder
 {
     public function run(): void
     {

@@ -23,7 +23,12 @@ class DatabaseSeeder extends Seeder
             $this->call(DemoQuestionBankSeeder::class);
         }
         if (app()->environment('local')) {
-            $this->call(PrototypeCampusSeeder::class);
+            $this->call(DemoInstitutionSeeder::class);
+            $this->call(DemoOfferingSeeder::class);
+            $this->call(DemoPeopleSeeder::class);
+            $this->call(DemoLeadershipSeeder::class);
+            $this->call(DemoProgressSeeder::class);
+            $this->call(DemoAssessmentSeeder::class);
         }
     }
 }

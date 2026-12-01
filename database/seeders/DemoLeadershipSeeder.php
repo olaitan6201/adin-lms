@@ -15,7 +15,7 @@ use LogicException;
  * active head and the structure health check finds all seven departments covered.
  * The existing Dean Demo grant on the Faculty of Science is left as granted.
  */
-final class PrototypeCampusAuthoritySeeder extends Seeder
+final class DemoLeadershipSeeder extends Seeder
 {
     public function run(ChangeRoleGrant $grants): void
     {

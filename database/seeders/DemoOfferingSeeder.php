@@ -12,7 +12,7 @@ use LogicException;
  * The prototype's sections: one published offering per curriculum course with its
  * chapter modules, two proposed electives, and the shared register levels.
  */
-final class PrototypeCampusOfferingSeeder extends Seeder
+final class DemoOfferingSeeder extends Seeder
 {
     /** Credits per section in order; the totals equal each programme's unit count. */
     private const array CREDITS = [

@@ -13,7 +13,7 @@ use LogicException;
  * first 61% of registrations open the material, and 61% of the modules carry a
  * completion, so the dashboard's coverage and participation figures agree.
  */
-final class PrototypeCampusProgressSeeder extends Seeder
+final class DemoProgressSeeder extends Seeder
 {
     public function run(): void
     {

@@ -70,6 +70,26 @@ final class AdminCurriculumCatalogueTest extends TestCase
                 ->etc());
     }
 
+    public function test_the_desk_forwards_the_catalogue_filters_to_the_read(): void
+    {
+        $this->academicUser('institutional_admin');
+        $version = $this->pathwayVersion(CurriculumStatus::Approved);
+        $first = Course::factory()->create(['code' => 'ACC201']);
+        $this->revision($first, 1, '3.00000000', CurriculumStatus::Approved);
+        $this->assign($version, $first, 'Year one', 1, '100');
+        $second = Course::factory()->create(['code' => 'ACC202']);
+        $this->revision($second, 1, '3.00000000', CurriculumStatus::Approved);
+        $this->assign($version, $second, 'Year two', 2, '200');
+
+        $this->get(route('admin.curriculum', ['level' => 'Year two', 'semester' => 2]))->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->has('courses', 1)
+                ->where('courses.0.code', 'ACC202')
+                ->where('course_filters.level', 'Year two')
+                ->where('course_filters.semester', 2)
+                ->etc());
+    }
+
     private function revision(Course $course, int $number, string $units, CurriculumStatus $status): void
     {
         DB::table('course_revisions')->insert([
@@ -83,13 +103,13 @@ final class AdminCurriculumCatalogueTest extends TestCase
         ]);
     }
 
-    private function assign(Curriculum $version, Course $course, string $label, int $semester): CurriculumCourse
+    private function assign(Curriculum $version, Course $course, string $label, int $semester, string $code = '100'): CurriculumCourse
     {
         $level = ProgrammeLevel::factory()->create([
             'academic_programme_id' => $version->academic_programme_id,
             'position' => 1,
             'label' => $label,
-            'code' => '100',
+            'code' => $code,
         ]);
         $revision = DB::table('course_revisions')->where('course_id', $course->id)
             ->orderByDesc('revision_number')->value('id');

@@ -23,6 +23,13 @@ final class CurriculumDeskController
                 $request->user(),
                 $request->validated('course'),
                 (int) ($request->validated('course_page') ?? 1),
+                [
+                    'q' => $request->validated('q'),
+                    'level' => $request->validated('level'),
+                    'semester' => $request->validated('semester'),
+                    'requirement' => $request->validated('requirement'),
+                ],
+                $request->validated('version'),
             ))->resolve($request),
         );
     }

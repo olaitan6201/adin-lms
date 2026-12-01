@@ -33,10 +33,10 @@ export function ThreadsPanel({ threads, columns }: { threads: ThreadRead; column
     return (
         <Card
             title="Recent threads"
-            subtitle="Threads needing moderation or a lecturer response"
+            subtitle="The most recent visible threads, newest first, up to fifteen"
             actions={(
                 <Badge tone={threads.hidden > 0 ? 'amber' : 'emerald'}>
-                    {threads.hidden > 0 ? `${threads.hidden} need review` : 'Nothing flagged'}
+                    {threads.hidden > 0 ? `${threads.hidden} posts hidden` : 'No posts hidden'}
                 </Badge>
             )}
         >

@@ -9,7 +9,7 @@ export function GroupsPanel({ groups, columns }: { groups: GroupRow[]; columns: 
     return (
         <Card
             title="Groups"
-            subtitle="Course groups, their members and the space each one works in"
+            subtitle="Course groups and the members recorded for each one"
             actions={(
                 <>
                     <Badge tone="emerald">{`${groups.length} groups`}</Badge>

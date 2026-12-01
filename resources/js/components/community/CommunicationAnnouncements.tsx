@@ -40,7 +40,7 @@ export function AnnouncementsPanel({ announcements, columns, recoveryUrl, body, 
             </Card>
             <Card
                 title="Announcements and notices"
-                subtitle="Lecturer announcements and administrative notices, with optional SMS and push"
+                subtitle="Lecturer announcements and administrative notices, delivered to their audience by email"
                 actions={<Badge tone="slate">{`${announcements.length} notices`}</Badge>}
             >
                 <Table

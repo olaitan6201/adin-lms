@@ -18,7 +18,7 @@ export function MessagesPanel({ conversations, inboxUrl }: {
     return (
         <Card
             title="Messages"
-            subtitle="Lecturer, student and private conversations"
+            subtitle="Private conversations you appear in, newest message first"
             bodyClassName="p-0"
             actions={(
                 <Action size="sm" href={inboxUrl}>

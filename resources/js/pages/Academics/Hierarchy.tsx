@@ -1,8 +1,10 @@
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Button } from '@/components/ui/button';
 import { HierarchyForms } from '../../components/academics/HierarchyForms';
-import { Head, Link } from '@inertiajs/react';
-import RecordForm, { type Choice } from '../../components/academics/RecordForm';
+import { ConfirmDialog } from '@/components/ui/overlays/ConfirmDialog';
+import { Head, Link, router } from '@inertiajs/react';
+import { useState } from 'react';
+import { type Choice } from '../../components/academics/RecordForm';
 import { DeskHeading } from '../../components/academics/DeskHeading';
 import { RegistryPanel } from '@/components/academics/RegistryPanel';
 
@@ -31,6 +33,35 @@ type Props = {
         position: number;
     })[];
 };
+
+function DeleteDepartment({ departmentId }: { departmentId: string }) {
+    const [confirming, setConfirming] = useState(false);
+
+    return (
+        <>
+            <Button
+                type="button"
+                variant="destructive"
+                size="sm"
+                onClick={() => setConfirming(true)}
+            >
+                Delete department
+            </Button>
+            {confirming && (
+                <ConfirmDialog
+                    title="Delete department"
+                    message="This removes the department from the organisation hierarchy."
+                    confirmLabel="Delete department"
+                    onConfirm={() => {
+                        setConfirming(false);
+                        router.delete(`/academics/departments/${departmentId}`);
+                    }}
+                    close={() => setConfirming(false)}
+                />
+            )}
+        </>
+    );
+}
 
 export default function Hierarchy({ manage, faculties, departments, programmes, levels, sessions, semesters }: Props) {
     return (
@@ -77,13 +108,7 @@ export default function Hierarchy({ manage, faculties, departments, programmes, 
                                                         </li>
                                                     ))}
                                             </ul>
-                                            {manage && (
-                                                <RecordForm
-                                                    title="Delete department"
-                                                    action={`/academics/departments/${d.id}`}
-                                                    method="delete"
-                                                />
-                                            )}
+                                            {manage && <DeleteDepartment departmentId={d.id} />}
                                         </CollapsibleContent>
                                     </Collapsible>
                                 ))}

@@ -1,5 +1,7 @@
+import { useState } from 'react';
+import { Link, router } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
-import { Form, Link } from '@inertiajs/react';
+import { ConfirmDialog } from '@/components/ui/overlays/ConfirmDialog';
 import { RecordPanel } from '@/components/shared/records/WorkspaceRecord';
 
 export type ActiveSessionRow = {
@@ -10,7 +12,10 @@ export type ActiveSessionRow = {
     expires_at: string;
 };
 
-function ActiveSession({ session }: { session: ActiveSessionRow }) {
+function ActiveSession({ session, onRevoke }: {
+    session: ActiveSessionRow;
+    onRevoke: () => void;
+}) {
     return (
         <li className="flex flex-wrap items-center justify-between gap-3 py-3">
             <div>
@@ -20,17 +25,14 @@ function ActiveSession({ session }: { session: ActiveSessionRow }) {
                     Last active {new Date(session.last_seen).toLocaleString()} · expires {new Date(session.expires_at).toLocaleString()}
                 </p>
             </div>
-            <Form method="delete" action={`/security/sessions/${session.id}`}>
-                {({ processing }) => (
-                    <Button
-                        variant="destructive"
-                        disabled={processing}
-                        aria-label={`Revoke session ${session.id.slice(-8)} for ${session.full_name}`}
-                    >
-                        Revoke session
-                    </Button>
-                )}
-            </Form>
+            <Button
+                type="button"
+                variant="destructive"
+                aria-label={`Revoke session ${session.id.slice(-8)} for ${session.full_name}`}
+                onClick={onRevoke}
+            >
+                Revoke session
+            </Button>
         </li>
     );
 }
@@ -41,6 +43,8 @@ export function ActiveSessions({ sessions, previous, next }: {
     previous: string | null;
     next: string | null;
 }) {
+    const [pending, setPending] = useState<ActiveSessionRow | null>(null);
+
     return (
         <RecordPanel
             title="Active sessions"
@@ -49,13 +53,25 @@ export function ActiveSessions({ sessions, previous, next }: {
             {!sessions.length && <p>No active sessions.</p>}
             <ol className="divide-y">
                 {sessions.map((s) => (
-                    <ActiveSession key={s.id} session={s} />
+                    <ActiveSession key={s.id} session={s} onRevoke={() => setPending(s)} />
                 ))}
             </ol>
             <div className="flex gap-4">
                 {previous && <Link href={previous}>Previous page</Link>}
                 {next && <Link href={next}>Next page</Link>}
             </div>
+            {pending && (
+                <ConfirmDialog
+                    title="Revoke session"
+                    message={`${pending.full_name} (${pending.email}) must sign in again on that device.`}
+                    confirmLabel="Revoke session"
+                    onConfirm={() => {
+                        setPending(null);
+                        router.delete(`/security/sessions/${pending.id}`);
+                    }}
+                    close={() => setPending(null)}
+                />
+            )}
         </RecordPanel>
     );
 }

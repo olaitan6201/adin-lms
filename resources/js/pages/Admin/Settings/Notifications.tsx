@@ -1,8 +1,9 @@
 import { Head, useForm, router } from '@inertiajs/react';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Action } from '@/components/ui/controls/Action';
 import { Note } from '@/components/ui/feedback/Note';
 import { PageHeader } from '@/components/ui/layout/PageHeader';
+import { ConfirmDialog } from '@/components/ui/overlays/ConfirmDialog';
 import { CategoryRows } from '@/components/settings/notifications/CategoryRows';
 import { DevicesCard } from '@/components/settings/notifications/DevicesCard';
 import { QuietHoursCard } from '@/components/settings/notifications/QuietHoursCard';
@@ -16,6 +17,7 @@ import {
 export default function Notifications(desk: NotificationDesk) {
     const form = useForm<PreferenceDraft>(draftOf(desk));
     const flashRef = useRef<HTMLParagraphElement>(null);
+    const [confirmingSignOut, setConfirmingSignOut] = useState(false);
 
     useEffect(() => {
         if (!desk.flash) {
@@ -137,10 +139,22 @@ export default function Notifications(desk: NotificationDesk) {
                         canSignOut={desk.canSignOutDevices}
                         sessionsUrl={desk.sessionsUrl}
                         processing={form.processing}
-                        signOut={signOutOtherDevices}
+                        signOut={() => setConfirmingSignOut(true)}
                     />
                 </div>
             </div>
+            {confirmingSignOut && (
+                <ConfirmDialog
+                    title="Sign out other devices"
+                    message="Every other signed-in session ends now and those devices must sign in again."
+                    confirmLabel="Sign out devices"
+                    onConfirm={() => {
+                        setConfirmingSignOut(false);
+                        signOutOtherDevices();
+                    }}
+                    close={() => setConfirmingSignOut(false)}
+                />
+            )}
         </main>
     );
 }

@@ -1,7 +1,8 @@
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { RecordHeading, RecordPanel } from '@/components/shared/records/WorkspaceRecord';
 import { Button } from '@/components/ui/button';
-import { Form, Head, Link } from '@inertiajs/react';
+import { ConfirmDialog } from '@/components/ui/overlays/ConfirmDialog';
+import { Head, Link, router } from '@inertiajs/react';
+import { useState } from 'react';
 import { ApproveSharing } from '@/components/guardian/ApproveSharing';
 
 type Entry = {
@@ -19,6 +20,8 @@ type Props = {
 };
 
 function PermissionEntry({ entry }: { entry: Entry }) {
+    const [confirming, setConfirming] = useState(false);
+
     return (
         <li className="py-4 break-words">
             <span className={entry.revoked ? 'badge bg-ink-100 text-ink-700' : 'badge bg-emerald-50 text-emerald-800'}>
@@ -28,22 +31,21 @@ function PermissionEntry({ entry }: { entry: Entry }) {
             <p>Student reference: {entry.student}</p>
             <p>Fields: {entry.fields.join(', ').replaceAll('_', ' ')}</p>
             {!entry.revoked && (
-                <Collapsible>
-                    <CollapsibleTrigger asChild>
-                        <Button variant="outline" type="button">
-                            Revoke access
-                        </Button>
-                    </CollapsibleTrigger>
-                    <CollapsibleContent className="py-2">
-                        <Form method="delete" action={`/guardian/permissions/${entry.id}`}>
-                            {({ processing }) => (
-                                <Button variant="destructive" disabled={processing}>
-                                    Confirm revocation
-                                </Button>
-                            )}
-                        </Form>
-                    </CollapsibleContent>
-                </Collapsible>
+                <Button variant="outline" type="button" onClick={() => setConfirming(true)}>
+                    Revoke access
+                </Button>
+            )}
+            {confirming && (
+                <ConfirmDialog
+                    title="Revoke guardian access"
+                    message={`${entry.guardian} will no longer see ${entry.student}'s completed lesson count.`}
+                    confirmLabel="Revoke access"
+                    onConfirm={() => {
+                        setConfirming(false);
+                        router.delete(`/guardian/permissions/${entry.id}`);
+                    }}
+                    close={() => setConfirming(false)}
+                />
             )}
         </li>
     );

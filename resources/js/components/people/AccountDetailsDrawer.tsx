@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Form } from '@inertiajs/react';
+import { router } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
 import { RegistryPanel } from '@/components/academics/RegistryPanel';
 import { Drawer } from '@/components/ui/overlays/DialogDrawer';
+import { ConfirmDialog } from '@/components/ui/overlays/ConfirmDialog';
 import { Note } from '@/components/ui/feedback/Note';
 import { Badge } from '@/components/ui/data-display/Badge';
 import { AccountIdentityCard } from './AccountIdentityCard';
@@ -11,12 +12,14 @@ import { StatusBadge } from './AccountRow';
 import { AccountStatusControl } from './AccountStatusControl';
 import { InitialsAvatar } from './PersonAvatar';
 import { roleLabel, scopeLabel } from './labels';
-import type { AccessDetails, AccountSummary, PeoplePermissions } from './types';
+import type { AccessDetails, AccountSession, AccountSummary, PeoplePermissions } from './types';
 
 function SessionsCard({ details, canRevoke }: {
     details: AccessDetails;
     canRevoke: boolean;
 }) {
+    const [pending, setPending] = useState<AccountSession | null>(null);
+
     return (
         <RegistryPanel title="Active sessions" subtitle="Revoke any session that should no longer be valid">
             {details.sessions.length ? (
@@ -32,23 +35,32 @@ function SessionsCard({ details, canRevoke }: {
                             {session.current ? (
                                 <Badge tone="emerald">Current</Badge>
                             ) : canRevoke ? (
-                                <Form action={session.revoke_href} method="delete">
-                                    {({ processing }) => (
-                                        <Button
-                                            variant="outline"
-                                            size="sm"
-                                            disabled={processing}
-                                        >
-                                            Revoke
-                                        </Button>
-                                    )}
-                                </Form>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => setPending(session)}
+                                >
+                                    Revoke
+                                </Button>
                             ) : null}
                         </li>
                     ))}
                 </ul>
             ) : (
                 <p>No active sessions.</p>
+            )}
+            {pending && (
+                <ConfirmDialog
+                    title="Revoke session"
+                    message="The session ends now and its device must sign in again."
+                    confirmLabel="Revoke session"
+                    onConfirm={() => {
+                        setPending(null);
+                        router.delete(pending.revoke_href);
+                    }}
+                    close={() => setPending(null)}
+                />
             )}
         </RegistryPanel>
     );

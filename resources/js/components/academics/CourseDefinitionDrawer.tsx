@@ -1,42 +1,33 @@
 import { Form } from '@inertiajs/react';
 import { useId } from 'react';
 import { FormFeedback } from '@/components/forms/FormFeedback';
+import { Action } from '@/components/ui/controls/Action';
+import { Drawer } from '@/components/ui/overlays/DialogDrawer';
 import { CoreEditor } from './CoreEditor';
 import { CourseDefinitionFields } from './CourseDefinitionFields';
 import { CourseRevisionRecord, revisionFields } from './CourseRevisionRecord';
-import { Action } from '@/components/ui/controls/Action';
-import { Drawer } from '@/components/ui/overlays/DialogDrawer';
-import {
-    statusLabel,
-    type AcademicCoreProps,
-    type CatalogueCourse,
-    type CourseRevision,
-} from './academicCoreTypes';
+import type { Choice } from './RecordForm';
+import { statusLabel, type AcademicCoreProps, type CatalogueCourse } from './academicCoreTypes';
 
 type DrawerProps = {
     course: NonNullable<AcademicCoreProps['course']>;
     entry: CatalogueCourse;
+    levels: Choice[];
     edit: boolean;
     approve: boolean;
-    actions: Pick<AcademicCoreProps['actions'], 'revisionStore' | 'revisions'>;
+    actions: Pick<AcademicCoreProps['actions'], 'revisionStore' | 'revisions' | 'definitions'>;
     close: () => void;
 };
 
-export function CourseDefinitionDrawer({ entry, course, edit, approve, actions, close }: DrawerProps) {
+export function CourseDefinitionDrawer({ entry, course, levels, edit, approve, actions, close }: DrawerProps) {
     const formId = useId();
-    const latest = course.revisions[0] ?? null;
-    const update = latest === null ? undefined : actions.revisions[latest.id]?.update;
-    const editable = edit && latest?.status === 'draft' && update !== undefined;
-    const placement = entry.semester === null ? entry.level : `${entry.level} S${entry.semester}`;
+    const update = actions.definitions[course.id];
+    const editable = edit && entry.editable && update !== undefined;
 
     return (
         <Drawer
-            title={`${course.name} · ${latest?.title ?? 'No revision recorded'}`}
-            subtitle={[
-                latest === null ? 'No revision' : statusLabel[latest.status],
-                latest === null ? '— credit units' : `${latest.standard_units} credit units`,
-                placement === null ? 'Not placed' : placement,
-            ].join(' · ')}
+            title={`${course.name} · ${entry.title ?? 'Untitled course'}`}
+            subtitle={subtitle(entry)}
             close={close}
             footer={
                 <>
@@ -46,7 +37,7 @@ export function CourseDefinitionDrawer({ entry, course, edit, approve, actions, 
                     >
                         Close
                     </Action>
-                    {editable ? (
+                    {editable && update ? (
                         <button
                             type="submit"
                             form={formId}
@@ -55,16 +46,14 @@ export function CourseDefinitionDrawer({ entry, course, edit, approve, actions, 
                             Save
                         </button>
                     ) : (
-                        <span className="flex items-center gap-2">
-                            <button
-                                type="button"
-                                disabled
-                                className="btn btn-primary"
-                            >
-                                Save
-                            </button>
-                            <span className="text-[12px] leading-relaxed text-ink-400">{saveReason(edit, latest)}</span>
-                        </span>
+                        <button
+                            type="button"
+                            disabled
+                            title={saveHint(edit, entry)}
+                            className="btn btn-primary"
+                        >
+                            Save
+                        </button>
                     )}
                 </>
             }
@@ -79,9 +68,8 @@ export function CourseDefinitionDrawer({ entry, course, edit, approve, actions, 
                     {({ errors }) => (
                         <FormFeedback errors={errors}>
                             <CourseDefinitionFields
-                                code={course.name}
                                 entry={entry}
-                                latest={latest}
+                                levels={levels}
                                 editable={editable}
                                 errors={errors}
                             />
@@ -90,9 +78,8 @@ export function CourseDefinitionDrawer({ entry, course, edit, approve, actions, 
                 </Form>
             ) : (
                 <CourseDefinitionFields
-                    code={course.name}
                     entry={entry}
-                    latest={latest}
+                    levels={levels}
                     editable={false}
                 />
             )}
@@ -126,14 +113,28 @@ export function CourseDefinitionDrawer({ entry, course, edit, approve, actions, 
     );
 }
 
-function saveReason(edit: boolean, latest: CourseRevision | null): string {
+function subtitle(entry: CatalogueCourse): string {
+    const placement = entry.level === null
+        ? 'Not placed'
+        : entry.semester === null
+            ? `Level ${entry.level}`
+            : `Level ${entry.level}, Semester ${entry.semester}`;
+
+    return [
+        entry.state === null ? null : statusLabel[entry.state],
+        entry.units === null ? null : `${entry.units} credit units`,
+        placement,
+    ].filter(Boolean).join(' · ');
+}
+
+function saveHint(edit: boolean, entry: CatalogueCourse): string {
     if (!edit) {
         return 'This account cannot change course definitions.';
     }
 
-    if (latest === null) {
-        return 'Add a revision before saving the definition.';
+    if (entry.entry_id === null) {
+        return 'Place the course in a curriculum version before saving the definition.';
     }
 
-    return 'Only a draft revision can be edited.';
+    return 'Only a course in a draft curriculum version can be edited here.';
 }

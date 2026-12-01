@@ -1,5 +1,5 @@
 import { Head, router, usePage } from '@inertiajs/react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { CourseCatalogue } from '@/components/academics/CourseCatalogue';
 import { CurriculumAdoptions } from '@/components/academics/CurriculumAdoptions';
 import { CurriculumVersions } from '@/components/academics/CurriculumVersions';
@@ -13,14 +13,25 @@ import {
 } from '@/components/academics/academicCoreLocation';
 import type { AcademicCoreProps } from '@/components/academics/academicCoreTypes';
 import { Action } from '@/components/ui/controls/Action';
+import { toast, Toaster } from '@/components/ui/feedback/Toaster';
 import { PageHeader } from '@/components/ui/layout/PageHeader';
 import { Sections } from '@/components/ui/navigation/Sections';
 
 export default function AcademicCore(props: AcademicCoreProps) {
-    const { edit, approve, links, actions, course, curriculum } = props;
+    const { edit, approve, links, actions, course, curriculum, flash } = props;
     const page = usePage();
     const [section, setSection] = useState<Section>(() => requestedSection(page.url));
     const [mappingOpen, setMappingOpen] = useState(() => requestedDrawer(page.url));
+
+    useEffect(() => {
+        if (!flash) {
+            return;
+        }
+
+        toast(flash);
+        router.replaceProp('flash', null);
+    }, [flash]);
+
     const items = [
         {
             id: 'catalogue' as const,
@@ -32,6 +43,7 @@ export default function AcademicCore(props: AcademicCoreProps) {
                     courses={props.courses}
                     course={course}
                     departments={props.departments}
+                    levels={props.levels}
                     curriculum={curriculum}
                     edit={edit}
                     approve={approve}
@@ -134,6 +146,7 @@ export default function AcademicCore(props: AcademicCoreProps) {
                     close={closeMapping}
                 />
             )}
+            <Toaster />
         </main>
     );
 }

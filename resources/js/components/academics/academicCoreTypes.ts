@@ -17,14 +17,20 @@ type Course = Choice & { revisions: CourseRevision[] };
 
 export type CatalogueCourse = Choice & {
     code: string;
+    entry_id: string | null;
+    curriculum_id: string | null;
     title: string | null;
     units: string | null;
     level: string | null;
+    level_id: string | null;
     semester: number | null;
     requirement: 'core' | 'elective' | 'general_studies' | null;
     prerequisite: string | null;
+    prerequisite_names: string[];
     state: AcademicStatus | null;
-    revision: string | null;
+    description: string | null;
+    learning_outcomes: string[];
+    editable: boolean;
 };
 
 export type CurriculumEntry = {
@@ -101,6 +107,7 @@ type Actions = {
     fork: string | null;
     cohort: string;
     adoption: string;
+    definitions: Record<string, string>;
 };
 
 export type AcademicCoreProps = {
@@ -108,6 +115,7 @@ export type AcademicCoreProps = {
     approve: boolean;
     links: { workspace: string; structure: string | null; legacyCatalogue: string };
     departments: Choice[];
+    levels: Choice[];
     courses: CatalogueCourse[];
     pathways: Choice[];
     sessions: Choice[];
@@ -116,6 +124,7 @@ export type AcademicCoreProps = {
     curricula: CurriculumVersion[];
     curriculum: Curriculum | null;
     actions: Actions;
+    flash: string | null;
 };
 
 export const statusLabel = {

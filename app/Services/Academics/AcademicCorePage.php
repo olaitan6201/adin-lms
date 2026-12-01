@@ -4,6 +4,7 @@ namespace App\Services\Academics;
 
 use App\Enums\PermissionCode;
 use App\Enums\StructureRegisterStatus;
+use App\Models\AcademicLevel;
 use App\Models\AcademicPathway;
 use App\Models\AcademicSession;
 use App\Models\Course;
@@ -40,6 +41,7 @@ final class AcademicCorePage
             'approve' => $approve,
             'structure' => $this->authority->institutionAllows($actor, PermissionCode::AcademicsManage),
             'departments' => Department::query()->orderBy('name')->orderBy('code')->get(['id', 'name', 'code']),
+            'levels' => AcademicLevel::query()->orderBy('label')->get(['id', 'label']),
             'courses' => $this->catalogue->read(),
             'pathways' => AcademicPathway::query()
                 ->where('status', StructureRegisterStatus::Active)

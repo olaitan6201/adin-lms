@@ -21,6 +21,12 @@ final class AcademicCoreActionsResource extends JsonResource
             'curriculumStore' => route('admin.academic-core.curricula.store', absolute: false),
             'cohort' => route('admin.academic-core.cohorts.store', absolute: false),
             'adoption' => route('admin.academic-core.adoptions.store', absolute: false),
+            'definitions' => (object) collect($this->resource['courses'] ?? [])
+                ->filter(fn (array $row): bool => ($row['entry_id'] ?? null) !== null)
+                ->mapWithKeys(fn (array $row): array => [
+                    $row['id'] => route('admin.academic-core.definitions.update', $row['entry_id'], false),
+                ])
+                ->all(),
             'assignmentUpdates' => $version === null ? (object) [] : (object) $this->resource['curriculum']['entries']->mapWithKeys(
                 fn ($entry) => [$entry->id => route('admin.academic-core.curricula.assignments.update', [$version->id, $entry->id], false)],
             )->all(),

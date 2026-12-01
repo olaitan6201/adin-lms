@@ -8,12 +8,15 @@ import { NewCourseDrawer } from './NewCourseDrawer';
 import { RegistryPanel, RegistryTable } from './RegistryPanel';
 import type { AcademicCoreProps } from './academicCoreTypes';
 
-type CatalogueProps = Pick<AcademicCoreProps, 'courses' | 'course' | 'departments' | 'edit' | 'approve' | 'curriculum'> & {
+type CatalogueProps = Pick<
+    AcademicCoreProps,
+    'courses' | 'course' | 'departments' | 'levels' | 'edit' | 'approve' | 'curriculum'
+> & {
     workspace: string;
-    actions: Pick<AcademicCoreProps['actions'], 'courseStore' | 'revisionStore' | 'revisions'>;
+    actions: Pick<AcademicCoreProps['actions'], 'courseStore' | 'revisionStore' | 'revisions' | 'definitions'>;
 };
 
-export function CourseCatalogue({ workspace, courses, course, departments, edit, approve, curriculum, actions }: CatalogueProps) {
+export function CourseCatalogue({ workspace, courses, course, departments, levels, edit, approve, curriculum, actions }: CatalogueProps) {
     const [adding, setAdding] = useState(false);
     const selected = courses.find((entry) => entry.id === course?.id) ?? null;
 
@@ -57,11 +60,11 @@ export function CourseCatalogue({ workspace, courses, course, departments, edit,
                     {courses.map((entry) => (
                         <tr key={entry.id}>
                             <td className="font-mono text-[12px] font-medium text-ink-700">{entry.code}</td>
-                            <td className="font-medium text-ink-800">{entry.title ?? 'No revision recorded'}</td>
+                            <td className="font-medium text-ink-800">{entry.title ?? 'Untitled course'}</td>
                             <td className="tnum text-[13px]">{entry.units ?? '—'}</td>
                             <td className="text-[13px] text-ink-500">{placement(entry)}</td>
                             <td>{requirementBadge(entry)}</td>
-                            <td className="text-[13px] text-ink-500">{entry.prerequisite ?? 'None'}</td>
+                            <td className="text-[13px] text-ink-500">{entry.prerequisite ?? '-'}</td>
                             <td>{stateBadge(entry)}</td>
                             <td className="text-right">
                                 <Link
@@ -80,6 +83,7 @@ export function CourseCatalogue({ workspace, courses, course, departments, edit,
                 <CourseDefinitionDrawer
                     entry={selected}
                     course={course}
+                    levels={levels}
                     edit={edit}
                     approve={approve}
                     actions={actions}

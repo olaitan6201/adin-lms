@@ -130,6 +130,7 @@ Route::middleware(['auth', 'admin'])->group(function (): void {
         Route::controller(AcademicCourseRevisionController::class)->group(function (): void {
             Route::post('courses', 'storeCourse')->middleware('can:edit-academic-core')->name('.courses.store');
             Route::post('courses/{course}/revisions', 'store')->whereUuid('course')->middleware('can:edit-academic-core')->name('.revisions.store');
+            Route::patch('definitions/{entry}', 'updateDefinition')->whereUuid('entry')->middleware('can:edit-academic-core')->name('.definitions.update');
             Route::patch('revisions/{revision}', 'update')->whereUuid('revision')->middleware('can:edit-academic-core')->name('.revisions.update');
             Route::post('revisions/{revision}/review', 'review')->whereUuid('revision')->middleware('can:edit-academic-core')->name('.revisions.review');
             Route::post('revisions/{revision}/approve', 'approve')->whereUuid('revision')->middleware('can:approve-academic-core')->name('.revisions.approve');

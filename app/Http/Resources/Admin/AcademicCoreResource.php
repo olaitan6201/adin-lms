@@ -30,6 +30,7 @@ final class AcademicCoreResource extends JsonResource
                 'legacyCatalogue' => route('academics.curriculum.show', absolute: false),
             ],
             'departments' => $data['departments']->map(fn ($row) => ['id' => $row->id, 'name' => "$row->name ($row->code)"]),
+            'levels' => $data['levels']->map(fn ($row) => ['id' => $row->id, 'name' => $row->label]),
             'courses' => $data['courses'],
             'pathways' => $data['pathways']->map(fn (AcademicPathway $row) => ['id' => $row->id, 'name' => self::pathwayName($row)]),
             'sessions' => $data['sessions']->map(fn ($row) => ['id' => $row->id, 'name' => $row->label]),
@@ -39,7 +40,12 @@ final class AcademicCoreResource extends JsonResource
                 fn (Curriculum $row) => $this->version($row, $totals[$row->id] ?? null),
             ),
             'curriculum' => $curriculum === null ? null : AcademicCoreCurriculumResource::make($curriculum)->resolve($request),
-            'actions' => AcademicCoreActionsResource::make(['course' => $course, 'curriculum' => $curriculum])->resolve($request),
+            'actions' => AcademicCoreActionsResource::make([
+                'course' => $course,
+                'curriculum' => $curriculum,
+                'courses' => $data['courses'],
+            ])->resolve($request),
+            'flash' => $request->session()->get('status'),
         ];
     }
 

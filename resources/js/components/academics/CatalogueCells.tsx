@@ -1,5 +1,5 @@
 import { Badge } from '@/components/ui/data-display/Badge';
-import { categoryLabel, statusLabel, type AcademicStatus, type CatalogueCourse } from './academicCoreTypes';
+import { statusLabel, type AcademicStatus, type CatalogueCourse } from './academicCoreTypes';
 
 const stateTones: Record<AcademicStatus, string> = {
     draft: 'amber',
@@ -12,7 +12,7 @@ export function placement(entry: CatalogueCourse): string {
         return 'Not placed';
     }
 
-    return entry.semester === null ? entry.level : `${entry.level} S${entry.semester}`;
+    return entry.semester === null ? `L${entry.level}` : `L${entry.level} S${entry.semester}`;
 }
 
 export function requirementBadge(entry: CatalogueCourse) {
@@ -22,14 +22,14 @@ export function requirementBadge(entry: CatalogueCourse) {
 
     return (
         <Badge tone={entry.requirement === 'core' ? 'emerald' : 'slate'}>
-            {categoryLabel[entry.requirement]}
+            {entry.requirement === 'core' ? 'Compulsory' : 'Elective'}
         </Badge>
     );
 }
 
 export function stateBadge(entry: CatalogueCourse) {
     if (entry.state === null) {
-        return <Badge tone="slate">No revision</Badge>;
+        return <Badge tone="slate">Not placed</Badge>;
     }
 
     return <Badge tone={stateTones[entry.state]}>{statusLabel[entry.state]}</Badge>;

@@ -56,7 +56,7 @@ export async function openPaper(page: Page, login: string, attempt: string) {
 
 export function questions(db: DatabaseSync, topic: string) {
     const bank = randomUUID();
-    db.prepare("INSERT INTO question_banks SELECT ?,id,? FROM courses WHERE code='DEMO-CSC101'").run(bank, topic);
+    db.prepare("INSERT INTO question_banks (id,course_id,topic) SELECT ?,id,? FROM courses WHERE code='DEMO-CSC101'").run(bank, topic);
     return ['First prompt', 'Second prompt'].map(prompt => {
         const q = randomUUID();
         const version = randomUUID();

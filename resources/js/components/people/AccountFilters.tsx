@@ -20,6 +20,7 @@ export function AccountFilters({ q, filters, directoryHref, exportHref, roleRegi
     roleRegister: RoleRegisterRow[];
 }) {
     const [open, setOpen] = useState(false);
+    const active = [filters.status, filters.role].filter(Boolean).length;
 
     return (
         <Form action={directoryHref} method="get" className="border-b border-ink-100 pb-4">
@@ -42,9 +43,19 @@ export function AccountFilters({ q, filters, directoryHref, exportHref, roleRegi
                                 />
                             </label>
                             <CollapsibleTrigger asChild>
-                                <Button type="button" variant="outline" size="sm">
+                                <Button
+                                    type="button"
+                                    variant={active ? 'default' : 'outline'}
+                                    size="sm"
+                                    aria-label="Filters"
+                                >
                                     <Icon name="filter" />
                                     Filters
+                                    {active > 0 && (
+                                        <span className="rounded-full bg-white/25 px-1.5 py-0.5 text-[11px] leading-none">
+                                            {active}
+                                        </span>
+                                    )}
                                 </Button>
                             </CollapsibleTrigger>
                             <Action icon="download" size="sm" href={exportHref}>

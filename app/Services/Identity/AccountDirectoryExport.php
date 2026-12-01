@@ -8,6 +8,7 @@ use App\Models\AuditLog;
 use App\Models\RoleGrant;
 use App\Models\User;
 use App\Services\Admin\PeopleDeskReadModel;
+use App\Services\Lookups\OfferingLabels;
 use Generator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -28,7 +29,15 @@ final class AccountDirectoryExport
     public function stream(User $actor, Builder $accounts, string $term, ?AccountStatus $status, ?RoleCode $role): StreamedResponse
     {
         $matched = $accounts->orderBy('email')
-            ->with(['roleGrants.role', 'roleGrants.accessScope.faculty:id,name', 'roleGrants.accessScope.department:id,name'])
+            ->with([
+                'roleGrants.role',
+                'roleGrants.accessScope.faculty:id,name',
+                'roleGrants.accessScope.department:id,name',
+                'roleGrants.accessScope.offering.curriculumCourse:id,course_id,title',
+                'roleGrants.accessScope.offering.curriculumCourse.course:id,code',
+                'roleGrants.accessScope.offering.semester:id,position,session_id',
+                'roleGrants.accessScope.offering.semester.session:id,label',
+            ])
             ->get();
         $elapsed = $this->reads->lastActive($matched->pluck('id')->all());
         AuditLog::forceCreate([
@@ -88,12 +97,13 @@ final class AccountDirectoryExport
         }
     }
 
-    /** The faculty or department the account's authority is anchored to, if it has one. */
+    /** The faculty, department or offering the account's authority is anchored to, if it has one. */
     private function unit(User $account): ?string
     {
         foreach ($account->roleGrants as $grant) {
             $scope = $grant->accessScope;
-            $named = $scope?->faculty?->name ?? $scope?->department?->name;
+            $named = $scope?->faculty?->name ?? $scope?->department?->name
+                ?? ($scope?->offering !== null ? OfferingLabels::label($scope->offering) : null);
 
             if ($named !== null && $named !== '') {
                 return $named;

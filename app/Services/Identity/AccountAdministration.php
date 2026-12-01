@@ -79,9 +79,9 @@ class AccountAdministration
         }, 3);
     }
 
-    public function updateRecord(string $actorId, User $account, ?string $email, ?int $idleMinutes): void
+    public function updateRecord(string $actorId, User $account, ?int $idleMinutes): void
     {
-        DB::transaction(function () use ($actorId, $account, $email, $idleMinutes): void {
+        DB::transaction(function () use ($actorId, $account, $idleMinutes): void {
             $accounts = User::whereKey([$actorId, $account->id])
                 ->orderBy('id')
                 ->lockForUpdate()
@@ -93,15 +93,6 @@ class AccountAdministration
             }
 
             $changes = [];
-            if ($email !== null && User::canonicalEmail($email) !== $target->email) {
-                $email = User::canonicalEmail($email);
-                if ($this->lookup->emailQuery($email)->exists()) {
-                    throw new DomainException('An account already uses this email.');
-                }
-
-                $changes['email'] = $email;
-                $target->email = $email;
-            }
             if ($idleMinutes !== null && $idleMinutes !== $target->idle_timeout_minutes) {
                 $changes['idle_timeout'] = $idleMinutes;
                 $target->idle_timeout_minutes = $idleMinutes;
@@ -109,9 +100,6 @@ class AccountAdministration
 
             if ($changes !== []) {
                 $target->save();
-                if (array_key_exists('email', $changes)) {
-                    Password::deleteToken($target);
-                }
                 $this->record($actor->id, $target, 'account.updated', $changes);
             }
         }, 3);

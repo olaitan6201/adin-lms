@@ -3,7 +3,12 @@
 namespace Tests\Feature;
 
 use App\Enums\RoleCode;
+use App\Models\AcademicSession;
 use App\Models\AuditLog;
+use App\Models\Course;
+use App\Models\CurriculumCourse;
+use App\Models\Offering;
+use App\Models\Semester;
 use App\Models\User;
 use App\Services\Authority\ChangeRoleGrant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -37,5 +42,30 @@ final class PeopleDeskExportTest extends TestCase
 
         $this->academicUser('ict_admin');
         $this->get('/admin/people/export')->assertForbidden();
+    }
+
+    public function test_an_offering_scoped_lecturer_exports_the_offering_unit(): void
+    {
+        $this->academicUser('super_admin');
+        $lecturer = User::factory()->create(['email' => 'unit-lecturer@example.test']);
+        $session = AcademicSession::factory()->create(['label' => '2026/2027']);
+        $semester = Semester::factory()->create(['session_id' => $session->id, 'position' => 1]);
+        $course = Course::factory()->create(['code' => 'MTH101']);
+        $listing = CurriculumCourse::factory()->create(['course_id' => $course->id, 'title' => 'Applied Algebra']);
+        $offering = Offering::factory()->create([
+            'external_offering_id' => 'DEMO-MTH101',
+            'curriculum_course_id' => $listing->id,
+            'semester_id' => $semester->id,
+            'section' => 'B',
+        ]);
+        app(ChangeRoleGrant::class)->apply($lecturer->id, RoleCode::Lecturer, "offering:$offering->id", false);
+
+        $content = $this->get('/admin/people/export?q=unit-lecturer@example.test')
+            ->assertOk()
+            ->streamedContent();
+        $this->assertStringContainsString(
+            'unit-lecturer@example.test,unit-lecturer@example.test,lecturer,"MTH101 · Applied Algebra"',
+            $content,
+        );
     }
 }

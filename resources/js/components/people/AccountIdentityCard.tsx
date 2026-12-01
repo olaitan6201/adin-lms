@@ -89,7 +89,7 @@ export function AccountIdentityCard({ account, details, idleMinutes }: {
                         <input className="input" value={account.staff_id ?? 'Not recorded'} readOnly />
                     </Field>
                     <Field label="Email">
-                        <input className="input" name="email" defaultValue={details.account.email} />
+                        <input className="input" value={account.email} readOnly />
                     </Field>
                     <Field label="Role">
                         <select

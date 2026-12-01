@@ -5,6 +5,7 @@ namespace App\Http\Resources\Admin;
 use App\Enums\RoleCode;
 use App\Models\RoleGrant;
 use App\Services\Admin\PeopleDeskReadModel;
+use App\Services\Lookups\OfferingLabels;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -72,12 +73,13 @@ final class AccountSummaryResource extends JsonResource
         ];
     }
 
-    /** The faculty or department the account's authority is anchored to, if it has one. */
+    /** The faculty, department or offering the account's authority is anchored to, if it has one. */
     private function unit(): ?string
     {
         foreach ($this->roleGrants as $grant) {
             $scope = $grant->accessScope;
-            $named = $scope?->faculty?->name ?? $scope?->department?->name;
+            $named = $scope?->faculty?->name ?? $scope?->department?->name
+                ?? ($scope?->offering !== null ? OfferingLabels::label($scope->offering) : null);
 
             if ($named !== null && $named !== '') {
                 return $named;

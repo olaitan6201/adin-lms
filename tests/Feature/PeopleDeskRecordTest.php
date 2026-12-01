@@ -3,11 +3,16 @@
 namespace Tests\Feature;
 
 use App\Enums\RoleCode;
-use App\Models\AuditLog;
+use App\Models\AcademicSession;
+use App\Models\AccessScope;
 use App\Models\AuthSession;
+use App\Models\Course;
+use App\Models\CurriculumCourse;
 use App\Models\Faculty;
+use App\Models\Offering;
 use App\Models\Role;
 use App\Models\RoleGrant;
+use App\Models\Semester;
 use App\Models\User;
 use App\Services\Authority\ChangeRoleGrant;
 use App\Services\Security\WebSessions;
@@ -21,7 +26,7 @@ final class PeopleDeskRecordTest extends TestCase
 {
     use AcademicAccess, RefreshDatabase;
 
-    public function test_super_admin_saves_role_idle_and_email_in_one_record(): void
+    public function test_super_admin_saves_role_and_idle_and_ignores_the_email(): void
     {
         $this->academicUser('super_admin');
         $target = User::factory()->create(['email' => 'record@example.test']);
@@ -36,7 +41,7 @@ final class PeopleDeskRecordTest extends TestCase
 
         $target->refresh();
         $this->assertSame(30, $target->idle_timeout_minutes);
-        $this->assertSame('moved@example.test', $target->email);
+        $this->assertSame('record@example.test', $target->email);
         $this->assertDatabaseHas('role_grants', [
             'user_id' => $target->id,
             'role_id' => Role::query()->where('code', 'dean')->value('id'),
@@ -143,7 +148,7 @@ final class PeopleDeskRecordTest extends TestCase
                 ->where('idle_minutes', (int) config('session.lifetime')));
     }
 
-    public function test_the_email_change_is_audited_with_its_details(): void
+    public function test_the_drawer_save_ignores_email_changes(): void
     {
         $this->academicUser('super_admin');
         $target = User::factory()->create(['email' => 'before@example.test']);
@@ -152,11 +157,47 @@ final class PeopleDeskRecordTest extends TestCase
             ->assertRedirect()
             ->assertSessionHasNoErrors();
 
-        $this->assertSame('after@example.test', $target->fresh()->email);
-        $audit = AuditLog::query()
-            ->where('subject_key', "users:$target->id")
-            ->where('action', 'account.updated')
-            ->sole();
-        $this->assertSame('after@example.test', $audit->details['email']);
+        $this->assertSame('before@example.test', $target->fresh()->email);
+        $this->assertDatabaseMissing('audit_logs', [
+            'subject_key' => "users:$target->id",
+            'action' => 'account.updated',
+        ]);
+    }
+
+    public function test_resaving_an_unchanged_scoped_role_records_its_reference(): void
+    {
+        $this->academicUser('super_admin');
+        $target = User::factory()->create();
+        // The demo seeder records legacy grants directly, so mirror that shape here.
+        $institution = AccessScope::unguarded(fn () => AccessScope::firstOrCreate(['scope_key' => 'institution']));
+        $grant = RoleGrant::unguarded(fn () => RoleGrant::create([
+            'user_id' => $target->id,
+            'role_id' => Role::query()->where('code', RoleCode::Lecturer)->value('id'),
+            'scope_id' => $institution->id,
+        ]));
+        $session = AcademicSession::factory()->create(['label' => '2026/2027']);
+        $semester = Semester::factory()->create(['session_id' => $session->id, 'position' => 1]);
+        $course = Course::factory()->create(['code' => 'CSC101']);
+        $listing = CurriculumCourse::factory()->create(['course_id' => $course->id, 'title' => 'Introduction to Computing']);
+        $offering = Offering::factory()->create([
+            'external_offering_id' => 'DEMO-CSC101',
+            'curriculum_course_id' => $listing->id,
+            'semester_id' => $semester->id,
+            'section' => 'A',
+        ]);
+
+        $this->put("/accounts/$target->id", ['role' => 'lecturer', 'reference' => 'DEMO-CSC101'])
+            ->assertRedirect()
+            ->assertSessionHasNoErrors();
+
+        $this->assertDatabaseMissing('role_grants', ['id' => $grant->id]);
+        $resaved = RoleGrant::query()->where('user_id', $target->id)->sole();
+        $this->assertSame(RoleCode::Lecturer, $resaved->role->code);
+        $this->assertSame("offering:$offering->id", $resaved->accessScope->scope_key);
+        $this->assertDatabaseHas('audit_logs', ['subject_key' => "users:$target->id", 'action' => 'role.revoked']);
+        $this->assertDatabaseHas('audit_logs', ['subject_key' => "users:$target->id", 'action' => 'role.granted']);
+        $this->get("/admin/people?q=$target->email")
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('accounts.0.unit', 'CSC101 · Introduction to Computing'));
     }
 }

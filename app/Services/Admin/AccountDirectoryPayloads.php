@@ -34,7 +34,14 @@ final class AccountDirectoryPayloads
     public function accounts(Paginator $accounts, Request $request, bool $inspectRoles): array
     {
         $accounts->getCollection()
-            ->loadMissing('roleGrants.accessScope.faculty:id,name', 'roleGrants.accessScope.department:id,name');
+            ->loadMissing(
+                'roleGrants.accessScope.faculty:id,name',
+                'roleGrants.accessScope.department:id,name',
+                'roleGrants.accessScope.offering.curriculumCourse:id,course_id,title',
+                'roleGrants.accessScope.offering.curriculumCourse.course:id,code',
+                'roleGrants.accessScope.offering.semester:id,position,session_id',
+                'roleGrants.accessScope.offering.semester.session:id,label',
+            );
         $elapsed = $this->reads->lastActive($accounts->getCollection()->pluck('id')->all());
 
         return array_map(

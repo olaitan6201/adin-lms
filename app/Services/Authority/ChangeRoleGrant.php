@@ -33,7 +33,9 @@ class ChangeRoleGrant
                 throw new InvalidArgumentException('Unknown account or role. Seed the authority catalogue first.');
             }
 
-            $attributes = $this->scopeAttributes($code, $scopeKey);
+            // A revoke only needs the recorded scope row, so a legacy grant whose scope
+            // key predates the role's current scope type can still be replaced.
+            $attributes = $revoke ? [] : $this->scopeAttributes($code, $scopeKey);
             $scope = AccessScope::where('scope_key', $scopeKey)->first();
             if (! $scope && $revoke) {
                 return;

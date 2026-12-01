@@ -6,6 +6,7 @@ use App\Enums\AccountStatus;
 use App\Enums\PermissionCode;
 use App\Enums\ReferenceKind;
 use App\Enums\RoleCode;
+use App\Enums\ScopeType;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\AccountSearchRequest;
 use App\Http\Requests\Admin\InviteAccountRequest;
@@ -162,9 +163,10 @@ class AccountDirectoryController extends Controller
 
     /**
      * The person drawer's Save changes: the identity card fields the prototype makes
-     * editable. The role assignment replaces the account's first grant; the idle
-     * timeout and email are account administration. One transaction, so a failure in
-     * one field leaves the others untouched.
+     * editable. Staff ID and email are immutable; the role assignment replaces the
+     * account's first grant, and re-saving a scoped role with a reference re-records
+     * its scope. One transaction, so a failure in one field leaves the others
+     * untouched.
      */
     public function save(
         UpdateAccountRecordRequest $request,
@@ -174,18 +176,23 @@ class AccountDirectoryController extends Controller
     ): RedirectResponse {
         $data = $request->validated();
         $role = filled($data['role'] ?? null) ? RoleCode::from($data['role']) : null;
+        $reference = $data['reference'] ?? '';
         $current = RoleGrant::query()->where('user_id', $account->id)->first();
 
         try {
-            DB::transaction(function () use ($request, $account, $access, $administration, $data, $role, $current): void {
+            DB::transaction(function () use ($request, $account, $access, $administration, $role, $reference, $current, $data): void {
                 $administration->updateRecord(
                     $request->user()->id,
                     $account,
-                    filled($data['email'] ?? null) ? $data['email'] : null,
                     $data['idle_minutes'] ?? null,
                 );
 
-                if ($role === null || ($current?->role->code === $role)) {
+                if ($role === null) {
+                    return;
+                }
+
+                $roleUnchanged = $current?->role->code === $role;
+                if ($roleUnchanged && (! filled($reference) || $role->scope() === ScopeType::Institution)) {
                     return;
                 }
 
@@ -198,7 +205,7 @@ class AccountDirectoryController extends Controller
                 if ($current !== null) {
                     $access->revoke($request->user(), $account, $current->id);
                 }
-                $access->grant($request->user(), $account, $role, $data['reference'] ?? '');
+                $access->grant($request->user(), $account, $role, $reference);
             });
         } catch (DomainException $error) {
             throw ValidationException::withMessages(['record' => $error->getMessage()]);

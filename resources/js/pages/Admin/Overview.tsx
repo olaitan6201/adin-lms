@@ -75,7 +75,7 @@ export default function Overview({ overview }: { overview: AdminOverviewData }) 
                         <Section
                             title="Course delivery activity"
                             subtitle={delivery.subtitle}
-                            actions={<Badge tone="emerald">{delivery.live} live</Badge>}
+                            actions={<Badge tone="emerald">{delivery.live} approved</Badge>}
                         >
                             <DeliveryColumns
                                 labels={delivery.labels}

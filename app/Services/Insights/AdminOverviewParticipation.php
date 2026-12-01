@@ -7,7 +7,7 @@ use Illuminate\Database\Query\Builder;
 
 /**
  * Completion by faculty: the share of current registrations whose student has
- * completed any published course material.
+ * completed at least one published lesson.
  */
 final class AdminOverviewParticipation
 {
@@ -42,7 +42,7 @@ final class AdminOverviewParticipation
 
         return [
             'metrics' => $metrics,
-            'summary' => 'Share of published course material completed by enrolled students.',
+            'summary' => 'Share of enrolled students who have completed at least one published lesson.',
             'note' => $this->note($metrics),
         ];
     }
@@ -58,7 +58,7 @@ final class AdminOverviewParticipation
         $institution = (int) round(collect($metrics)->avg('value'));
         $gap = $institution - $weakest['value'];
 
-        return "{$weakest['label']} trails the institution by {$gap} points on material completion.";
+        return "{$weakest['label']} trails the faculty average by {$gap} points on lesson completion.";
     }
 
     private function share(int $completed, int $registrations): int

@@ -51,8 +51,8 @@ export function Approvals({ approvals }: { approvals: AdminOverviewData['approva
     return (
         <Card
             title="Approval queue"
-            subtitle="Items waiting on a decision from an authorised role"
-            actions={<Badge tone="amber">{approvals.length} open</Badge>}
+            subtitle="Up to twelve items awaiting an officer's action, grouped by source"
+            actions={<Badge tone="amber">{approvals.length} listed</Badge>}
         >
             <Table
                 columns={['Item', 'Type', 'Requested by', 'Waiting', 'Action']}

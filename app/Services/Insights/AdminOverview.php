@@ -57,7 +57,7 @@ final class AdminOverview
             'examinations' => $examinations,
             'canManageExams' => $canManageExams,
             'delivery' => [
-                'subtitle' => 'Active course offerings at each month end',
+                'subtitle' => 'Published offerings, counted from the month they were approved',
                 'labels' => $series['delivery_labels'],
                 'periods' => $series['delivery_periods'],
                 'values' => $series['delivery'],

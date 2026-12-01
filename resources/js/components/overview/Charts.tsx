@@ -153,7 +153,7 @@ export function DeliveryColumns({ labels, periods, values, unit }: DeliveryColum
             viewBox="0 0 520 210"
             className="h-auto w-full"
             role="img"
-            aria-label="Active course offerings by month"
+            aria-label="Published offerings by approval month"
         >
             {[12, 97, 182].map((y) => (
                 <line

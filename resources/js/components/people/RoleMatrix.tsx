@@ -9,12 +9,12 @@ export function RoleMatrix({ rows, permissionCodes }: {
     return (
         <>
             <div
-                className="hidden overflow-x-auto focus-visible:ring-inset focus-visible:ring-offset-0 md:block"
+                className="relative hidden overflow-x-auto focus-visible:ring-inset focus-visible:ring-offset-0 md:block"
                 tabIndex={0}
                 role="region"
                 aria-label="Permission matrix, role columns"
             >
-                <table className="tbl min-w-full">
+                <table className="tbl">
                     <caption className="sr-only">
                         Permission grants by role. Permitted means the role carries the permission.
                     </caption>
@@ -27,7 +27,7 @@ export function RoleMatrix({ rows, permissionCodes }: {
                                 <th
                                     key={role.code}
                                     scope="col"
-                                    className="whitespace-normal align-bottom"
+                                    className="whitespace-nowrap align-bottom"
                                 >
                                     <span className="block">{roleLabel(role.code)}</span>
                                     <span className="block text-xs font-normal text-ink-500">

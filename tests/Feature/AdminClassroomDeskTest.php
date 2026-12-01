@@ -22,6 +22,7 @@ final class AdminClassroomDeskTest extends TestCase
         parent::setUp();
         $this->seed(DemoCampusSeeder::class);
         $this->offering = Offering::whereExternalOfferingId('DEMO-CSC101-2026-1')->firstOrFail();
+        $this->travelTo(CarbonImmutable::parse('2026-11-24 10:00', config('app.timezone')));
     }
 
     public function test_the_desk_reads_sessions_with_their_offering_context(): void

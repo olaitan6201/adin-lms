@@ -21,7 +21,7 @@ export function DataProtectionTab({
         <div className="space-y-5">
             <RegistryPanel
                 title="Data protection and retention"
-                subtitle="Personal data is restricted, stored securely, and deleted or archived on schedule"
+                subtitle="Personal data is reached through scoped authority; deletion runs case by case, never on a schedule"
                 actions={
                     <Badge tone={privacy.openCases > 0 ? 'amber' : 'emerald'}>
                         {privacy.openCases} open of {privacy.totalCases} cases
@@ -73,8 +73,8 @@ export function DataProtectionTab({
                     </li>
                 </ul>
                 <Note tone="sky">
-                    Education is treated as a designated major-importance sector for data protection purposes. The
-                    data protection officer reports to the institutional register.
+                    The register records cases, approvals and receipts only. It holds no sector classification and no
+                    data protection officer record.
                 </Note>
             </RegistryPanel>
             <div className="grid items-start gap-5 lg:grid-cols-2">

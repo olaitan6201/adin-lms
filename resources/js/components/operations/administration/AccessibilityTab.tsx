@@ -4,22 +4,34 @@ import { Icon } from '@/components/icons/Icon';
 import { Note } from '@/components/ui/feedback/Note';
 
 const SHIPPED: [string, string][] = [
-    ['Landmarks and skip link', 'A skip link and a main landmark are part of the portal chrome on every page.'],
+    [
+        'Landmarks and skip link',
+        'A skip link sits at the top of the portal chrome, and each page puts its content in a main landmark.',
+    ],
     ['Named controls', 'Icon-only buttons carry accessible labels; dialogs and drawers close by name and Escape.'],
     ['Visible focus', 'Focus rings are preserved for keyboard users, including inside tabs and segmented controls.'],
     ['Keyboard reachability', 'Tabs, tables and panels move with Tab; Enter or Space activates the focused control.'],
-    ['Command search', 'Ctrl or Cmd with K opens the portal search from anywhere.'],
+    ['Command search', 'Ctrl or Cmd with K opens the portal search, except while another dialog or sheet is open.'],
     ['Text scale', 'The workspace top bar offers a three-step text size control that persists per device.'],
     ['Reduced motion', 'Animation and transition durations collapse when the platform asks for reduced motion.'],
 ];
 
 const NOT_EVIDENCED: [string, string][] = [
-    ['Automated accessibility checks', 'No axe-style scan runs in the build pipeline, so nothing is machine-verified.'],
+    ['Automated accessibility checks', 'No axe-style scan runs in the build pipeline, so no rule set is checked across the portal.'],
     ['Screen reader behaviour', 'Announcement order and live-region wording need testing with assistive technology.'],
-    ['Colour contrast', 'Contrast ratios have not been measured with a tool; the palette was chosen by eye.'],
-    ['320 pixel reflow', 'Layout checks stop at the tested breakpoints; 320 pixels is not evidenced.'],
+    [
+        'Colour contrast',
+        'Contrast is computed for shell text, form borders and submit buttons in the Playwright suite; no page-wide ratio pass exists.',
+    ],
+    [
+        '320 pixel reflow',
+        'The shell, structure, examination setup and report pages are reflowed at 320 pixels; the other desks are not.',
+    ],
     ['Target size', 'Pointer targets are not measured against the 24 by 24 CSS pixel criterion.'],
-    ['Examination keyboard trap', 'The candidate runner binds keys during a paper; the escape behaviour is not yet specified.'],
+    [
+        'Examination keyboard behaviour',
+        'The portal has no in-browser examination paper yet, so there is no candidate keyboard flow to assess.',
+    ],
 ];
 
 function tile(label: string, value: string, tone: string) {

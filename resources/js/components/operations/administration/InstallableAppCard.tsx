@@ -8,7 +8,8 @@ const PWA_AREAS: [string, string][] = [
     ],
     [
         'Service worker',
-        'Registered in secure contexts. Every request is fetched live; an unreachable server answers with a static connection-unavailable page.',
+        'Registered in secure contexts. Same-origin page requests are fetched live; a failed visit falls back to a'
+        + ' static offline page.',
     ],
     [
         'Icon set',

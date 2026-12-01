@@ -85,6 +85,24 @@ final class PeopleDeskAccessTest extends TestCase
             ->assertInertia(fn (AssertableInertia $page) => $page->where('access', null));
     }
 
+    public function test_off_page_deep_links_stay_closed_without_role_inspection(): void
+    {
+        $this->academicUser();
+        $target = User::factory()->create(['email' => 'off-page@example.test']);
+        app(ChangeRoleGrant::class)->apply($target->id, RoleCode::Registrar, 'institution', false);
+
+        $this->get("/admin/people?q=absent&account=$target->id")
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('access', null)
+                ->where('permissions.inspect_roles', false)
+                ->has('accounts', 0));
+
+        $this->get('/admin/people?account=01aaaaaa-aaaa-7aaa-aaaa-aaaaaaaaaaaa')
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('access', null));
+    }
+
     public function test_the_drawer_role_options_exclude_the_setup_role(): void
     {
         $this->academicUser('super_admin');

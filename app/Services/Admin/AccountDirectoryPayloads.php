@@ -56,6 +56,8 @@ final class AccountDirectoryPayloads
     /**
      * The person drawer payload, loaded only when the request names one account the
      * actor may inspect: never the setup super-admin accounts or the actor's own record.
+     * The account's register-row summary rides along, so the drawer also opens from a
+     * direct link to an account outside the loaded register page.
      */
     public function person(Request $request, ?string $accountId, bool $inspectRoles): ?array
     {
@@ -73,8 +75,21 @@ final class AccountDirectoryPayloads
         }
 
         $details = $this->access->details($request->user(), $account);
+        $account->loadMissing(
+            'lecturer:id,user_id,staff_number',
+            'student:id,user_id,matric_number',
+            'roleGrants.role:id,code',
+            'roleGrants.accessScope.faculty:id,name',
+            'roleGrants.accessScope.department:id,name',
+            'roleGrants.accessScope.offering.curriculumCourse:id,course_id,title',
+            'roleGrants.accessScope.offering.curriculumCourse.course:id,code',
+            'roleGrants.accessScope.offering.semester:id,position,session_id',
+            'roleGrants.accessScope.offering.semester.session:id,label',
+        );
+        $access = (new AccountAccessResource($details))->resolve($request);
+        $access['summary'] = (new AccountSummaryResource($account))->withRoles()->resolve($request);
 
-        return (new AccountAccessResource($details))->resolve($request);
+        return $access;
     }
 
     /**

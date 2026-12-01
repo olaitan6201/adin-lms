@@ -46,6 +46,7 @@ export type AccessDetails = {
         email: string;
         idle_minutes: number | null;
     };
+    summary: AccountSummary;
     editable: boolean;
     roles: {
         code: string;

@@ -69,7 +69,9 @@ export function AccountsTab({
     const [inviting, setInviting] = useState(false);
     const [pending, setPending] = useState(false);
     const openAccount = new URLSearchParams(url.split('?')[1] ?? '').get('account');
-    const selected = accounts.find((account) => account.id === openAccount) ?? null;
+    const fromPage = accounts.find((account) => account.id === openAccount) ?? null;
+    const linked = access !== null && access.summary.id === openAccount ? access.summary : null;
+    const selected = fromPage ?? linked;
     const columns = permissions.inspect_roles
         ? ['Person', 'Role', { label: 'Unit', minWidth: '7rem' }, 'MFA', 'Last active', 'Status', { label: 'Actions', width: '100px' }]
         : ['Person', { label: 'Unit', minWidth: '7rem' }, 'MFA', 'Last active', 'Status', { label: 'Actions', width: '100px' }];

@@ -38,6 +38,11 @@ final class PeopleDeskAccessTest extends TestCase
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->where('access.account.id', $target->id)
                 ->where('access.account.full_name', $target->full_name)
+                ->where('access.summary.id', $target->id)
+                ->where('access.summary.full_name', $target->full_name)
+                ->where('access.summary.email', $target->email)
+                ->where('access.summary.unit', 'Institution-wide')
+                ->where('access.summary.roles.0.code', 'registrar')
                 ->where('access.editable', true)
                 ->has('access.grants', 1)
                 ->where('access.grants.0.role', 'registrar')
@@ -52,6 +57,11 @@ final class PeopleDeskAccessTest extends TestCase
                 ->where('permissions.revoke_sessions', true)
                 ->where('idle_minutes', (int) config('session.lifetime'))
                 ->missing('access.sessions.0.expires_at'));
+
+        $this->get("/admin/people?q=not-on-page&account=$target->id")
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('access.summary.id', $target->id)
+                ->where('access.summary.roles.0.scope', 'institution'));
 
         $this->get('/admin/people')
             ->assertInertia(fn (AssertableInertia $page) => $page->where('access', null));

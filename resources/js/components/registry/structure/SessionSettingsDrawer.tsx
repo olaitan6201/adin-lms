@@ -86,8 +86,9 @@ export function SessionSettingsDrawer({ session, semesters, action, close, saved
                             )}
                         </section>
                         <Note>
-                            Roster imports and result publication are scoped to the active session.
-                            Changing these dates does not alter historical records.
+                            Roster imports attach each learner to this session, and the session window decides
+                            which intake the desk counts. Changing these dates does not rewrite imported records
+                            or published results.
                         </Note>
                         <div className="flex justify-end gap-2">
                             <Action onClick={close} variant="outline">Cancel</Action>

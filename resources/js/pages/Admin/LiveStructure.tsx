@@ -45,7 +45,7 @@ export default function LiveStructure(props: StructureProps) {
                 <StructureSessions records={props} edit={open} saved={saved} />
                 <Note>
                     Oversight scopes are inherited: a dean sees every department in the faculty,
-                    a head of department sees only their own department. Scope changes take effect on the next login.
+                    a head of department sees only their own department.
                 </Note>
             </div>
             {selection && (

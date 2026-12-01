@@ -63,7 +63,7 @@ test('structure desk ships the four prototype panels and writes sessions and sco
     await addSession(page, suffix);
 });
 
-async function addSession(page: Parameters<typeof verifyOversight>[0], suffix: string) {
+async function addSession(page: Page, suffix: string) {
     const dialog = page.getByRole('dialog');
     const sessions = card(page, 'Academic sessions and semesters');
     await sessions.getByRole('button', { name: 'Add session', exact: true }).click();
@@ -76,7 +76,7 @@ async function addSession(page: Parameters<typeof verifyOversight>[0], suffix: s
     await expect(session).toContainText('None recorded');
     await session.getByRole('button', { name: `Manage Calendar ${suffix}` }).click();
     await expect(dialog.getByRole('heading', { name: `Calendar ${suffix} session settings` })).toBeVisible();
-    await expect(dialog.getByText('Roster imports and result publication are scoped to the active session.'))
+    await expect(dialog.getByText('Roster imports attach each learner to this session, and the session window decides'))
         .toBeVisible();
     await expect(dialog.getByLabel('Resumption date')).toHaveValue('2028-01-10');
     await dialog.getByLabel('Session label').fill(`Corrected ${suffix}`);

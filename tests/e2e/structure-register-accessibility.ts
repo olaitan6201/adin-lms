@@ -23,11 +23,12 @@ export async function verifyPrototypePanels(page: Page) {
     }
 }
 
-/** The note agrees with admin-structure.js:194; the contradicted wording must not return. */
+/** Grants are re-read on every request, so the sign-in delay claim must not return. */
 export async function verifyInheritedScopeNote(page: Page) {
     const note = page.getByText('Oversight scopes are inherited: a dean sees every department in the faculty,');
     await expect(note).toBeVisible();
     await expect(note).toContainText('a head of department sees only their own department.');
+    await expect(page.getByText('Scope changes take effect on the next login')).toHaveCount(0);
     await expect(page.getByText('not this structure register')).toHaveCount(0);
 }
 

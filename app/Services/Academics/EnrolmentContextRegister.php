@@ -88,7 +88,7 @@ final class EnrolmentContextRegister
             $pin = CurriculumAdoptionDecision::lockForUpdate()->findOrFail($accepted->curriculum_adoption_decision_id);
             $association = $this->preview->enrolmentAssociation($enrolment, $student, $pin, $placement->academic_session_id, lock: true);
             if ($association === null) {
-                $this->reject('The offering needs an exact course link to the approved curriculum. Ask the academic delivery team to verify the link in Delivery links, then try again once it is confirmed.');
+                $this->reject('The offering needs an exact course link to the approved curriculum. Ask the academic delivery team to confirm the offering\'s taught revision against the approved curriculum, then try again once the link is confirmed.');
             }
 
             return EnrolmentAcademicContext::create([

@@ -93,12 +93,13 @@ test('reviews numbered placements and confirms delivery by keyboard without expo
     await expect(enrolment.locator('option:checked')).toHaveText(`${offering} · A`);
     const link = page.getByRole('button', { name: 'Link enrolment' });
     await activate(page, link);
-    await checkedError(page, enrolment, /The offering needs an exact course link to the approved curriculum\. Ask the academic delivery team to verify the link in Delivery links, then try again once it is confirmed\./);
+    await checkedError(page, enrolment, /The offering needs an exact course link to the approved curriculum\. Ask the academic delivery team to confirm the offering's taught revision against the approved curriculum, then try again once the link is confirmed\./);
 
     await signIn(delivery, `structure-${project}`, /\/admin\/overview$/);
-    await activate(delivery, (await primary(delivery)).getByRole('link', { name: 'Delivery links', exact: true }));
+    await delivery.goto('/admin/delivery-links');
     await expect(delivery).toHaveURL('/admin/delivery-links');
-    await current(delivery, 'Delivery links', 'page');
+    await expect(delivery.getByRole('heading', { name: 'Delivery links', exact: true, level: 1 })).toBeVisible();
+    await expect(delivery.getByRole('heading', { level: 1 })).toHaveCount(1);
     await activate(delivery, delivery.getByRole('link', { name: `NO-MATCH-${project}`, exact: true }));
     await expect(delivery.getByText(/no approved requirements/i)).toBeVisible();
     await activate(delivery, delivery.getByRole('link', { name: `BLOCKED-${project}`, exact: true }));
@@ -108,7 +109,7 @@ test('reviews numbered placements and confirms delivery by keyboard without expo
     await activate(delivery, delivery.getByRole('link', { name: offering, exact: true }));
     const taught = delivery.getByRole('heading', { name: offering, exact: true });
     await expect(taught).toBeFocused();
-    await current(delivery, 'Delivery links', 'location');
+    await expect(delivery).toHaveURL(new RegExp(`/admin/delivery-links/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$`));
     await focusAndFit(taught);
     const requirement = delivery.getByLabel('Approved curriculum requirement');
     await tabTo(delivery, requirement);

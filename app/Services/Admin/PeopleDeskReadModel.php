@@ -60,32 +60,36 @@ final class PeopleDeskReadModel
      * The student records the prototype lists on this desk, ordered the same way the
      * student directory orders them. Programme and level come from the learner's most
      * recent academic session; attendance is measured over the attendance desk window.
+     * The table pages through the roster with the student_page query parameter.
      *
-     * @return list<array<string, string|int|null>>
+     * @return array{rows: list<array<string, string|int|null>>, previous: int|null, next: int|null}
      */
     public function studentRecords(): array
     {
         $students = Student::query()
             ->orderBy('external_student_id')
-            ->limit(self::STUDENT_ROWS)
-            ->get(['id', 'user_id', 'matric_number', 'source_name', 'status']);
+            ->simplePaginate(self::STUDENT_ROWS, ['id', 'user_id', 'matric_number', 'source_name', 'status'], 'student_page');
         $sessions = $this->latestSessions($students->pluck('id')->all());
         $standing = $this->students->attendancePercent($students->pluck('user_id')->filter()->values()->all());
 
-        return $students->map(function (Student $student) use ($sessions, $standing): array {
-            $current = $sessions->get($student->id);
+        return [
+            'rows' => $students->map(function (Student $student) use ($sessions, $standing): array {
+                $current = $sessions->get($student->id);
 
-            return [
-                'id' => $student->id,
-                'name' => $student->source_name ?? $student->matric_number,
-                'matric' => (string) $student->matric_number,
-                'programme' => $current?->programme,
-                'level' => $current?->level,
-                'attendance' => $student->user_id === null ? null : ($standing[$student->user_id] ?? null),
-                'status' => $student->status?->value,
-                'history_href' => route('students.history', $student, absolute: false),
-            ];
-        })->values()->all();
+                return [
+                    'id' => $student->id,
+                    'name' => $student->source_name ?? $student->matric_number,
+                    'matric' => (string) $student->matric_number,
+                    'programme' => $current?->programme,
+                    'level' => $current?->level,
+                    'attendance' => $student->user_id === null ? null : ($standing[$student->user_id] ?? null),
+                    'status' => $student->status?->value,
+                    'history_href' => route('students.history', $student, absolute: false),
+                ];
+            })->values()->all(),
+            'previous' => $students->onFirstPage() ? null : $students->currentPage() - 1,
+            'next' => $students->hasMorePages() ? $students->currentPage() + 1 : null,
+        ];
     }
 
     /**

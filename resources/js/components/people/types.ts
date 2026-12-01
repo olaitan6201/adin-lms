@@ -146,6 +146,10 @@ export type PeopleProps = {
         previous: string | null;
         next: string | null;
     };
+    student_pagination: {
+        previous: string | null;
+        next: string | null;
+    };
     self: string;
     permissions: PeoplePermissions;
     counts: PeopleCounts;

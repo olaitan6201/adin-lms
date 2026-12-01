@@ -1,10 +1,14 @@
 import { Link, router, usePage } from '@inertiajs/react';
+import { useState } from 'react';
 import { buttonVariants } from '@/components/ui/button';
 import { cn } from 'cn';
 import { Badge } from '@/components/ui/data-display/Badge';
 import { RegistryPanel, RegistryTable } from '@/components/academics/RegistryPanel';
+import { focusAfterRegistryNavigation } from '@/components/academics/registryFocus';
+import { Pagination, PaginationContent, PaginationItem, PaginationNext, PaginationPrevious } from '@/components/ui/pagination';
 import { InitialsAvatar } from './PersonAvatar';
 import { StudentDetailsDrawer } from './StudentDetailsDrawer';
+import { StatTiles } from './StudentStatTiles';
 import { statusLabel } from './labels';
 import { withQueryParam } from './withQueryParam';
 import type { StudentDrawerRecord, StudentRecord, StudentStats } from './types';
@@ -16,44 +20,6 @@ const statusTones: Record<string, string> = {
 };
 
 const columns = ['Student', 'Programme', 'Level', 'Attendance', 'GPA', 'Status', { label: 'Actions', width: '90px' }];
-
-function StatTile({ label, value, detail }: {
-    label: string;
-    value: string;
-    detail: string;
-}) {
-    return (
-        <div className="rounded-xl border border-ink-100 bg-ink-50/60 p-3.5">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-400">{label}</p>
-            <p className="mt-1 text-[13px] font-medium text-ink-800">{value}</p>
-            <p className="mt-0.5 text-xs text-ink-500">{detail}</p>
-        </div>
-    );
-}
-
-function StatTiles({ stats }: {
-    stats: StudentStats;
-}) {
-    return (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <StatTile
-                label="Last import"
-                value={stats.import?.when ?? 'No import recorded'}
-                detail={stats.import?.detail ?? 'The roster feed has not reconciled yet.'}
-            />
-            <StatTile
-                label="Pending activation"
-                value={`${stats.unlinked.toLocaleString()} students`}
-                detail="Portal account not yet linked."
-            />
-            <StatTile
-                label="Attendance alerts"
-                value={`${stats.alerts.toLocaleString()} below 50%`}
-                detail="HOD escalation recommended."
-            />
-        </div>
-    );
-}
 
 function StudentIdentity({ student }: {
     student: StudentRecord;
@@ -122,16 +88,26 @@ function StudentRow({ student, url }: {
 }
 
 /** The students tab: roster figures, the learner table and the student record drawer. */
-export function StudentsTab({ students, total, stats, studentRecord }: {
+export function StudentsTab({ students, total, stats, studentRecord, previous, next }: {
     students: StudentRecord[];
     total: number;
     stats: StudentStats | null;
     studentRecord: StudentDrawerRecord | null;
+    previous: string | null;
+    next: string | null;
 }) {
     const { url } = usePage<{ url: string }>();
+    const [pending, setPending] = useState(false);
+    const hasPages = previous !== null || next !== null;
+    const start = () => setPending(true);
+    const finish = () => setPending(false);
     const closeStudent = () => {
         router.visit(withQueryParam(url, 'student', null), { only: ['student_record'], preserveScroll: true, preserveState: true });
     };
+
+    function focusHeading() {
+        focusAfterRegistryNavigation('people-students');
+    }
 
     return (
         <RegistryPanel
@@ -148,6 +124,39 @@ export function StudentsTab({ students, total, stats, studentRecord }: {
                         <StudentRow key={student.id} student={student} url={url} />
                     ))}
                 </RegistryTable>
+            )}
+            {hasPages && (
+                <Pagination>
+                    <PaginationContent>
+                        {previous && (
+                            <PaginationItem>
+                                <PaginationPrevious
+                                    href={previous}
+                                    only={['student_records', 'student_pagination']}
+                                    preserveScroll
+                                    preserveState
+                                    onStart={start}
+                                    onFinish={finish}
+                                    onSuccess={focusHeading}
+                                />
+                            </PaginationItem>
+                        )}
+                        {next && (
+                            <PaginationItem>
+                                <PaginationNext
+                                    href={next}
+                                    only={['student_records', 'student_pagination']}
+                                    preserveScroll
+                                    preserveState
+                                    onStart={start}
+                                    onFinish={finish}
+                                    onSuccess={focusHeading}
+                                />
+                            </PaginationItem>
+                        )}
+                        {pending && <li role="status">Loading page…</li>}
+                    </PaginationContent>
+                </Pagination>
             )}
             {studentRecord && (
                 <StudentDetailsDrawer record={studentRecord} close={closeStudent} />

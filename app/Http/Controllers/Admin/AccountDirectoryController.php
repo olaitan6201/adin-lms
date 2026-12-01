@@ -52,6 +52,8 @@ class AccountDirectoryController extends Controller
             'role' => $facets['role']?->value,
         ], static fn (mixed $value): bool => $value !== '' && $value !== null);
         $page = fn (int $number): string => route('accounts.index', $trail + ['page' => $number], false);
+        $studentPage = fn (int $number): string => route('accounts.index', $trail + ['student_page' => $number], false);
+        $studentRecords = $students ? $reads->studentRecords() : ['rows' => [], 'previous' => null, 'next' => null];
 
         return Inertia::render('Admin/People/Index', [
             'accounts' => $payloads->accounts($accounts, $request, $inspectRoles),
@@ -70,7 +72,11 @@ class AccountDirectoryController extends Controller
                 'revoke_sessions' => $monitor,
             ],
             'counts' => $reads->tabCounts($students),
-            'student_records' => $students ? $reads->studentRecords() : [],
+            'student_records' => $studentRecords['rows'],
+            'student_pagination' => [
+                'previous' => $studentRecords['previous'] === null ? null : $studentPage($studentRecords['previous']),
+                'next' => $studentRecords['next'] === null ? null : $studentPage($studentRecords['next']),
+            ],
             'student_stats' => $students ? $reads->studentStats()->summary() : null,
             'role_matrix' => RoleMatrix::rows(),
             'role_register' => $reads->roleRegister(),

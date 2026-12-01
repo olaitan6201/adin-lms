@@ -40,6 +40,7 @@ export default function People({
     student_records: students,
     student_stats: studentStats,
     student_record: studentRecord,
+    student_pagination: studentPagination,
     role_matrix: roleMatrix,
     role_register: roleRegister,
     permission_codes: permissionCodes,
@@ -103,6 +104,8 @@ export default function People({
                         total={counts.students ?? 0}
                         stats={studentStats}
                         studentRecord={studentRecord}
+                        previous={studentPagination.previous}
+                        next={studentPagination.next}
                     />
                 ),
             }]

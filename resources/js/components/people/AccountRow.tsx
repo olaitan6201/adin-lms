@@ -1,8 +1,10 @@
 import { Link } from '@inertiajs/react';
+import { buttonVariants } from '@/components/ui/button';
+import { cn } from 'cn';
 import { Badge } from '@/components/ui/data-display/Badge';
-import { AccountStatusControl } from './AccountStatusControl';
+import { PersonAvatar } from './PersonAvatar';
 import { roleLabel, scopeLabel, statusLabel } from './labels';
-import type { AccountStatus, AccountSummary, PeoplePermissions, RoleRef } from './types';
+import type { AccountStatus, AccountSummary, RoleRef } from './types';
 
 const statusTones: Record<AccountStatus, string> = {
     active: 'emerald',
@@ -31,7 +33,7 @@ export function RoleChips({ roles }: { roles?: RoleRef[] }) {
     return (
         <div className="flex flex-wrap gap-1.5">
             {shown.map((code) => (
-                <Badge key={code}>
+                <Badge key={code} tone={code === 'super_admin' ? 'emerald' : 'slate'}>
                     {roleLabel(code)}
                     {(counts.get(code) ?? 0) > 1 && ` ×${counts.get(code)}`}
                 </Badge>
@@ -50,10 +52,13 @@ export function RoleChips({ roles }: { roles?: RoleRef[] }) {
 
 export function AccountIdentity({ account }: { account: AccountSummary }) {
     return (
-        <>
-            <strong>{account.full_name}</strong>
-            <div className="text-xs text-ink-500 wrap-anywhere">{account.email}</div>
-        </>
+        <div className="flex items-center gap-2.5">
+            <PersonAvatar account={account} />
+            <div className="min-w-0">
+                <p className="truncate text-[13px] font-medium text-ink-800">{account.full_name}</p>
+                <p className="truncate text-[11px] text-ink-400">{account.identifier}</p>
+            </div>
+        </div>
     );
 }
 
@@ -79,40 +84,17 @@ export function LastActive({ elapsed }: { elapsed: string }) {
     return <span className="text-[13px] text-ink-500">{elapsed}</span>;
 }
 
-export function AccountActions({ account, permissions, self }: {
+export function AccountRow({ account, showRole, detailsHref }: {
     account: AccountSummary;
-    permissions: PeoplePermissions;
-    self: boolean;
-}) {
-    return (
-        <div className="space-y-2">
-            {permissions.inspect_roles && account.access_href && (
-                <p>
-                    <Link
-                        className="inline-flex min-h-6 items-center text-primary underline underline-offset-4"
-                        href={account.access_href}
-                        aria-label={`Roles and permissions for ${account.full_name}`}
-                    >
-                        Roles and permissions
-                    </Link>
-                </p>
-            )}
-            <AccountStatusControl account={account} permissions={permissions} self={self} />
-        </div>
-    );
-}
-
-export function AccountRow({ account, permissions, self }: {
-    account: AccountSummary;
-    permissions: PeoplePermissions;
-    self: boolean;
+    showRole: boolean;
+    detailsHref: string;
 }) {
     return (
         <tr>
             <td>
                 <AccountIdentity account={account} />
             </td>
-            {permissions.inspect_roles && (
+            {showRole && (
                 <td>
                     <RoleChips roles={account.roles} />
                 </td>
@@ -129,8 +111,16 @@ export function AccountRow({ account, permissions, self }: {
             <td>
                 <StatusBadge status={account.status} />
             </td>
-            <td>
-                <AccountActions account={account} permissions={permissions} self={self} />
+            <td className="text-right">
+                <Link
+                    className={cn(buttonVariants({ variant: 'outline', size: 'sm' }))}
+                    href={detailsHref}
+                    only={['access']}
+                    preserveScroll
+                    aria-label={`Details for ${account.full_name}`}
+                >
+                    Details
+                </Link>
             </td>
         </tr>
     );

@@ -44,13 +44,15 @@ export function RegistryFigures({ values }: { values: Record<string, number> }) 
     );
 }
 
+export type RegistryColumn = string | { label: string; width?: string };
+
 export function RegistryTable({
     columns,
     title,
     children,
     grouped = false,
 }: {
-    columns: string[];
+    columns: RegistryColumn[];
     title: string;
     children: ReactNode;
     grouped?: boolean;
@@ -73,11 +75,18 @@ export function RegistryTable({
                 <caption className="sr-only">{title}</caption>
                 <thead>
                     <tr>
-                        {columns.map((col) => (
-                            <th key={col} scope="col">
-                                {col}
-                            </th>
-                        ))}
+                        {columns.map((column) => {
+                            const cell = typeof column === 'string' ? { label: column } : column;
+                            return (
+                                <th
+                                    key={cell.label}
+                                    scope="col"
+                                    style={cell.width ? { width: cell.width } : undefined}
+                                >
+                                    {cell.label}
+                                </th>
+                            );
+                        })}
                     </tr>
                 </thead>
                 {grouped ? children : <tbody>{children}</tbody>}

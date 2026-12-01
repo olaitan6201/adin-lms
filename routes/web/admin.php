@@ -34,7 +34,6 @@ use App\Http\Controllers\ReportController;
 use App\Http\Middleware\BindAcademicDeskRecords;
 use App\Models\User;
 use App\Services\Academics\HierarchyChanges;
-use Illuminate\Http\Request;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Support\Facades\Route;
 
@@ -56,6 +55,7 @@ Route::prefix('admin/delivery-links')->name('admin.delivery-links.')->withoutMid
 
 Route::middleware(['auth', 'admin'])->group(function (): void {
     Route::get('admin/people', [AccountDirectoryController::class, 'index'])->can('viewAny', User::class)->middleware('cache.headers:private;no_store')->name('accounts.index');
+    Route::get('admin/people/export', [AccountDirectoryController::class, 'export'])->can('viewAny', User::class)->middleware(['cache.headers:private;no_store', 'throttle:20,1'])->name('accounts.export');
 
     Route::prefix('admin')->group(function (): void {
         Route::get('overview', OverviewController::class)->middleware(['can:view-admin-overview', 'cache.headers:private;no_store'])->name('admin.overview');
@@ -156,13 +156,11 @@ Route::middleware(['auth', 'admin'])->group(function (): void {
     });
 
     Route::prefix('accounts')->name('accounts.')->group(function (): void {
-        Route::get('/', fn (Request $request) => redirect()->route('accounts.index', $request->query()))->middleware('cache.headers:private;no_store')->name('redirect');
         Route::controller(AccountDirectoryController::class)->group(function (): void {
             Route::post('/', 'store')->can('create', User::class)->middleware('throttle:20,1')->name('store');
             Route::patch('{account}', 'update')->whereUuid('account')->can('updateStatus', User::class)->name('status');
         });
         Route::prefix('{account}/access')->controller(AccountGrantsController::class)->group(function (): void {
-            Route::get('/', 'show')->whereUuid('account')->can('viewAccess', User::class)->name('access');
             Route::post('/', 'store')->whereUuid('account')->can('manageGrants', 'account')->name('access.grant');
             Route::get('references/{kind}', AccountGrantReferenceController::class)->whereUuid('account')
                 ->whereIn('kind', ReferenceKind::cases())->can('manageGrants', 'account')->middleware('throttle:60,1')->name('access.references');

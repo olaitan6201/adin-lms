@@ -33,6 +33,7 @@ function focusStatusTrigger(accountId: string): boolean {
 export default function People({
     accounts,
     q,
+    filters,
     pagination,
     self,
     permissions,
@@ -42,9 +43,11 @@ export default function People({
     role_register: roleRegister,
     permission_codes: permissionCodes,
     directory_href: directoryHref,
+    export_href: exportHref,
     provision_href: provisionHref,
     students_href: studentsHref,
     sessions_href: sessionsHref,
+    access,
     flash,
     flash_focus: flashFocus,
 }: PeopleProps) {
@@ -88,12 +91,16 @@ export default function People({
                 <AccountsTab
                     accounts={accounts}
                     q={q}
+                    filters={filters}
                     previous={pagination.previous}
                     next={pagination.next}
                     self={self}
                     permissions={permissions}
                     directoryHref={directoryHref}
                     provisionHref={provisionHref}
+                    exportHref={exportHref}
+                    roleRegister={roleRegister}
+                    access={access}
                 />
             ),
         },

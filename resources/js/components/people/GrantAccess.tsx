@@ -16,6 +16,7 @@ type Props = {
         code: string;
         scope: string;
     }[];
+    framed?: boolean;
 };
 
 const referenceCopy: Record<ReferenceKind, { label: string; hint: string }> = {
@@ -27,58 +28,61 @@ const referenceCopy: Record<ReferenceKind, { label: string; hint: string }> = {
     },
 };
 
-export function GrantAccess({ path, referenceHrefs, roles }: Props) {
+export function GrantAccess({ path, referenceHrefs, roles, framed = true }: Props) {
     const [role, selectRole] = useState('');
     const scope = roles.find((option) => option.code === role)?.scope;
     const kind = referenceKind(scope);
     const reference = kind ? referenceCopy[kind] : undefined;
     const referenceHref = kind && referenceHrefs ? referenceHrefs[kind] : null;
-
-    return (
-        <RegistryPanel title="Grant access">
-            <Form action={path} method="post" className="grid gap-3">
-                {({ errors, processing }) => (
-                    <FormFeedback errors={errors}>
-                        <Field data-invalid={errors.role ? true : undefined}>
-                            <FieldLabel htmlFor="assign-role">Assign role</FieldLabel>
-                            <NativeSelect
-                                id="assign-role"
-                                name="role"
-                                required
-                                value={role}
-                                aria-invalid={errors.role ? true : undefined}
-                                aria-describedby={errors.role ? 'assign-role-error' : undefined}
-                                onChange={(event) => selectRole(event.target.value)}
-                            >
-                                <NativeSelectOption value="">Choose a role</NativeSelectOption>
-                                {roles.map((option) => (
-                                    <NativeSelectOption key={option.code} value={option.code}>
-                                        {roleLabel(option.code)}
-                                    </NativeSelectOption>
-                                ))}
-                            </NativeSelect>
-                            <FieldError id="assign-role-error" role={undefined}>
-                                {errors.role}
-                            </FieldError>
-                        </Field>
-                        {reference && referenceHref && (
-                            <SearchableSelect
-                                key={referenceHref}
-                                href={referenceHref}
-                                name="reference"
-                                required
-                                error={errors.reference}
-                                label={reference.label}
-                                hint={reference.hint}
-                            />
-                        )}
-                        {scope === 'institution' && <p>This grant applies institution-wide.</p>}
-                        <Button className="justify-self-start" disabled={processing}>
-                            Grant role
-                        </Button>
-                    </FormFeedback>
-                )}
-            </Form>
-        </RegistryPanel>
+    const form = (
+        <Form action={path} method="post" className="grid gap-3">
+            {({ errors, processing }) => (
+                <FormFeedback errors={errors}>
+                    <Field data-invalid={errors.role ? true : undefined}>
+                        <FieldLabel htmlFor="assign-role">Assign role</FieldLabel>
+                        <NativeSelect
+                            id="assign-role"
+                            name="role"
+                            required
+                            value={role}
+                            aria-invalid={errors.role ? true : undefined}
+                            aria-describedby={errors.role ? 'assign-role-error' : undefined}
+                            onChange={(event) => selectRole(event.target.value)}
+                        >
+                            <NativeSelectOption value="">Choose a role</NativeSelectOption>
+                            {roles.map((option) => (
+                                <NativeSelectOption key={option.code} value={option.code}>
+                                    {roleLabel(option.code)}
+                                </NativeSelectOption>
+                            ))}
+                        </NativeSelect>
+                        <FieldError id="assign-role-error" role={undefined}>
+                            {errors.role}
+                        </FieldError>
+                    </Field>
+                    {reference && referenceHref && (
+                        <SearchableSelect
+                            key={referenceHref}
+                            href={referenceHref}
+                            name="reference"
+                            required
+                            error={errors.reference}
+                            label={reference.label}
+                            hint={reference.hint}
+                        />
+                    )}
+                    {scope === 'institution' && <p>This grant applies institution-wide.</p>}
+                    <Button className="justify-self-start" disabled={processing}>
+                        Grant role
+                    </Button>
+                </FormFeedback>
+            )}
+        </Form>
     );
+
+    if (!framed) {
+        return form;
+    }
+
+    return <RegistryPanel title="Grant access">{form}</RegistryPanel>;
 }

@@ -20,18 +20,17 @@ final class AccountAccessReferenceTest extends TestCase
         Faculty::factory()->create(['code' => 'SCI', 'name' => 'Science']);
         $target = User::factory()->create();
 
-        $response = $this->get("/accounts/$target->id/access")->assertOk();
-        $response->assertInertia(fn (AssertableInertia $page) => $page
-            ->component('Admin/Accounts/Access')
-            ->where('editable', true)
-            ->where('reference_hrefs', collect(ReferenceKind::cases())->mapWithKeys(
-                fn (ReferenceKind $kind): array => [
-                    $kind->value => route('accounts.access.references', [
-                        'account' => $target->id,
-                        'kind' => $kind->value,
-                    ], absolute: false),
-                ],
-            )->all()));
+        $this->get("/admin/people?account=$target->id")
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('access.editable', true)
+                ->where('access.reference_hrefs', collect(ReferenceKind::cases())->mapWithKeys(
+                    fn (ReferenceKind $kind): array => [
+                        $kind->value => route('accounts.access.references', [
+                            'account' => $target->id,
+                            'kind' => $kind->value,
+                        ], absolute: false),
+                    ],
+                )->all()));
 
         foreach (ReferenceKind::cases() as $kind) {
             $this->get(route('accounts.access.references', [
@@ -46,9 +45,9 @@ final class AccountAccessReferenceTest extends TestCase
     {
         $actor = $this->academicUser('super_admin');
 
-        $this->get("/accounts/$actor->id/access")
+        $this->get("/admin/people?account=$actor->id")
             ->assertInertia(fn (AssertableInertia $page) => $page
-                ->where('editable', false)
-                ->where('reference_hrefs', null));
+                ->where('access.editable', false)
+                ->where('access.reference_hrefs', null));
     }
 }

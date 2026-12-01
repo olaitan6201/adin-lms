@@ -2,7 +2,8 @@ import { examDatabase } from './exam-fixture';
 import { loginAs } from './officer-login';
 import { expect, test, type Page } from '@playwright/test';
 
-// Only the super administrator role holds GrantsManage, which is what makes the access panel and its links render.
+// Only the super administrator role holds GrantsManage, which is what makes the details
+// drawer show the grant ledger and its lookup-backed form.
 test.describe.configure({ timeout: 90_000 });
 
 const admin = (project: string) => `privacy-${project}`;
@@ -24,20 +25,15 @@ async function signIn(page: Page, project: string) {
     await expect(page).not.toHaveURL(/\/login|\/security\/challenge$/);
 }
 
-/** The directory renders a table on wide screens and cards on narrow ones, so only one of the two is visible. */
-function visible(page: Page, text: string) {
-    return page.getByText(text).filter({ visible: true }).first();
-}
-
+/** The desk renders the register once for every viewport, so plain text lookups stay unique. */
 async function search(page: Page, term: string) {
     const panel = page.getByRole('tabpanel', { name: /^Staff and administrators/ });
-    // The workspace chrome carries its own aria-label="Search" trigger, so the desk control is scoped to its tab.
-    await panel.getByLabel('Find by name or email').fill(term);
-    await panel.getByRole('button', { name: 'Search', exact: true }).click();
+    await panel.getByLabel('Search staff').fill(term);
+    await panel.getByLabel('Search staff').press('Enter');
 }
 
 async function openDirectory(page: Page, account: Account) {
-    await page.goto('/accounts');
+    await page.goto('/admin/people');
     await expect(page).toHaveURL(/\/admin\/people$/);
     await expect(page.getByRole('heading', { name: 'People and roles', exact: true, level: 1 })).toBeVisible();
     await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
@@ -46,17 +42,32 @@ async function openDirectory(page: Page, account: Account) {
     await search(page, account.email);
 }
 
-test('the accounts alias lands on the directory and its searches read recorded accounts', async ({ page }, info) => {
+test('the directory searches read recorded accounts and its facets come from the server', async ({ page }, info) => {
     const account = officer();
     await signIn(page, info.project.name);
     await openDirectory(page, account);
-    await expect(visible(page, account.full_name)).toBeVisible();
-    await expect(visible(page, account.email)).toBeVisible();
+    await expect(page.getByText(account.full_name)).toBeVisible();
+    await expect(page.getByText(account.email)).toBeVisible();
 
     await search(page, 'nobody-matches-this-term');
     await expect(page.getByText('No accounts match')).toBeVisible();
     await page.getByRole('link', { name: 'Clear search' }).click();
-    await expect(visible(page, account.full_name)).toBeVisible();
+    await expect(page.getByText(account.full_name)).toBeVisible();
+
+    // The filter panel applies status and role facets on the server and preserves them in pagination.
+    const panel = page.getByRole('tabpanel', { name: /^Staff and administrators/ });
+    await page.getByRole('button', { name: 'Filters' }).click();
+    await panel.getByLabel('Status').selectOption('suspended');
+    await page.getByRole('button', { name: 'Apply filters' }).click();
+    await expect(page).toHaveURL(/\/admin\/people\?.*status=suspended/);
+    await expect(page.getByText('No accounts match', { exact: false })).toBeVisible();
+
+    await page.getByRole('button', { name: 'Filters' }).click();
+    await panel.getByLabel('Status').selectOption('');
+    await panel.getByLabel('Role').selectOption({ label: 'Registrar' });
+    await page.getByRole('button', { name: 'Apply filters' }).click();
+    await expect(page).toHaveURL(/\/admin\/people\?.*role=registrar/);
+    await expect(page.getByRole('link', { name: 'Export' })).toBeVisible();
 
     await page.getByRole('tab', { name: 'Roles and permissions' }).press('Enter');
     await expect(page.getByRole('heading', { name: 'Permission matrix' })).toBeVisible();
@@ -67,14 +78,14 @@ test('the grant picker takes its reference from the server instead of a typed co
     const account = officer();
     await signIn(page, info.project.name);
     await openDirectory(page, account);
-    await page.getByRole('link', { name: `Roles and permissions for ${account.full_name}` }).click();
-    await expect(page).toHaveURL(new RegExp(`/accounts/${account.id}/access$`));
-    await expect(page.getByRole('heading', { name: `${account.full_name}: roles and permissions`, level: 1 }))
-        .toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Assigned permissions' })).toBeVisible();
+    await page.getByRole('link', { name: `Details for ${account.full_name}` }).click();
+    await expect(page).toHaveURL(new RegExp(`[?&]account=${account.id}`));
+    const drawer = page.getByRole('dialog');
+    await expect(drawer.getByRole('heading', { name: account.full_name })).toBeVisible();
+    await expect(drawer.getByRole('heading', { name: 'Assigned permissions' })).toBeVisible();
 
-    await page.locator('#assign-role').selectOption({ label: 'Lecturer' });
-    const picker = page.getByLabel('Course offering');
+    await drawer.locator('#assign-role').selectOption({ label: 'Lecturer' });
+    const picker = drawer.getByLabel('Course offering');
     await expect(picker).toHaveAttribute('role', 'combobox');
     const endpoint = `/accounts/${account.id}/access/references/offering?q=DEMO-CSC101`;
     const body = await (await page.request.get(endpoint)).json() as { options: { value: string; label: string }[] };
@@ -82,8 +93,9 @@ test('the grant picker takes its reference from the server instead of a typed co
     if (target === undefined) {
         throw new Error('The grant reference endpoint did not offer the seeded offering.');
     }
+    // Lookup results portal to document.body, so they are outside the drawer subtree.
     await picker.fill('DEMO-CSC101');
     await page.getByRole('option').filter({ hasText: target.label }).first().click();
-    await expect(page.locator('input[type=hidden][name=reference]')).toHaveValue(target.value);
-    await expect(page.getByRole('button', { name: 'Grant role' })).toBeVisible();
+    await expect(drawer.locator('input[type=hidden][name=reference]')).toHaveValue(target.value);
+    await expect(drawer.getByRole('button', { name: 'Grant role' })).toBeVisible();
 });

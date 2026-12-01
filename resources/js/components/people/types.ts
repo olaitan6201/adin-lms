@@ -14,11 +14,35 @@ export type AccountSummary = {
     status: AccountStatus;
     privileged: boolean;
     unit: string | null;
+    identifier: string;
     mfa: boolean;
     last_active: string;
     status_href: string;
     roles?: RoleRef[];
-    access_href?: string;
+};
+
+export type AccessGrant = {
+    id: string;
+    revoke_href: string;
+    role: string;
+    scope: string;
+    permissions: string[];
+};
+
+export type AccessDetails = {
+    account: {
+        id: string;
+        full_name: string;
+        email: string;
+    };
+    editable: boolean;
+    roles: {
+        code: string;
+        scope: string;
+    }[];
+    grants: AccessGrant[];
+    grants_href: string;
+    reference_hrefs: Record<string, string> | null;
 };
 
 export type RoleMatrixRow = {
@@ -60,6 +84,10 @@ export type PeoplePermissions = {
 export type PeopleProps = {
     accounts: AccountSummary[];
     q: string;
+    filters: {
+        status: string | null;
+        role: string | null;
+    };
     pagination: {
         previous: string | null;
         next: string | null;
@@ -72,9 +100,11 @@ export type PeopleProps = {
     role_register: RoleRegisterRow[];
     permission_codes: string[];
     directory_href: string;
+    export_href: string;
     provision_href: string;
     students_href: string | null;
     sessions_href: string | null;
+    access: AccessDetails | null;
     flash: string | null;
     flash_focus: string | null;
 };

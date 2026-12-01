@@ -1,0 +1,95 @@
+import { Form, Link } from '@inertiajs/react';
+import { useState } from 'react';
+import { Icon } from '@/components/icons/Icon';
+import { Action } from '@/components/ui/controls/Action';
+import { Button } from '@/components/ui/button';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { Input } from '@/components/ui/input';
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
+import { roleLabel, statusLabel } from './labels';
+import type { AccountStatus, RoleRegisterRow } from './types';
+
+const statuses: AccountStatus[] = ['active', 'suspended', 'disabled'];
+
+/** The register's search row: term, filter facets and the export of the current results. */
+export function AccountFilters({ q, filters, directoryHref, exportHref, roleRegister }: {
+    q: string;
+    filters: { status: string | null; role: string | null };
+    directoryHref: string;
+    exportHref: string;
+    roleRegister: RoleRegisterRow[];
+}) {
+    const [open, setOpen] = useState(false);
+
+    return (
+        <Form action={directoryHref} method="get" className="border-b border-ink-100 pb-4">
+            {({ processing }) => (
+                <Collapsible open={open} onOpenChange={setOpen}>
+                    <div className="space-y-3">
+                        <div className="flex flex-wrap items-center gap-2">
+                            <label className="relative min-w-0 flex-1 basis-56">
+                                <span className="sr-only">Search staff</span>
+                                <Icon
+                                    name="search"
+                                    className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400"
+                                />
+                                <Input
+                                    name="q"
+                                    defaultValue={q}
+                                    placeholder="Search by name, staff ID or unit"
+                                    aria-label="Search staff"
+                                    className="pl-9"
+                                />
+                            </label>
+                            <CollapsibleTrigger asChild>
+                                <Button type="button" variant="outline" size="sm">
+                                    <Icon name="filter" />
+                                    Filters
+                                </Button>
+                            </CollapsibleTrigger>
+                            <Action icon="download" size="sm" href={exportHref}>
+                                Export
+                            </Action>
+                        </div>
+                        <CollapsibleContent>
+                            <div className="flex flex-wrap items-end gap-3 rounded-md border border-ink-100 p-3">
+                                <label className="grid gap-1.5 text-sm font-medium">
+                                    Status
+                                    <NativeSelect name="status" defaultValue={filters.status ?? ''}>
+                                        <NativeSelectOption value="">Any status</NativeSelectOption>
+                                        {statuses.map((value) => (
+                                            <NativeSelectOption key={value} value={value}>
+                                                {statusLabel(value)}
+                                            </NativeSelectOption>
+                                        ))}
+                                    </NativeSelect>
+                                </label>
+                                <label className="grid gap-1.5 text-sm font-medium">
+                                    Role
+                                    <NativeSelect name="role" defaultValue={filters.role ?? ''}>
+                                        <NativeSelectOption value="">Any role</NativeSelectOption>
+                                        {roleRegister.map((row) => (
+                                            <NativeSelectOption key={row.code} value={row.code}>
+                                                {roleLabel(row.code)}
+                                            </NativeSelectOption>
+                                        ))}
+                                    </NativeSelect>
+                                </label>
+                                <Button disabled={processing} size="sm">
+                                    Apply filters
+                                </Button>
+                                <Link
+                                    className="inline-flex min-h-9 items-center underline"
+                                    href={directoryHref}
+                                >
+                                    Clear
+                                </Link>
+                                {processing && <p role="status">Searching…</p>}
+                            </div>
+                        </CollapsibleContent>
+                    </div>
+                </Collapsible>
+            )}
+        </Form>
+    );
+}

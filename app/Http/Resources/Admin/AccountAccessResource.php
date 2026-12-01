@@ -36,8 +36,7 @@ final class AccountAccessResource extends JsonResource
             'editable' => $details['editable'],
             'roles' => $roles,
             'grants' => $records->resolve($request),
-            'directory_href' => route('accounts.index', absolute: false),
-            'grants_href' => route('accounts.access', $details['account']->id, absolute: false),
+            'grants_href' => route('accounts.access.grant', $details['account']->id, absolute: false),
             'reference_hrefs' => $details['editable']
                 ? collect(ReferenceKind::cases())->mapWithKeys(fn (ReferenceKind $kind): array => [
                     $kind->value => route('accounts.access.references', [

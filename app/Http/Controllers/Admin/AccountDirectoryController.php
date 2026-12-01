@@ -8,13 +8,16 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\AccountSearchRequest;
 use App\Http\Requests\Admin\StoreAccountRequest;
 use App\Http\Requests\Admin\UpdateAccountStatusRequest;
+use App\Http\Resources\Admin\AccountAccessResource;
 use App\Http\Resources\Admin\AccountSummaryResource;
 use App\Models\User;
 use App\Services\Admin\PeopleDeskReadModel;
 use App\Services\Authority\RoleMatrix;
 use App\Services\Authority\ScopedAuthority;
+use App\Services\Identity\AccountAccess;
 use App\Services\Identity\AccountAdministration;
 use App\Services\Identity\AccountDirectory;
+use App\Services\Identity\AccountDirectoryExport;
 use DomainException;
 use Illuminate\Contracts\Pagination\Paginator;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -22,6 +25,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AccountDirectoryController extends Controller
 {
@@ -30,21 +34,26 @@ class AccountDirectoryController extends Controller
         AccountDirectory $directory,
         ScopedAuthority $authority,
         PeopleDeskReadModel $reads,
+        AccountAccess $access,
     ): Response {
         $search = $request->validated('q') ?? '';
-        $accounts = $directory->search($search);
+        $facets = $request->facets();
+        $accounts = $directory->search($search, $facets['status'], $facets['role']);
         $actor = $request->user();
         $inspectRoles = $actor->can('viewAccess', User::class);
         $students = $authority->institutionAllows($actor, PermissionCode::RosterRead);
         $monitor = $authority->institutionAllows($actor, PermissionCode::OperationsManage);
-        $page = fn (int $number): string => route('accounts.index', array_filter([
+        $trail = array_filter([
             'q' => $search,
-            'page' => $number,
-        ], static fn (mixed $value): bool => $value !== '' && $value !== null), false);
+            'status' => $facets['status']?->value,
+            'role' => $facets['role']?->value,
+        ], static fn (mixed $value): bool => $value !== '' && $value !== null);
+        $page = fn (int $number): string => route('accounts.index', $trail + ['page' => $number], false);
 
         return Inertia::render('Admin/People/Index', [
             'accounts' => $this->records($accounts, $request, $inspectRoles, $reads),
             'q' => $search,
+            'filters' => ['status' => $facets['status']?->value, 'role' => $facets['role']?->value],
             'pagination' => [
                 'previous' => $accounts->onFirstPage() ? null : $page($accounts->currentPage() - 1),
                 'next' => $accounts->hasMorePages() ? $page($accounts->currentPage() + 1) : null,
@@ -65,12 +74,31 @@ class AccountDirectoryController extends Controller
                 PermissionCode::cases(),
             ),
             'directory_href' => route('accounts.index', absolute: false),
+            'export_href' => route('accounts.export', $trail, false),
             'provision_href' => route('accounts.store', absolute: false),
             'students_href' => $students ? route('students.index', absolute: false) : null,
             'sessions_href' => $monitor ? route('security.sessions', absolute: false) : null,
+            'access' => $this->drawer($request, $request->validated('account'), $inspectRoles, $access),
             'flash' => $request->session()->get('status'),
             'flash_focus' => $request->session()->get('focus'),
         ]);
+    }
+
+    public function export(
+        AccountSearchRequest $request,
+        AccountDirectory $directory,
+        AccountDirectoryExport $export,
+    ): StreamedResponse {
+        $search = $request->validated('q') ?? '';
+        $facets = $request->facets();
+
+        return $export->stream(
+            $request->user(),
+            $directory->query($search, $facets['status'], $facets['role']),
+            $search,
+            $facets['status'],
+            $facets['role'],
+        );
     }
 
     /**
@@ -93,6 +121,22 @@ class AccountDirectoryController extends Controller
                 ->resolve($request),
             $accounts->items(),
         );
+    }
+
+    /**
+     * The optional details drawer payload, loaded only when the request names one account and
+     * the actor may inspect grants at all.
+     */
+    private function drawer(AccountSearchRequest $request, ?string $accountId, bool $inspectRoles, AccountAccess $access): ?array
+    {
+        if ($accountId === null || ! $inspectRoles) {
+            return null;
+        }
+
+        $account = User::findOrFail($accountId);
+        $details = $access->details($request->user(), $account);
+
+        return (new AccountAccessResource($details))->resolve($request);
     }
 
     public function store(StoreAccountRequest $request, AccountAdministration $service): RedirectResponse

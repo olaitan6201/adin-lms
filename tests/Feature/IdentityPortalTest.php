@@ -36,8 +36,6 @@ class IdentityPortalTest extends TestCase
             ->assertRedirect(route('accounts.index', ['q' => $data['email']]));
         $user = User::where('email', $data['email'])->sole();
         Notification::assertSentTo($user, AccountResetLink::class);
-        $this->get('/accounts?q=student@example.test')
-            ->assertRedirect(route('accounts.index', ['q' => 'student@example.test']));
         $this->get('/admin/people?q=student@example.test')
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->component('Admin/People/Index')
@@ -46,7 +44,6 @@ class IdentityPortalTest extends TestCase
                 ->where('accounts.0.status', 'active')
                 ->where('permissions.inspect_roles', false)
                 ->missing('accounts.0.roles')
-                ->missing('accounts.0.access_href')
                 ->missing('accounts.0.password_hash'));
         $this->patch("/accounts/$user->id", ['status' => 'unknown'])
             ->assertSessionHasErrors('status');
@@ -79,15 +76,15 @@ class IdentityPortalTest extends TestCase
         $path = "/accounts/$user->id/access";
         $data = ['role' => 'head_of_department', 'reference' => $department->code];
         $admin = $this->academicUser();
-        $this->get($path)->assertForbidden();
         $this->post($path, $data)->assertForbidden();
         $super = $this->academicUser('super_admin');
         $this->post("/accounts/$super->id/access", $data)->assertForbidden();
         $this->post($path, ['reference' => 'unknown'] + $data)->assertSessionHasErrors('reference');
         $this->post($path, $data)->assertSessionHasNoErrors();
         $grant = RoleGrant::where('user_id', $user->id)->sole();
-        $this->get($path)->assertInertia(fn (AssertableInertia $p) => $p->where('grants.0.scope', $department->name)
-            ->where('grants.0.permissions.0', 'roster.read'));
+        $this->get("/admin/people?account=$user->id")
+            ->assertInertia(fn (AssertableInertia $p) => $p->where('access.grants.0.scope', $department->name)
+                ->where('access.grants.0.permissions.0', 'roster.read'));
         $this->delete("/accounts/$admin->id/access/$grant->id")->assertNotFound();
         $this->delete("$path/$grant->id")->assertRedirect();
         $this->assertDatabaseMissing('role_grants', ['id' => $grant->id]);

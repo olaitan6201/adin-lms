@@ -1,5 +1,3 @@
-import type { ImportUrls } from './structureImportFields';
-
 type AcademicUnit = { id: string; code: string; name: string };
 
 export type Faculty = AcademicUnit & { dean_names: string[] };
@@ -30,14 +28,9 @@ type Records = {
     semesters: Semester[];
 };
 
-/** The kinds the desk's editors can create or correct; levels and semester windows are read-only here. */
-export type EditableKind = 'faculties' | 'departments' | 'programmes' | 'sessions';
-
 export type StructureProps = Records & {
     register: { programmes: SharedProgramme[]; levels: SharedProgrammeLevel[] };
-    actions: Record<EditableKind, string>;
-    import: ImportUrls;
-    registerImport: ImportUrls;
+    actions: { sessions: string };
     student_count_session: Pick<Session, 'id' | 'label'> | null;
     health: {
         departments_with_active_hod: number;
@@ -45,6 +38,5 @@ export type StructureProps = Records & {
     };
 };
 
-export type Selection = {
-    [Kind in EditableKind]: { kind: Kind; record?: Records[Kind][number] };
-}[EditableKind] | { kind: 'unit' };
+/** The desk edits a session window only; every other record is corrected upstream. */
+export type Selection = { kind: 'sessions'; record?: Session };

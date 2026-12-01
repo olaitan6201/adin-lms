@@ -55,7 +55,7 @@ class StructureDeskTest extends TestCase
             ->where('register.programmes.0.code', $shared->code)
             ->where('register.levels.0.academic_programme_id', $shared->id)
             ->where('register.levels.0.label', '300')
-            ->where('actions.programmes', route('admin.structure.store', 'programmes', false)));
+            ->missing('actions.programmes'));
     }
 
     public function test_the_programme_card_totals_only_the_approved_curriculum_credits(): void
@@ -164,11 +164,15 @@ class StructureDeskTest extends TestCase
                 ->missing('levels.0.position')
                 ->missing('levels.0.revision'))
             ->has('actions', fn (AssertableInertia $actions) => $actions
-                ->etc()
+                ->has('sessions')
+                ->missing('faculties')
+                ->missing('departments')
+                ->missing('programmes')
                 ->missing('levels')
                 ->missing('semesters'))
             ->where('actions.sessions', route('admin.structure.store', 'sessions', false))
-            ->where('registerImport.preview', route('admin.structure.register.import.preview', [], false)));
+            ->missing('import')
+            ->missing('registerImport'));
     }
 
     public function test_the_desk_still_writes_the_calendar_the_drawer_reads(): void

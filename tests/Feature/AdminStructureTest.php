@@ -42,8 +42,9 @@ class AdminStructureTest extends TestCase
             ->where('semesters.0.position', 1)
             ->where('semesters.0.starts_on', $semester->starts_on->toDateString())
             ->where('semesters.0.ends_on', $semester->ends_on->toDateString())
-            ->where('actions.faculties', route('admin.structure.store', 'faculties', false))
-            ->where('import.preview', route('admin.structure.import.preview', [], false)));
+            ->where('actions.sessions', route('admin.structure.store', 'sessions', false))
+            ->missing('actions.faculties')
+            ->missing('import'));
     }
 
     public function test_structure_mutations_validate_and_redirect_to_live_structure(): void

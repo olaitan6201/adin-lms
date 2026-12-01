@@ -9,8 +9,8 @@ use Illuminate\Support\Arr;
 
 final class AcademicStructureResource extends JsonResource
 {
-    /** The kinds the desk's editors create or correct; levels and semester windows are listed, not authored, here. */
-    private const array EDITED = ['faculties', 'departments', 'programmes', 'sessions'];
+    /** The only record the desk edits; faculties, departments and programmes arrive through admission and registration. */
+    private const array EDITED = ['sessions'];
 
     /**
      * Transform the resource into an array.
@@ -42,9 +42,6 @@ final class AcademicStructureResource extends JsonResource
         }
         foreach (self::EDITED as $kind) {
             $props['actions'][$kind] = route('admin.structure.store', $kind, false);
-        }
-        foreach (['template', 'columns', 'preview', 'store'] as $step) {
-            $props['import'][$step] = route("admin.structure.import.$step", absolute: false);
         }
         $props['student_count_session'] = $metrics['student_count_session'];
         $props['health'] = $metrics['health'];

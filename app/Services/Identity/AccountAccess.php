@@ -5,6 +5,7 @@ namespace App\Services\Identity;
 use App\Enums\AccountStatus;
 use App\Enums\RoleCode;
 use App\Enums\ScopeType;
+use App\Models\AuthSession;
 use App\Models\Department;
 use App\Models\Faculty;
 use App\Models\Offering;
@@ -39,12 +40,21 @@ final class AccountAccess
             ->get(['role_id', 'permissions.code'])
             ->groupBy('role_id');
         $gate = Gate::forUser($actor);
+        $sessions = AuthSession::where('user_id', $target->id)
+            ->whereNull('revoked_at')
+            ->orderByDesc('last_seen')
+            ->limit(6)
+            ->get(['id', 'token_digest', 'last_seen', 'expires_at']);
 
         return [
             'account' => $target,
             'editable' => $gate->allows('manageGrants', $target),
             'grants' => $grants,
             'permissions' => $permissions,
+            'sessions' => $sessions,
+            'session_count' => AuthSession::where('user_id', $target->id)
+                ->whereNull('revoked_at')
+                ->count(),
         ];
     }
 

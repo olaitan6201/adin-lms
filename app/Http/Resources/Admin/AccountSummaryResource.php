@@ -63,6 +63,7 @@ final class AccountSummaryResource extends JsonResource
             'identifier' => $this->lecturer?->staff_number ?? $this->student?->matric_number ?? $this->email,
             'mfa' => $this->roleGrants->contains(fn (RoleGrant $grant): bool => PeopleDeskReadModel::requiresMfa($grant->role->code)),
             'last_active' => $this->lastActive,
+            'idle_minutes' => $this->idle_timeout_minutes,
             'status_href' => route('accounts.status', $this->id, false),
             $this->mergeWhen($this->exposeRoles, [
                 'roles' => $roles,

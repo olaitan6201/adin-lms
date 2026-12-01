@@ -4,6 +4,7 @@ namespace App\Http\Resources\Admin;
 
 use App\Enums\ReferenceKind;
 use App\Enums\RoleCode;
+use App\Models\AuthSession;
 use App\Models\RoleGrant;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -31,12 +32,29 @@ final class AccountAccessResource extends JsonResource
 
         $records = AccountGrantResource::collection($grants);
 
+        $currentDigest = hash('sha256', (string) $request->session()->get('security.token'));
+
         return [
-            'account' => $details['account']->only('id', 'full_name', 'email'),
+            'account' => [
+                'id' => $details['account']->id,
+                'full_name' => $details['account']->full_name,
+                'email' => $details['account']->email,
+                'idle_minutes' => $details['account']->idle_timeout_minutes,
+            ],
             'editable' => $details['editable'],
             'roles' => $roles,
             'grants' => $records->resolve($request),
+            'sessions' => $details['sessions']->map(fn (AuthSession $session): array => [
+                'id' => $session->id,
+                'seen' => $session->last_seen?->diffForHumans(['short' => true, 'parts' => 1]) ?? '',
+                'expires' => $session->expires_at?->timezone($request->user()->timezone ?? config('app.timezone'))
+                    ->format('M j, H:i'),
+                'current' => $session->token_digest === $currentDigest,
+                'revoke_href' => route('security.sessions.revoke', $session->id, absolute: false),
+            ])->all(),
+            'session_count' => $details['session_count'],
             'grants_href' => route('accounts.access.grant', $details['account']->id, absolute: false),
+            'record_href' => route('accounts.record', $details['account']->id, absolute: false),
             'reference_hrefs' => $details['editable']
                 ? collect(ReferenceKind::cases())->mapWithKeys(fn (ReferenceKind $kind): array => [
                     $kind->value => route('accounts.access.references', [

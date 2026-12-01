@@ -17,11 +17,11 @@ function initials(name: string): string {
         .join('');
 }
 
-export function PersonAvatar({ account, large = false }: {
-    account: AccountSummary;
+export function InitialsAvatar({ name, large = false }: {
+    name: string;
     large?: boolean;
 }) {
-    const tone = palette[account.full_name.length % palette.length];
+    const tone = palette[name.length % palette.length];
     const size = large ? 'h-11 w-11 text-sm' : 'h-7 w-7 text-[10px]';
 
     return (
@@ -29,7 +29,14 @@ export function PersonAvatar({ account, large = false }: {
             aria-hidden="true"
             className={`inline-flex shrink-0 items-center justify-center rounded-full font-semibold ${size} ${tone}`}
         >
-            {initials(account.full_name)}
+            {initials(name)}
         </span>
     );
+}
+
+export function PersonAvatar({ account, large = false }: {
+    account: AccountSummary;
+    large?: boolean;
+}) {
+    return <InitialsAvatar name={account.full_name} large={large} />;
 }

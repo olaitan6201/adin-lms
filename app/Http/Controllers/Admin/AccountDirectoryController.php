@@ -4,13 +4,15 @@ namespace App\Http\Controllers\Admin;
 
 use App\Enums\AccountStatus;
 use App\Enums\PermissionCode;
+use App\Enums\RoleCode;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\AccountSearchRequest;
 use App\Http\Requests\Admin\StoreAccountRequest;
+use App\Http\Requests\Admin\UpdateAccountRecordRequest;
 use App\Http\Requests\Admin\UpdateAccountStatusRequest;
-use App\Http\Resources\Admin\AccountAccessResource;
-use App\Http\Resources\Admin\AccountSummaryResource;
+use App\Models\RoleGrant;
 use App\Models\User;
+use App\Services\Admin\AccountDirectoryPayloads;
 use App\Services\Admin\PeopleDeskReadModel;
 use App\Services\Authority\RoleMatrix;
 use App\Services\Authority\ScopedAuthority;
@@ -19,9 +21,9 @@ use App\Services\Identity\AccountAdministration;
 use App\Services\Identity\AccountDirectory;
 use App\Services\Identity\AccountDirectoryExport;
 use DomainException;
-use Illuminate\Contracts\Pagination\Paginator;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -34,7 +36,7 @@ class AccountDirectoryController extends Controller
         AccountDirectory $directory,
         ScopedAuthority $authority,
         PeopleDeskReadModel $reads,
-        AccountAccess $access,
+        AccountDirectoryPayloads $payloads,
     ): Response {
         $search = $request->validated('q') ?? '';
         $facets = $request->facets();
@@ -51,7 +53,7 @@ class AccountDirectoryController extends Controller
         $page = fn (int $number): string => route('accounts.index', $trail + ['page' => $number], false);
 
         return Inertia::render('Admin/People/Index', [
-            'accounts' => $this->records($accounts, $request, $inspectRoles, $reads),
+            'accounts' => $payloads->accounts($accounts, $request, $inspectRoles),
             'q' => $search,
             'filters' => ['status' => $facets['status']?->value, 'role' => $facets['role']?->value],
             'pagination' => [
@@ -64,9 +66,11 @@ class AccountDirectoryController extends Controller
                 'inspect_roles' => $inspectRoles,
                 'change_status' => $actor->can('updateStatus', User::class),
                 'students' => $students,
+                'revoke_sessions' => $monitor,
             ],
             'counts' => $reads->tabCounts($students),
             'student_records' => $students ? $reads->studentRecords() : [],
+            'student_stats' => $students ? $reads->studentStats()->summary() : null,
             'role_matrix' => RoleMatrix::rows(),
             'role_register' => $reads->roleRegister(),
             'permission_codes' => array_map(
@@ -78,7 +82,9 @@ class AccountDirectoryController extends Controller
             'provision_href' => route('accounts.store', absolute: false),
             'students_href' => $students ? route('students.index', absolute: false) : null,
             'sessions_href' => $monitor ? route('security.sessions', absolute: false) : null,
-            'access' => $this->drawer($request, $request->validated('account'), $inspectRoles, $access),
+            'idle_minutes' => (int) config('session.lifetime'),
+            'access' => $payloads->person($request, $request->validated('account'), $inspectRoles),
+            'student_record' => $payloads->learner($request, $request->validated('student'), $students),
             'flash' => $request->session()->get('status'),
             'flash_focus' => $request->session()->get('focus'),
         ]);
@@ -99,44 +105,6 @@ class AccountDirectoryController extends Controller
             $facets['status'],
             $facets['role'],
         );
-    }
-
-    /**
-     * The account register rows. Scope references are loaded here because the register shows
-     * each account's unit, and lazy loading is prevented application-wide.
-     *
-     * @param  Paginator<array<string, mixed>>  $accounts
-     * @return list<array<string, mixed>>
-     */
-    private function records(Paginator $accounts, AccountSearchRequest $request, bool $inspectRoles, PeopleDeskReadModel $reads): array
-    {
-        $accounts->getCollection()
-            ->loadMissing('roleGrants.accessScope.faculty:id,name', 'roleGrants.accessScope.department:id,name');
-        $elapsed = $reads->lastActive($accounts->getCollection()->pluck('id')->all());
-
-        return array_map(
-            fn (User $account): array => (new AccountSummaryResource($account))
-                ->withRoles($inspectRoles)
-                ->withLastActive($elapsed[$account->id] ?? null)
-                ->resolve($request),
-            $accounts->items(),
-        );
-    }
-
-    /**
-     * The optional details drawer payload, loaded only when the request names one account and
-     * the actor may inspect grants at all.
-     */
-    private function drawer(AccountSearchRequest $request, ?string $accountId, bool $inspectRoles, AccountAccess $access): ?array
-    {
-        if ($accountId === null || ! $inspectRoles) {
-            return null;
-        }
-
-        $account = User::findOrFail($accountId);
-        $details = $access->details($request->user(), $account);
-
-        return (new AccountAccessResource($details))->resolve($request);
     }
 
     public function store(StoreAccountRequest $request, AccountAdministration $service): RedirectResponse
@@ -173,5 +141,52 @@ class AccountDirectoryController extends Controller
         return back()
             ->with('status', $message)
             ->with('focus', $account->id);
+    }
+
+    /**
+     * The person drawer's Save changes: the identity card fields the prototype makes
+     * editable. The role assignment replaces the account's first grant; the idle
+     * timeout and email are account administration. One transaction, so a failure in
+     * one field leaves the others untouched.
+     */
+    public function save(
+        UpdateAccountRecordRequest $request,
+        User $account,
+        AccountAccess $access,
+        AccountAdministration $administration,
+    ): RedirectResponse {
+        $data = $request->validated();
+        $role = filled($data['role'] ?? null) ? RoleCode::from($data['role']) : null;
+        $current = RoleGrant::query()->where('user_id', $account->id)->first();
+
+        try {
+            DB::transaction(function () use ($request, $account, $access, $administration, $data, $role, $current): void {
+                $administration->updateRecord(
+                    $request->user()->id,
+                    $account,
+                    filled($data['email'] ?? null) ? $data['email'] : null,
+                    $data['idle_minutes'] ?? null,
+                );
+
+                if ($role === null || ($current?->role->code === $role)) {
+                    return;
+                }
+
+                if (! $request->user()->can('manageGrants', $account)) {
+                    throw ValidationException::withMessages([
+                        'role' => 'Assigning a role requires grant authority for this account.',
+                    ]);
+                }
+
+                if ($current !== null) {
+                    $access->revoke($request->user(), $account, $current->id);
+                }
+                $access->grant($request->user(), $account, $role, $data['reference'] ?? '');
+            });
+        } catch (DomainException $error) {
+            throw ValidationException::withMessages(['record' => $error->getMessage()]);
+        }
+
+        return back()->with('status', "Saved changes for {$account->full_name}.");
     }
 }

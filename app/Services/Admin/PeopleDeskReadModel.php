@@ -18,6 +18,34 @@ final class PeopleDeskReadModel
 {
     private const STUDENT_ROWS = 25;
 
+    /**
+     * Module entitlements summarised from RoleCatalogue::permissions; each label names the
+     * platform areas the role's stored permission set operates on.
+     *
+     * @var array<string, string>
+     */
+    private const ROLE_MODULES = [
+        RoleCode::SuperAdmin->value => 'People, academics, examinations, compliance, operations',
+        RoleCode::InstitutionalAdmin->value => 'People, academics, portability',
+        RoleCode::IctAdmin->value => 'Operations, security',
+        RoleCode::Dean->value => 'People',
+        RoleCode::HeadOfDepartment->value => 'People',
+        RoleCode::Lecturer->value => 'People',
+        RoleCode::Student->value => 'Learning',
+        RoleCode::ExaminationOfficer->value => 'Examinations',
+        RoleCode::QualityAssuranceOfficer->value => 'Compliance',
+        RoleCode::Guardian->value => 'Progress',
+        RoleCode::Registrar->value => 'Placements',
+    ];
+
+    public function __construct(private readonly StudentDeskStats $students) {}
+
+    /** The student tab figures service, shared with the desk controller for the stat tiles. */
+    public function studentStats(): StudentDeskStats
+    {
+        return $this->students;
+    }
+
     /** @return array{accounts: int, students: int|null, roles: int} */
     public function tabCounts(bool $studentsVisible): array
     {
@@ -31,27 +59,29 @@ final class PeopleDeskReadModel
     /**
      * The student records the prototype lists on this desk, ordered the same way the
      * student directory orders them. Programme and level come from the learner's most
-     * recent academic session.
+     * recent academic session; attendance is measured over the attendance desk window.
      *
-     * @return list<array<string, string|null>>
+     * @return list<array<string, string|int|null>>
      */
     public function studentRecords(): array
     {
         $students = Student::query()
             ->orderBy('external_student_id')
             ->limit(self::STUDENT_ROWS)
-            ->get(['id', 'matric_number', 'source_name', 'status']);
+            ->get(['id', 'user_id', 'matric_number', 'source_name', 'status']);
         $sessions = $this->latestSessions($students->pluck('id')->all());
+        $standing = $this->students->attendancePercent($students->pluck('user_id')->filter()->values()->all());
 
-        return $students->map(function (Student $student) use ($sessions): array {
+        return $students->map(function (Student $student) use ($sessions, $standing): array {
             $current = $sessions->get($student->id);
 
             return [
                 'id' => $student->id,
-                'name' => (string) $student->source_name,
+                'name' => $student->source_name ?? $student->matric_number,
                 'matric' => (string) $student->matric_number,
                 'programme' => $current?->programme,
                 'level' => $current?->level,
+                'attendance' => $student->user_id === null ? null : ($standing[$student->user_id] ?? null),
                 'status' => $student->status?->value,
                 'history_href' => route('students.history', $student, absolute: false),
             ];
@@ -63,7 +93,7 @@ final class PeopleDeskReadModel
      * stored; the MFA column mirrors ScopedAuthority::requiresMfa, the single rule the
      * session security middleware applies to a grant.
      *
-     * @return list<array{code: string, scope: string, users: int, mfa: bool}>
+     * @return list<array{code: string, scope: string, users: int, modules: string, mfa: bool}>
      */
     public function roleRegister(): array
     {
@@ -77,6 +107,7 @@ final class PeopleDeskReadModel
             'code' => $role->value,
             'scope' => $role->scope()->value,
             'users' => (int) $holders->get($role->value, 0),
+            'modules' => self::ROLE_MODULES[$role->value],
             'mfa' => self::requiresMfa($role),
         ], RoleCode::cases());
     }

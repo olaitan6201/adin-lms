@@ -159,6 +159,7 @@ Route::middleware(['auth', 'admin'])->group(function (): void {
         Route::controller(AccountDirectoryController::class)->group(function (): void {
             Route::post('/', 'store')->can('create', User::class)->middleware('throttle:20,1')->name('store');
             Route::patch('{account}', 'update')->whereUuid('account')->can('updateStatus', User::class)->name('status');
+            Route::put('{account}', 'save')->whereUuid('account')->can('updateStatus', User::class)->name('record');
         });
         Route::prefix('{account}/access')->controller(AccountGrantsController::class)->group(function (): void {
             Route::post('/', 'store')->whereUuid('account')->can('manageGrants', 'account')->name('access.grant');

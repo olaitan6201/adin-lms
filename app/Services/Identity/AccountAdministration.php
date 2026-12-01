@@ -79,6 +79,44 @@ class AccountAdministration
         }, 3);
     }
 
+    public function updateRecord(string $actorId, User $account, ?string $email, ?int $idleMinutes): void
+    {
+        DB::transaction(function () use ($actorId, $account, $email, $idleMinutes): void {
+            $accounts = User::whereKey([$actorId, $account->id])
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+            $actor = $this->authorize($accounts->find($actorId));
+            $target = $accounts->find($account->id);
+            if (! $target) {
+                throw new DomainException('Unknown account.');
+            }
+
+            $changes = [];
+            if ($email !== null && User::canonicalEmail($email) !== $target->email) {
+                $email = User::canonicalEmail($email);
+                if ($this->lookup->emailQuery($email)->exists()) {
+                    throw new DomainException('An account already uses this email.');
+                }
+
+                $changes['email'] = $email;
+                $target->email = $email;
+            }
+            if ($idleMinutes !== null && $idleMinutes !== $target->idle_timeout_minutes) {
+                $changes['idle_timeout'] = $idleMinutes;
+                $target->idle_timeout_minutes = $idleMinutes;
+            }
+
+            if ($changes !== []) {
+                $target->save();
+                if (array_key_exists('email', $changes)) {
+                    Password::deleteToken($target);
+                }
+                $this->record($actor->id, $target, 'account.updated', $changes);
+            }
+        }, 3);
+    }
+
     private function authorize(?User $actor): User
     {
         if ($actor?->status !== AccountStatus::Active || ! $this->authority->institutionAllows($actor, PermissionCode::AccountsManage)) {
@@ -88,8 +126,11 @@ class AccountAdministration
         return $actor;
     }
 
-    private function record(string $actor, User $user, string $action): void
+    private function record(string $actor, User $user, string $action, array $details = []): void
     {
-        AuditLog::forceCreate(['actor_id' => $actor, 'subject_key' => AuditLog::subject($user), 'action' => $action, 'occurred_at' => now()]);
+        AuditLog::forceCreate([
+            'actor_id' => $actor, 'subject_key' => AuditLog::subject($user), 'action' => $action,
+            'occurred_at' => now(), 'details' => $details,
+        ]);
     }
 }

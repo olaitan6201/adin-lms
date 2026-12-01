@@ -117,6 +117,7 @@ export function AccountRow({ account, showRole, detailsHref }: {
                     href={detailsHref}
                     only={['access']}
                     preserveScroll
+                    preserveState
                     aria-label={`Details for ${account.full_name}`}
                 >
                     Details

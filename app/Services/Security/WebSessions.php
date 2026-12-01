@@ -17,12 +17,18 @@ class WebSessions
         AuthSession::where('user_id', $user->id)->whereNull('revoked_at')->update(['revoked_at' => now()]);
     }
 
+    /** The account's idle timeout falls back to the institution-wide session lifetime. */
+    public static function idleMinutes(User $user): int
+    {
+        return $user->idle_timeout_minutes ?? (int) config('session.lifetime');
+    }
+
     public function start(Request $request, User $user): void
     {
         $token = Str::random(64);
         AuthSession::forceCreate([
             'user_id' => $user->id, 'token_digest' => hash('sha256', $token),
-            'last_seen' => now(), 'expires_at' => now()->addMinutes(config('session.lifetime')),
+            'last_seen' => now(), 'expires_at' => now()->addMinutes(self::idleMinutes($user)),
         ]);
         $request->session()->forget('security.mfa_user');
         $request->session()->put('security.token', $token);
@@ -45,7 +51,7 @@ class WebSessions
             }
 
             $session->last_seen = now();
-            $session->expires_at = now()->addMinutes(config('session.lifetime'));
+            $session->expires_at = now()->addMinutes(self::idleMinutes($user));
             $session->save();
 
             return true;

@@ -1,3 +1,4 @@
+import { Check, X } from 'lucide-react';
 import { permissionLabel, roleLabel, scopeLabel } from './labels';
 import type { RoleMatrixRow } from './types';
 
@@ -50,12 +51,12 @@ export function RoleMatrix({ rows, permissionCodes }: {
                                     <td key={role.code}>
                                         {role.permissions.includes(code) ? (
                                             <>
-                                                <span aria-hidden="true" className="text-brand-700">✓</span>
+                                                <Check size={16} aria-hidden="true" className="text-brand-700" />
                                                 <span className="sr-only">Permitted</span>
                                             </>
                                         ) : (
                                             <>
-                                                <span aria-hidden="true">–</span>
+                                                <X size={14} aria-hidden="true" className="text-ink-300" />
                                                 <span className="sr-only">Not permitted</span>
                                             </>
                                         )}

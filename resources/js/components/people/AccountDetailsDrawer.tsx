@@ -1,108 +1,132 @@
+import { useState } from 'react';
 import { Form } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
+import { RegistryPanel } from '@/components/academics/RegistryPanel';
 import { Drawer } from '@/components/ui/overlays/DialogDrawer';
-import { GrantAccess } from './GrantAccess';
+import { Note } from '@/components/ui/feedback/Note';
+import { Badge } from '@/components/ui/data-display/Badge';
+import { AccountIdentityCard } from './AccountIdentityCard';
+import { AccountPermissionsModal } from './AccountPermissionsModal';
 import { MfaStanding, StatusBadge } from './AccountRow';
 import { AccountStatusControl } from './AccountStatusControl';
-import { permissionLabel, roleLabel, scopeLabel } from './labels';
-import { PersonAvatar } from './PersonAvatar';
+import { InitialsAvatar } from './PersonAvatar';
+import { roleLabel, scopeLabel } from './labels';
 import type { AccessDetails, AccountSummary, PeoplePermissions } from './types';
 
-function IdentityLine({ label, children }: {
-    label: string;
-    children: React.ReactNode;
+function SessionsCard({ details, canRevoke }: {
+    details: AccessDetails;
+    canRevoke: boolean;
 }) {
     return (
-        <div className="flex gap-2">
-            <dt className="w-28 shrink-0 text-ink-500">{label}</dt>
-            <dd className="min-w-0 flex-1 wrap-anywhere">{children}</dd>
-        </div>
+        <RegistryPanel title="Active sessions" subtitle="Revoke any session that should no longer be valid">
+            {details.sessions.length ? (
+                <ul className="divide-y divide-ink-100">
+                    {details.sessions.map((session) => (
+                        <li key={session.id} className="flex items-center justify-between gap-3 py-3">
+                            <div>
+                                <p className="text-[13px] font-medium text-ink-800">
+                                    {session.seen === '' ? 'Not seen yet' : `Last seen ${session.seen}`}
+                                </p>
+                                <p className="mt-0.5 text-xs text-ink-500">Expires {session.expires}</p>
+                            </div>
+                            {session.current ? (
+                                <Badge tone="emerald">Current</Badge>
+                            ) : canRevoke ? (
+                                <Form action={session.revoke_href} method="delete">
+                                    {({ processing }) => (
+                                        <Button
+                                            variant="outline"
+                                            size="sm"
+                                            disabled={processing}
+                                        >
+                                            Revoke
+                                        </Button>
+                                    )}
+                                </Form>
+                            ) : null}
+                        </li>
+                    ))}
+                </ul>
+            ) : (
+                <p>No active sessions.</p>
+            )}
+        </RegistryPanel>
     );
 }
 
-/** The single details drawer for one account: identity, status, and its grant ledger. */
-export function AccountDetailsDrawer({ account, permissions, self, details, close }: {
+/**
+ * The person drawer for one account: the editable identity card with its role and idle
+ * logout controls, the status action beside the badges, real sessions with revoke, and
+ * the read-only permission detail in its own modal.
+ */
+export function AccountDetailsDrawer({ account, permissions, self, details, idleMinutes, close }: {
     account: AccountSummary;
     permissions: PeoplePermissions;
     self: boolean;
     details: AccessDetails | null;
+    idleMinutes: number;
     close: () => void;
 }) {
+    const [permissionsOpen, showPermissions] = useState(false);
     const role = account.roles?.[0];
     const subtitle = role
         ? `${roleLabel(role.code)} · ${account.unit ?? scopeLabel(role.scope)}`
         : account.email;
+    const editable = details?.editable ?? false;
 
     return (
         <Drawer
             title={account.full_name}
             subtitle={subtitle}
+            leading={<InitialsAvatar name={account.full_name} large />}
             close={close}
             wrapTabFocus
+            footer={(
+                <>
+                    <Button type="button" variant="outline" onClick={close}>
+                        Close
+                    </Button>
+                    {editable && (
+                        <Button form="account-record">
+                            Save changes
+                        </Button>
+                    )}
+                </>
+            )}
         >
-            <div className="flex items-center gap-3">
-                <PersonAvatar account={account} large />
-                <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="flex flex-wrap gap-2">
+                    {role && (
+                        <Badge tone={role.code === 'super_admin' ? 'emerald' : 'slate'}>
+                            {roleLabel(role.code)}
+                        </Badge>
+                    )}
                     <MfaStanding enrolled={account.mfa} />
                     <StatusBadge status={account.status} />
+                    {details && <Badge tone="slate">Sessions: {details.session_count}</Badge>}
                 </div>
+                <AccountStatusControl account={account} permissions={permissions} self={self} />
             </div>
-            <dl className="space-y-2 text-sm">
-                <IdentityLine label="Identifier">{account.identifier}</IdentityLine>
-                <IdentityLine label="Email">{account.email}</IdentityLine>
-                <IdentityLine label="Last active">
-                    {account.last_active === '' ? 'Never signed in' : account.last_active}
-                </IdentityLine>
-            </dl>
-            {account.privileged && (
-                <p className="rounded-md bg-amber-50 p-3 text-sm text-amber-800">
-                    Privileged roles must enrol in multi-factor authentication.
-                </p>
-            )}
-            <AccountStatusControl account={account} permissions={permissions} self={self} />
+            <RegistryPanel title="Identity">
+                <AccountIdentityCard account={account} details={details} idleMinutes={idleMinutes} />
+            </RegistryPanel>
+            {details && <SessionsCard details={details} canRevoke={permissions.revoke_sessions} />}
+            <Note tone="amber">
+                Privileged roles must enrol in multi-factor authentication. Password recovery resets
+                the secret and revokes every active session.
+            </Note>
             {details && (
-                <section className="space-y-3 border-t border-ink-100 pt-4">
-                    <h3 className="font-semibold">Assigned permissions</h3>
-                    <p className="text-ink-500">Current roles and their scope</p>
-                    {!details.grants.length && <p>No roles assigned.</p>}
-                    <ul className="divide-y">
-                        {details.grants.map((grant) => (
-                            <li key={grant.id} className="py-3">
-                                <strong>{roleLabel(grant.role)}</strong>{' '}
-                                <span className="badge bg-ink-50 text-ink-700">{grant.scope}</span>
-                                <p className="my-2 text-sm text-ink-600">
-                                    {grant.permissions.map(permissionLabel).join(', ')}
-                                </p>
-                                {details.editable && (
-                                    <Form action={grant.revoke_href} method="delete">
-                                        {({ processing }) => (
-                                            <Button
-                                                className="h-auto min-h-9 max-w-full whitespace-normal break-words"
-                                                variant="destructive"
-                                                disabled={processing}
-                                            >
-                                                Revoke {roleLabel(grant.role)} for {grant.scope}
-                                            </Button>
-                                        )}
-                                    </Form>
-                                )}
-                            </li>
-                        ))}
-                    </ul>
-                    {!details.editable && (
-                        <p className="text-sm text-ink-600">
-                            You can view this account&apos;s roles and permissions but cannot change them.
-                        </p>
-                    )}
-                    {details.editable && (
-                        <GrantAccess
-                            framed={false}
-                            path={details.grants_href}
-                            referenceHrefs={details.reference_hrefs}
-                            roles={details.roles}
-                        />
-                    )}
-                </section>
+                <Button
+                    type="button"
+                    variant="outline"
+                    className="h-auto min-h-9 max-w-full whitespace-normal text-start"
+                    onClick={() => showPermissions(true)}
+                >
+                    Assigned permissions
+                </Button>
+            )}
+            {permissionsOpen && details && (
+                <AccountPermissionsModal grants={details.grants} close={() => showPermissions(false)} />
             )}
         </Drawer>
     );

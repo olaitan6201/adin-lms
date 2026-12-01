@@ -17,6 +17,7 @@ export type AccountSummary = {
     identifier: string;
     mfa: boolean;
     last_active: string;
+    idle_minutes: number | null;
     status_href: string;
     roles?: RoleRef[];
 };
@@ -29,11 +30,20 @@ export type AccessGrant = {
     permissions: string[];
 };
 
+export type AccountSession = {
+    id: string;
+    seen: string;
+    expires: string;
+    current: boolean;
+    revoke_href: string;
+};
+
 export type AccessDetails = {
     account: {
         id: string;
         full_name: string;
         email: string;
+        idle_minutes: number | null;
     };
     editable: boolean;
     roles: {
@@ -41,7 +51,10 @@ export type AccessDetails = {
         scope: string;
     }[];
     grants: AccessGrant[];
+    sessions: AccountSession[];
+    session_count: number;
     grants_href: string;
+    record_href: string;
     reference_hrefs: Record<string, string> | null;
 };
 
@@ -55,6 +68,7 @@ export type RoleRegisterRow = {
     code: string;
     scope: ScopeType;
     users: number;
+    modules: string;
     mfa: boolean;
 };
 
@@ -64,8 +78,46 @@ export type StudentRecord = {
     matric: string;
     programme: string | null;
     level: string | null;
+    attendance: number | null;
     status: string | null;
     history_href: string;
+};
+
+export type StudentStats = {
+    import: {
+        when: string;
+        detail: string;
+    } | null;
+    unlinked: number;
+    alerts: number;
+};
+
+export type StudentDrawerRecord = {
+    student: {
+        id: string;
+        matric_number: string;
+        source_name: string;
+        source_email: string | null;
+        status: string | null;
+        history_href: string;
+    };
+    sessions: {
+        session: string;
+        programme: string;
+        department: string;
+        faculty: string;
+        level: string;
+    }[];
+    records: {
+        id: string;
+        status: string;
+        external_offering_id: string;
+        title: string | null;
+        result: {
+            grade: string;
+            total_percent: string | number;
+        } | null;
+    }[];
 };
 
 export type PeopleCounts = {
@@ -79,6 +131,7 @@ export type PeoplePermissions = {
     inspect_roles: boolean;
     change_status: boolean;
     students: boolean;
+    revoke_sessions: boolean;
 };
 
 export type PeopleProps = {
@@ -96,6 +149,8 @@ export type PeopleProps = {
     permissions: PeoplePermissions;
     counts: PeopleCounts;
     student_records: StudentRecord[];
+    student_stats: StudentStats | null;
+    student_record: StudentDrawerRecord | null;
     role_matrix: RoleMatrixRow[];
     role_register: RoleRegisterRow[];
     permission_codes: string[];
@@ -104,6 +159,7 @@ export type PeopleProps = {
     provision_href: string;
     students_href: string | null;
     sessions_href: string | null;
+    idle_minutes: number;
     access: AccessDetails | null;
     flash: string | null;
     flash_focus: string | null;

@@ -3,17 +3,17 @@ import { loginAs } from './officer-login';
 import { expect, test, type Page } from '@playwright/test';
 
 // Only the super administrator role holds GrantsManage, which is what makes the details
-// drawer show the grant ledger and its lookup-backed form.
+// drawer show the live identity card with its role and idle logout controls.
 test.describe.configure({ timeout: 90_000 });
 
 const admin = (project: string) => `privacy-${project}`;
 
-type Account = { full_name: string; email: string; id: string };
+type Account = { full_name: string; email: string; id: string; status: string };
 
 /** Reads the account the directory is asked to find, so no assertion types an institutional reference from memory. */
 function officer(): Account {
     const db = examDatabase();
-    const account = db.prepare(`SELECT id, full_name, email FROM users
+    const account = db.prepare(`SELECT id, full_name, email, status FROM users
         WHERE email='exam-office@demo.example.test'`).get() as Account;
     db.close();
 
@@ -70,11 +70,14 @@ test('the directory searches read recorded accounts and its facets come from the
     await expect(page.getByRole('link', { name: 'Export' })).toBeVisible();
 
     await page.getByRole('tab', { name: 'Roles and permissions' }).press('Enter');
+    await expect(page.getByRole('heading', { name: 'Role register' })).toBeVisible();
+    // The register is a table on desktop and cards on phones, so match the visible label either way.
+    await expect(page.getByText('Modules').locator('visible=true').first()).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Permission matrix' })).toBeVisible();
-    await expect(page.getByText('derived from the role catalogue')).toBeVisible();
+    await expect(page.getByText('Read as: full access, named scope, or no access')).toBeVisible();
 });
 
-test('the grant picker takes its reference from the server instead of a typed code', async ({ page }, info) => {
+test('the drawer saves role, idle and reference changes through its live controls', async ({ page }, info) => {
     const account = officer();
     await signIn(page, info.project.name);
     await openDirectory(page, account);
@@ -82,9 +85,32 @@ test('the grant picker takes its reference from the server instead of a typed co
     await expect(page).toHaveURL(new RegExp(`[?&]account=${account.id}`));
     const drawer = page.getByRole('dialog');
     await expect(drawer.getByRole('heading', { name: account.full_name })).toBeVisible();
-    await expect(drawer.getByRole('heading', { name: 'Assigned permissions' })).toBeVisible();
+    await expect(drawer.getByText('Identity')).toBeVisible();
+    await expect(drawer.getByRole('heading', { name: 'Active sessions' })).toBeVisible();
+    await expect(drawer.getByText('Revoke any session that should no longer be valid')).toBeVisible();
 
-    await drawer.locator('#assign-role').selectOption({ label: 'Lecturer' });
+    // The status action is a direct button beside the badges — no Change status toggle.
+    const statusAction = account.status === 'active' ? 'Suspend' : 'Reactivate';
+    await expect(drawer.getByRole('button', { name: `${statusAction} ${account.full_name}` })).toBeVisible();
+    await expect(drawer.getByRole('button', { name: 'Change status' })).toHaveCount(0);
+
+    // Role and idle logout are enabled controls on the identity card, saved by the footer.
+    const roleSelect = drawer.locator('select[name=role]');
+    const idleSelect = drawer.locator('select[name=idle_minutes]');
+    await expect(roleSelect).toBeEnabled();
+    await expect(idleSelect).toBeEnabled();
+    await expect(drawer.getByRole('button', { name: 'Save changes' })).toBeVisible();
+
+    // Assigned permissions opens a read-only detail modal; no actions are offered inside.
+    await drawer.getByRole('button', { name: 'Assigned permissions' }).click();
+    const modal = page.getByRole('dialog', { name: 'Assigned permissions' });
+    await expect(modal.getByText('Everything this account can see and change through its roles')).toBeVisible();
+    await expect(modal.getByRole('button')).toHaveCount(2);
+    await modal.getByRole('button', { name: 'Close', exact: true }).click();
+    await expect(modal).toHaveCount(0);
+
+    // Assigning a scoped role asks for its reference on the spot, backed by the server lookup.
+    await roleSelect.selectOption({ label: 'Lecturer' });
     const picker = drawer.getByLabel('Course offering');
     await expect(picker).toHaveAttribute('role', 'combobox');
     const endpoint = `/accounts/${account.id}/access/references/offering?q=DEMO-CSC101`;
@@ -97,5 +123,43 @@ test('the grant picker takes its reference from the server instead of a typed co
     await picker.fill('DEMO-CSC101');
     await page.getByRole('option').filter({ hasText: target.label }).first().click();
     await expect(drawer.locator('input[type=hidden][name=reference]')).toHaveValue(target.value);
-    await expect(drawer.getByRole('button', { name: 'Grant role' })).toBeVisible();
+
+    await idleSelect.selectOption('15');
+    await drawer.getByRole('button', { name: 'Save changes' }).click();
+    await expect(page.getByText(`Saved changes for ${account.full_name}.`)).toBeVisible();
+    await expect(drawer.locator('select[name=role]')).toHaveValue('lecturer');
+    await expect(drawer.locator('select[name=idle_minutes]')).toHaveValue('15');
+});
+
+test('the students tab reports roster figures and opens the record drawer', async ({ page }, info) => {
+    const db = examDatabase();
+    // Roster rows that never received a profile import have no source_name; the desk falls
+    // back to the matric number, so the lookup must use the same coalesced label.
+    const student = db.prepare(`SELECT id, COALESCE(source_name, matric_number) AS source_name, matric_number FROM students
+        ORDER BY external_student_id LIMIT 1`).get() as { id: string; source_name: string; matric_number: string };
+    db.close();
+
+    await signIn(page, info.project.name);
+    await page.goto('/admin/people');
+    await page.getByRole('tab', { name: 'Students' }).press('Enter');
+    const panel = page.getByRole('tabpanel', { name: /^Students/ });
+    await expect(panel.getByText('Last import')).toBeVisible();
+    await expect(panel.getByText('Pending activation')).toBeVisible();
+    await expect(panel.getByText('Attendance alerts')).toBeVisible();
+    await expect(panel.getByRole('columnheader', { name: 'Attendance' })).toBeVisible();
+    await expect(panel.getByRole('columnheader', { name: 'GPA' })).toBeVisible();
+    await expect(panel.getByRole('link', { name: 'Import roster' })).toBeVisible();
+
+    await panel.getByRole('link', { name: `Open record for ${student.source_name}` }).click();
+    await expect(page).toHaveURL(new RegExp(`[?&]student=${student.id}`));
+    const drawer = page.getByRole('dialog');
+    await expect(drawer.getByRole('heading', { name: student.source_name })).toBeVisible();
+    // Without a profile import the matric is both the heading and the subtitle, so the
+    // text match is not unique — the matric just needs to be present in the drawer.
+    expect(await drawer.getByText(student.matric_number).count()).toBeGreaterThan(0);
+    await expect(drawer.getByText('Learning history')).toBeVisible();
+    await expect(drawer.getByRole('link', { name: 'Open full record' })).toBeVisible();
+
+    await drawer.getByRole('button', { name: 'Close', exact: true }).click();
+    await expect(page).not.toHaveURL(new RegExp(`[?&]student=`));
 });

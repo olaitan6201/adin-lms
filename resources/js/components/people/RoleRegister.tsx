@@ -3,7 +3,7 @@ import { RegistryTable } from '@/components/academics/RegistryPanel';
 import { roleLabel, scopeLabel } from './labels';
 import type { RoleRegisterRow } from './types';
 
-const columns = ['Role', 'Users', 'Scope', 'MFA'];
+const columns = ['Role', 'Users', 'Scope', 'Modules', 'MFA'];
 
 function MfaStanding({ required }: { required: boolean }) {
     return required
@@ -18,7 +18,12 @@ function RegisterRow({ role }: { role: RoleRegisterRow }) {
                 <strong>{roleLabel(role.code)}</strong>
             </td>
             <td className="tnum">{role.users.toLocaleString()}</td>
-            <td>{scopeLabel(role.scope)}</td>
+            <td>
+                <span className="text-[13px] text-ink-600">{scopeLabel(role.scope)}</span>
+            </td>
+            <td>
+                <span className="text-[13px] text-ink-600">{role.modules}</span>
+            </td>
             <td>
                 <MfaStanding required={role.mfa} />
             </td>
@@ -38,6 +43,10 @@ function RegisterCard({ role }: { role: RoleRegisterRow }) {
                 <div className="flex items-center justify-between gap-3">
                     <dt className="text-ink-500">Scope</dt>
                     <dd>{scopeLabel(role.scope)}</dd>
+                </div>
+                <div className="flex items-start justify-between gap-3">
+                    <dt className="shrink-0 text-ink-500">Modules</dt>
+                    <dd className="wrap-anywhere text-right">{role.modules}</dd>
                 </div>
                 <div className="flex items-center justify-between gap-3">
                     <dt className="text-ink-500">MFA</dt>

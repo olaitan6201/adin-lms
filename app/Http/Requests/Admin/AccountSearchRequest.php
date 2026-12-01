@@ -30,6 +30,7 @@ class AccountSearchRequest extends FormRequest
             'status' => ['nullable', Rule::in(array_column(AccountStatus::cases(), 'value'))],
             'role' => ['nullable', Rule::in(array_column(RoleCode::cases(), 'value'))],
             'account' => 'nullable|uuid',
+            'student' => 'nullable|uuid',
         ];
     }
 

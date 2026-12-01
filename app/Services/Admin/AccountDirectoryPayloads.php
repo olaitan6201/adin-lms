@@ -1,0 +1,89 @@
+<?php
+
+namespace App\Services\Admin;
+
+use App\Http\Resources\Admin\AccountAccessResource;
+use App\Http\Resources\Admin\AccountSummaryResource;
+use App\Models\Student;
+use App\Models\User;
+use App\Services\Identity\AccountAccess;
+use Illuminate\Contracts\Pagination\Paginator;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+
+/**
+ * The optional desk payloads the people directory loads on demand: the register rows,
+ * the person drawer and the learner drawer. Each returns null or an empty shape when
+ * the actor's permissions or the request parameters do not call for it.
+ */
+final class AccountDirectoryPayloads
+{
+    public function __construct(
+        private readonly PeopleDeskReadModel $reads,
+        private readonly AccountAccess $access,
+    ) {}
+
+    /**
+     * The account register rows. Scope references are loaded here because the register shows
+     * each account's unit, and lazy loading is prevented application-wide.
+     *
+     * @param  Paginator<User>  $accounts
+     * @return list<array<string, mixed>>
+     */
+    public function accounts(Paginator $accounts, Request $request, bool $inspectRoles): array
+    {
+        $accounts->getCollection()
+            ->loadMissing('roleGrants.accessScope.faculty:id,name', 'roleGrants.accessScope.department:id,name');
+        $elapsed = $this->reads->lastActive($accounts->getCollection()->pluck('id')->all());
+
+        return array_map(
+            fn (User $account): array => (new AccountSummaryResource($account))
+                ->withRoles($inspectRoles)
+                ->withLastActive($elapsed[$account->id] ?? null)
+                ->resolve($request),
+            $accounts->items(),
+        );
+    }
+
+    /**
+     * The person drawer payload, loaded only when the request names one account and
+     * the actor may inspect grants at all.
+     */
+    public function person(Request $request, ?string $accountId, bool $inspectRoles): ?array
+    {
+        if ($accountId === null || ! $inspectRoles) {
+            return null;
+        }
+
+        $account = User::findOrFail($accountId);
+        $details = $this->access->details($request->user(), $account);
+
+        return (new AccountAccessResource($details))->resolve($request);
+    }
+
+    /**
+     * The learner drawer payload, loaded when the request names one student the actor
+     * may open under the same rule as the history screen.
+     */
+    public function learner(Request $request, ?string $studentId, bool $permitted): ?array
+    {
+        if ($studentId === null || ! $permitted) {
+            return null;
+        }
+
+        $learner = Student::findOrFail($studentId);
+        Gate::forUser($request->user())->authorize('viewHistory', $learner);
+
+        return [
+            'student' => [
+                'id' => $learner->id,
+                'matric_number' => $learner->matric_number,
+                'source_name' => $learner->source_name ?? $learner->matric_number,
+                'source_email' => $learner->source_email,
+                'status' => $learner->status?->value,
+                'history_href' => route('students.history', $learner, absolute: false),
+            ],
+            ...app(StudentRecordView::class)->read($learner),
+        ];
+    }
+}

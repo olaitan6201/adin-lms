@@ -1,6 +1,5 @@
 import { Form } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import type { AccountSummary, PeoplePermissions } from './types';
 
 type Props = {
@@ -9,12 +8,12 @@ type Props = {
     self: boolean;
 };
 
+/**
+ * The drawer's status action, rendered directly at the top of the panel next to the
+ * identity badges. Suspended accounts reactivate; active ones suspend.
+ */
 export function AccountStatusControl({ account, permissions, self }: Props) {
-    if (!permissions.change_status) {
-        return null;
-    }
-
-    if (self) {
+    if (!permissions.change_status || self) {
         return null;
     }
 
@@ -27,34 +26,21 @@ export function AccountStatusControl({ account, permissions, self }: Props) {
     const action = suspend ? 'Suspend' : 'Reactivate';
 
     return (
-        <Collapsible>
-            <CollapsibleTrigger asChild>
-                <Button
-                    type="button"
-                    data-status-trigger={account.id}
-                    variant="outline"
-                    className="h-auto min-h-9 max-w-full whitespace-normal text-start"
-                >
-                    Change status
-                </Button>
-            </CollapsibleTrigger>
-            <CollapsibleContent forceMount className="space-y-3 pt-3 data-[state=closed]:hidden">
-                <Form action={account.status_href} method="patch">
-                    {({ errors, processing }) => (
-                        <div className="space-y-2">
-                            <input type="hidden" name="status" value={nextStatus} />
-                            <Button
-                                className="h-auto min-h-11 max-w-full whitespace-normal break-words"
-                                disabled={processing}
-                            >
-                                {action} {account.full_name}
-                            </Button>
-                            {processing && <p role="status">Saving status…</p>}
-                            {errors.status && <p role="alert" className="text-sm text-rose-700">{errors.status}</p>}
-                        </div>
-                    )}
-                </Form>
-            </CollapsibleContent>
-        </Collapsible>
+        <Form action={account.status_href} method="patch">
+            {({ errors, processing }) => (
+                <div className="space-y-2">
+                    <input type="hidden" name="status" value={nextStatus} />
+                    <Button
+                        data-status-trigger={account.id}
+                        className="h-auto min-h-9 max-w-full whitespace-normal text-start"
+                        disabled={processing}
+                    >
+                        {action} {account.full_name}
+                    </Button>
+                    {processing && <p role="status">Saving status…</p>}
+                    {errors.status && <p role="alert" className="text-sm text-rose-700">{errors.status}</p>}
+                </div>
+            )}
+        </Form>
     );
 }

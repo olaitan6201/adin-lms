@@ -39,6 +39,8 @@ export default function People({
     permissions,
     counts,
     student_records: students,
+    student_stats: studentStats,
+    student_record: studentRecord,
     role_matrix: roleMatrix,
     role_register: roleRegister,
     permission_codes: permissionCodes,
@@ -47,6 +49,7 @@ export default function People({
     provision_href: provisionHref,
     students_href: studentsHref,
     sessions_href: sessionsHref,
+    idle_minutes: idleMinutes,
     access,
     flash,
     flash_focus: flashFocus,
@@ -101,6 +104,7 @@ export default function People({
                     exportHref={exportHref}
                     roleRegister={roleRegister}
                     access={access}
+                    idleMinutes={idleMinutes}
                 />
             ),
         },
@@ -113,6 +117,8 @@ export default function People({
                     <StudentsTab
                         students={students}
                         total={counts.students ?? 0}
+                        stats={studentStats}
+                        studentRecord={studentRecord}
                         directoryHref={studentsHref}
                     />
                 ),
@@ -126,13 +132,13 @@ export default function People({
                 <div className="space-y-5">
                     <RegistryPanel
                         title="Role register"
-                        subtitle="Every role carries an explicit scope, and the holder count is read from stored grants."
+                        subtitle="Every role carries an explicit scope and module entitlement"
                     >
                         <RoleRegister roles={roleRegister} />
                     </RegistryPanel>
                     <RegistryPanel
                         title="Permission matrix"
-                        subtitle={`Read-only. ${roleMatrix.length} roles · ${permissionCodes.length} permissions, derived from the role catalogue.`}
+                        subtitle="Read as: full access, named scope, or no access"
                     >
                         <RoleMatrix rows={roleMatrix} permissionCodes={permissionCodes} />
                     </RegistryPanel>

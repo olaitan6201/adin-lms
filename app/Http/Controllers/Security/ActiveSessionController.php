@@ -38,6 +38,8 @@ class ActiveSessionController extends Controller
                 'action' => AuthenticationOutcome::SessionRevoked->value, 'occurred_at' => now()]);
         });
 
-        return to_route('security.sessions');
+        // Revoke starts from the security desk or a people-desk drawer, so return to where the
+        // request came from instead of always routing to the security desk.
+        return back(fallback: route('security.sessions'));
     }
 }

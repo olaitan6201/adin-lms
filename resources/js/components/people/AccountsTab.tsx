@@ -10,6 +10,7 @@ import { AccountDetailsDrawer } from './AccountDetailsDrawer';
 import { AccountFilters } from './AccountFilters';
 import { AccountRow } from './AccountRow';
 import { ProvisionForm } from './ProvisionAccount';
+import { withQueryParam } from './withQueryParam';
 import type { AccessDetails, AccountSummary, PeoplePermissions, RoleRegisterRow } from './types';
 
 type Props = {
@@ -25,21 +26,8 @@ type Props = {
     exportHref: string;
     roleRegister: RoleRegisterRow[];
     access: AccessDetails | null;
+    idleMinutes: number;
 };
-
-/** Points the desk URL at one account's drawer payload, or at the plain list when null. */
-function withAccount(url: string, accountId: string | null): string {
-    const [path, query = ''] = url.split('?');
-    const params = new URLSearchParams(query);
-    if (accountId === null) {
-        params.delete('account');
-    } else {
-        params.set('account', accountId);
-    }
-    const search = params.toString();
-
-    return search === '' ? path : `${path}?${search}`;
-}
 
 function EmptyAccounts({ q, directoryHref, filtered }: {
     q: string;
@@ -73,6 +61,7 @@ export function AccountsTab({
     exportHref,
     roleRegister,
     access,
+    idleMinutes,
 }: Props) {
     const { url } = usePage<{ url: string }>();
     const [inviting, setInviting] = useState(false);
@@ -96,7 +85,7 @@ export function AccountsTab({
     }
 
     function closeDetails() {
-        router.visit(withAccount(url, null), { only: ['access'], preserveScroll: true });
+        router.visit(withQueryParam(url, 'account', null), { only: ['access'], preserveScroll: true, preserveState: true });
     }
 
     return (
@@ -137,7 +126,7 @@ export function AccountsTab({
                             key={account.id}
                             account={account}
                             showRole={permissions.inspect_roles}
-                            detailsHref={withAccount(url, account.id)}
+                            detailsHref={withQueryParam(url, 'account', account.id)}
                         />
                     ))}
                 </RegistryTable>
@@ -175,6 +164,7 @@ export function AccountsTab({
                     permissions={permissions}
                     self={selected.id === self}
                     details={access?.account.id === selected.id ? access : null}
+                    idleMinutes={idleMinutes}
                     close={closeDetails}
                 />
             )}

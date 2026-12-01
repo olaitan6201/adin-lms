@@ -157,10 +157,12 @@ Route::middleware(['auth', 'admin'])->group(function (): void {
 
     Route::prefix('accounts')->name('accounts.')->group(function (): void {
         Route::controller(AccountDirectoryController::class)->group(function (): void {
-            Route::post('/', 'store')->can('create', User::class)->middleware('throttle:20,1')->name('store');
+            Route::post('/', 'invite')->can('create', User::class)->middleware('throttle:20,1')->name('invite');
             Route::patch('{account}', 'update')->whereUuid('account')->can('updateStatus', User::class)->name('status');
             Route::put('{account}', 'save')->whereUuid('account')->can('updateStatus', User::class)->name('record');
         });
+        Route::get('references/{kind}', AccountGrantReferenceController::class)->whereIn('kind', ReferenceKind::cases())
+            ->can('create', User::class)->middleware('throttle:60,1')->name('references');
         Route::prefix('{account}/access')->controller(AccountGrantsController::class)->group(function (): void {
             Route::post('/', 'store')->whereUuid('account')->can('manageGrants', 'account')->name('access.grant');
             Route::get('references/{kind}', AccountGrantReferenceController::class)->whereUuid('account')

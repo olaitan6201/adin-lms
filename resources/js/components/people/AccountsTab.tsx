@@ -9,7 +9,7 @@ import { Pagination, PaginationContent, PaginationItem, PaginationNext, Paginati
 import { AccountDetailsDrawer } from './AccountDetailsDrawer';
 import { AccountFilters } from './AccountFilters';
 import { AccountRow } from './AccountRow';
-import { ProvisionForm } from './ProvisionAccount';
+import { InviteForm } from './InviteForm';
 import { withQueryParam } from './withQueryParam';
 import type { AccessDetails, AccountSummary, PeoplePermissions, RoleRegisterRow } from './types';
 
@@ -22,7 +22,8 @@ type Props = {
     self: string;
     permissions: PeoplePermissions;
     directoryHref: string;
-    provisionHref: string;
+    inviteHref: string;
+    referenceHrefs: Record<string, string>;
     exportHref: string;
     roleRegister: RoleRegisterRow[];
     access: AccessDetails | null;
@@ -57,7 +58,8 @@ export function AccountsTab({
     self,
     permissions,
     directoryHref,
-    provisionHref,
+    inviteHref,
+    referenceHrefs,
     exportHref,
     roleRegister,
     access,
@@ -171,10 +173,14 @@ export function AccountsTab({
             {inviting && (
                 <Drawer
                     title="Invite user"
-                    subtitle="Creates the account and sends its password link."
+                    subtitle="Sends an invitation link by email. Students and existing accounts cannot be invited."
                     close={closeInvite}
                 >
-                    <ProvisionForm action={provisionHref} onProvisioned={closeInvite} />
+                    <InviteForm
+                        action={inviteHref}
+                        referenceHrefs={referenceHrefs}
+                        onInvited={closeInvite}
+                    />
                 </Drawer>
             )}
         </RegistryPanel>

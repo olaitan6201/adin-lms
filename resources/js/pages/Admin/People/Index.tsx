@@ -45,7 +45,8 @@ export default function People({
     permission_codes: permissionCodes,
     directory_href: directoryHref,
     export_href: exportHref,
-    provision_href: provisionHref,
+    invite_href: inviteHref,
+    reference_hrefs: referenceHrefs,
     students_href: studentsHref,
     idle_minutes: idleMinutes,
     access,
@@ -91,7 +92,8 @@ export default function People({
                     self={self}
                     permissions={permissions}
                     directoryHref={directoryHref}
-                    provisionHref={provisionHref}
+                    inviteHref={inviteHref}
+                    referenceHrefs={referenceHrefs}
                     exportHref={exportHref}
                     roleRegister={roleRegister}
                     access={access}

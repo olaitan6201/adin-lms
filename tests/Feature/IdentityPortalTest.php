@@ -3,16 +3,18 @@
 namespace Tests\Feature;
 
 use App\Enums\AccountStatus;
+use App\Enums\InvitationStatus;
 use App\Enums\RoleCode;
+use App\Jobs\SendStaffInvitation;
 use App\Models\Department;
+use App\Models\Invitation;
 use App\Models\RoleGrant;
 use App\Models\User;
-use App\Notifications\AccountResetLink;
 use App\Services\Authority\ChangeRoleGrant;
 use App\Services\Identity\AccountAccess;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\Support\AcademicAccess;
@@ -24,35 +26,30 @@ class IdentityPortalTest extends TestCase
 
     public function test_provision_status_and_privilege_boundaries(): void
     {
-        Notification::fake();
-        $data = ['email' => 'student@example.test', 'full_name' => 'Test Student'];
+        Queue::fake();
+        $data = ['email' => 'officer@example.test', 'full_name' => 'Test Officer', 'role' => 'registrar'];
         $this->academicUser('ict_admin');
         $this->post('/accounts', $data)->assertForbidden();
         $super = $this->academicUser('super_admin');
         $admin = $this->academicUser();
+        $this->post('/accounts', ['email' => 'officer@example.test', 'full_name' => 'Test Officer'])
+            ->assertSessionHasErrors('role');
+        $this->post('/accounts', ['role' => 'student'] + $data)->assertSessionHasErrors('role');
         $this->post('/accounts', $data)
             ->assertSessionHasNoErrors()
-            ->assertSessionHas('status', 'Account created for student@example.test.')
+            ->assertSessionHas('status', 'Invitation sent to officer@example.test.')
             ->assertRedirect(route('accounts.index', ['q' => $data['email']]));
-        $user = User::where('email', $data['email'])->sole();
-        Notification::assertSentTo($user, AccountResetLink::class);
-        $this->get('/admin/people?q=student@example.test')
-            ->assertInertia(fn (AssertableInertia $page) => $page
-                ->component('Admin/People/Index')
-                ->has('accounts', 1)
-                ->where('accounts.0.id', $user->id)
-                ->where('accounts.0.status', 'active')
-                ->where('permissions.inspect_roles', false)
-                ->missing('accounts.0.roles')
-                ->missing('accounts.0.password_hash'));
-        $this->patch("/accounts/$user->id", ['status' => 'unknown'])
-            ->assertSessionHasErrors('status');
-        $this->patch("/accounts/$user->id", ['status' => AccountStatus::Disabled->value])
-            ->assertSessionHasErrors('status');
+        $invitation = Invitation::query()->where('email', 'officer@example.test')->sole();
+        $this->assertSame(InvitationStatus::Pending, $invitation->status);
+        $this->assertSame(RoleCode::Registrar, $invitation->role);
+        Queue::assertPushed(SendStaffInvitation::class);
+        $this->assertDatabaseMissing('users', ['email' => 'officer@example.test']);
+        $user = User::factory()->create();
+
         foreach ([AccountStatus::Suspended, AccountStatus::Active] as $status) {
             $message = $status === AccountStatus::Suspended
-                ? 'Suspended Test Student. Their active sessions were signed out.'
-                : 'Reactivated Test Student.';
+                ? "Suspended {$user->full_name}. Their active sessions were signed out."
+                : "Reactivated {$user->full_name}.";
             $this->patch("/accounts/$user->id", ['status' => $status->value])
                 ->assertSessionHasNoErrors()
                 ->assertSessionHas('status', $message)

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\InvitationAcceptanceController;
 use App\Http\Controllers\PasswordRecoveryController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Security\ActiveSessionController;
@@ -17,6 +18,11 @@ Route::middleware('guest')->group(function (): void {
     Route::post('/forgot-password', [PasswordRecoveryController::class, 'send'])->middleware('throttle:6,1,recovery')->name('password.email');
     Route::get('/reset-password/{token}', [PasswordRecoveryController::class, 'edit'])->name('password.reset');
     Route::post('/reset-password', [PasswordRecoveryController::class, 'update'])->middleware('throttle:6,1,reset')->name('password.update');
+
+    Route::get('/invitations/{invitation}/accept', [InvitationAcceptanceController::class, 'show'])
+        ->whereUuid('invitation')->middleware('signed')->name('invitations.show');
+    Route::post('/invitations/{invitation}/accept', [InvitationAcceptanceController::class, 'accept'])
+        ->whereUuid('invitation')->middleware('signed')->middleware('throttle:6,1')->name('invitations.accept');
 });
 
 Route::middleware('auth')->group(function (): void {

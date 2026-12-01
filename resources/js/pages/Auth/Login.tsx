@@ -6,6 +6,7 @@ import { AccountTask } from '@/components/auth/AccountTask';
 
 interface LoginProps {
     passwordReset: boolean;
+    invitationAccepted: boolean;
     institutionSignIn: string | null;
 }
 
@@ -14,7 +15,7 @@ type Credentials = {
     password: string;
 };
 
-export default function Login({ passwordReset, institutionSignIn }: LoginProps) {
+export default function Login({ passwordReset, invitationAccepted, institutionSignIn }: LoginProps) {
     const form = useRef<ComponentRef<typeof Form<Credentials>>>(null);
     const identifier = useRef<HTMLInputElement>(null);
     const password = useRef<HTMLInputElement>(null);
@@ -37,6 +38,11 @@ export default function Login({ passwordReset, institutionSignIn }: LoginProps) 
                 {passwordReset && (
                     <p role="status" className="auth-status">
                         Your password has been set. Sign in with your new password.
+                    </p>
+                )}
+                {invitationAccepted && (
+                    <p role="status" className="auth-status">
+                        Your account is ready. Sign in with the password you set.
                     </p>
                 )}
                 <Form

@@ -2,16 +2,18 @@
 
 namespace Tests\Feature;
 
+use App\Jobs\SendStaffInvitation;
+use App\Models\Invitation;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Support\AcademicAccess;
 use Tests\TestCase;
 
 /**
- * The people desk header action: account provisioning through the same form the
- * account register panel uses. Session revocation lives on the profile register,
- * not this desk.
+ * The people desk header action: staff invitations that complete by a signed
+ * acceptance link. Session revocation lives on the profile register, not this desk.
  */
 final class PeopleDeskHeaderActionsTest extends TestCase
 {
@@ -24,7 +26,8 @@ final class PeopleDeskHeaderActionsTest extends TestCase
             ->component('Admin/People/Index')
             ->missing('sessions_href')
             ->where('permissions.provision', true)
-            ->where('provision_href', '/accounts'));
+            ->where('invite_href', '/accounts')
+            ->where('reference_hrefs.faculty', '/accounts/references/faculty'));
         $this->get('/security/sessions')->assertNotFound();
 
         $this->academicUser('super_admin');
@@ -34,20 +37,24 @@ final class PeopleDeskHeaderActionsTest extends TestCase
         $this->get('/security/sessions')->assertNotFound();
     }
 
-    public function test_the_add_person_action_provisions_an_account_without_an_upstream_identity(): void
+    public function test_the_invite_user_action_sends_an_invitation_without_creating_an_account(): void
     {
+        Queue::fake();
         $this->academicUser();
 
         $this->post('/accounts', [
             'full_name' => 'New Officer',
             'email' => 'new.officer@example.test',
+            'role' => 'registrar',
         ])->assertSessionHasNoErrors();
 
-        $account = User::query()->where('email', 'new.officer@example.test')->sole();
-        $this->assertSame('New Officer', $account->full_name);
-        $this->assertDatabaseMissing('students', ['user_id' => $account->id]);
+        $invitation = Invitation::query()->where('email', 'new.officer@example.test')->sole();
+        $this->assertSame('pending', $invitation->status->value);
+        $this->assertSame('registrar', $invitation->role->value);
+        $this->assertDatabaseMissing('users', ['email' => 'new.officer@example.test']);
+        Queue::assertPushed(SendStaffInvitation::class);
         $this->get('/admin/people?q=new.officer@example.test')
-            ->assertInertia(fn (Assert $page) => $page->where('accounts.0.full_name', 'New Officer'));
+            ->assertInertia(fn (Assert $page) => $page->has('accounts', 0));
     }
 
     public function test_the_tab_counts_and_role_register_come_from_the_stores_they_count(): void

@@ -20,6 +20,7 @@ class SessionController extends Controller
     {
         return Inertia::render('Auth/Login', [
             'passwordReset' => $request->session()->get('password_reset', false),
+            'invitationAccepted' => $request->session()->get('invitation_accepted', false),
             'institutionSignIn' => filled(config('integrations.oidc')) && filled(config('integrations.oidc_secret'))
                 ? route('integrations.oidc.login', absolute: false)
                 : null,

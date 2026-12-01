@@ -4,10 +4,11 @@ namespace App\Http\Controllers\Admin;
 
 use App\Enums\AccountStatus;
 use App\Enums\PermissionCode;
+use App\Enums\ReferenceKind;
 use App\Enums\RoleCode;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\AccountSearchRequest;
-use App\Http\Requests\Admin\StoreAccountRequest;
+use App\Http\Requests\Admin\InviteAccountRequest;
 use App\Http\Requests\Admin\UpdateAccountRecordRequest;
 use App\Http\Requests\Admin\UpdateAccountStatusRequest;
 use App\Models\RoleGrant;
@@ -20,8 +21,8 @@ use App\Services\Identity\AccountAccess;
 use App\Services\Identity\AccountAdministration;
 use App\Services\Identity\AccountDirectory;
 use App\Services\Identity\AccountDirectoryExport;
+use App\Services\Identity\AccountInvitation;
 use DomainException;
-use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -79,7 +80,12 @@ class AccountDirectoryController extends Controller
             ),
             'directory_href' => route('accounts.index', absolute: false),
             'export_href' => route('accounts.export', $trail, false),
-            'provision_href' => route('accounts.store', absolute: false),
+            'invite_href' => route('accounts.invite', absolute: false),
+            'reference_hrefs' => [
+                'faculty' => route('accounts.references', ['kind' => ReferenceKind::Faculty->value], false),
+                'department' => route('accounts.references', ['kind' => ReferenceKind::Department->value], false),
+                'offering' => route('accounts.references', ['kind' => ReferenceKind::Offering->value], false),
+            ],
             'students_href' => $students ? route('students.index', absolute: false) : null,
             'idle_minutes' => (int) config('session.lifetime'),
             'access' => $payloads->person($request, $request->validated('account'), $inspectRoles),
@@ -106,17 +112,23 @@ class AccountDirectoryController extends Controller
         );
     }
 
-    public function store(StoreAccountRequest $request, AccountAdministration $service): RedirectResponse
+    public function invite(InviteAccountRequest $request, AccountInvitation $service): RedirectResponse
     {
         $data = $request->validated();
         try {
-            $service->provision($request->user()->id, $data['email'], $data['full_name']);
-        } catch (DomainException|UniqueConstraintViolationException) {
-            throw ValidationException::withMessages(['email' => 'This account could not be provisioned. Check the email and your permissions.']);
+            $service->invite(
+                $request->user()->id,
+                $data['email'],
+                $data['full_name'],
+                RoleCode::from($data['role']),
+                $data['reference'] ?? '',
+            );
+        } catch (DomainException $error) {
+            throw ValidationException::withMessages(['email' => $error->getMessage()]);
         }
 
         return to_route('accounts.index', ['q' => $data['email']])
-            ->with('status', "Account created for {$data['email']}.");
+            ->with('status', "Invitation sent to {$data['email']}.");
     }
 
     public function update(UpdateAccountStatusRequest $request, User $account, AccountAdministration $service): RedirectResponse

@@ -156,7 +156,8 @@ export type PeopleProps = {
     permission_codes: string[];
     directory_href: string;
     export_href: string;
-    provision_href: string;
+    invite_href: string;
+    reference_hrefs: Record<string, string>;
     students_href: string | null;
     idle_minutes: number;
     access: AccessDetails | null;

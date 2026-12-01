@@ -69,6 +69,21 @@ final class DashboardWorkspaceTest extends InsightCase
         $this->assertNotContains('Resume exam', array_column($this->data('/dashboard')['queue'], 'action'));
     }
 
+    public function test_the_active_sessions_tool_opens_the_live_session_register(): void
+    {
+        $admin = User::factory()->create();
+        app(ChangeRoleGrant::class)->apply($admin->id, 'ict_admin', 'institution', false);
+        $this->actingAs($admin)->withSession(['security.mfa_user' => $admin->id]);
+        $tools = $this->data('/dashboard')['tools'];
+        $sessions = array_values(array_filter(
+            $tools,
+            fn (array $tool): bool => $tool['label'] === 'Active sessions',
+        ));
+
+        $this->assertSame(route('profile.edit', [], false), $sessions[0]['href']);
+        $this->get($sessions[0]['href'])->assertOk();
+    }
+
     public function test_officer_can_inspect_latest_unpublished_pending_revision_from_the_queue(): void
     {
         $this->assessmentFixture($this->loginAs('ada'));

@@ -1,7 +1,6 @@
 import { Fragment } from 'react';
-import { Action } from '@/components/ui/controls/Action';
 import { Badge } from '@/components/ui/data-display/Badge';
-import type { Department, Programme, Selection } from './liveRecords';
+import type { Department, Programme } from './liveRecords';
 
 function programmeBadges(programme: Programme, labels: string[]) {
     if (labels.length === 0) {
@@ -29,11 +28,10 @@ function departmentMeta(department: Department): string[] {
     return entries;
 }
 
-export function DepartmentHierarchyRow({ department, programmes, levelsByCode, edit }: {
+export function DepartmentHierarchyRow({ department, programmes, levelsByCode }: {
     department: Department;
     programmes: Programme[];
     levelsByCode: Map<string, string[]>;
-    edit: (selection: Selection) => void;
 }) {
     const meta = departmentMeta(department);
 
@@ -53,14 +51,6 @@ export function DepartmentHierarchyRow({ department, programmes, levelsByCode, e
                             <span>{entry}</span>
                         </Fragment>
                     ))}
-                    <Action
-                        variant="ghost"
-                        size="sm"
-                        aria-label={`Manage department ${department.name}`}
-                        onClick={() => edit({ kind: 'departments', record: department })}
-                    >
-                        Manage department
-                    </Action>
                 </div>
             </div>
             {programmes.length > 0 && (

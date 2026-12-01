@@ -4,13 +4,12 @@ import { Badge } from '@/components/ui/data-display/Badge';
 import { Card } from '@/components/ui/layout/Card';
 import { DepartmentHierarchyRow } from './DepartmentHierarchyRow';
 import { OversightScopeDrawer } from './OversightScopeDrawer';
-import type { Selection, StructureProps } from './liveRecords';
+import type { StructureProps } from './liveRecords';
 
 type Hierarchy = Pick<StructureProps, 'faculties' | 'departments' | 'programmes' | 'register'>;
 
-export function LiveHierarchy({ records, edit }: {
+export function LiveHierarchy({ records }: {
     records: Hierarchy;
-    edit: (selection: Selection) => void;
 }) {
     const { faculties, departments, programmes, register } = records;
     const [oversightFacultyId, setOversightFacultyId] = useState<string | null>(null);
@@ -70,14 +69,6 @@ export function LiveHierarchy({ records, edit }: {
                                     >
                                         Oversight scope
                                     </Action>
-                                    <Action
-                                        variant="ghost"
-                                        size="sm"
-                                        aria-label={`Manage faculty ${faculty.name}`}
-                                        onClick={() => edit({ kind: 'faculties', record: faculty })}
-                                    >
-                                        Manage faculty
-                                    </Action>
                                 </div>
                             </div>
                             {children.length === 0 ? (
@@ -90,7 +81,6 @@ export function LiveHierarchy({ records, edit }: {
                                             department={department}
                                             programmes={programmes.filter(programme => programme.department_id === department.id)}
                                             levelsByCode={levelsByCode}
-                                            edit={edit}
                                         />
                                     ))}
                                 </ul>

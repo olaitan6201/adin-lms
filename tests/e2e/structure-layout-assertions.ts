@@ -14,17 +14,16 @@ export async function verifyNarrowHierarchy(page: Page) {
     await page.setViewportSize(viewport);
 }
 
-export async function verifyOversight(page: Page, title: string, suffix: string) {
+export async function verifyOversight(page: Page, title: string, department: string) {
     const viewport = page.viewportSize()!;
-    if (suffix === 'phone') {
-        await page.setViewportSize({ width: 320, height: viewport.height });
-    }
+    await page.setViewportSize({ width: 320, height: viewport.height });
     const oversight = page.getByRole('button', { name: `Oversight scope for ${title}` });
     await oversight.press('Enter');
     const dialog = page.getByRole('dialog', { name: 'Oversight scope' });
     await expect(dialog.getByText(title, { exact: true })).toBeVisible();
-    await expect(dialog.getByText('No active dean assigned.')).toBeVisible();
-    await expect(dialog.getByText(`Units ${suffix}`, { exact: true })).toBeVisible();
+    await expect(dialog.getByText(/^Active dean/)).toBeVisible();
+    await expect(dialog.getByText(department, { exact: true })).toBeVisible();
+    await expect(dialog.getByText(/^Active head of department/)).toBeVisible();
     const close = dialog.getByRole('button', { name: 'Close panel' });
     await expect(close).toBeFocused();
     const bounds = await close.boundingBox();

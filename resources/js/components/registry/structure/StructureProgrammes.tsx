@@ -1,8 +1,7 @@
 import type { ReactNode } from 'react';
 import { Records } from '@/components/registry/Records';
-import { Action } from '@/components/ui/controls/Action';
 import { Badge } from '@/components/ui/data-display/Badge';
-import type { Department, Faculty, Programme, Selection, SharedProgramme, SharedProgrammeLevel, StructureProps } from './liveRecords';
+import type { Department, Faculty, Programme, SharedProgramme, SharedProgrammeLevel, StructureProps } from './liveRecords';
 
 type ProgrammeRecords = Pick<StructureProps, 'faculties' | 'programmes' | 'departments' | 'register'>;
 
@@ -85,9 +84,8 @@ function facultyCount(faculties: Faculty[]): string {
     return `${faculties.length} ${faculties.length === 1 ? 'faculty' : 'faculties'}`;
 }
 
-export function StructureProgrammes({ records, edit }: {
+export function StructureProgrammes({ records }: {
     records: ProgrammeRecords;
-    edit: (selection: Selection) => void;
 }) {
     const rows = programmeRows(records.programmes, records.register.programmes, records.register.levels, records.departments);
     const subtitle = records.faculties.length === 0
@@ -102,15 +100,6 @@ export function StructureProgrammes({ records, edit }: {
                 columns={['Code', 'Programme', 'Level', 'Units', 'Department']}
                 keyboardScroll
                 rowKeys={rows.map(row => row.code)}
-                actions={
-                    <Action
-                        icon="plus"
-                        onClick={() => edit({ kind: 'programmes' })}
-                        disabled={!records.departments.length}
-                    >
-                        Add programme
-                    </Action>
-                }
                 rows={rows.map(row => [
                     cell(row.code, 'font-mono text-xs font-medium text-ink-700'),
                     cell(row.name, 'font-medium text-ink-800'),

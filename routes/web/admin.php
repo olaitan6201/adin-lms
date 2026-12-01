@@ -165,7 +165,7 @@ Route::middleware(['auth', 'admin'])->group(function (): void {
             ->can('create', User::class)->middleware('throttle:60,1')->name('references');
         Route::prefix('{account}/access')->controller(AccountGrantsController::class)->group(function (): void {
             Route::post('/', 'store')->whereUuid('account')->can('manageGrants', 'account')->name('access.grant');
-            Route::get('references/{kind}', AccountGrantReferenceController::class)->whereUuid('account')
+            Route::get('references/{kind}', [AccountGrantReferenceController::class, 'forAccount'])->whereUuid('account')
                 ->whereIn('kind', ReferenceKind::cases())->can('manageGrants', 'account')->middleware('throttle:60,1')->name('access.references');
             Route::delete('{grant}', 'destroy')->whereUuid(['account', 'grant'])->can('manageGrants', 'account')->name('access.revoke');
         });

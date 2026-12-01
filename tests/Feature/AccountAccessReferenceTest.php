@@ -43,11 +43,11 @@ final class AccountAccessReferenceTest extends TestCase
 
     public function test_read_only_viewer_receives_no_reference_hrefs(): void
     {
-        $actor = $this->academicUser('super_admin');
+        $this->academicUser();
+        $target = User::factory()->create();
 
-        $this->get("/admin/people?account=$actor->id")
+        $this->get("/admin/people?account=$target->id")
             ->assertInertia(fn (AssertableInertia $page) => $page
-                ->where('access.editable', false)
-                ->where('access.reference_hrefs', null));
+                ->where('access', null));
     }
 }

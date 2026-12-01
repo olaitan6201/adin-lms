@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Enums\ReferenceKind;
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use App\Services\Lookups\ReferenceOptions;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -11,6 +12,23 @@ use Illuminate\Http\Request;
 final class AccountGrantReferenceController extends Controller
 {
     public function __invoke(
+        Request $request,
+        string $kind,
+        ReferenceOptions $options,
+    ): JsonResponse {
+        return $this->search($request, $kind, $options);
+    }
+
+    public function forAccount(
+        Request $request,
+        User $account,
+        string $kind,
+        ReferenceOptions $options,
+    ): JsonResponse {
+        return $this->search($request, $kind, $options);
+    }
+
+    private function search(
         Request $request,
         string $kind,
         ReferenceOptions $options,

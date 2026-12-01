@@ -11,7 +11,7 @@ type Props = {
 export function CalendarAgenda({ upcoming, calendarKinds, milestones, onSelect }: Props) {
     return (
         <div className="min-w-0 space-y-5">
-            <Card title="Upcoming dates" subtitle="From today onwards, in date order" bodyClassName="p-0">
+            <Card title="Upcoming dates" subtitle="The first eight dates from today onwards, in date order" bodyClassName="p-0">
                 {upcoming.map((e) => (
                     <button
                         key={e.id}
@@ -32,7 +32,10 @@ export function CalendarAgenda({ upcoming, calendarKinds, milestones, onSelect }
                     </button>
                 ))}
             </Card>
-            <Card title="Key institutional dates" subtitle="Fixed by the academic calendar and published to every role">
+            <Card title="Key institutional dates" subtitle="Dates the institution fixes outside the teaching schedule">
+                {milestones.length === 0 && (
+                    <p className="text-[13px] text-ink-500">No institutional dates are recorded for this view.</p>
+                )}
                 <ul className="space-y-2.5">
                     {milestones.map(({ label: name, date, passed }) => (
                         <li key={name} className="flex items-center justify-between gap-3">

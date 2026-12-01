@@ -39,7 +39,7 @@ export function DevicesCard({ devices, canSignOut, sessionsUrl, processing, sign
     return (
         <Card
             title="Devices signed in to your account"
-            subtitle="Revoke any device you no longer use"
+            subtitle="Sign out every other device signed in to your account"
             actions={
                 canSignOut
                     ? [

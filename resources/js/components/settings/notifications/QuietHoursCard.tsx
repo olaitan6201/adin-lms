@@ -14,12 +14,16 @@ function windowCopy(quietHours: QuietHours): string {
         return 'No quiet window is saved on this account yet. Digest notices are released one interval after they arrive.';
     }
 
-    return `Non-urgent notifications are held between ${quietHours.from} and ${quietHours.to} and delivered as one digest at ${quietHours.to}.`;
+    const end = quietHours.to;
+
+    return `Digest notices wait for the next ${end} instead of going out when they arrive, and a weekly digest`
+        + ` waits for next Friday at ${end}. Only the end of the window times a release; the window itself is a`
+        + ' portal default this desk does not edit.';
 }
 
 export function QuietHoursCard({ quietHours, draft, changeSwitch }: Props) {
     return (
-        <Card title="Quiet hours and escalation" subtitle="Urgent items always break through">
+        <Card title="Quiet hours and escalation" subtitle="The saved window decides when a digest notice is released">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="rounded-xl border border-ink-100 p-4">
                     <p className="text-[13px] font-semibold text-ink-800">Quiet hours</p>
@@ -37,12 +41,12 @@ export function QuietHoursCard({ quietHours, draft, changeSwitch }: Props) {
                 <div className="rounded-xl border border-ink-100 p-4">
                     <p className="text-[13px] font-semibold text-ink-800">Escalation</p>
                     <p className="mt-1 text-[12.5px] leading-relaxed text-ink-500">
-                        Approval notices follow the digest you set above. The portal does not move a waiting approval to
-                        another officer on its own.
+                        No approval notice is issued in this portal yet, so the approvals digest changes nothing today.
+                        The portal does not move a waiting approval to another officer on its own.
                     </p>
                     <div className="mt-3 flex items-center gap-2 text-[12px] text-ink-600">
                         <Icon name="target" className="h-4 w-4 text-brand-600" />
-                        <span>Set the approvals digest to control when escalations reach you</span>
+                        <span>Approvals digest is chosen in the notice families above</span>
                     </div>
                 </div>
             </div>

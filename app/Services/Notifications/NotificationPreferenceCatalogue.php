@@ -81,22 +81,22 @@ final class NotificationPreferenceCatalogue
         [
             'key' => 'institutional_notices',
             'label' => 'Announcements from the institution',
-            'description' => 'Notices published to every role by the Registrar or the ICT Directorate.',
+            'description' => 'Announcements posted to every active account instead of a single course.',
         ],
         [
             'key' => 'course_notices',
             'label' => 'Course announcements only',
-            'description' => 'Messages from lecturers in the courses you teach or are registered for.',
+            'description' => 'Announcements posted to a course you teach or are registered for.',
         ],
         [
             'key' => 'security_breaks_through',
             'label' => 'Security notices always break through quiet hours',
-            'description' => 'A new device sign-in or a failed second factor is delivered immediately.',
+            'description' => 'A security notice released under this account skips the digest and goes out at once.',
         ],
         [
             'key' => 'weekly_digest',
             'label' => 'Weekly administrative digest',
-            'description' => 'Approvals, usage and compliance items in one summary each Friday.',
+            'description' => 'Families set to Weekly are released on the next Friday at the end of the quiet window.',
         ],
     ];
 

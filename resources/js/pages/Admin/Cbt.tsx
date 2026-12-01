@@ -44,7 +44,7 @@ export default function AdminCbt({ banks, exams, log, counts, defaults, routes }
     }
 
     return (
-        <div className="assessment-view space-y-5">
+        <main className="assessment-view space-y-5">
             <PageHeader
                 eyebrow="Examination"
                 title="CBT examinations"
@@ -171,6 +171,6 @@ export default function AdminCbt({ banks, exams, log, counts, defaults, routes }
                 <ScheduleDrawer routes={routes} defaults={defaults} close={() => setScheduling(false)} />
             )}
             {exam && <ExaminationDrawer key={exam.id} exam={exam} close={() => setExam(null)} />}
-        </div>
+        </main>
     );
 }

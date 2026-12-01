@@ -53,7 +53,7 @@ export default function AdminAssignments({
     }
 
     return (
-        <div className="assessment-view space-y-5">
+        <main className="assessment-view space-y-5">
             <PageHeader
                 eyebrow="Assessment"
                 title="Assignments"
@@ -151,6 +151,6 @@ export default function AdminAssignments({
                     close={() => setMark(undefined)}
                 />
             )}
-        </div>
+        </main>
     );
 }

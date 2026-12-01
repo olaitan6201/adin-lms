@@ -55,7 +55,7 @@ export function Calendar({ role, data }: {
         .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))
         .slice(0, 8);
     return (
-        <div className="engagement-workspace engagement-calendar space-y-5">
+        <main className="engagement-workspace engagement-calendar space-y-5">
             <PageHeader
                 eyebrow="Schedule"
                 title="Calendar"
@@ -165,6 +165,6 @@ export function Calendar({ role, data }: {
                     {detail && <EventDetail event={detail} />}
                 </Drawer>
             )}
-        </div>
+        </main>
     );
 }

@@ -106,7 +106,7 @@ export default function AttendanceDesk({
     }
 
     return (
-        <div className="assessment-view space-y-5">
+        <main className="assessment-view space-y-5">
             <PageHeader
                 eyebrow="Attendance"
                 title="Attendance"
@@ -154,6 +154,6 @@ export default function AttendanceDesk({
                     save={save}
                 />
             )}
-        </div>
+        </main>
     );
 }

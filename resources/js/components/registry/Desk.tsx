@@ -69,7 +69,7 @@ export function Register({
                 description={description}
                 actions={actions}
             />
-            <div className="min-w-0 space-y-5">
+            <main className="min-w-0 space-y-5">
                 {tabs ? (
                     <Tabs.Root
                         value={String(active)}
@@ -84,7 +84,7 @@ export function Register({
                 ) : (
                     children
                 )}
-            </div>
+            </main>
             {overlay}
         </>
     );

@@ -56,7 +56,7 @@ export default function AdminGradebook({
     }
 
     return (
-        <div className="assessment-view space-y-5">
+        <main className="assessment-view space-y-5">
             <PageHeader
                 eyebrow="Results"
                 title="Gradebook"
@@ -147,6 +147,6 @@ export default function AdminGradebook({
                     </Note>
                 </>
             )}
-        </div>
+        </main>
     );
 }

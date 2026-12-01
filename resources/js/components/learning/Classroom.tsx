@@ -62,7 +62,7 @@ export default function Classroom({
     }
 
     return (
-        <div className="learning-surface">
+        <main className="learning-surface">
             <PageHeader
                 eyebrow="Classroom"
                 title="Live classroom"
@@ -106,6 +106,6 @@ export default function Classroom({
                 offeringLookup={offeringLookup}
                 persisted={persisted}
             />
-        </div>
+        </main>
     );
 }

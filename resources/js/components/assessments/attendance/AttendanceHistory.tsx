@@ -42,7 +42,7 @@ export function AttendanceHistory({ learners, sessionCount }: HistoryProps) {
     return (
         <Card
             title="Per-student history"
-            subtitle={`Present of counted attendance across ${sessionCount} sessions this semester`}
+            subtitle={`Present of counted attendance across ${sessionCount} sessions in the last 30 days`}
         >
             <Table
                 columns={['Student', 'Percentage', 'Sessions', 'Standing']}

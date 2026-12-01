@@ -89,7 +89,7 @@ export default function AdminAssignments({
                 <div className="grid gap-5 xl:grid-cols-2">
                     <Card
                         title="Submission rules"
-                        subtitle="Applied per assignment unless the lecturer overrides them"
+                        subtitle="Read from the most recently configured assignment"
                     >
                         <dl className="grid gap-3 text-[13px]">
                             <div className="flex justify-between gap-4">

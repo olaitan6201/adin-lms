@@ -48,7 +48,7 @@ export default function AdminCbt({ banks, exams, log, counts, defaults, routes }
             <PageHeader
                 eyebrow="Examination"
                 title="CBT examinations"
-                description="Build banks, schedule sittings, run them under controlled access, and hold results until an officer releases them."
+                description="Build banks, schedule sittings, run them under controlled access, and hold each score until the marker releases it."
                 actions={
                     <>
                         <Action icon="chart" onClick={exportExaminations}>
@@ -69,7 +69,7 @@ export default function AdminCbt({ banks, exams, log, counts, defaults, routes }
             {tab === 0 && (
                 <Card
                     title="Question banks"
-                    subtitle="Objective, short answer, essay and programming items kept per course"
+                    subtitle="Objective, short answer, essay, programming and practical items kept per course and topic"
                     actions={
                         <>
                             <Badge tone="emerald">
@@ -116,7 +116,7 @@ export default function AdminCbt({ banks, exams, log, counts, defaults, routes }
             {tab === 1 && (
                 <Card
                     title="Examinations"
-                    subtitle="Access window, attempt limit, accommodations and result release control"
+                    subtitle="Access window, duration, attempts recorded, accommodations and release status"
                     actions={
                         <Badge tone="sky">
                             {exams.filter((row) => row.state === 'scheduled').length} scheduled

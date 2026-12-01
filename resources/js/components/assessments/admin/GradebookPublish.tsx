@@ -86,8 +86,8 @@ export function GradebookPublish({ offering, publish, release }: Props) {
                         <DialogHeader>
                             <DialogTitle>Publish results</DialogTitle>
                             <DialogDescription>
-                                Publishing releases these scores to {release?.learners ?? 0} students and locks the
-                                result sheet against further edits.
+                                Publishing releases these approved results to {release?.learners ?? 0} students.
+                                A mark recorded later forms a new result revision that needs its own approval.
                             </DialogDescription>
                         </DialogHeader>
                         <p role="status" className="text-sm text-rose-700 empty:hidden">

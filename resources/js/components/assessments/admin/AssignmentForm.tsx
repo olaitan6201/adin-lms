@@ -149,7 +149,8 @@ export function AssignmentForm({ row, store, itemLookup, defaults, formats, clos
                             />
                         )}
                         <Note amber>
-                            Every saved change is recorded against this assignment with its author and time.
+                            Title, window and accepted-format changes are recorded against this assignment with
+                            their author and time.
                         </Note>
                         <div className="flex justify-end gap-2">
                             <Button type="button" variant="outline" onClick={close}>

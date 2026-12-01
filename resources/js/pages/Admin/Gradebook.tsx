@@ -114,8 +114,8 @@ export default function AdminGradebook({
             {course === null || policy === null ? (
                 <Note>
                     Choose a course offering to read its score sheet, the standing of each result and the recorded
-                    change history. Nothing is edited here: marks are recorded by the marker and released from the
-                    moderation page.
+                    change history. Marks are recorded by the marker and approved on the moderation page; releasing
+                    the whole sheet happens here.
                 </Note>
             ) : (
                 <>

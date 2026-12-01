@@ -20,7 +20,7 @@ export function AssignmentList({
         <Card
             className="assignment-list"
             title="Assignments"
-            subtitle="Instructions, attachments, opening and closing dates, late rules and group work"
+            subtitle="Instructions, opening and closing dates, late rules and group work"
             actions={
                 <>
                     <Badge>{rows.length} assignments</Badge>

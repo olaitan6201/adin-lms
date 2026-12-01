@@ -62,7 +62,7 @@ export default function AttendanceDesk({
     const [registers, setRegisters] = useState<Record<string, Marks>>({});
     const description = lecturer
         ? 'Take a register for your classes and keep an eye on students whose attendance is slipping.'
-        : 'Institution-wide attendance monitoring with per-student history and threshold alerts.';
+        : 'Institution-wide attendance monitoring with per-student history and banded standing.';
     const open = register?.session ?? draft;
     const rows = register ? register.participants : roster;
     const current = open ? registers[open.id] ?? initialMarks(open, rows) : {};

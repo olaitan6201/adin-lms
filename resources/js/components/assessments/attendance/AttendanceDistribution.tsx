@@ -10,7 +10,7 @@ export function AttendanceDistribution({ bands }: { bands: readonly AttendanceBa
         <Card
             className="attendance-distribution"
             title="Attendance distribution"
-            subtitle="Students by attendance band across the semester"
+            subtitle="Students by attendance band across the last 30 days"
         >
             {bands.map(({ label, count, color }) => (
                 <div key={label} className="grid grid-cols-[minmax(0,1fr)_48px] items-center gap-3 py-1.5">

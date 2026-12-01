@@ -17,7 +17,7 @@ export function CbtSecurityPanel({ log, exams }: { log: CbtLogEntry[]; exams: Cb
         <div className="grid gap-5 xl:grid-cols-2">
             <Card
                 title="Integrity and invigilation log"
-                subtitle="Recorded when a sitting is configured, a candidate leaves the paper, or an officer reviews a signal"
+                subtitle="Recorded when an integrity policy is set, a candidate leaves the paper, or a signal is reviewed"
                 actions={
                     <Action
                         size="sm"

@@ -1,7 +1,6 @@
 import { Form, Link } from '@inertiajs/react';
 import { useState } from 'react';
 import { Icon } from '@/components/icons/Icon';
-import { Action } from '@/components/ui/controls/Action';
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Input } from '@/components/ui/input';
@@ -58,9 +57,10 @@ export function AccountFilters({ q, filters, directoryHref, exportHref, roleRegi
                                     )}
                                 </Button>
                             </CollapsibleTrigger>
-                            <Action icon="download" size="sm" href={exportHref}>
-                                Export
-                            </Action>
+                            <a className="btn btn-outline btn-sm" download href={exportHref}>
+                                <Icon name="download" className="h-4 w-4" />
+                                <span>Export</span>
+                            </a>
                         </div>
                         <CollapsibleContent>
                             <div className="flex flex-wrap items-end gap-3 rounded-md border border-ink-100 p-3">

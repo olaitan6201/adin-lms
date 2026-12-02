@@ -79,8 +79,7 @@ export default function People({
                     accounts={accounts}
                     q={q}
                     filters={filters}
-                    previous={pagination.previous}
-                    next={pagination.next}
+                    pagination={pagination}
                     self={self}
                     permissions={permissions}
                     directoryHref={directoryHref}
@@ -104,8 +103,7 @@ export default function People({
                         total={counts.students ?? 0}
                         stats={studentStats}
                         studentRecord={studentRecord}
-                        previous={studentPagination.previous}
-                        next={studentPagination.next}
+                        pagination={studentPagination}
                     />
                 ),
             }]

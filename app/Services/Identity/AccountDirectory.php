@@ -5,7 +5,7 @@ namespace App\Services\Identity;
 use App\Enums\AccountStatus;
 use App\Enums\RoleCode;
 use App\Models\User;
-use Illuminate\Contracts\Pagination\Paginator;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 
 final class AccountDirectory
@@ -45,11 +45,11 @@ final class AccountDirectory
             });
     }
 
-    public function search(string $term, ?AccountStatus $status = null, ?RoleCode $role = null, ?User $actor = null): Paginator
+    public function search(string $term, ?AccountStatus $status = null, ?RoleCode $role = null, ?User $actor = null): LengthAwarePaginator
     {
         return $this->query($term, $status, $role, $actor)
             ->orderBy('email')
-            ->simplePaginate(40, ['id', 'email', 'full_name', 'status'])
+            ->paginate(40, ['id', 'email', 'full_name', 'status'])
             ->withQueryString();
     }
 }

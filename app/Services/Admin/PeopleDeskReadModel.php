@@ -8,6 +8,7 @@ use App\Models\RoleGrant;
 use App\Models\Student;
 use App\Models\StudentSession;
 use App\Models\User;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 
 /**
@@ -60,15 +61,16 @@ final class PeopleDeskReadModel
      * The student records the prototype lists on this desk, ordered the same way the
      * student directory orders them. Programme and level come from the learner's most
      * recent academic session; attendance is measured over the attendance desk window.
-     * The table pages through the roster with the student_page query parameter.
+     * The table pages through the roster with the student_page query parameter, and the
+     * pager reads the window off the length-aware page alongside the rows.
      *
-     * @return array{rows: list<array<string, string|int|null>>, previous: int|null, next: int|null}
+     * @return array{rows: list<array<string, string|int|null>>, page: LengthAwarePaginator<Student>}
      */
     public function studentRecords(): array
     {
         $students = Student::query()
             ->orderBy('external_student_id')
-            ->simplePaginate(self::STUDENT_ROWS, ['id', 'user_id', 'matric_number', 'source_name', 'status'], 'student_page');
+            ->paginate(self::STUDENT_ROWS, ['id', 'user_id', 'matric_number', 'source_name', 'status'], 'student_page');
         $sessions = $this->latestSessions($students->pluck('id')->all());
         $standing = $this->students->attendancePercent($students->pluck('user_id')->filter()->values()->all());
 
@@ -87,8 +89,7 @@ final class PeopleDeskReadModel
                     'history_href' => route('students.history', $student, absolute: false),
                 ];
             })->values()->all(),
-            'previous' => $students->onFirstPage() ? null : $students->currentPage() - 1,
-            'next' => $students->hasMorePages() ? $students->currentPage() + 1 : null,
+            'page' => $students,
         ];
     }
 

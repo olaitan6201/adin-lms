@@ -5,20 +5,19 @@ import { focusAfterRegistryNavigation } from '@/components/academics/registryFoc
 import { Action } from '@/components/ui/controls/Action';
 import { Badge } from '@/components/ui/data-display/Badge';
 import { Drawer } from '@/components/ui/overlays/DialogDrawer';
-import { Pagination, PaginationContent, PaginationItem, PaginationNext, PaginationPrevious } from '@/components/ui/pagination';
+import { DeskPagination } from '@/components/registry/DeskPagination';
 import { AccountDetailsDrawer } from './AccountDetailsDrawer';
 import { AccountFilters } from './AccountFilters';
 import { AccountRow } from './AccountRow';
 import { InviteForm } from './InviteForm';
 import { withQueryParam } from './withQueryParam';
-import type { AccessDetails, AccountSummary, PeoplePermissions, RoleRegisterRow } from './types';
+import type { AccessDetails, AccountSummary, PeoplePager, PeoplePermissions, RoleRegisterRow } from './types';
 
 type Props = {
     accounts: AccountSummary[];
     q: string;
     filters: { status: string | null; role: string | null };
-    previous: string | null;
-    next: string | null;
+    pagination: PeoplePager;
     self: string;
     permissions: PeoplePermissions;
     directoryHref: string;
@@ -53,8 +52,7 @@ export function AccountsTab({
     accounts,
     q,
     filters,
-    previous,
-    next,
+    pagination,
     self,
     permissions,
     directoryHref,
@@ -67,7 +65,6 @@ export function AccountsTab({
 }: Props) {
     const { url } = usePage<{ url: string }>();
     const [inviting, setInviting] = useState(false);
-    const [pending, setPending] = useState(false);
     const openAccount = new URLSearchParams(url.split('?')[1] ?? '').get('account');
     const fromPage = accounts.find((account) => account.id === openAccount) ?? null;
     const linked = access !== null && access.summary.id === openAccount ? access.summary : null;
@@ -76,9 +73,7 @@ export function AccountsTab({
         ? ['Person', 'Role', { label: 'Unit', minWidth: '7rem' }, 'MFA', 'Last active', 'Status', { label: 'Actions', width: '100px' }]
         : ['Person', { label: 'Unit', minWidth: '7rem' }, 'MFA', 'Last active', 'Status', { label: 'Actions', width: '100px' }];
     const filtered = filters.status !== null || filters.role !== null;
-    const hasPages = previous !== null || next !== null;
-    const start = () => setPending(true);
-    const finish = () => setPending(false);
+    const hasPages = pagination.previous !== null || pagination.next !== null;
 
     function focusHeading() {
         focusAfterRegistryNavigation('people-accounts');
@@ -136,31 +131,14 @@ export function AccountsTab({
                 </RegistryTable>
             )}
             {hasPages && (
-                <Pagination>
-                    <PaginationContent>
-                        {previous && (
-                            <PaginationItem>
-                                <PaginationPrevious
-                                    href={previous}
-                                    onStart={start}
-                                    onFinish={finish}
-                                    onSuccess={focusHeading}
-                                />
-                            </PaginationItem>
-                        )}
-                        {next && (
-                            <PaginationItem>
-                                <PaginationNext
-                                    href={next}
-                                    onStart={start}
-                                    onFinish={finish}
-                                    onSuccess={focusHeading}
-                                />
-                            </PaginationItem>
-                        )}
-                        {pending && <li role="status">Loading page…</li>}
-                    </PaginationContent>
-                </Pagination>
+                <DeskPagination
+                    window={pagination}
+                    previous={pagination.previous}
+                    next={pagination.next}
+                    total={pagination.total}
+                    item="accounts"
+                    onDone={focusHeading}
+                />
             )}
             {selected && (
                 <AccountDetailsDrawer

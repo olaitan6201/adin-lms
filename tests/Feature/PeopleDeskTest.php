@@ -119,11 +119,21 @@ final class PeopleDeskTest extends TestCase
         $this->get('/admin/people?q=example.test')
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->where('pagination.previous', null)
-                ->where('pagination.next', '/admin/people?q=example.test&page=2'));
+                ->where('pagination.next', '/admin/people?q=example.test&page=2')
+                ->where('pagination.current', 1)
+                ->where('pagination.last', 2)
+                ->where('pagination.from', 1)
+                ->where('pagination.to', 40)
+                ->where('pagination.total', 41));
         $this->get('/admin/people?q=example.test&page=2')
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->where('pagination.previous', '/admin/people?q=example.test&page=1')
-                ->where('pagination.next', null));
+                ->where('pagination.next', null)
+                ->where('pagination.current', 2)
+                ->where('pagination.last', 2)
+                ->where('pagination.from', 41)
+                ->where('pagination.to', 41)
+                ->where('pagination.total', 41));
     }
 
     public function test_zero_search_is_preserved_in_pagination_links(): void
@@ -183,7 +193,12 @@ final class PeopleDeskTest extends TestCase
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->has('accounts', 2)
                 ->where('pagination.previous', '/admin/people?q=facet&page=1')
-                ->where('pagination.next', null));
+                ->where('pagination.next', null)
+                ->where('pagination.current', 2)
+                ->where('pagination.last', 2)
+                ->where('pagination.from', 41)
+                ->where('pagination.to', 42)
+                ->where('pagination.total', 42));
     }
 
     public function test_search_matches_staff_numbers_and_granted_units(): void

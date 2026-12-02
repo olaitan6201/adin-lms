@@ -8,6 +8,7 @@ use App\Http\Resources\Admin\AccountSummaryResource;
 use App\Models\Student;
 use App\Models\User;
 use App\Services\Identity\AccountAccess;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Contracts\Pagination\Paginator;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -51,6 +52,31 @@ final class AccountDirectoryPayloads
                 ->resolve($request),
             $accounts->items(),
         );
+    }
+
+    /**
+     * The window a register table's pager states: the record range the page holds, how many
+     * matched the filters, and which page of how many. Links are built by the desk so each
+     * table keeps its own query parameter. A table the actor may not read has no page at all.
+     *
+     * @param  callable(int): string  $href
+     * @return array{previous: string|null, next: string|null, current: int, last: int, from: int|null, to: int|null, total: int}
+     */
+    public function pager(?LengthAwarePaginator $page, callable $href): array
+    {
+        if ($page === null) {
+            return ['previous' => null, 'next' => null, 'current' => 1, 'last' => 1, 'from' => null, 'to' => null, 'total' => 0];
+        }
+
+        return [
+            'previous' => $page->onFirstPage() ? null : $href($page->currentPage() - 1),
+            'next' => $page->hasMorePages() ? $href($page->currentPage() + 1) : null,
+            'current' => $page->currentPage(),
+            'last' => $page->lastPage(),
+            'from' => $page->firstItem(),
+            'to' => $page->lastItem(),
+            'total' => $page->total(),
+        ];
     }
 
     /**

@@ -54,16 +54,13 @@ class AccountDirectoryController extends Controller
         ], static fn (mixed $value): bool => $value !== '' && $value !== null);
         $page = fn (int $number): string => route('accounts.index', $trail + ['page' => $number], false);
         $studentPage = fn (int $number): string => route('accounts.index', $trail + ['student_page' => $number], false);
-        $studentRecords = $students ? $reads->studentRecords() : ['rows' => [], 'previous' => null, 'next' => null];
+        $studentRecords = $students ? $reads->studentRecords() : ['rows' => [], 'page' => null];
 
         return Inertia::render('Admin/People/Index', [
             'accounts' => $payloads->accounts($accounts, $request, $inspectRoles),
             'q' => $search,
             'filters' => ['status' => $facets['status']?->value, 'role' => $facets['role']?->value],
-            'pagination' => [
-                'previous' => $accounts->onFirstPage() ? null : $page($accounts->currentPage() - 1),
-                'next' => $accounts->hasMorePages() ? $page($accounts->currentPage() + 1) : null,
-            ],
+            'pagination' => $payloads->pager($accounts, $page),
             'self' => $actor->id,
             'permissions' => [
                 'provision' => $actor->can('create', User::class),
@@ -74,10 +71,7 @@ class AccountDirectoryController extends Controller
             ],
             'counts' => $reads->tabCounts($students),
             'student_records' => $studentRecords['rows'],
-            'student_pagination' => [
-                'previous' => $studentRecords['previous'] === null ? null : $studentPage($studentRecords['previous']),
-                'next' => $studentRecords['next'] === null ? null : $studentPage($studentRecords['next']),
-            ],
+            'student_pagination' => $payloads->pager($studentRecords['page'], $studentPage),
             'student_stats' => $students ? $reads->studentStats()->summary() : null,
             'role_matrix' => RoleMatrix::rows(),
             'role_register' => $reads->roleRegister(),

@@ -136,6 +136,17 @@ export type PeoplePermissions = {
     revoke_sessions: boolean;
 };
 
+/** One register page on this desk: the records it holds, its place in the run, and the links that move it. */
+export type PeoplePager = {
+    previous: string | null;
+    next: string | null;
+    current: number;
+    last: number;
+    from: number | null;
+    to: number | null;
+    total: number;
+};
+
 export type PeopleProps = {
     accounts: AccountSummary[];
     q: string;
@@ -143,14 +154,8 @@ export type PeopleProps = {
         status: string | null;
         role: string | null;
     };
-    pagination: {
-        previous: string | null;
-        next: string | null;
-    };
-    student_pagination: {
-        previous: string | null;
-        next: string | null;
-    };
+    pagination: PeoplePager;
+    student_pagination: PeoplePager;
     self: string;
     permissions: PeoplePermissions;
     counts: PeopleCounts;

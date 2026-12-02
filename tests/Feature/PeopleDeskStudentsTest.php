@@ -71,13 +71,23 @@ final class PeopleDeskStudentsTest extends TestCase
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->where('student_records', fn (iterable $records): bool => collect($records)->count() === 25)
                 ->where('student_pagination.previous', null)
-                ->where('student_pagination.next', route('accounts.index', ['student_page' => 2], false)));
+                ->where('student_pagination.next', route('accounts.index', ['student_page' => 2], false))
+                ->where('student_pagination.current', 1)
+                ->where('student_pagination.last', 2)
+                ->where('student_pagination.from', 1)
+                ->where('student_pagination.to', 25)
+                ->where('student_pagination.total', 26));
 
         $this->get('/admin/people?student_page=2')
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->where('student_records', fn (iterable $records): bool => collect($records)->count() === 1)
                 ->where('student_pagination.previous', route('accounts.index', ['student_page' => 1], false))
-                ->where('student_pagination.next', null));
+                ->where('student_pagination.next', null)
+                ->where('student_pagination.current', 2)
+                ->where('student_pagination.last', 2)
+                ->where('student_pagination.from', 26)
+                ->where('student_pagination.to', 26)
+                ->where('student_pagination.total', 26));
     }
 
     public function test_student_drawer_loads_the_named_learner_with_published_results_only(): void

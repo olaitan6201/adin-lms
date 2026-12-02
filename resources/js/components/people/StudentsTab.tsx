@@ -1,17 +1,16 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { useState } from 'react';
 import { buttonVariants } from '@/components/ui/button';
 import { cn } from 'cn';
 import { Badge } from '@/components/ui/data-display/Badge';
 import { RegistryPanel, RegistryTable } from '@/components/academics/RegistryPanel';
 import { focusAfterRegistryNavigation } from '@/components/academics/registryFocus';
-import { Pagination, PaginationContent, PaginationItem, PaginationNext, PaginationPrevious } from '@/components/ui/pagination';
+import { DeskPagination } from '@/components/registry/DeskPagination';
 import { InitialsAvatar } from './PersonAvatar';
 import { StudentDetailsDrawer } from './StudentDetailsDrawer';
 import { StatTiles } from './StudentStatTiles';
 import { statusLabel } from './labels';
 import { withQueryParam } from './withQueryParam';
-import type { StudentDrawerRecord, StudentRecord, StudentStats } from './types';
+import type { PeoplePager, StudentDrawerRecord, StudentRecord, StudentStats } from './types';
 
 const statusTones: Record<string, string> = {
     active: 'emerald',
@@ -88,19 +87,15 @@ function StudentRow({ student, url }: {
 }
 
 /** The students tab: roster figures, the learner table and the student record drawer. */
-export function StudentsTab({ students, total, stats, studentRecord, previous, next }: {
+export function StudentsTab({ students, total, stats, studentRecord, pagination }: {
     students: StudentRecord[];
     total: number;
     stats: StudentStats | null;
     studentRecord: StudentDrawerRecord | null;
-    previous: string | null;
-    next: string | null;
+    pagination: PeoplePager;
 }) {
     const { url } = usePage<{ url: string }>();
-    const [pending, setPending] = useState(false);
-    const hasPages = previous !== null || next !== null;
-    const start = () => setPending(true);
-    const finish = () => setPending(false);
+    const hasPages = pagination.previous !== null || pagination.next !== null;
     const closeStudent = () => {
         router.visit(withQueryParam(url, 'student', null), { only: ['student_record'], preserveScroll: true, preserveState: true });
     };
@@ -126,37 +121,15 @@ export function StudentsTab({ students, total, stats, studentRecord, previous, n
                 </RegistryTable>
             )}
             {hasPages && (
-                <Pagination>
-                    <PaginationContent>
-                        {previous && (
-                            <PaginationItem>
-                                <PaginationPrevious
-                                    href={previous}
-                                    only={['student_records', 'student_pagination']}
-                                    preserveScroll
-                                    preserveState
-                                    onStart={start}
-                                    onFinish={finish}
-                                    onSuccess={focusHeading}
-                                />
-                            </PaginationItem>
-                        )}
-                        {next && (
-                            <PaginationItem>
-                                <PaginationNext
-                                    href={next}
-                                    only={['student_records', 'student_pagination']}
-                                    preserveScroll
-                                    preserveState
-                                    onStart={start}
-                                    onFinish={finish}
-                                    onSuccess={focusHeading}
-                                />
-                            </PaginationItem>
-                        )}
-                        {pending && <li role="status">Loading page…</li>}
-                    </PaginationContent>
-                </Pagination>
+                <DeskPagination
+                    window={pagination}
+                    previous={pagination.previous}
+                    next={pagination.next}
+                    total={pagination.total}
+                    item="students"
+                    only={['student_records', 'student_pagination']}
+                    onDone={focusHeading}
+                />
             )}
             {studentRecord && (
                 <StudentDetailsDrawer record={studentRecord} close={closeStudent} />

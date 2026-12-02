@@ -18,15 +18,16 @@ export type PageWindow = {
 /**
  * The pager every register table shares. It states the records the page holds, the page of pages it
  * is, and the two links that move it, so a short table never looks like the whole register. A page
- * link reloads only the props the table reads.
+ * link reloads only the props the table reads, then returns focus wherever the table asked.
  */
-export function DeskPagination({ window, previous, next, total, item, only }: {
+export function DeskPagination({ window, previous, next, total, item, only, onDone }: {
     window: PageWindow;
     previous: string | null;
     next: string | null;
     total: number;
     item: string;
-    only: string[];
+    only?: string[];
+    onDone?: () => void;
 }) {
     const [pending, setPending] = useState(false);
     const shown = window.from === null ? `no ${item}` : `${window.from}–${window.to} of ${total} ${item}`;
@@ -49,6 +50,7 @@ export function DeskPagination({ window, previous, next, total, item, only }: {
                                 preserveState
                                 onStart={leave}
                                 onFinish={arrive}
+                                onSuccess={onDone}
                             />
                         </PaginationItem>
                     )}
@@ -61,6 +63,7 @@ export function DeskPagination({ window, previous, next, total, item, only }: {
                                 preserveState
                                 onStart={leave}
                                 onFinish={arrive}
+                                onSuccess={onDone}
                             />
                         </PaginationItem>
                     )}

@@ -85,7 +85,15 @@ export type AcademicCoreProps = {
     };
     courses: CatalogueCourse[];
     course_total: number;
-    course_pagination: { previous: string | null; next: string | null };
+    /** Where the catalogue table sits: its links, plus the record window and page count it states. */
+    course_pagination: {
+        previous: string | null;
+        next: string | null;
+        current: number;
+        last: number;
+        from: number | null;
+        to: number | null;
+    };
     course_filters: CatalogueFilters;
     course_filter_options: CatalogueFilterOptions;
     course: Course | null;

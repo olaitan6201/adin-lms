@@ -40,7 +40,14 @@ final class AcademicCorePage
             'structure' => $this->authority->institutionAllows($actor, PermissionCode::AcademicsManage),
             'courses' => $catalogue['rows'],
             'courseTotal' => $catalogue['total'],
-            'coursePages' => ['previous' => $catalogue['previous'], 'next' => $catalogue['next']],
+            'coursePages' => [
+                'previous' => $catalogue['previous'],
+                'next' => $catalogue['next'],
+                'current' => $catalogue['current'],
+                'last' => $catalogue['last'],
+                'from' => $catalogue['from'],
+                'to' => $catalogue['to'],
+            ],
             'course' => $this->course($courseId),
             'courseFilters' => [
                 'q' => $courseFilters['q'] ?? null,

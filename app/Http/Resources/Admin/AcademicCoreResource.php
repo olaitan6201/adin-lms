@@ -36,6 +36,10 @@ final class AcademicCoreResource extends JsonResource
             'course_pagination' => [
                 'previous' => $this->coursePageUrl($request, $pages['previous']),
                 'next' => $this->coursePageUrl($request, $pages['next']),
+                'current' => $pages['current'],
+                'last' => $pages['last'],
+                'from' => $pages['from'],
+                'to' => $pages['to'],
             ],
             'course' => $course === null ? null : ['id' => $course->id, 'name' => $course->code],
             'course_filters' => $data['courseFilters'],

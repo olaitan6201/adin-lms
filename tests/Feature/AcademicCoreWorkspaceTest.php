@@ -28,6 +28,10 @@ final class AcademicCoreWorkspaceTest extends TestCase
                 ->where('course_total', 0)
                 ->where('course_pagination.previous', null)
                 ->where('course_pagination.next', null)
+                ->where('course_pagination.current', 1)
+                ->where('course_pagination.last', 1)
+                ->where('course_pagination.from', null)
+                ->where('course_pagination.to', null)
                 ->where('curricula', [])
                 ->where('course', null)
                 ->where('version', null)
@@ -71,6 +75,10 @@ final class AcademicCoreWorkspaceTest extends TestCase
                 ->where('course_total', 26)
                 ->where('course_pagination.previous', route('admin.academic-core', ['section' => 'catalogue', 'course_page' => 1], false))
                 ->where('course_pagination.next', null)
+                ->where('course_pagination.current', 2)
+                ->where('course_pagination.last', 2)
+                ->where('course_pagination.from', 26)
+                ->where('course_pagination.to', 26)
                 ->etc());
     }
 

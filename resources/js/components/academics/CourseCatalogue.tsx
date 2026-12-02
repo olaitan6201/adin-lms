@@ -1,13 +1,6 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { useState } from 'react';
 import { Badge } from '@/components/ui/data-display/Badge';
-import {
-    Pagination,
-    PaginationContent,
-    PaginationItem,
-    PaginationNext,
-    PaginationPrevious,
-} from '@/components/ui/pagination';
+import { DeskPagination } from '@/components/registry/DeskPagination';
 import { drawerTarget, placement, requirementBadge, stateBadge } from './CatalogueCells';
 import { CourseDefinitionDrawer } from './CourseDefinitionDrawer';
 import { CourseFilters } from './CourseFilters';
@@ -36,9 +29,7 @@ export function CourseCatalogue({
     links,
 }: CatalogueProps) {
     const { url } = usePage<{ url: string }>();
-    const [pending, setPending] = useState(false);
     const selected = courses.find((entry) => entry.id === course?.id) ?? null;
-    const { previous, next } = course_pagination;
     const filtered = Boolean(
         course_filters.q
         || course_filters.level
@@ -58,9 +49,6 @@ export function CourseCatalogue({
     function focusHeading() {
         focusAfterRegistryNavigation('course-catalogue');
     }
-
-    const start = () => setPending(true);
-    const finish = () => setPending(false);
 
     return (
         <RegistryPanel
@@ -113,38 +101,16 @@ export function CourseCatalogue({
                     ))}
                 </RegistryTable>
             )}
-            {(previous || next) && (
-                <Pagination>
-                    <PaginationContent>
-                        {previous && (
-                            <PaginationItem>
-                                <PaginationPrevious
-                                    href={previous}
-                                    only={['courses', 'course_pagination']}
-                                    preserveScroll
-                                    preserveState
-                                    onStart={start}
-                                    onFinish={finish}
-                                    onSuccess={focusHeading}
-                                />
-                            </PaginationItem>
-                        )}
-                        {next && (
-                            <PaginationItem>
-                                <PaginationNext
-                                    href={next}
-                                    only={['courses', 'course_pagination']}
-                                    preserveScroll
-                                    preserveState
-                                    onStart={start}
-                                    onFinish={finish}
-                                    onSuccess={focusHeading}
-                                />
-                            </PaginationItem>
-                        )}
-                        {pending && <li role="status">Loading page…</li>}
-                    </PaginationContent>
-                </Pagination>
+            {(course_pagination.previous || course_pagination.next) && (
+                <DeskPagination
+                    window={course_pagination}
+                    previous={course_pagination.previous}
+                    next={course_pagination.next}
+                    total={course_total}
+                    item={course_total === 1 ? 'course' : 'courses'}
+                    only={['courses', 'course_pagination']}
+                    onDone={focusHeading}
+                />
             )}
             {course && selected && (
                 <CourseDefinitionDrawer

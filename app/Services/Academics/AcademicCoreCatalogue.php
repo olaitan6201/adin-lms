@@ -17,7 +17,8 @@ final class AcademicCoreCatalogue
      * @param  array{q?: string|null, level?: string|null, semester?: int|string|null, requirement?: string|null}  $filters
      * @return array{
      *     rows: list<array<string, mixed>>, total: int,
-     *     previous: int|null, next: int|null
+     *     previous: int|null, next: int|null,
+     *     current: int, last: int, from: int|null, to: int|null
      * }
      */
     public function read(int $page = 1, array $filters = []): array
@@ -31,6 +32,10 @@ final class AcademicCoreCatalogue
             'total' => $total,
             'previous' => $courses->onFirstPage() ? null : max(1, $courses->currentPage() - 1),
             'next' => $courses->hasMorePages() ? $courses->currentPage() + 1 : null,
+            'current' => $courses->currentPage(),
+            'last' => max(1, (int) ceil($total / self::ROWS_PER_PAGE)),
+            'from' => $courses->firstItem(),
+            'to' => $courses->lastItem(),
         ];
     }
 

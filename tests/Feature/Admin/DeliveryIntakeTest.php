@@ -58,7 +58,7 @@ final class DeliveryIntakeTest extends TestCase
         $this->getJson('/admin/delivery/intake/courses?q=computing%20999')->assertOk()->assertJsonCount(0, 'options');
 
         $this->post('/admin/delivery/intake')->assertSessionHasErrors([
-            'curriculum_course_id', 'semester_id', 'section', 'delivery_mode',
+            'curriculum_course_id', 'semester_id', 'delivery_mode',
         ]);
     }
 
@@ -108,15 +108,15 @@ final class DeliveryIntakeTest extends TestCase
 
         $this->post('/admin/delivery/intake', $this->intakePayload())
             ->assertRedirect('/admin/delivery')
-            ->assertSessionHas('delivery_receipt', 'DEMO-CSC102-2027-B is registered as a draft offering.');
+            ->assertSessionHas('delivery_receipt', 'DEMO-CSC102-2027-A is registered as a draft offering.');
 
         $this->get('/admin/delivery')->assertOk()->assertInertia(fn (Assert $page) => $page
-            ->where('receipt', 'DEMO-CSC102-2027-B is registered as a draft offering.'));
+            ->where('receipt', 'DEMO-CSC102-2027-A is registered as a draft offering.'));
 
-        $offering = Offering::whereExternalOfferingId('DEMO-CSC102-2027-B')->firstOrFail();
+        $offering = Offering::whereExternalOfferingId('DEMO-CSC102-2027-A')->firstOrFail();
         $this->assertTrue(Str::isUuid((string) $offering->id));
         $this->assertSame('draft', $offering->status->value);
-        $this->assertSame('B', $offering->section);
+        $this->assertSame('A', $offering->section);
         $this->assertSame('online', $offering->delivery_mode);
 
         $audit = AuditLog::where('action', OfferingAuditAction::OfferingCreated->value)->sole();
@@ -134,11 +134,12 @@ final class DeliveryIntakeTest extends TestCase
             ->assertRedirect('/admin/delivery')
             ->assertSessionHasNoErrors();
         $this->assertSame(4, Offering::count());
-        $this->assertSame('B', Offering::whereExternalOfferingId('DEMO-CSC102-2027-B')->sole()->section);
+        $this->assertSame('A', Offering::whereExternalOfferingId('DEMO-CSC102-2027-A')->sole()->section);
         $this->assertSame(1, Offering::whereExternalOfferingId('DEMO-CSC101-2026-1')->count());
     }
 
-    public function test_the_section_is_chosen_from_the_institutional_labels_and_must_be_free(): void
+    /** The label is taken from what the course and term still have free, never asked of the operator. */
+    public function test_the_next_free_section_is_claimed_in_order_and_the_reference_follows_it(): void
     {
         $this->academicUser();
         $payload = [
@@ -147,15 +148,12 @@ final class DeliveryIntakeTest extends TestCase
             'delivery_mode' => 'blended',
         ];
 
-        $this->post('/admin/delivery/intake', $payload + ['section' => 'AB'])
-            ->assertSessionHasErrors(['section' => 'Choose one of the institutional section labels.']);
-        $this->post('/admin/delivery/intake', $payload + ['section' => 'A'])
-            ->assertSessionHasErrors(['section' => 'This course section already exists in the selected semester.']);
-        $this->assertSame(3, Offering::count());
-
-        $this->post('/admin/delivery/intake', $payload + ['section' => 'B'])
-            ->assertSessionHasNoErrors();
+        $this->post('/admin/delivery/intake', $payload)->assertSessionHasNoErrors();
         $this->assertSame('B', Offering::whereExternalOfferingId('DEMO-CSC101-2026-B')->sole()->section);
+
+        $this->post('/admin/delivery/intake', $payload)->assertSessionHasNoErrors();
+        $this->assertSame('C', Offering::whereExternalOfferingId('DEMO-CSC101-2026-C')->sole()->section);
+        $this->assertSame(5, Offering::count());
     }
 
     public function test_the_roster_feed_replays_and_a_withdrawal_keeps_academic_history(): void
@@ -229,7 +227,6 @@ final class DeliveryIntakeTest extends TestCase
         return [
             'curriculum_course_id' => CurriculumCourse::whereHas('course', fn ($q) => $q->where('code', 'DEMO-CSC102'))->sole()->id,
             'semester_id' => Semester::where('position', 2)->sole()->id,
-            'section' => 'B',
             'delivery_mode' => 'online',
         ];
     }

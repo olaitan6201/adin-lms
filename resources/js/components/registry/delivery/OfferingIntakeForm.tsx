@@ -16,9 +16,10 @@ export function OfferingIntakeForm({
         <div className="space-y-3">
             <p className="text-[13px] leading-relaxed text-ink-600">
                 Registers an offering the registrar feed has not delivered yet. The course is chosen from
-                the approved curriculum lookup, the term, section and mode come from the institution's own
-                lists, and the server revalidates every one of them on submit. The registrar reference is
-                generated from the course, term and section you choose, so nothing here is typed.
+                the approved curriculum lookup and the term and mode come from the institution's own
+                lists, and the server revalidates every one of them on submit. The section letter is the
+                next free one for that course and term, and the registrar reference is generated from the
+                course, term and that letter, so nothing here is typed.
             </p>
             <RecordForm
                 title="Register offering"
@@ -32,7 +33,7 @@ export function OfferingIntakeForm({
     );
 }
 
-/** @returns The intake record: four values chosen from served lists, and a reference the server mints. */
+/** @returns The intake record: three values chosen from served lists, with the section and reference minted by the server. */
 function fields(choices: IntakeChoices, routes: IntakeRoutes): Field[] {
     return [
         {
@@ -48,15 +49,6 @@ function fields(choices: IntakeChoices, routes: IntakeRoutes): Field[] {
                 choices.terms.map((term) => ({ id: term.value, name: term.label })),
             ),
             description: 'Chosen from the institution calendar.',
-        },
-        {
-            ...field(
-                'section',
-                'Section',
-                choices.sections.map((label) => ({ id: label, name: `Section ${label}` })),
-            ),
-            description: 'Parallel classes of one course in one term carry different labels; a label already '
-                + 'registered for the chosen course and term is refused on submit.',
         },
         {
             ...field(

@@ -36,9 +36,9 @@ final class OfferingIntake
     }
 
     /**
-     * The institutional section labels. Parallel classes of one course in one term are told apart
-     * by these letters, so the operator picks one instead of inventing a label. Uniqueness within
-     * the course and term stays with OfferingLifecycle, which owns the natural key.
+     * The institutional section labels. Parallel classes of one course in one term are told apart by
+     * these letters. The register filter offers them; hand intake takes the next free one itself, and
+     * uniqueness within the course and term stays with OfferingLifecycle, which owns the natural key.
      *
      * @return list<string>
      */
@@ -51,7 +51,8 @@ final class OfferingIntake
 
     public function register(StoreOfferingRequest $request): Offering
     {
-        $preparation = $request->preparation();
+        $chosen = $request->preparation();
+        $preparation = [...$chosen, 'section' => $this->nextSection($chosen['curriculum_course_id'], $chosen['semester_id'])];
         $offering = new Offering;
 
         try {
@@ -72,6 +73,30 @@ final class OfferingIntake
         }
 
         return $offering;
+    }
+
+    /**
+     * The section label hand intake takes for itself: the first institutional label this course and
+     * term does not already carry. OfferingLifecycle still refuses a label another write claimed in
+     * between, so a collision answers as a section error rather than a duplicate offering.
+     */
+    private function nextSection(string $course, string $semester): string
+    {
+        $taken = Offering::where('curriculum_course_id', $course)
+            ->where('semester_id', $semester)
+            ->pluck('section')
+            ->filter()
+            ->all();
+
+        foreach (self::sections() as $label) {
+            if (! in_array($label, $taken, true)) {
+                return $label;
+            }
+        }
+
+        throw ValidationException::withMessages([
+            'section' => 'This course has no free section label left in the selected semester.',
+        ]);
     }
 
     /**

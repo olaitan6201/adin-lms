@@ -59,7 +59,7 @@ test('the delivery register keeps its file actions behind one card Actions menu'
     const panel = page.getByRole('dialog');
     await expect(panel.getByRole('heading', { name: 'New offering', exact: true })).toBeVisible();
     await expect(panel.getByRole('combobox', { name: /curriculum course/i })).toBeVisible();
-    await expect(panel.getByLabel(/registrar offering reference/i)).toBeVisible();
+    await expect(panel.getByLabel(/registrar offering reference/i)).toHaveCount(0);
     await panel.getByRole('button', { name: 'Close panel' }).click();
     await expect(panel).toBeHidden();
 
@@ -115,27 +115,7 @@ test('the offering register filters on the server and carries the narrowing into
     await expect(page.getByText(/Programming Fundamentals/).first()).toBeVisible();
 });
 
-// Publication is a decision, so a row action opens a modal the operator confirms or abandons.
-test('the offering row asks before it unpublishes and changes nothing on cancel', async ({ page }, info) => {
-    await signIn(page, info.project.name);
-    await readDesk(page, '/admin/delivery', 'Course delivery');
-
-    // A published row is offered the way back only, so the menu cannot suggest a refused transition.
-    const row = page.locator('tbody tr').first();
-    await row.getByRole('button', { name: 'Actions', exact: true }).click();
-    const menu = page.getByRole('menu');
-    await expect(menu.getByRole('menuitem', { name: 'Publish', exact: true })).toHaveCount(0);
-    await menu.getByRole('menuitem', { name: 'Unpublish', exact: true }).click();
-
-    const modal = page.getByRole('dialog');
-    await expect(modal.getByRole('heading', { name: 'Unpublish this offering', exact: true })).toBeVisible();
-    await expect(modal.getByText(/Existing enrolments, submissions and results are kept/)).toBeVisible();
-    await modal.getByRole('button', { name: 'Cancel', exact: true }).click();
-    await expect(modal).toBeHidden();
-
-    await expect(row.getByText('Published', { exact: true })).toBeVisible();
-});
-
+// The publication transitions and their confirmation modal are covered in admin-delivery-publication.spec.ts.
 // Prototype admin-delivery.js:40 `Manage` → Instructor allocation, Reusable structure, Save offering.
 test('the offering action allocates instructors and offers the structure copy in one drawer', async ({ page }, info) => {
     await signIn(page, info.project.name);
@@ -180,15 +160,15 @@ test('the offering action allocates instructors and offers the structure copy in
 // The intake drawer must let the panel's own form reach the server, so this writes a draft offering.
 test('hand intake registers a draft offering from the drawer', async ({ page }, info) => {
     test.setTimeout(105_000);
-    const reference = `E2E-INTAKE-${info.project.name}`;
     // Both viewport projects register through this drawer, so each claims its own free section label.
     const section = info.project.name === 'phone' ? 'D' : 'C';
+    // The desk mints the reference from the course, term and section, so the test reads it back instead of typing it.
+    const reference = `DEMO-CSC101-2026-${section}`;
     await signIn(page, info.project.name);
     await readDesk(page, '/admin/delivery', 'Course delivery');
 
     await page.getByRole('button', { name: 'New offering', exact: true }).first().click();
     const panel = page.getByRole('dialog');
-    await panel.getByLabel(/registrar offering reference/i).fill(reference);
 
     const course = panel.getByRole('combobox', { name: /curriculum course/i });
     await course.fill('intro to comp');

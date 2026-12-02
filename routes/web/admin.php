@@ -74,8 +74,7 @@ Route::middleware(['auth', 'admin'])->group(function (): void {
                 Route::post('{offering}/unpublish', 'unpublish')->whereUuid('offering')->middleware('throttle:30,1')->name('.unpublish');
             });
             Route::prefix('content')->name('admin.content')->controller(ContentDeskController::class)->middleware('can:view-admin-content')->group(function (): void {
-                Route::get('/', 'index')->name('');
-                Route::get('offerings', 'offerings')->middleware('throttle:60,1')->name('.offerings');
+                Route::get('{offering}', 'index')->whereUuid('offering')->name('');
                 Route::get('{offering}/lessons', 'lessons')->whereUuid('offering')->middleware('throttle:60,1')->name('.lessons');
                 Route::get('resource/{material}', 'resource')->whereUuid('material')->middleware('throttle:60,1')->name('.resources.show');
                 Route::get('{offering}/{version}/download', 'download')->whereUuid(['offering', 'version'])->middleware('throttle:60,1')->name('.files.download');

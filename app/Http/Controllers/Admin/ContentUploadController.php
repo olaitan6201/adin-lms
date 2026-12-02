@@ -31,6 +31,6 @@ final class ContentUploadController
     {
         $this->allowList->save($request->user(), $request->groups());
 
-        return to_route('admin.content')->with('content_receipt', 'Upload allow-list saved.');
+        return back()->with('content_receipt', 'Upload allow-list saved.');
     }
 }

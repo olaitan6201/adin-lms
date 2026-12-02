@@ -3,6 +3,7 @@
 namespace Tests\Feature\Admin;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Support\AcademicAccess;
 use Tests\Support\BuildsContentDesk;
@@ -20,39 +21,35 @@ final class ContentDeskTest extends TestCase
 
     public function test_the_permission_boundary_gates_the_whole_desk(): void
     {
+        $this->get("/admin/content/{$this->offering->id}")->assertRedirect(route('login'));
+
         $this->academicUser('ict_admin');
-        $this->get('/admin/content')->assertForbidden();
-        $this->getJson('/admin/content/offerings?q=CSC')->assertForbidden();
+        $this->get("/admin/content/{$this->offering->id}")->assertForbidden();
         $this->getJson("/admin/content/{$this->offering->id}/lessons?q=Getting")->assertForbidden();
         $this->getJson("/admin/content/resource/{$this->material->id}")->assertForbidden();
         $this->patch("/admin/content/{$this->offering->id}/materials/{$this->material->id}/access", ['download_allowed' => false])
             ->assertForbidden();
     }
 
-    public function test_the_desk_renders_without_an_offering_and_lists_the_routes(): void
+    public function test_the_desk_requires_a_known_offering_on_the_path(): void
     {
         $this->academicUser();
 
-        $this->get('/admin/content')->assertOk()->assertInertia(fn (Assert $page) => $page
+        $this->get('/admin/content')->assertNotFound();
+        $this->get('/admin/content/DEMO-MISSING')->assertNotFound();
+        $this->get('/admin/content/'.Str::uuid()->toString())->assertNotFound();
+
+        $this->get("/admin/content/{$this->offering->id}")->assertOk()->assertInertia(fn (Assert $page) => $page
             ->component('Admin/Content')
-            ->where('offering', null)
-            ->has('modules', 0)
-            ->has('resources', 0)
-            ->has('checks', 9)
-            ->where('counts.lessons', 0)
-            ->where('counts.resources', 0)
-            ->where('defaults.position', 1)
-            ->where('routes.page', '/admin/content')
-            ->where('routes.offerings', '/admin/content/offerings')
-            ->where('routes.lessons', null)
-            ->where('routes.addLesson', null));
+            ->where('routes.page', "/admin/content/{$this->offering->id}")
+            ->where('routes.allowList', '/admin/content/upload'));
     }
 
     public function test_the_desk_reads_the_real_lesson_and_resource_registers(): void
     {
         $this->academicUser();
 
-        $this->get('/admin/content?offering=DEMO-CSC101-2026-1')
+        $this->get("/admin/content/{$this->offering->id}")
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->where('offering.reference', 'DEMO-CSC101-2026-1')
@@ -82,17 +79,16 @@ final class ContentDeskTest extends TestCase
                 ->where('routes.addLesson', "/admin/content/{$this->offering->id}/lessons"));
     }
 
-    public function test_an_offering_without_content_and_an_unknown_reference_resolve_as_expected(): void
+    public function test_an_offering_without_content_reads_an_empty_register(): void
     {
         $this->academicUser();
 
-        $this->get('/admin/content?offering=DEMO-CSC101-2026-2')
+        $this->get("/admin/content/{$this->empty->id}")
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->where('offering.reference', 'DEMO-CSC101-2026-2')
                 ->has('modules', 0)
-                ->has('resources', 0));
-
-        $this->get('/admin/content?offering=DEMO-MISSING')->assertNotFound();
+                ->has('resources', 0)
+                ->where('defaults.position', 1));
     }
 }

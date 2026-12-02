@@ -26,7 +26,7 @@ final class ContentDeskWritesTest extends TestCase
 
         $this->patch("/admin/content/{$this->offering->id}/materials/{$this->material->id}/access", [
             'download_allowed' => false,
-        ])->assertRedirect('/admin/content?offering=DEMO-CSC101-2026-1');
+        ])->assertRedirect("/admin/content/{$this->offering->id}");
 
         $this->assertFalse((bool) $this->material->fresh()->download_allowed);
         $this->assertDatabaseHas('audit_logs', [
@@ -50,7 +50,7 @@ final class ContentDeskWritesTest extends TestCase
             'kind' => 'topic',
             'published' => true,
             'position' => 1,
-        ])->assertRedirect('/admin/content?offering=DEMO-CSC101-2026-2');
+        ])->assertRedirect("/admin/content/{$this->empty->id}");
 
         $saved = Module::where('offering_id', $this->empty->id)->where('position', 1)->firstOrFail();
         $this->assertSame('Week one seminar', $saved->title);
@@ -64,7 +64,7 @@ final class ContentDeskWritesTest extends TestCase
             'kind' => 'topic',
             'published' => false,
             'position' => 1,
-        ])->assertRedirect('/admin/content?offering=DEMO-CSC101-2026-2');
+        ])->assertRedirect("/admin/content/{$this->empty->id}");
         $this->assertSame('draft:topic', $saved->fresh()->kind);
     }
 }

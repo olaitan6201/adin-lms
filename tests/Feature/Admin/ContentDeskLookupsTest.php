@@ -18,23 +18,6 @@ final class ContentDeskLookupsTest extends TestCase
         $this->seedContentDesk();
     }
 
-    public function test_the_offering_lookup_matches_scoped_rows_and_enforces_the_query_floor(): void
-    {
-        $this->academicUser();
-
-        $lookup = $this->getJson('/admin/content/offerings?q=CSC101');
-        $lookup->assertOk()
-            ->assertJsonCount(2, 'options')
-            ->assertJsonPath('options.0.value', 'DEMO-CSC101-2026-1')
-            ->assertJsonPath('options.0.label', 'DEMO-CSC101 · Introduction to Computing');
-        $this->assertStringContainsString('no-store', (string) $lookup->headers->get('Cache-Control'));
-        $this->assertStringContainsString('private', (string) $lookup->headers->get('Cache-Control'));
-
-        $this->getJson('/admin/content/offerings?q=C')->assertOk()->assertJsonCount(0, 'options');
-        $this->getJson('/admin/content/offerings')->assertOk()->assertJsonCount(0, 'options');
-        $this->getJson('/admin/content/offerings?q='.str_repeat('x', 192))->assertStatus(422);
-    }
-
     public function test_the_lesson_lookup_is_scoped_to_the_offering_and_404s_on_a_bad_reference(): void
     {
         $this->academicUser();

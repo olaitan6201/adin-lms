@@ -1,10 +1,8 @@
 import { useState } from 'react';
 import { Register, useDesk } from '@/components/registry/Desk';
 import { Action } from '@/components/ui/controls/Action';
-import { EmptyState } from '@/components/ui/feedback/EmptyState';
 import type { ContentDeskData, ContentModule } from '@/types/registry/content';
 import { contentDialogs } from './contentDialogs';
-import { OfferingPicker } from './OfferingPicker';
 import { OfferingSummary } from './OfferingSummary';
 import { ModuleTable } from './ModuleTable';
 import { ResourceTable } from './ResourceTable';
@@ -46,55 +44,41 @@ export function ContentDesk({
             active={tab}
             select={setTab}
             actions={
-                offering === null ? (
-                    <span className="text-[13px] text-ink-400">No offering selected</span>
-                ) : (
-                    <>
-                        <Action icon="plus" onClick={addLesson}>
-                            Add lesson
-                        </Action>
-                        <Action icon="upload" variant="primary" onClick={() => attachResource()}>
-                            Attach resource
-                        </Action>
-                    </>
-                )
+                <>
+                    <Action icon="plus" onClick={addLesson}>
+                        Add lesson
+                    </Action>
+                    <Action icon="upload" variant="primary" onClick={() => attachResource()}>
+                        Attach resource
+                    </Action>
+                </>
             }
             overlay={desk.overlay}
         >
-            <OfferingPicker routes={routes} offering={offering} />
-            {offering === null ? (
-                <EmptyState
-                    title="No offering selected"
-                    description="Choose an offering above to read its real lesson register, attached resources and authoring checklist."
+            <OfferingSummary offering={offering} />
+            {tab === 0 && (
+                <ModuleTable
+                    modules={modules}
+                    onAdd={addLesson}
+                    onEdit={dialogs.openLesson}
+                    onAddResource={attachResource}
                 />
-            ) : (
+            )}
+            {tab === 1 && (
                 <>
-                    <OfferingSummary offering={offering} />
-                    {tab === 0 && (
-                        <ModuleTable
-                            modules={modules}
-                            onAdd={addLesson}
-                            onEdit={dialogs.openLesson}
-                            onAddResource={attachResource}
-                        />
-                    )}
-                    {tab === 1 && (
-                        <>
-                            <ResourceTable
-                                lead={<MaterialDropzone lessons={modules} lessonHref={routes.lessons} state={uploads} />}
-                                resources={resources}
-                                onAdd={() => attachResource()}
-                                onOpen={dialogs.openVersions}
-                            />
-                            <UploadAllowListPanel state={uploads} />
-                        </>
-                    )}
-                    {tab === 2 && (
-                        <>
-                            <ChecklistPanel checks={checks} counts={counts} />
-                            <UploadAllowListPanel state={uploads} />
-                        </>
-                    )}
+                    <ResourceTable
+                        lead={<MaterialDropzone lessons={modules} lessonHref={routes.lessons} state={uploads} />}
+                        resources={resources}
+                        onAdd={() => attachResource()}
+                        onOpen={dialogs.openVersions}
+                    />
+                    <UploadAllowListPanel state={uploads} />
+                </>
+            )}
+            {tab === 2 && (
+                <>
+                    <ChecklistPanel checks={checks} counts={counts} />
+                    <UploadAllowListPanel state={uploads} />
                 </>
             )}
         </Register>

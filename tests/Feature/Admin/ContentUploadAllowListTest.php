@@ -36,7 +36,7 @@ final class ContentUploadAllowListTest extends TestCase
     public function test_the_desk_and_the_allow_list_payload_reach_an_entitled_role(): void
     {
         $this->academicUser();
-        $this->get('/admin/content')->assertOk();
+        $this->get("/admin/content/{$this->offering->id}")->assertOk();
 
         $payload = $this->getJson('/admin/content/upload')->assertOk()
             ->assertHeaderContains('Cache-Control', 'no-store')
@@ -53,7 +53,7 @@ final class ContentUploadAllowListTest extends TestCase
     public function test_a_role_without_the_desk_permission_is_refused_the_save(): void
     {
         $this->academicUser('ict_admin');
-        $this->get('/admin/content')->assertForbidden();
+        $this->get("/admin/content/{$this->offering->id}")->assertForbidden();
 
         $this->post('/admin/content/upload', $this->validSet())->assertForbidden();
         $this->assertSame(0, SystemConfiguration::where('key', UploadAllowList::KEY)->count());
@@ -78,8 +78,9 @@ final class ContentUploadAllowListTest extends TestCase
     {
         $actor = $this->academicUser();
 
-        $this->post('/admin/content/upload', $this->validSet())
-            ->assertRedirect('/admin/content')
+        $this->from("/admin/content/{$this->offering->id}")
+            ->post('/admin/content/upload', $this->validSet())
+            ->assertRedirect("/admin/content/{$this->offering->id}")
             ->assertSessionHas('content_receipt', 'Upload allow-list saved.')
             ->assertSessionHasNoErrors();
 

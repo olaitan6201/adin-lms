@@ -21,17 +21,17 @@ final class ContentDeskPage
     ) {}
 
     /** @return array<string, mixed> */
-    public function read(?Offering $offering): array
+    public function read(Offering $offering): array
     {
-        $lessons = $offering === null ? [] : $this->lessons->rows($offering);
-        $resources = $offering === null ? [] : $this->resources->rows($offering);
+        $lessons = $this->lessons->rows($offering);
+        $resources = $this->resources->rows($offering);
         $lessonStates = array_column($lessons, 'state');
         $resourceStates = array_column($resources, 'state');
         $drafts = count(array_filter($lessonStates, fn (string $state): bool => $state === 'draft'));
         $withdrawn = count(array_filter($resourceStates, fn (string $state): bool => $state === 'restricted'));
 
         return [
-            'offering' => $offering === null ? null : $this->summary($offering),
+            'offering' => $this->summary($offering),
             'modules' => $lessons,
             'resources' => $resources,
             'checks' => $this->checks->rows($lessons, $resources),
@@ -44,18 +44,13 @@ final class ContentDeskPage
                 'withdrawn' => $withdrawn,
             ],
             'defaults' => [
-                'position' => $offering === null ? 1 : $this->lessons->nextPosition($offering),
+                'position' => $this->lessons->nextPosition($offering),
                 'kinds' => array_map(fn (LessonKind $kind): string => $kind->value, LessonKind::cases()),
             ],
             'routes' => [
-                'page' => route('admin.content', absolute: false),
-                'offerings' => route('admin.content.offerings', absolute: false),
-                'lessons' => $offering === null
-                    ? null
-                    : route('admin.content.lessons', ['offering' => $offering->id], absolute: false),
-                'addLesson' => $offering === null
-                    ? null
-                    : route('admin.content.lessons.save', ['offering' => $offering->id], absolute: false),
+                'page' => route('admin.content', ['offering' => $offering->id], absolute: false),
+                'lessons' => route('admin.content.lessons', ['offering' => $offering->id], absolute: false),
+                'addLesson' => route('admin.content.lessons.save', ['offering' => $offering->id], absolute: false),
                 'allowList' => route('admin.content.upload', absolute: false),
             ],
             'content_receipt' => session('content_receipt'),

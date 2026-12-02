@@ -82,13 +82,13 @@ export interface ContentDefaults {
 
 export interface ContentRoutes {
     page: string;
-    offerings: string;
-    lessons: string | null;
-    addLesson: string | null;
+    lessons: string;
+    addLesson: string;
+    allowList: string;
 }
 
 export interface ContentDeskData {
-    offering: ContentOffering | null;
+    offering: ContentOffering;
     modules: ContentModule[];
     resources: ContentResource[];
     checks: ContentCheck[];

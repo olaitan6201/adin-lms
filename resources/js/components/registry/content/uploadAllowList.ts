@@ -39,11 +39,10 @@ export interface DraftGroup {
 }
 
 /**
- * ContentDeskPage publishes the desk route map. The upload endpoints share its prefix, so the panel
- * derives them until the controller publishes an explicit `allowList` entry with the same URL.
+ * ContentDeskPage publishes the desk route map, including the institution upload endpoints the
+ * panel reads and saves. The routes are published rather than derived so the page path can carry
+ * the offering without the allow-list endpoints inheriting it.
  */
-export type ContentRouteMap = ContentRoutes & { allowList?: string | null };
-
 export interface UploadAllowListState {
     endpoint: string;
     payload: UploadAllowListPayload | null;
@@ -53,14 +52,6 @@ export interface UploadAllowListState {
 
 /** Verbatim from UploadAllowList::guard(): a refused type is named in the server's own words. */
 export const ALLOW_LIST_REFUSAL = 'This file type is not on the institution upload allow-list.';
-
-export function allowListEndpoint(routes: ContentRouteMap): string {
-    if (routes.allowList) {
-        return routes.allowList;
-    }
-
-    return `${routes.page.replace(/\/+$/, '')}/upload`;
-}
 
 async function readAllowList(endpoint: string): Promise<UploadAllowListPayload | null> {
     try {
@@ -76,8 +67,8 @@ async function readAllowList(endpoint: string): Promise<UploadAllowListPayload |
 }
 
 /** Reads the institution allow-list once per mount and reloads it after a save or a refused read. */
-export function useUploadAllowList(routes: ContentRouteMap): UploadAllowListState {
-    const endpoint = allowListEndpoint(routes);
+export function useUploadAllowList(routes: ContentRoutes): UploadAllowListState {
+    const endpoint = routes.allowList;
     const [payload, setPayload] = useState<UploadAllowListPayload | null>(null);
     const [failed, setFailed] = useState(false);
     const [attempt, setAttempt] = useState(0);

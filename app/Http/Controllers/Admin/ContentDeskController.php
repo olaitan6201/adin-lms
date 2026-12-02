@@ -14,8 +14,6 @@ use App\Services\Admin\ContentDeskWrites;
 use App\Services\Admin\ContentResourceRows;
 use App\Services\Learning\PrivateUpload;
 use App\Services\Lookups\ContentOptions;
-use App\Services\Lookups\OfferingReference;
-use App\Services\Lookups\ReferenceOptions;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -30,14 +28,9 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 final class ContentDeskController
 {
-    public function index(Request $request, ContentDeskPage $page): Response
+    public function index(Offering $offering, ContentDeskPage $page): Response
     {
-        return Inertia::render('Admin/Content', $page->read($this->selected($request)));
-    }
-
-    public function offerings(Request $request, ReferenceOptions $options): JsonResponse
-    {
-        return $this->options($request, fn (string $query): array => $options->offerings($query));
+        return Inertia::render('Admin/Content', $page->read($offering));
     }
 
     public function lessons(Request $request, Offering $offering, ContentOptions $options): JsonResponse
@@ -83,7 +76,7 @@ final class ContentDeskController
     ): RedirectResponse {
         $writes->saveLesson($request, $offering, $lesson);
 
-        return to_route('admin.content', ['offering' => $offering->external_offering_id]);
+        return to_route('admin.content', ['offering' => $offering->id]);
     }
 
     public function storeMaterial(
@@ -95,7 +88,7 @@ final class ContentDeskController
     ): RedirectResponse {
         $writes->saveMaterial($request, $offering, $lesson, $material);
 
-        return to_route('admin.content', ['offering' => $offering->external_offering_id]);
+        return to_route('admin.content', ['offering' => $offering->id]);
     }
 
     public function updateAccess(
@@ -107,24 +100,6 @@ final class ContentDeskController
         abort_unless($material->module()->value('offering_id') === $offering->id, 404);
         $writes->saveAccess($request, $material);
 
-        return to_route('admin.content', ['offering' => $offering->external_offering_id]);
-    }
-
-    /** The operator picks from the shared offering lookup; the server revalidates the reference. */
-    private function selected(Request $request): ?Offering
-    {
-        return OfferingReference::fromRequest($request);
-    }
-
-    /** @param  callable(string): list<array<string, mixed>>  $lookup
-     */
-    private function options(Request $request, callable $lookup): JsonResponse
-    {
-        $request->validate(['q' => ['nullable', 'string', 'max:191']]);
-        $query = trim((string) $request->input('q', ''));
-
-        return response()
-            ->json(['options' => mb_strlen($query) < 2 ? [] : $lookup($query)])
-            ->header('Cache-Control', 'private, no-store');
+        return to_route('admin.content', ['offering' => $offering->id]);
     }
 }

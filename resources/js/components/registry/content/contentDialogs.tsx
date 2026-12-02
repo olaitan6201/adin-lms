@@ -38,9 +38,6 @@ type Dialogs = {
 export function contentDialogs({ desk, routes, modules, defaults }: Dialogs) {
     function openLesson(module: ContentModule | null) {
         const target = module ? module.update : routes.addLesson;
-        if (target === null) {
-            return;
-        }
 
         desk.show({
             title: module ? 'Edit lesson' : 'Add lesson',
@@ -53,17 +50,12 @@ export function contentDialogs({ desk, routes, modules, defaults }: Dialogs) {
     }
 
     function openResourceAttach(module: ContentModule | null) {
-        const lessonHref = routes.lessons;
-        if (lessonHref === null) {
-            return;
-        }
-
         desk.show({
             title: 'Attach a resource',
             subtitle: module ? module.title : 'Choose the lesson to attach to',
             submit: 'Save resource',
             message: 'Resource added',
-            body: <ResourceForm lessonHref={lessonHref} lesson={module} />,
+            body: <ResourceForm lessonHref={routes.lessons} lesson={module} />,
             save: (data) => storeResource(data),
         });
     }

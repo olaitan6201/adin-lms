@@ -1,12 +1,5 @@
-import { useState } from 'react';
 import { Records, Progress, status } from '@/components/registry/Records';
-import {
-    Pagination,
-    PaginationContent,
-    PaginationItem,
-    PaginationNext,
-    PaginationPrevious,
-} from '@/components/ui/pagination';
+import { DeskPagination } from '@/components/registry/DeskPagination';
 import { ActionMenu, type ActionItem } from '@/components/ui/controls/ActionMenu';
 import { OfferingFilters } from './OfferingFilters';
 import type { PublicationAction } from './OfferingPublication';
@@ -56,9 +49,6 @@ export function OfferingList({
     importFeed: () => void;
     exportUrl: string;
 }) {
-    const [pending, setPending] = useState(false);
-    const start = () => setPending(true);
-    const finish = () => setPending(false);
     const { previous, next } = pagination;
     const narrowed = activeFacets(filters) > 0 || state !== null;
 
@@ -131,35 +121,14 @@ export function OfferingList({
                 <ActionMenu key="actions" items={rowActions(record)} />,
             ])}
             footer={(previous || next) && (
-                <Pagination>
-                    <PaginationContent>
-                        {previous && (
-                            <PaginationItem>
-                                <PaginationPrevious
-                                    href={previous}
-                                    only={pageProps}
-                                    preserveScroll
-                                    preserveState
-                                    onStart={start}
-                                    onFinish={finish}
-                                />
-                            </PaginationItem>
-                        )}
-                        {next && (
-                            <PaginationItem>
-                                <PaginationNext
-                                    href={next}
-                                    only={pageProps}
-                                    preserveScroll
-                                    preserveState
-                                    onStart={start}
-                                    onFinish={finish}
-                                />
-                            </PaginationItem>
-                        )}
-                                {pending && <li role="status">Loading page…</li>}
-                    </PaginationContent>
-                </Pagination>
+                <DeskPagination
+                    window={pagination}
+                    previous={previous}
+                    next={next}
+                    total={total}
+                    item="offerings"
+                    only={pageProps}
+                />
             )}
         >
             <OfferingFilters

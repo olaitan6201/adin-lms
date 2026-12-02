@@ -54,6 +54,10 @@ final class DeliveryDeskPage
             'pagination' => [
                 'previous' => $this->pageUrl($request, $filters, $register['previous']),
                 'next' => $this->pageUrl($request, $filters, $register['next']),
+                'current' => $register['current'],
+                'last' => $register['last'],
+                'from' => $register['from'],
+                'to' => $register['to'],
             ],
             'roster' => $selected === null ? null : $this->roster->read($selected),
             'receipt' => session('delivery_receipt'),

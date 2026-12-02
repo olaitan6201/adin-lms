@@ -51,10 +51,11 @@ final class DeliveryOfferingRows
     /**
      * One page of the register, the number of offerings the filters match and the neighbouring page
      * numbers. The total is the filtered count so the badge above the table can only ever describe
-     * rows the table can be scrolled or paged to.
+     * rows the table can be scrolled or paged to, and the window says which of those rows the page
+     * holds, because a paged table must not read like the whole register.
      *
      * @param  array<string, string>  $filters
-     * @return array{rows: list<array<string, mixed>>, total: int, previous: int|null, next: int|null}
+     * @return array{rows: list<array<string, mixed>>, total: int, current: int, last: int, from: int|null, to: int|null, previous: int|null, next: int|null}
      */
     public function rows(array $filters, int $page = 1): array
     {
@@ -66,6 +67,10 @@ final class DeliveryOfferingRows
         return [
             'rows' => $rows,
             'total' => $total,
+            'current' => $offerings->currentPage(),
+            'last' => max(1, (int) ceil($total / self::ROWS_PER_PAGE)),
+            'from' => $offerings->firstItem(),
+            'to' => $offerings->lastItem(),
             'previous' => $offerings->onFirstPage() ? null : $offerings->currentPage() - 1,
             'next' => $offerings->hasMorePages() ? $offerings->currentPage() + 1 : null,
         ];

@@ -75,10 +75,17 @@ export interface PipelineStage {
     active: boolean;
 }
 
-/** Links to the neighbouring register pages, or null where the window has no further rows. */
+/**
+ * The neighbouring register pages, and where this page sits: the record window inside the filtered
+ * match and its place in the run of pages, so the table cannot read like the whole register.
+ */
 export interface DeliveryPagination {
     previous: string | null;
     next: string | null;
+    current: number;
+    last: number;
+    from: number | null;
+    to: number | null;
 }
 
 /**

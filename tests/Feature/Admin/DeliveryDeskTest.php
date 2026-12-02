@@ -109,12 +109,20 @@ final class DeliveryDeskTest extends TestCase
         $this->get('/admin/delivery')->assertOk()->assertInertia(fn (Assert $page) => $page
             ->where('total', 26)
             ->has('offerings', 25)
+            ->where('pagination.current', 1)
+            ->where('pagination.last', 2)
+            ->where('pagination.from', 1)
+            ->where('pagination.to', 25)
             ->where('pagination.previous', null)
             ->where('pagination.next', '/admin/delivery?offering_page=2'));
 
         $this->get('/admin/delivery?offering_page=2')->assertOk()->assertInertia(fn (Assert $page) => $page
             ->where('total', 26)
             ->has('offerings', 1)
+            ->where('pagination.current', 2)
+            ->where('pagination.last', 2)
+            ->where('pagination.from', 26)
+            ->where('pagination.to', 26)
             ->where('pagination.previous', '/admin/delivery?offering_page=1')
             ->where('pagination.next', null));
 

@@ -1,3 +1,4 @@
+import { router } from '@inertiajs/react';
 import { Card } from '@/components/ui/layout/Card';
 import { stateHints, stateLabels, type DeliveryState, type PipelineStage } from '@/types/registry/delivery';
 
@@ -8,15 +9,18 @@ const dotTones: Record<DeliveryState, string> = {
     archived: 'bg-sky-500',
 };
 
-export function DeliveryPipeline({
-    pipeline,
-    filter,
-    setFilter,
-}: {
-    pipeline: PipelineStage[];
-    filter: DeliveryState | '';
-    setFilter: (state: DeliveryState | '') => void;
-}) {
+/** Props the desk reloads when a card narrows the register to its state. */
+const filteredProps = ['pipeline', 'offerings', 'total', 'state', 'pagination', 'transfer'];
+
+export function DeliveryPipeline({ pipeline }: { pipeline: PipelineStage[] }) {
+    function apply(stage: PipelineStage) {
+        router.visit(stage.href, {
+            only: filteredProps,
+            preserveScroll: true,
+            preserveState: true,
+        });
+    }
+
     return (
         <Card
             title="Delivery pipeline"
@@ -27,9 +31,9 @@ export function DeliveryPipeline({
                     <button
                         type="button"
                         key={stage.state}
-                        aria-pressed={filter === stage.state}
+                        aria-pressed={stage.active}
                         className="rounded-xl border border-ink-100 p-3.5 text-left transition-all hover:-translate-y-0.5 hover:shadow-soft"
-                        onClick={() => setFilter(filter === stage.state ? '' : stage.state)}
+                        onClick={() => apply(stage)}
                     >
                         <span className="flex items-center justify-between gap-2">
                             <strong className="text-[11px] font-semibold uppercase tracking-wider text-ink-400">

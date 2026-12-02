@@ -1,35 +1,25 @@
 import type { DeliveryDeskData } from '@/types/registry/delivery';
 
-export type PortabilitySupportState = 'implemented' | 'planned' | 'absent';
-
-export interface PortabilityRow {
-    format: string;
-    label: string;
-    support: PortabilitySupportState;
-    state: string;
-    verification: string;
-    operation: 'import' | 'export' | 'copy' | null;
-    href: string | null;
-}
-
 export interface IntakeRoutes {
     page: string;
     offerings: string;
-    options: string;
     courses: string;
+    lecturers: string;
     intake: string;
     roster: string;
 }
 
+/** Choice lists the intake panel offers, served with the desk props so the panel answers on open. */
 export interface IntakeChoices {
     terms: { value: string; label: string; }[];
     modes: string[];
+    sections: string[];
 }
 
 /** Desk props the intake surface reads once the desk controller serves them (see finish-B03). */
 export type DeliveryIntakeExtras = {
     receipt?: string | null;
-    portability?: PortabilityRow[] | null;
+    choices: IntakeChoices;
     routes: DeliveryDeskData['routes'] & Partial<IntakeRoutes>;
 };
 
@@ -43,8 +33,8 @@ export function intakeRoutes(routes: DeliveryIntakeExtras['routes']): IntakeRout
     return {
         page: routes.page,
         offerings: routes.offerings,
-        options: routes.options ?? `${routes.page}/intake/options`,
         courses: routes.courses ?? `${routes.page}/intake/courses`,
+        lecturers: routes.lecturers ?? `${routes.page}/lecturers`,
         intake: routes.intake ?? `${routes.page}/intake`,
         roster: routes.roster ?? `${routes.page}/roster`,
     };

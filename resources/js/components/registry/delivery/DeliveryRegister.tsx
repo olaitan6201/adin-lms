@@ -2,30 +2,33 @@ import { useState } from 'react';
 import { router } from '@inertiajs/react';
 import { Register, exportRecords, useDesk } from '@/components/registry/Desk';
 import { Action } from '@/components/ui/controls/Action';
-import type { DeliveryOffering, DeliveryState } from '@/types/registry/delivery';
+import type { DeliveryOffering } from '@/types/registry/delivery';
 import { DeliveryPipeline } from './DeliveryPipeline';
 import { DeliveryReceipt } from './DeliveryReceipt';
+import { DeliveryTransfer } from './DeliveryTransfer';
 import { OfferingIntakeForm } from './OfferingIntakeForm';
 import { OfferingList } from './OfferingList';
 import { OfferingSettings } from './OfferingSettings';
 import type { DeliveryIntakeData } from './intakeTypes';
-import { intakeRoutes } from './intakeTypes';
-import { PortabilityTab } from './PortabilityTab';
+import { copySourcesUrl, copyStructureUrl, intakeRoutes } from './intakeTypes';
 import { RosterIngestion } from './RosterIngestion';
 
 export function DeliveryRegister({
     pipeline,
     offerings,
+    pagination,
     total,
+    state,
+    filters,
     roster,
     routes,
+    choices,
+    transfer,
     receipt = null,
-    portability = null,
 }: DeliveryIntakeData) {
     const desk = useDesk();
     const urls = intakeRoutes(routes);
     const [tab, setTab] = useState(roster === null ? 0 : 1);
-    const [filter, setFilter] = useState<DeliveryState | ''>('');
 
     function report() {
         exportRecords('delivery-report', offerings);
@@ -35,7 +38,31 @@ export function DeliveryRegister({
         desk.show({
             title: 'New offering',
             subtitle: 'Register a course offering by hand before the registrar feed first mentions it',
-            body: <OfferingIntakeForm routes={urls} />,
+            body: (
+                <OfferingIntakeForm
+                    routes={urls}
+                    choices={choices}
+                    registered={desk.close}
+                />
+            ),
+        });
+    }
+
+    function openTransfer() {
+        desk.show({
+            title: 'Import and export',
+            subtitle: 'Take the offering register into a spreadsheet, or reconcile enrolments from a registrar feed',
+            body: (
+                <DeliveryTransfer
+                    transfer={transfer}
+                    routes={urls}
+                    register={{ state, total, filters }}
+                    imported={desk.close}
+                />
+            ),
+            // The feed upload owns its Inertia form, so the footer submits it by id.
+            submit: 'Import',
+            form: 'roster-feed',
         });
     }
 
@@ -46,9 +73,15 @@ export function DeliveryRegister({
             body: (
                 <OfferingSettings
                     offering={offering}
+                    allocation={{ href: offering.allocation, lecturers: urls.lecturers }}
+                    copy={{ href: copyStructureUrl(urls, offering.id), sources: copySourcesUrl(urls, offering.id) }}
                     unpublish={unpublish}
                 />
             ),
+            // The allocation card owns its own Inertia form, so the footer submits it by id
+            // instead of wrapping the drawer body in a second form.
+            submit: 'Save offering',
+            form: 'offering-allocation',
         });
     }
 
@@ -92,7 +125,7 @@ export function DeliveryRegister({
                     </Action>
                 </>
             }
-            tabs={[['Offerings', total], ['Roster'], ['Import and export']]}
+            tabs={[['Offerings', total], ['Roster']]}
             active={tab}
             select={setTab}
             overlay={desk.overlay}
@@ -100,19 +133,20 @@ export function DeliveryRegister({
             {receipt && <DeliveryReceipt text={receipt} />}
             {tab === 0 && (
                 <>
-                    <DeliveryPipeline
-                        pipeline={pipeline}
-                        filter={filter}
-                        setFilter={setFilter}
-                    />
+                    <DeliveryPipeline pipeline={pipeline} />
                     <OfferingList
                         offerings={offerings}
-                        filter={filter}
+                        pagination={pagination}
                         total={total}
-                        setTab={setTab}
+                        state={state}
+                        filters={filters}
+                        choices={choices}
+                        routes={urls}
+                        offering={roster?.offering.id ?? null}
                         manage={manage}
                         unpublish={unpublish}
                         intake={intake}
+                        transfer={openTransfer}
                     />
                 </>
             )}
@@ -120,13 +154,6 @@ export function DeliveryRegister({
                 <RosterIngestion
                     routes={urls}
                     roster={roster}
-                />
-            )}
-            {tab === 2 && (
-                <PortabilityTab
-                    portability={portability}
-                    offerings={offerings}
-                    routes={urls}
                 />
             )}
         </Register>

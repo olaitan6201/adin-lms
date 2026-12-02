@@ -34,6 +34,11 @@ export const enrolmentLabels: Record<string, string> = {
     withdrawn: 'Withdrawn',
 };
 
+export interface AllocationMember {
+    id: string;
+    name: string;
+}
+
 export interface DeliveryOffering {
     id: string;
     external: string | null;
@@ -43,19 +48,57 @@ export interface DeliveryOffering {
     section: string | null;
     mode: string | null;
     instructors: string[];
+    lead: AllocationMember | null;
+    assistants: AllocationMember[];
     students: number;
     sessions: number;
+    /** Lessons the offering already holds, which structure copy needs empty. */
+    lessons: number;
+    /** Whether the offering already took its structure from another term. */
+    copied: boolean;
     completion: number | null;
     state: DeliveryState;
     approvedBy: string | null;
     approvedAt: string | null;
     allocated: boolean;
     unpublish: string;
+    allocation: string;
 }
 
 export interface PipelineStage {
     state: DeliveryState;
     offerings: number;
+    /** The register narrowed to this state, or the whole register when the card is already applied. */
+    href: string;
+    active: boolean;
+}
+
+/** Links to the neighbouring register pages, or null where the window has no further rows. */
+export interface DeliveryPagination {
+    previous: string | null;
+    next: string | null;
+}
+
+/**
+ * The register facets the server applied, echoed back so the filter row can show what the table was
+ * narrowed by. `termLabel` and `leadLabel` carry the names a uuid cannot show on its own.
+ */
+export interface DeliveryRegisterFilters {
+    q: string | null;
+    term: string | null;
+    termLabel: string | null;
+    section: string | null;
+    mode: string | null;
+    lead: string | null;
+    leadLabel: string | null;
+}
+
+/** The facet names the register can be narrowed by, in the order the filter row shows them. */
+export const deliveryFacets = ['q', 'term', 'section', 'mode', 'lead'] as const;
+
+/** How many of the served facets are in play, which is the count the Filters button badges. */
+export function activeFacets(filters: DeliveryRegisterFilters): number {
+    return deliveryFacets.filter((facet) => filters[facet] !== null).length;
 }
 
 export interface RosterRow {
@@ -79,7 +122,14 @@ export interface DeliveryRoster {
 export interface DeliveryDeskData {
     pipeline: PipelineStage[];
     offerings: DeliveryOffering[];
+    /** Offerings matching the state the register is narrowed to, which is the badge the table shows. */
     total: number;
+    state: DeliveryState | null;
+    /** The register facets applied alongside the pipeline state. */
+    filters: DeliveryRegisterFilters;
+    pagination: DeliveryPagination;
+    /** The desk's own file endpoints: the register download for the state in play and the blank feed. */
+    transfer: { export: string; template: string };
     roster: DeliveryRoster | null;
     routes: {
         page: string;

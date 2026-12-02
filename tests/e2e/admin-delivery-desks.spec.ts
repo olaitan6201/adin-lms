@@ -1,5 +1,6 @@
 import { loginAs } from './officer-login';
 import { expect, test, type Page } from '@playwright/test';
+import { count, one } from './write-flow-db';
 
 // The seeded institutional administrator holds every office-desk gate, so one identity drives both viewport projects.
 test.describe.configure({ timeout: 90_000 });
@@ -49,8 +50,8 @@ test('each administration URL is the screen that owns the record', async ({ page
     }
 });
 
-// B-03 affordances: admin-delivery.js:31 header `New offering`, admin-delivery.js:44 `Import and export` tab.
-test('the delivery register offers hand intake and the import and export tab', async ({ page }, info) => {
+// B-03 affordances: admin-delivery.js:31 header `New offering`, plus the roster file actions.
+test('the delivery register offers hand intake and an import and export modal', async ({ page }, info) => {
     await signIn(page, info.project.name);
     await readDesk(page, '/admin/delivery', 'Course delivery');
 
@@ -62,13 +63,131 @@ test('the delivery register offers hand intake and the import and export tab', a
     await panel.getByRole('button', { name: 'Close panel' }).click();
     await expect(panel).toBeHidden();
 
-    await page.getByRole('tab', { name: 'Import and export' }).click();
-    await expect(page.getByRole('heading', { name: 'Roster feed replay' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Copy teaching structure' })).toBeVisible();
-    await expect(page.getByLabel(/registrar export/i)).toBeVisible();
+    // The file actions are the modal the register opens, so the desk keeps two tabs and no format table.
+    await expect(page.getByRole('tab', { name: 'Import and export' })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Import roster' }).click();
+    await expect(panel.getByRole('heading', { name: 'Import and export', exact: true })).toBeVisible();
 
-    // Unsupported formats read as states, never as enabled triggers (admin-delivery-panels.js portabilityCard).
-    const formats = page.getByRole('table');
-    await expect(formats.getByRole('button', { name: 'Export' })).toHaveCount(0);
-    await expect(formats.getByRole('link', { name: 'Export', exact: true })).toHaveCount(0);
+    // Each card is named for the record it moves, so the Filament action words belong to the controls only.
+    await expect(panel.getByRole('heading', { name: 'Offering register', exact: true })).toBeVisible();
+    await expect(panel.getByRole('heading', { name: 'Registrar roster feed', exact: true })).toBeVisible();
+    await expect(panel.getByRole('link', { name: 'Export', exact: true })).toHaveAttribute('href', '/admin/delivery/export');
+    await expect(panel.getByRole('link', { name: 'Template', exact: true })).toHaveAttribute('href', '/admin/delivery/roster/template');
+
+    // The upload is a feed the desk reads, so nothing in this modal calls it an export.
+    await expect(panel.getByLabel(/roster feed file/i)).toBeVisible();
+    await expect(panel.getByText(/registrar export/i)).toHaveCount(0);
+    await expect(panel.getByRole('button', { name: 'Import', exact: true })).toBeVisible();
+
+    // A structure copy belongs to the offering it fills, so this modal never hosts that write.
+    await expect(panel.getByRole('heading', { name: 'Copy teaching structure' })).toHaveCount(0);
+    await panel.getByRole('button', { name: 'Close panel' }).click();
+    await expect(panel).toBeHidden();
+});
+
+// The register is paged, so its facets are applied by the server and every answer is the whole match.
+test('the offering register filters on the server and carries the narrowing into its download', async ({ page }, info) => {
+    await signIn(page, info.project.name);
+    await readDesk(page, '/admin/delivery', 'Course delivery');
+
+    // The roster is a tab of its own, so the register header keeps no separate shortcut to it.
+    await expect(page.getByRole('button', { name: 'View roster' })).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'Filters' }).click();
+    await page.getByLabel('Search offerings').fill('CSC101');
+    await page.getByLabel('Mode').selectOption('blended');
+    await page.getByRole('button', { name: 'Apply filters' }).click();
+    await expect(page).toHaveURL(/q=CSC101/);
+    await expect(page).toHaveURL(/mode=blended/);
+
+    // The rows are the filtered register, not one page of the whole one.
+    await expect(page.getByText('Introduction to Computing').first()).toBeVisible();
+    await expect(page.getByText(/Programming Fundamentals/)).toHaveCount(0);
+
+    // The download is offered for the same narrowing the table is showing.
+    await page.getByRole('button', { name: 'Import roster' }).click();
+    const modal = page.getByRole('dialog');
+    await expect(modal.getByRole('link', { name: 'Export', exact: true }))
+        .toHaveAttribute('href', '/admin/delivery/export?q=CSC101&mode=blended');
+    await expect(modal.getByText(/with 2 filters applied/)).toBeVisible();
+    await modal.getByRole('button', { name: 'Close panel' }).click();
+
+    await page.getByRole('link', { name: 'Clear' }).click();
+    await expect(page).toHaveURL(/\/admin\/delivery$/);
+    await expect(page.getByText(/Programming Fundamentals/).first()).toBeVisible();
+});
+
+// Prototype admin-delivery.js:40 `Manage` → Instructor allocation, Reusable structure, Save offering.
+test('the offering action allocates instructors and offers the structure copy in one drawer', async ({ page }, info) => {
+    await signIn(page, info.project.name);
+    await readDesk(page, '/admin/delivery', 'Course delivery');
+
+    // The register is ordered by registrar reference, so the first row is the published demo offering.
+    await page.getByRole('button', { name: 'Manage' }).first().click();
+    const drawer = page.getByRole('dialog');
+
+    // Each card is a section the operator opens, and only the team the desk is being asked to save
+    // starts open. Collapsing it must not strand the footer action, so the save is clicked closed.
+    const allocation = drawer.getByRole('button', { name: /^Instructor allocation/ });
+    await expect(allocation).toHaveAttribute('data-state', 'open');
+    await expect(drawer.getByRole('button', { name: /^Offering record/ })).toHaveAttribute('data-state', 'closed');
+    await expect(drawer.getByRole('combobox', { name: /lead instructor/i })).toHaveValue('Demo Lecturer');
+
+    // The scope is stated rather than chosen: the desk grants the offering, and nothing narrower exists.
+    // That statement sits behind the info control, so hovering it has to reveal the facts and Escape dismiss.
+    const facts = drawer.getByRole('button', { name: 'What this allocation grants and when it ends' });
+    await facts.hover();
+    await expect(drawer.getByText('What it grants')).toBeVisible();
+    await expect(drawer.getByText(/another offering, the department or the institution/)).toBeVisible();
+    await expect(drawer.getByText(/access scope/i)).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await expect(drawer.getByText('What it grants')).toBeHidden();
+
+    const assistants = drawer.getByRole('combobox', { name: /teaching assistants/i });
+    await assistants.fill('demo');
+    await expect(drawer.getByRole('option', { name: /Demo Lecturer/ })).toBeVisible();
+    await expect(drawer.getByRole('checkbox')).toHaveCount(0);
+
+    await expect(drawer.getByRole('button', { name: /^Reusable structure/ })).toHaveAttribute('data-state', 'closed');
+    await allocation.click();
+    await expect(allocation).toHaveAttribute('data-state', 'closed');
+    await drawer.getByRole('button', { name: 'Save offering' }).click();
+    await expect(page.getByText('teaching team is saved')).toBeVisible();
+    await drawer.getByRole('button', { name: 'Close panel' }).click();
+    await expect(drawer).toBeHidden();
+});
+
+// The intake drawer must let the panel's own form reach the server, so this writes a draft offering.
+test('hand intake registers a draft offering from the drawer', async ({ page }, info) => {
+    test.setTimeout(105_000);
+    const reference = `E2E-INTAKE-${info.project.name}`;
+    // Both viewport projects register through this drawer, so each claims its own free section label.
+    const section = info.project.name === 'phone' ? 'D' : 'C';
+    await signIn(page, info.project.name);
+    await readDesk(page, '/admin/delivery', 'Course delivery');
+
+    await page.getByRole('button', { name: 'New offering', exact: true }).first().click();
+    const panel = page.getByRole('dialog');
+    await panel.getByLabel(/registrar offering reference/i).fill(reference);
+
+    const course = panel.getByRole('combobox', { name: /curriculum course/i });
+    await course.fill('intro to comp');
+    await expect(panel.getByRole('option', { name: /DEMO-CSC101/ })).toBeVisible();
+    await course.press('ArrowDown');
+    await course.press('Enter');
+
+    await panel.getByLabel('Semester', { exact: true }).selectOption({ label: '2026/27: semester 1' });
+    await panel.getByLabel('Section', { exact: true }).selectOption({ label: `Section ${section}` });
+    await panel.getByLabel('Delivery mode').selectOption({ label: 'Online' });
+    await panel.getByRole('button', { name: 'Register offering' }).click();
+
+    await expect(panel).toBeHidden();
+    await expect(page.getByText(`${reference} is registered as a draft offering.`)).toBeVisible();
+
+    const offering = one('select id from offerings where external_offering_id = ?', reference);
+    expect(offering).not.toBeNull();
+    expect(one('select section from offerings where id = ?', offering!)).toBe(section);
+    expect(one('select status from offerings where id = ?', offering!)).toBe('draft');
+    expect(count('select count(*) from audit_logs where action = ? and subject_key = ?',
+        'delivery.offering.created', `offerings:${offering}`)).toBe(1);
 });

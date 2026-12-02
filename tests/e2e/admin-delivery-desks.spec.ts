@@ -51,7 +51,7 @@ test('each administration URL is the screen that owns the record', async ({ page
 });
 
 // B-03 affordances: admin-delivery.js:31 header `New offering`, plus the roster file actions.
-test('the delivery register offers hand intake and an import and export modal', async ({ page }, info) => {
+test('the delivery register keeps its file actions behind one card Actions menu', async ({ page }, info) => {
     await signIn(page, info.project.name);
     await readDesk(page, '/admin/delivery', 'Course delivery');
 
@@ -63,26 +63,26 @@ test('the delivery register offers hand intake and an import and export modal', 
     await panel.getByRole('button', { name: 'Close panel' }).click();
     await expect(panel).toBeHidden();
 
-    // The file actions are the modal the register opens, so the desk keeps two tabs and no format table.
+    // The card carries one Actions button, so the desk keeps two tabs and no format table.
     await expect(page.getByRole('tab', { name: 'Import and export' })).toHaveCount(0);
-    await page.getByRole('button', { name: 'Import roster' }).click();
-    await expect(panel.getByRole('heading', { name: 'Import and export', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Import roster' })).toHaveCount(0);
+    const card = page.getByRole('button', { name: 'Actions', exact: true }).first();
+    await card.click();
+    const menu = page.getByRole('menu');
+    await expect(menu.getByRole('menuitem', { name: 'Export register', exact: true }))
+        .toHaveAttribute('href', /\/admin\/delivery\/export$/);
+    await menu.getByRole('menuitem', { name: 'Import roster' }).click();
 
-    // Each card is named for the record it moves, so the Filament action words belong to the controls only.
-    await expect(panel.getByRole('heading', { name: 'Offering register', exact: true })).toBeVisible();
-    await expect(panel.getByRole('heading', { name: 'Registrar roster feed', exact: true })).toBeVisible();
-    await expect(panel.getByRole('link', { name: 'Export', exact: true })).toHaveAttribute('href', '/admin/delivery/export');
-    await expect(panel.getByRole('link', { name: 'Template', exact: true })).toHaveAttribute('href', '/admin/delivery/roster/template');
-
-    // The upload is a feed the desk reads, so nothing in this modal calls it an export.
+    // The import modal only imports: the offering is chosen from the register, never typed.
+    await expect(panel.getByRole('heading', { name: 'Import roster', exact: true })).toBeVisible();
+    await expect(panel.getByRole('combobox', { name: /^offering/i })).toBeVisible();
+    await expect(panel.getByRole('link', { name: 'Export', exact: true })).toHaveCount(0);
     await expect(panel.getByLabel(/roster feed file/i)).toBeVisible();
-    await expect(panel.getByText(/registrar export/i)).toHaveCount(0);
     await expect(panel.getByRole('button', { name: 'Import', exact: true })).toBeVisible();
-
-    // A structure copy belongs to the offering it fills, so this modal never hosts that write.
-    await expect(panel.getByRole('heading', { name: 'Copy teaching structure' })).toHaveCount(0);
     await panel.getByRole('button', { name: 'Close panel' }).click();
     await expect(panel).toBeHidden();
+    await expect(card).toBeVisible();
+    await expect(page.getByRole('menu')).toHaveCount(0);
 });
 
 // The register is paged, so its facets are applied by the server and every answer is the whole match.
@@ -105,16 +105,35 @@ test('the offering register filters on the server and carries the narrowing into
     await expect(page.getByText(/Programming Fundamentals/)).toHaveCount(0);
 
     // The download is offered for the same narrowing the table is showing.
-    await page.getByRole('button', { name: 'Import roster' }).click();
-    const modal = page.getByRole('dialog');
-    await expect(modal.getByRole('link', { name: 'Export', exact: true }))
+    await page.getByRole('button', { name: 'Actions', exact: true }).first().click();
+    await expect(page.getByRole('menuitem', { name: 'Export register', exact: true }))
         .toHaveAttribute('href', '/admin/delivery/export?q=CSC101&mode=blended');
-    await expect(modal.getByText(/with 2 filters applied/)).toBeVisible();
-    await modal.getByRole('button', { name: 'Close panel' }).click();
+    await page.keyboard.press('Escape');
 
     await page.getByRole('link', { name: 'Clear' }).click();
     await expect(page).toHaveURL(/\/admin\/delivery$/);
     await expect(page.getByText(/Programming Fundamentals/).first()).toBeVisible();
+});
+
+// Publication is a decision, so a row action opens a modal the operator confirms or abandons.
+test('the offering row asks before it unpublishes and changes nothing on cancel', async ({ page }, info) => {
+    await signIn(page, info.project.name);
+    await readDesk(page, '/admin/delivery', 'Course delivery');
+
+    // A published row is offered the way back only, so the menu cannot suggest a refused transition.
+    const row = page.locator('tbody tr').first();
+    await row.getByRole('button', { name: 'Actions', exact: true }).click();
+    const menu = page.getByRole('menu');
+    await expect(menu.getByRole('menuitem', { name: 'Publish', exact: true })).toHaveCount(0);
+    await menu.getByRole('menuitem', { name: 'Unpublish', exact: true }).click();
+
+    const modal = page.getByRole('dialog');
+    await expect(modal.getByRole('heading', { name: 'Unpublish this offering', exact: true })).toBeVisible();
+    await expect(modal.getByText(/Existing enrolments, submissions and results are kept/)).toBeVisible();
+    await modal.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await expect(modal).toBeHidden();
+
+    await expect(row.getByText('Published', { exact: true })).toBeVisible();
 });
 
 // Prototype admin-delivery.js:40 `Manage` → Instructor allocation, Reusable structure, Save offering.
@@ -123,7 +142,8 @@ test('the offering action allocates instructors and offers the structure copy in
     await readDesk(page, '/admin/delivery', 'Course delivery');
 
     // The register is ordered by registrar reference, so the first row is the published demo offering.
-    await page.getByRole('button', { name: 'Manage' }).first().click();
+    await page.locator('tbody tr').first().getByRole('button', { name: 'Actions', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'Manage', exact: true }).click();
     const drawer = page.getByRole('dialog');
 
     // Each card is a section the operator opens, and only the team the desk is being asked to save

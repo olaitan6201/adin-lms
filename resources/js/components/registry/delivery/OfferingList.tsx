@@ -7,8 +7,9 @@ import {
     PaginationNext,
     PaginationPrevious,
 } from '@/components/ui/pagination';
-import { Action } from '@/components/ui/controls/Action';
+import { ActionMenu, type ActionItem } from '@/components/ui/controls/ActionMenu';
 import { OfferingFilters } from './OfferingFilters';
+import type { PublicationAction } from './OfferingPublication';
 import type { IntakeChoices, IntakeRoutes } from './intakeTypes';
 import {
     activeFacets,
@@ -34,9 +35,10 @@ export function OfferingList({
     routes,
     offering,
     manage,
-    unpublish,
+    decide,
     intake,
-    transfer,
+    importFeed,
+    exportUrl,
 }: {
     offerings: DeliveryOffering[];
     pagination: DeliveryPagination;
@@ -47,9 +49,10 @@ export function OfferingList({
     routes: IntakeRoutes;
     offering: string | null;
     manage: (offering: DeliveryOffering) => void;
-    unpublish: (offering: DeliveryOffering) => void;
+    decide: (offering: DeliveryOffering, action: PublicationAction) => void;
     intake: () => void;
-    transfer: () => void;
+    importFeed: () => void;
+    exportUrl: string;
 }) {
     const [pending, setPending] = useState(false);
     const start = () => setPending(true);
@@ -57,9 +60,31 @@ export function OfferingList({
     const { previous, next } = pagination;
     const narrowed = activeFacets(filters) > 0 || state !== null;
 
+    /** The register the table is showing, so the download covers every page of the same narrowing. */
+    const cardActions: ActionItem[] = [
+        { label: 'Export register', icon: 'download', href: exportUrl, download: true },
+        { label: 'Import roster', icon: 'upload', onSelect: importFeed },
+        { label: 'New offering', icon: 'plus', onSelect: intake },
+    ];
+
+    /** Publication entries come from the server links, so the menu never offers a refused transition. */
+    function rowActions(record: DeliveryOffering): ActionItem[] {
+        const items: ActionItem[] = [{ label: 'Manage', icon: 'edit', onSelect: () => manage(record) }];
+
+        if (record.publish !== null) {
+            items.push({ label: 'Publish', icon: 'check', onSelect: () => decide(record, 'publish') });
+        }
+
+        if (record.unpublish !== null) {
+            items.push({ label: 'Unpublish', icon: 'close', danger: true, onSelect: () => decide(record, 'unpublish') });
+        }
+
+        return items;
+    }
+
     return (
         <Records
-            tableClass="[&_th:last-child]:w-[150px] [&_td:last-child]:text-right"
+            tableClass="[&_th:last-child]:w-[120px] [&_td:last-child]:text-right"
             title="Course offerings"
             subtitle="Approved structure, assigned instructors, consumed roster and publication state"
             rowKeys={offerings.map((record) => record.id)}
@@ -69,21 +94,7 @@ export function OfferingList({
             actions={
                 <>
                     {status(`${total} offerings`, 'emerald')}
-                    <Action
-                        size="sm"
-                        icon="upload"
-                        onClick={transfer}
-                    >
-                        Import roster
-                    </Action>
-                    <Action
-                        size="sm"
-                        icon="plus"
-                        variant="primary"
-                        onClick={intake}
-                    >
-                        New offering
-                    </Action>
+                    <ActionMenu items={cardActions} />
                 </>
             }
             columns={['Course', 'Term', 'Mode', 'Instructors', 'Students', 'Completion', 'State', '']}
@@ -112,16 +123,7 @@ export function OfferingList({
                     <Progress key="completion" n={record.completion} />
                 ),
                 status(stateLabels[record.state], stateTones[record.state]),
-                <div key="actions" className="flex justify-end gap-1.5">
-                    <Action size="sm" onClick={() => manage(record)}>
-                        Manage
-                    </Action>
-                    {record.state === 'published' && (
-                        <Action size="sm" onClick={() => unpublish(record)}>
-                            Unpublish
-                        </Action>
-                    )}
-                </div>,
+                <ActionMenu key="actions" items={rowActions(record)} />,
             ])}
             footer={(previous || next) && (
                 <Pagination>

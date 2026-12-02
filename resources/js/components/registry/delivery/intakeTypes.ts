@@ -47,3 +47,11 @@ export function copyStructureUrl(routes: IntakeRoutes, offering: string): string
 export function copySourcesUrl(routes: IntakeRoutes, offering: string): string {
     return `${routes.page}/${offering}/copy-sources`;
 }
+
+/**
+ * The roster feed sheet for the offering the picker holds. The endpoint is served by the desk and takes
+ * the same reference the picker returns; with nothing chosen it hands out the bare header.
+ */
+export function templateUrl(template: string, offering: string | null): string {
+    return offering === null ? template : `${template}?offering=${encodeURIComponent(offering)}`;
+}

@@ -2,7 +2,6 @@ import type { ReactNode } from 'react';
 import { Tabs } from 'radix-ui';
 import { Card } from '@/components/ui/layout/Card';
 import { PageHeader } from '@/components/ui/layout/PageHeader';
-import { download } from '@/lib/download';
 export { Field } from './RegistryField';
 
 export { useDesk, type Desk, type Panel } from './DeskPanel';
@@ -88,8 +87,4 @@ export function Register({
             {overlay}
         </>
     );
-}
-
-export function exportRecords(name: string, records: object[]) {
-    download(`${name}.json`, JSON.stringify(records, null, 2), 'application/json');
 }

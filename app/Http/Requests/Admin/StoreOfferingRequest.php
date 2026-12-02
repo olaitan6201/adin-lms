@@ -9,9 +9,9 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 /**
- * Registers a course offering by hand on the delivery desk. The reference is typed because it is
- * the upstream identifier the registrar feed will later replay against; every other value is
- * either chosen from a scoped lookup or from a server-owned set and revalidated here.
+ * Registers a course offering by hand on the delivery desk. Every value is either chosen from a
+ * scoped lookup or from a server-owned set and revalidated here; the registrar reference is not
+ * asked for at all because {@see OfferingIntake()} mints it from the chosen course, term and section.
  */
 final class StoreOfferingRequest extends FormRequest
 {
@@ -24,7 +24,6 @@ final class StoreOfferingRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'external_offering_id' => ['required', 'string', 'max:128', 'regex:'.OfferingIntake::REFERENCE, 'unique:offerings,external_offering_id'],
             'curriculum_course_id' => ['required', 'uuid', 'exists:curriculum_courses,id'],
             'semester_id' => ['required', 'uuid', 'exists:semesters,id'],
             'section' => ['required', Rule::in(OfferingIntake::sections())],
@@ -38,11 +37,6 @@ final class StoreOfferingRequest extends FormRequest
         return [
             'section.in' => 'Choose one of the institutional section labels.',
         ];
-    }
-
-    public function reference(): string
-    {
-        return trim((string) $this->validated('external_offering_id'));
     }
 
     /** @return array{curriculum_course_id: string, semester_id: string, section: string, delivery_mode: string} */

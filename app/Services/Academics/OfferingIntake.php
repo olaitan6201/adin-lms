@@ -6,20 +6,23 @@ use App\Enums\OfferingAuditAction;
 use App\Enums\OfferingStatus;
 use App\Http\Requests\Admin\StoreOfferingRequest;
 use App\Models\AuditLog;
+use App\Models\CurriculumCourse;
 use App\Models\Offering;
+use App\Models\Semester;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
  * Registers a course offering the institution is preparing by hand, before the registrar feed
- * first mentions it. The row is created empty and then carried through the existing prepare
- * transition, so the curriculum, term and section rules stay in OfferingLifecycle alone.
+ * first mentions it. The row is created with the reference this service mints and is then carried
+ * through the existing prepare transition, so the curriculum, term and section rules stay in
+ * OfferingLifecycle alone.
  */
 final class OfferingIntake
 {
-    /** The reference has to be replayable by the roster feed, so it uses the feed identifier rules. */
-    public const REFERENCE = '/^[a-zA-Z0-9][a-zA-Z0-9_.:\-]{0,127}$/';
+    /** How many suffixes one course, term and section may carry before the desk refuses to name another. */
+    private const SUFFIXES = 100;
 
     /**
      * The modes the lifecycle will accept, served to the intake panel so the operator chooses
@@ -48,26 +51,65 @@ final class OfferingIntake
 
     public function register(StoreOfferingRequest $request): Offering
     {
+        $preparation = $request->preparation();
         $offering = new Offering;
 
         try {
-            DB::transaction(function () use ($request, $offering): void {
+            DB::transaction(function () use ($preparation, $offering, $request): void {
                 $offering
                     ->forceFill([
-                        'external_offering_id' => $request->reference(),
+                        'external_offering_id' => $this->reserve($preparation),
                         'status' => OfferingStatus::Draft,
                     ])
                     ->save();
-                $this->lifecycle->change($offering, 'prepare', $request->preparation(), $request->user());
+                $this->lifecycle->change($offering, 'prepare', $preparation, $request->user());
                 $this->audit($request, $offering);
             }, 3);
         } catch (UniqueConstraintViolationException $error) {
             throw str_contains($error->getMessage(), 'external_offering_id')
-                ? ValidationException::withMessages(['external_offering_id' => 'That offering reference is already registered.'])
+                ? ValidationException::withMessages(['external_offering_id' => 'Another offering took that reference while this one was being registered. Submit again.'])
                 : $error;
         }
 
         return $offering;
+    }
+
+    /**
+     * The reference is minted here rather than typed, because hand intake exists for offerings the
+     * registrar has not delivered yet and there is no upstream value to copy. Course, term and section
+     * give it the shape the register already reads, and a free suffix is taken when that combination
+     * carries more than one offering.
+     *
+     * @param  array{curriculum_course_id: string, semester_id: string, section: string, delivery_mode: string}  $preparation
+     */
+    private function reserve(array $preparation): string
+    {
+        $base = $this->base($preparation);
+
+        for ($suffix = 0; $suffix < self::SUFFIXES; $suffix++) {
+            $candidate = $suffix === 0 ? $base : $base.'-'.$suffix;
+
+            if (! Offering::where('external_offering_id', $candidate)->exists()) {
+                return $candidate;
+            }
+        }
+
+        throw ValidationException::withMessages([
+            'external_offering_id' => 'This course, term and section already hold too many offerings to name another.',
+        ]);
+    }
+
+    /**
+     * @param  array{curriculum_course_id: string, semester_id: string, section: string, delivery_mode: string}  $preparation
+     */
+    private function base(array $preparation): string
+    {
+        $code = CurriculumCourse::with('course:id,code')->findOrFail($preparation['curriculum_course_id'])->course?->code;
+        $year = Semester::findOrFail($preparation['semester_id'])->starts_on?->format('Y');
+        $parts = array_filter([$code, $year, $preparation['section']], fn (?string $part): bool => filled($part));
+        $reference = strtoupper(implode('-', $parts));
+
+        return substr(trim(preg_replace('/[^A-Z0-9_.:\-]+/', '-', $reference) ?? $reference, '-') ?: $reference, 0, 118);
     }
 
     private function audit(StoreOfferingRequest $request, Offering $offering): void

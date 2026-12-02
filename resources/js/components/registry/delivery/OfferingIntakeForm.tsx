@@ -17,8 +17,8 @@ export function OfferingIntakeForm({
             <p className="text-[13px] leading-relaxed text-ink-600">
                 Registers an offering the registrar feed has not delivered yet. The course is chosen from
                 the approved curriculum lookup, the term, section and mode come from the institution's own
-                lists, and the server revalidates every one of them on submit. Only the reference is typed,
-                because it is the upstream identifier the feed later replays against.
+                lists, and the server revalidates every one of them on submit. The registrar reference is
+                generated from the course, term and section you choose, so nothing here is typed.
             </p>
             <RecordForm
                 title="Register offering"
@@ -32,14 +32,9 @@ export function OfferingIntakeForm({
     );
 }
 
-/** @returns The intake record: one typed upstream reference and four values chosen from served lists. */
+/** @returns The intake record: four values chosen from served lists, and a reference the server mints. */
 function fields(choices: IntakeChoices, routes: IntakeRoutes): Field[] {
     return [
-        {
-            ...field('external_offering_id', 'Registrar offering reference'),
-            maxLength: 128,
-            description: 'Letters, digits and -_. : only, up to 128 characters; uniqueness is checked on submit.',
-        },
         {
             name: 'curriculum_course_id',
             label: 'Approved curriculum course',

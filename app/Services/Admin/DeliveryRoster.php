@@ -34,6 +34,29 @@ final class DeliveryRoster
         ];
     }
 
+    /**
+     * The enrolments this offering already holds in the shape the desk's roster feed import parses, so
+     * the file a registrar works from carries the identifiers the desk was given rather than asking
+     * anyone to retype them. A row re-uploaded unchanged reports no change because it keeps its
+     * revision; raising a row's revision is what makes an edited status take effect.
+     *
+     * @return list<array{0: string, 1: string, 2: string}>
+     */
+    public function worksheet(Offering $offering): array
+    {
+        return Enrolment::query()
+            ->with('student:id,external_student_id')
+            ->where('offering_id', $offering->id)
+            ->orderBy('id')
+            ->get()
+            ->map(fn (Enrolment $enrolment): ?array => $enrolment->student?->external_student_id === null
+                ? null
+                : [$enrolment->student->external_student_id, $enrolment->status->value, (string) $enrolment->source_revision])
+            ->filter()
+            ->values()
+            ->all();
+    }
+
     /** @return Collection<int, Enrolment> */
     private function enrolments(Offering $offering): Collection
     {

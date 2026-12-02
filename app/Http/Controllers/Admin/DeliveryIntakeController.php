@@ -64,13 +64,18 @@ final class DeliveryIntakeController
         return to_route('admin.delivery')->with('delivery_receipt', $clone->external_offering_id.' was prepared with a copy of '.$source->external_offering_id.'.');
     }
 
+    /** The feed is reconciled against the offering the operator picked, never one named in the file. */
     public function roster(ImportDeliveryRosterRequest $request, DeliveryRosterImport $import): RedirectResponse
     {
-        $changed = $import->run($request->feedFile(), $request->user());
+        $offering = $request->offering();
+        $changed = $import->run($request->feedFile(), $offering, $request->user());
+        $reference = $offering->external_offering_id ?? 'The offering';
 
         return to_route('admin.delivery')->with(
             'delivery_receipt',
-            $changed === 0 ? 'The feed was replayed and nothing changed.' : $changed.' enrolment records were reconciled.',
+            $changed === 0
+                ? "{$reference}: the feed was replayed and nothing changed."
+                : "{$changed} enrolment records were reconciled for {$reference}.",
         );
     }
 }

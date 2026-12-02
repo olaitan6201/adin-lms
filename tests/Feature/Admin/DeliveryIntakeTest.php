@@ -95,6 +95,7 @@ final class DeliveryIntakeTest extends TestCase
         $this->post('/admin/delivery/intake', $this->intakePayload())->assertForbidden();
         $this->post('/admin/delivery/roster', [
             'feed' => UploadedFile::fake()->createWithContent('feed.csv', $this->feed('registered', 9)),
+            'offering' => 'DEMO-CSC101-2026-1',
         ])->assertForbidden();
         $this->post("/admin/delivery/{$this->emptyNextTerm->id}/copy-structure", ['source_id' => $this->published->id])
             ->assertForbidden();
@@ -165,24 +166,26 @@ final class DeliveryIntakeTest extends TestCase
             'completed_at' => now(),
         ]);
 
-        $this->post('/admin/delivery/roster', ['feed' => $this->feedFile('registered', 3)])
+        $this->post('/admin/delivery/roster', ['feed' => $this->feedFile('registered', 3), 'offering' => 'DEMO-CSC101-2026-1'])
             ->assertRedirect('/admin/delivery')
-            ->assertSessionHas('delivery_receipt', '1 enrolment records were reconciled.');
+            ->assertSessionHas('delivery_receipt', '1 enrolment records were reconciled for DEMO-CSC101-2026-1.');
         $this->assertSame(3, (int) $enrolment->fresh()->source_revision);
 
-        $this->post('/admin/delivery/roster', ['feed' => $this->feedFile('registered', 3)])
-            ->assertSessionHas('delivery_receipt', 'The feed was replayed and nothing changed.');
+        $this->post('/admin/delivery/roster', ['feed' => $this->feedFile('registered', 3), 'offering' => 'DEMO-CSC101-2026-1'])
+            ->assertSessionHas('delivery_receipt', 'DEMO-CSC101-2026-1: the feed was replayed and nothing changed.');
         $this->assertSame(3, (int) $enrolment->fresh()->source_revision);
 
-        $this->post('/admin/delivery/roster', ['feed' => $this->feedFile('withdrawn', 4)])
-            ->assertSessionHas('delivery_receipt', '1 enrolment records were reconciled.');
+        $this->post('/admin/delivery/roster', ['feed' => $this->feedFile('withdrawn', 4), 'offering' => 'DEMO-CSC101-2026-1'])
+            ->assertSessionHas('delivery_receipt', '1 enrolment records were reconciled for DEMO-CSC101-2026-1.');
         $this->assertSame('withdrawn', $enrolment->fresh()->status->value);
         $this->assertDatabaseHas('enrolments', ['id' => $enrolment->id]);
         $this->assertDatabaseHas('lesson_progress', ['enrolment_id' => $enrolment->id]);
         $this->assertSame(3, AuditLog::where('action', OfferingAuditAction::RosterFeedReconciled->value)->count());
 
-        $this->post('/admin/delivery/roster', ['feed' => UploadedFile::fake()->createWithContent('bad.csv', "a,b,c,d\nx,y,z,w\n")])
-            ->assertSessionHasErrors('feed');
+        $this->post('/admin/delivery/roster', [
+            'feed' => UploadedFile::fake()->createWithContent('bad.csv', "a,b,c,d\nx,y,z,w\n"),
+            'offering' => 'DEMO-CSC101-2026-1',
+        ])->assertSessionHasErrors('feed');
     }
 
     public function test_a_copy_prepares_the_empty_destination_and_refuses_one_that_is_teaching(): void
@@ -236,6 +239,6 @@ final class DeliveryIntakeTest extends TestCase
 
     private function feed(string $status, int $revision): string
     {
-        return "student_id,offering_id,status,revision\nDEMO-ADA,DEMO-CSC101-2026-1,{$status},{$revision}\n";
+        return "student_id,status,revision\nDEMO-ADA,{$status},{$revision}\n";
     }
 }

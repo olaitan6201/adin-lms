@@ -176,7 +176,7 @@ final class DeliveryDeskTest extends TestCase
         $this->getJson('/admin/delivery/export?state=nope')->assertStatus(422);
     }
 
-    /** The template is the header the importer parses, so no one retypes the feed columns. */
+    /** The template is the header the desk's importer parses, so no one retypes the feed columns. */
     public function test_the_desk_hands_out_the_feed_template_the_import_parses(): void
     {
         $this->academicUser('ict_admin');
@@ -185,7 +185,7 @@ final class DeliveryDeskTest extends TestCase
         $this->academicUser();
         $template = $this->get('/admin/delivery/roster/template')->assertOk()
             ->assertHeader('Content-Type', 'text/csv; charset=UTF-8');
-        $this->assertSame("student_id,offering_id,status,revision\r\n", $template->getContent());
+        $this->assertSame("student_id,status,revision\n", $template->getContent());
 
         $this->get('/admin/delivery?state=published')->assertOk()->assertInertia(fn (Assert $page) => $page
             ->where('transfer.export', '/admin/delivery/export?state=published')

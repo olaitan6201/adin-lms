@@ -2,6 +2,7 @@
 
 namespace App\Services\Admin;
 
+use App\Models\Offering;
 use App\Services\Roster\ImportRosterFile;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -18,12 +19,36 @@ final class DeliveryRegisterCsv
         'Mode', 'Instructors', 'Students', 'Completion (%)', 'State',
     ];
 
-    public function __construct(private DeliveryOfferingRows $rows) {}
+    public function __construct(
+        private DeliveryOfferingRows $rows,
+        private DeliveryRoster $roster,
+    ) {}
 
-    /** A blank feed a registrar fills in, so nobody has to type the column names from memory. */
-    public function template(): string
+    /**
+     * The feed a registrar works from for one offering: the columns the desk import parses, prefilled
+     * with the enrolments that offering already holds. Every identifier in the file came from the
+     * desk or the upstream feed, so nobody has to type a reference from memory, and re-uploading the
+     * sheet unchanged reconciles nothing because each row keeps its revision.
+     */
+    public function template(?Offering $offering): string
     {
-        return implode(',', ImportRosterFile::HEADER)."\r\n";
+        $output = fopen('php://temp', 'wb');
+        if ($output === false) {
+            throw new RuntimeException('Could not build the roster feed template.');
+        }
+
+        try {
+            $this->line($output, ImportRosterFile::SCOPED_HEADER);
+            foreach ($offering === null ? [] : $this->roster->worksheet($offering) as $row) {
+                $this->line($output, array_map($this->text(...), $row));
+            }
+
+            rewind($output);
+
+            return (string) stream_get_contents($output);
+        } finally {
+            fclose($output);
+        }
     }
 
     public function download(array $filters): StreamedResponse

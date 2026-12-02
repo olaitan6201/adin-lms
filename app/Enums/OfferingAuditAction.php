@@ -11,6 +11,10 @@ enum OfferingAuditAction: string
     case StructureCopied = 'delivery.structure.copied';
     case AllocationUpdated = 'delivery.allocation.updated';
 
+    /** Published is the wire value the existing activity ledger already uses for this decision. */
+    case OfferingPublished = 'delivery.offering.published';
+    case OfferingUnpublished = 'delivery.offering.unpublished';
+
     /** Shared with the registrar feed importer: the wire value of existing reconciliation rows. */
     case RosterFeedReconciled = 'feed.reconciled';
 }

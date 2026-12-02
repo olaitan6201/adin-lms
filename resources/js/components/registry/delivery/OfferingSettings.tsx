@@ -4,6 +4,7 @@ import { Action } from '@/components/ui/controls/Action';
 import { modeLabels, type DeliveryOffering } from '@/types/registry/delivery';
 import type { AllocationLink } from './OfferingInstructorAllocation';
 import { OfferingInstructorAllocation } from './OfferingInstructorAllocation';
+import type { PublicationAction } from './OfferingPublication';
 import type { StructureCopyLink } from './OfferingStructureCopy';
 import { OfferingStructureCopy } from './OfferingStructureCopy';
 
@@ -11,14 +12,16 @@ export function OfferingSettings({
     offering,
     allocation,
     copy,
-    unpublish,
+    decide,
 }: {
     offering: DeliveryOffering;
     allocation: AllocationLink;
     copy: StructureCopyLink;
-    unpublish: (offering: DeliveryOffering) => void;
+    decide: (offering: DeliveryOffering, action: PublicationAction) => void;
 }) {
     const label = offering.code ?? offering.external ?? 'Offering';
+    // The lifecycle admits one direction at a time, and the links the desk served say which.
+    const decision = offering.unpublish !== null ? 'unpublish' : offering.publish !== null ? 'publish' : null;
 
     return (
         <>
@@ -79,23 +82,24 @@ export function OfferingSettings({
                     )}
                 </div>
             </Section>
-            {offering.state === 'published' && (
+            {decision !== null && (
                 <Section
-                    summary="Removes student access"
-                    subtitle="Hides the offering from every student, enrolled or not"
-                    title="Unpublish this offering"
+                    summary={decision === 'unpublish' ? 'Removes student access' : 'Grants student access'}
+                    subtitle="Asks for confirmation, then the delivery lifecycle decides"
+                    title={decision === 'unpublish' ? 'Unpublish this offering' : 'Publish this offering'}
                 >
                     <p className="text-[13px] leading-relaxed text-ink-600">
-                        Unpublishing keeps the existing enrolments, submissions and results. Learner access returns
-                        only when the offering is published again, and the offering leaves the live pipeline.
+                        {decision === 'unpublish'
+                            ? 'Unpublishing keeps the existing enrolments, submissions and results. Learner access returns only when the offering is published again, and the offering leaves the live pipeline.'
+                            : 'Publishing opens the course to its enrolled students and records you as the officer who released it. The structure, term, section and teaching team are rechecked first.'}
                     </p>
                     <div className="flex flex-wrap items-center gap-2">
                         <Action
                             size="sm"
-                            variant="danger"
-                            onClick={() => unpublish(offering)}
+                            variant={decision === 'unpublish' ? 'danger' : 'primary'}
+                            onClick={() => decide(offering, decision)}
                         >
-                            Unpublish {label}
+                            {`${decision === 'unpublish' ? 'Unpublish ' : 'Publish '}${label}`}
                         </Action>
                         <span className="text-[12px] text-ink-500">
                             Requires an authorised officer and re-runs the delivery lifecycle rules.

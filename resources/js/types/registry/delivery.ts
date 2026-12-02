@@ -61,7 +61,9 @@ export interface DeliveryOffering {
     approvedBy: string | null;
     approvedAt: string | null;
     allocated: boolean;
-    unpublish: string;
+    /** Where the desk posts a publication decision, null for the states the lifecycle refuses it from. */
+    publish: string | null;
+    unpublish: string | null;
     allocation: string;
 }
 

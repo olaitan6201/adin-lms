@@ -20,10 +20,11 @@ use Symfony\Component\HttpFoundation\Response as HttpResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * The delivery desk reads and the file endpoints beside them: the filtered offering register, the
- * scoped offering lookup, the whole-register CSV and the blank roster feed. The register narrowing is
- * validated by {@see DeliveryRegisterRequest()} so a filter can only ever name a reference this
- * institution has; authority lives in the route gate, OfferingPolicy and the lifecycle service.
+ * The delivery desk reads and the writes beside them: the filtered offering register, the scoped
+ * offering lookup, the whole-register CSV, the roster feed sheet and the publication pair that decides
+ * whether students can reach an offering. The register narrowing is validated by
+ * {@see DeliveryRegisterRequest()} so a filter can only ever name a reference this institution has;
+ * authority lives in the route gate, OfferingPolicy and the lifecycle service.
  */
 final class DeliveryDeskController
 {
@@ -51,13 +52,31 @@ final class DeliveryDeskController
         return $csv->download($request->registerFilters());
     }
 
-    /** The blank feed the roster import parses, handed out so a registrar never retypes the columns. */
-    public function template(DeliveryRegisterCsv $csv): HttpResponse
+    /**
+     * The roster feed sheet for the offering the modal has picked: the columns the import parses and
+     * the enrolments that offering already holds. With no offering picked yet it is the bare header,
+     * so the sheet always matches what {@see ImportDeliveryRosterRequest()} accepts.
+     */
+    public function template(Request $request, DeliveryRegisterCsv $csv): HttpResponse
     {
-        return response($csv->template(), 200, [
+        return response($csv->template($this->selected($request)), 200, [
             'Content-Type' => 'text/csv; charset=UTF-8',
             'Content-Disposition' => 'attachment; filename="registrar-roster-feed.csv"',
         ]);
+    }
+
+    /**
+     * Releases the offering to its students. The lifecycle refuses it until the record is complete and
+     * taught, and the desk reports the outcome from the receipt this write flashes rather than from an
+     * optimistic client message.
+     */
+    public function publish(
+        Request $request,
+        Offering $offering,
+        ScopedAuthority $authority,
+        OfferingLifecycle $lifecycle,
+    ): RedirectResponse {
+        return $this->transition($request, $offering, $authority, $lifecycle, 'publish');
     }
 
     public function unpublish(
@@ -66,10 +85,27 @@ final class DeliveryDeskController
         ScopedAuthority $authority,
         OfferingLifecycle $lifecycle,
     ): RedirectResponse {
-        abort_unless($authority->institutionAllows($request->user(), PermissionCode::OfferingsManage), 403);
-        $lifecycle->change($offering, 'unpublish', [], $request->user());
+        return $this->transition($request, $offering, $authority, $lifecycle, 'unpublish');
+    }
 
-        return to_route('admin.delivery');
+    /** Both directions of one decision, so neither can be made without the same authority and receipt. */
+    private function transition(
+        Request $request,
+        Offering $offering,
+        ScopedAuthority $authority,
+        OfferingLifecycle $lifecycle,
+        string $action,
+    ): RedirectResponse {
+        abort_unless($authority->institutionAllows($request->user(), PermissionCode::OfferingsManage), 403);
+        $lifecycle->change($offering, $action, [], $request->user());
+        $reference = $offering->external_offering_id ?? 'This offering';
+
+        return to_route('admin.delivery')->with(
+            'delivery_receipt',
+            $action === 'publish'
+                ? $reference.' is published. Enrolled students can reach it now.'
+                : $reference.' is unpublished. Enrolments, submissions and results are kept.',
+        );
     }
 
     /** The operator picks from the scoped lookup; the server revalidates the reference it supplied. */

@@ -4,6 +4,7 @@ namespace App\Services\Admin;
 
 use App\Enums\EnrolmentStatus;
 use App\Enums\OfferingDeliveryMode;
+use App\Enums\OfferingLifecycleAction;
 use App\Enums\OfferingStatus;
 use App\Models\ClassSession;
 use App\Models\Enrolment;
@@ -119,10 +120,28 @@ final class DeliveryOfferingRows
                 'approvedBy' => $offering->approvedBy?->full_name,
                 'approvedAt' => $offering->approved_at?->toDateString(),
                 'allocated' => $staff->has($offering->id),
-                'unpublish' => route('admin.delivery.unpublish', ['offering' => $offering->id], absolute: false),
+                ...$this->publication($offering),
                 'allocation' => route('admin.delivery.allocations', ['offering' => $offering->id], absolute: false),
             ])
             ->all();
+    }
+
+    /**
+     * Where the desk posts a publication decision, listed only for the states the lifecycle admits it
+     * from. A row cannot then offer a transition the server would refuse as unavailable.
+     *
+     * @return array{publish: string|null, unpublish: string|null}
+     */
+    private function publication(Offering $offering): array
+    {
+        $admissible = fn (OfferingLifecycleAction $action): ?string => $action->allows($offering->status)
+            ? route("admin.delivery.{$action->value}", ['offering' => $offering->id], absolute: false)
+            : null;
+
+        return [
+            'publish' => $admissible(OfferingLifecycleAction::Publish),
+            'unpublish' => $admissible(OfferingLifecycleAction::Unpublish),
+        ];
     }
 
     /** @param Builder<Enrolment|ClassSession|Module> $query */

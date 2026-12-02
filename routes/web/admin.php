@@ -70,6 +70,7 @@ Route::middleware(['auth', 'admin'])->group(function (): void {
                 Route::get('offerings', 'offerings')->middleware('throttle:60,1')->name('.offerings');
                 Route::get('export', 'export')->middleware('throttle:20,1')->name('.export');
                 Route::get('roster/template', 'template')->middleware('throttle:20,1')->name('.roster.template');
+                Route::post('{offering}/publish', 'publish')->whereUuid('offering')->middleware('throttle:30,1')->name('.publish');
                 Route::post('{offering}/unpublish', 'unpublish')->whereUuid('offering')->middleware('throttle:30,1')->name('.unpublish');
             });
             Route::prefix('content')->name('admin.content')->controller(ContentDeskController::class)->middleware('can:view-admin-content')->group(function (): void {

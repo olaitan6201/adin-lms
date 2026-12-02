@@ -3,9 +3,11 @@
 namespace App\Services\Academics;
 
 use App\Enums\CurriculumStatus;
+use App\Enums\OfferingAuditAction;
 use App\Enums\OfferingDeliveryMode;
 use App\Enums\OfferingLifecycleAction;
 use App\Enums\OfferingStatus;
+use App\Models\AuditLog;
 use App\Models\CurriculumCourse;
 use App\Models\Offering;
 use App\Models\TeachingAllocation;
@@ -48,6 +50,8 @@ class OfferingLifecycle
                     ]);
                 }
 
+                $from = $locked->status;
+
                 switch ($operation) {
                     case OfferingLifecycleAction::Prepare:
                         $this->prepare($locked, $data);
@@ -67,6 +71,7 @@ class OfferingLifecycle
                 }
 
                 $locked->save();
+                $this->audit($locked, $operation, $from, $actor);
             }, 3);
         } catch (UniqueConstraintViolationException $error) {
             if ($operation !== OfferingLifecycleAction::Prepare) {
@@ -124,6 +129,32 @@ class OfferingLifecycle
             'status' => OfferingStatus::Published,
             'approved_at' => now(),
             'approved_by' => $actor->id,
+        ]);
+    }
+
+    /**
+     * Publishing and withdrawing decide whether students can reach an offering, so the ledger records
+     * who moved it and between which states. Preparation and structure copy stay unaudited here:
+     * their owners already write the richer row, including the copied source.
+     */
+    private function audit(Offering $offering, OfferingLifecycleAction $operation, OfferingStatus $from, User $actor): void
+    {
+        $action = match ($operation) {
+            OfferingLifecycleAction::Publish => OfferingAuditAction::OfferingPublished,
+            OfferingLifecycleAction::Unpublish => OfferingAuditAction::OfferingUnpublished,
+            default => null,
+        };
+
+        if ($action === null) {
+            return;
+        }
+
+        AuditLog::forceCreate([
+            'actor_id' => $actor->id,
+            'subject_key' => AuditLog::subject($offering),
+            'action' => $action->value,
+            'occurred_at' => now(),
+            'details' => ['from' => $from->value, 'to' => $offering->status->value],
         ]);
     }
 

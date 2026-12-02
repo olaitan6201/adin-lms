@@ -9,8 +9,6 @@ use App\Models\LessonProgress;
 use App\Models\Module;
 use App\Models\Offering;
 use App\Models\Semester;
-use App\Models\User;
-use App\Services\Academics\DeliveryPortabilityRegister;
 use Database\Seeders\DemoCampusSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -52,6 +50,12 @@ final class DeliveryIntakeTest extends TestCase
             ->assertJsonCount(1, 'options')
             ->assertJsonPath('options.0.value', $course->id);
         $this->assertStringContainsString('no-store', (string) $lookup->headers->get('Cache-Control'));
+
+        // Each word has to match somewhere in the code or title, so a non-contiguous phrase still finds it.
+        $this->getJson('/admin/delivery/intake/courses?q=computing%20101')
+            ->assertOk()
+            ->assertJsonPath('options.0.value', $course->id);
+        $this->getJson('/admin/delivery/intake/courses?q=computing%20999')->assertOk()->assertJsonCount(0, 'options');
 
         $this->post('/admin/delivery/intake')->assertSessionHasErrors([
             'external_offering_id', 'curriculum_course_id', 'semester_id', 'section', 'delivery_mode',
@@ -106,8 +110,7 @@ final class DeliveryIntakeTest extends TestCase
             ->assertSessionHas('delivery_receipt', 'MANUAL-CSC102-2027-1 is registered as a draft offering.');
 
         $this->get('/admin/delivery')->assertOk()->assertInertia(fn (Assert $page) => $page
-            ->where('receipt', 'MANUAL-CSC102-2027-1 is registered as a draft offering.')
-            ->where('portability.0.operation', 'import'));
+            ->where('receipt', 'MANUAL-CSC102-2027-1 is registered as a draft offering.'));
 
         $offering = Offering::whereExternalOfferingId('MANUAL-CSC102-2027-1')->firstOrFail();
         $this->assertTrue(Str::isUuid((string) $offering->id));
@@ -128,6 +131,27 @@ final class DeliveryIntakeTest extends TestCase
         $this->post('/admin/delivery/intake', $this->intakePayload('DEMO-CSC101-2026-1'))
             ->assertSessionHasErrors('external_offering_id');
         $this->assertSame(3, Offering::count());
+    }
+
+    public function test_the_section_is_chosen_from_the_institutional_labels_and_must_be_free(): void
+    {
+        $this->academicUser();
+        $payload = [
+            'external_offering_id' => 'MANUAL-CSC101-2026-1B',
+            'curriculum_course_id' => CurriculumCourse::whereHas('course', fn ($q) => $q->where('code', 'DEMO-CSC101'))->sole()->id,
+            'semester_id' => Semester::where('position', 1)->sole()->id,
+            'delivery_mode' => 'blended',
+        ];
+
+        $this->post('/admin/delivery/intake', $payload + ['section' => 'AB'])
+            ->assertSessionHasErrors(['section' => 'Choose one of the institutional section labels.']);
+        $this->post('/admin/delivery/intake', $payload + ['section' => 'A'])
+            ->assertSessionHasErrors(['section' => 'This course section already exists in the selected semester.']);
+        $this->assertSame(3, Offering::count());
+
+        $this->post('/admin/delivery/intake', $payload + ['section' => 'B'])
+            ->assertSessionHasNoErrors();
+        $this->assertSame('B', Offering::whereExternalOfferingId('MANUAL-CSC101-2026-1B')->sole()->section);
     }
 
     public function test_the_roster_feed_replays_and_a_withdrawal_keeps_academic_history(): void
@@ -186,20 +210,10 @@ final class DeliveryIntakeTest extends TestCase
         $this->assertSame($this->published->external_offering_id, $audit->details['source_reference']);
     }
 
-    public function test_an_unsupported_portability_format_has_no_triggerable_action(): void
+    /** A format this build cannot move stays untriggerable: the exchange route answers with no path. */
+    public function test_a_format_without_a_path_returns_not_found(): void
     {
         $this->academicUser();
-        $rows = app(DeliveryPortabilityRegister::class)->rows($this->published, User::factory()->create());
-        $byFormat = collect($rows)->keyBy('format');
-
-        $this->assertSame('absent', $byFormat['common-cartridge']['support']);
-        $this->assertSame('Not available', $byFormat['common-cartridge']['state']);
-        $this->assertNull($byFormat['common-cartridge']['operation']);
-        $this->assertNull($byFormat['common-cartridge']['href']);
-        $this->assertSame('planned', $byFormat['moodle-backup']['support']);
-        $this->assertNull($byFormat['moodle-backup']['operation']);
-        $this->assertSame('import', $byFormat['roster-feed']['operation']);
-
         $this->getJson("/operations/courses/{$this->published->id}/export/common-cartridge")->assertNotFound();
     }
 

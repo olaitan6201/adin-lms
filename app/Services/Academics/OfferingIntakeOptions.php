@@ -16,21 +16,30 @@ use Illuminate\Database\Eloquent\Builder;
  */
 final class OfferingIntakeOptions
 {
+    private const MAX_TERMS = 5;
+
     /** @return list<array{value: string, label: string, description: string|null}> */
     public function courses(string $query): array
     {
+        $terms = $this->searchTerms($query);
+
         return CurriculumCourse::query()
             ->whereNull('course_revision_id')
             ->whereHas('curriculum', function (Builder $curriculum): void {
                 $curriculum->whereNull('academic_pathway_id');
                 $curriculum->where('status', CurriculumStatus::Approved);
             })
-            ->where(function (Builder $builder) use ($query): void {
-                LikeSearch::contains($builder, 'title', $query);
-                $builder->orWhereHas(
-                    'course',
-                    fn (Builder $course) => LikeSearch::contains($course, 'code', $query),
-                );
+            ->where(function (Builder $builder) use ($terms): void {
+                // Every word has to appear somewhere in the code or the title, so 'acc 201' finds ACC201.
+                foreach ($terms as $term) {
+                    $builder->where(function (Builder $match) use ($term): void {
+                        LikeSearch::contains($match, 'title', $term);
+                        $match->orWhereHas(
+                            'course',
+                            fn (Builder $course) => LikeSearch::contains($course, 'code', $term),
+                        );
+                    });
+                }
             })
             ->with(['course:id,code', 'curriculum.programme:id,name', 'curriculum:id,version,programme_id'])
             ->orderBy('title')
@@ -42,6 +51,14 @@ final class OfferingIntakeOptions
                 'description' => $this->programme($entry),
             ])
             ->all();
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function searchTerms(string $query): array
+    {
+        return array_slice(preg_split('/\s+/u', trim($query), -1, PREG_SPLIT_NO_EMPTY) ?: [], 0, self::MAX_TERMS);
     }
 
     /** @return list<array{value: string, label: string}> */

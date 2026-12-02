@@ -19,19 +19,11 @@ use Illuminate\Http\Request;
  * Hand intake for the delivery desk: register an offering by hand, copy a timetable and module
  * skeleton, replay a roster feed, and serve the lookups those forms choose from. Validation and
  * authority live in the form requests, the writes in the domain services, and every outcome is
- * audited there.
+ * audited there. The semester and delivery-mode lists are too small to search, so they arrive with
+ * the desk props instead of an endpoint of their own.
  */
 final class DeliveryIntakeController
 {
-    /** Select lists the intake panel needs: the terms a section may be timed to and the admissible modes. */
-    public function options(OfferingIntakeOptions $options): JsonResponse
-    {
-        return response()->json([
-            'terms' => $options->terms(),
-            'modes' => OfferingIntake::modes(),
-        ])->header('Cache-Control', 'private, no-store');
-    }
-
     /** Scoped curriculum course lookup: approved titles only, never a typed identifier. */
     public function courses(Request $request, OfferingIntakeOptions $options): JsonResponse
     {

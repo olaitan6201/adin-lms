@@ -82,6 +82,7 @@ export interface ContentDefaults {
 
 export interface ContentRoutes {
     page: string;
+    report: string;
     lessons: string;
     addLesson: string;
     allowList: string;

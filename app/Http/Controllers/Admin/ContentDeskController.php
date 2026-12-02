@@ -11,6 +11,7 @@ use App\Models\Module;
 use App\Models\Offering;
 use App\Services\Admin\ContentDeskPage;
 use App\Services\Admin\ContentDeskWrites;
+use App\Services\Admin\ContentReportCsv;
 use App\Services\Admin\ContentResourceRows;
 use App\Services\Learning\PrivateUpload;
 use App\Services\Lookups\ContentOptions;
@@ -31,6 +32,11 @@ final class ContentDeskController
     public function index(Offering $offering, ContentDeskPage $page): Response
     {
         return Inertia::render('Admin/Content', $page->read($offering));
+    }
+
+    public function report(Offering $offering, ContentReportCsv $csv): StreamedResponse
+    {
+        return $csv->download($offering);
     }
 
     public function lessons(Request $request, Offering $offering, ContentOptions $options): JsonResponse

@@ -42,6 +42,7 @@ final class ContentDeskTest extends TestCase
         $this->get("/admin/content/{$this->offering->id}")->assertOk()->assertInertia(fn (Assert $page) => $page
             ->component('Admin/Content')
             ->where('routes.page', "/admin/content/{$this->offering->id}")
+            ->where('routes.report', "/admin/content/{$this->offering->id}/report")
             ->where('routes.allowList', '/admin/content/upload'));
     }
 
@@ -77,6 +78,20 @@ final class ContentDeskTest extends TestCase
                 ->where('counts.revisions', 1)
                 ->where('routes.lessons', "/admin/content/{$this->offering->id}/lessons")
                 ->where('routes.addLesson', "/admin/content/{$this->offering->id}/lessons"));
+    }
+
+    public function test_the_content_report_streams_the_module_and_resource_registers(): void
+    {
+        $this->academicUser();
+
+        $response = $this->get("/admin/content/{$this->offering->id}/report");
+        $response->assertOk()->assertHeader('Content-Type', 'text/csv; charset=UTF-8');
+        $body = $response->streamedContent();
+        $this->assertStringContainsString('Section,Week,Title,Format,State,Progress,Detail', $body);
+        $this->assertStringContainsString('Module,1,"Getting started: Introduction to Computing",chapter,published,0%,"1 learning items"', $body);
+        $this->assertStringContainsString('Resource,"Getting started: Introduction to Computing","First reading",Text,published,v1,', $body);
+
+        $this->get('/admin/content/'.Str::uuid()->toString().'/report')->assertNotFound();
     }
 
     public function test_an_offering_without_content_reads_an_empty_register(): void

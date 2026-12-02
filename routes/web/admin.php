@@ -75,6 +75,7 @@ Route::middleware(['auth', 'admin'])->group(function (): void {
             });
             Route::prefix('content')->name('admin.content')->controller(ContentDeskController::class)->middleware('can:view-admin-content')->group(function (): void {
                 Route::get('{offering}', 'index')->whereUuid('offering')->name('');
+                Route::get('{offering}/report', 'report')->whereUuid('offering')->middleware('throttle:20,1')->name('.report');
                 Route::get('{offering}/lessons', 'lessons')->whereUuid('offering')->middleware('throttle:60,1')->name('.lessons');
                 Route::get('resource/{material}', 'resource')->whereUuid('material')->middleware('throttle:60,1')->name('.resources.show');
                 Route::get('{offering}/{version}/download', 'download')->whereUuid(['offering', 'version'])->middleware('throttle:60,1')->name('.files.download');

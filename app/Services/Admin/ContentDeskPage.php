@@ -49,6 +49,7 @@ final class ContentDeskPage
             ],
             'routes' => [
                 'page' => route('admin.content', ['offering' => $offering->id], absolute: false),
+                'report' => route('admin.content.report', ['offering' => $offering->id], absolute: false),
                 'lessons' => route('admin.content.lessons', ['offering' => $offering->id], absolute: false),
                 'addLesson' => route('admin.content.lessons.save', ['offering' => $offering->id], absolute: false),
                 'allowList' => route('admin.content.upload', absolute: false),

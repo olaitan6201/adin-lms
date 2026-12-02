@@ -32,6 +32,18 @@ final class OfferingIntake
         return OfferingLifecycle::MODES;
     }
 
+    /**
+     * The institutional section labels. Parallel classes of one course in one term are told apart
+     * by these letters, so the operator picks one instead of inventing a label. Uniqueness within
+     * the course and term stays with OfferingLifecycle, which owns the natural key.
+     *
+     * @return list<string>
+     */
+    public static function sections(): array
+    {
+        return range('A', 'Z');
+    }
+
     public function __construct(private OfferingLifecycle $lifecycle) {}
 
     public function register(StoreOfferingRequest $request): Offering

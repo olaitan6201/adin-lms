@@ -67,6 +67,11 @@ final class DeliveryDeskTest extends TestCase
             ->where('offerings.0.term', '2026/27 · Semester 1')
             ->where('offerings.0.mode', 'blended')
             ->where('offerings.0.instructors', ['Demo Lecturer'])
+            ->where('offerings.0.lead.name', 'Demo Lecturer')
+            ->has('offerings.0.assistants', 0)
+            ->where('offerings.0.lessons', 1)
+            ->where('offerings.0.copied', false)
+            ->where('offerings.0.allocation', "/admin/delivery/{$this->published->id}/allocations")
             ->where('offerings.0.students', 2)
             ->where('offerings.0.sessions', 0)
             ->where('offerings.0.completion', 50)
@@ -77,18 +82,128 @@ final class DeliveryDeskTest extends TestCase
             ->where('offerings.1.external', 'DEMO-CSC101-2026-2')
             ->where('offerings.1.state', 'draft')
             ->where('offerings.1.completion', null)
+            ->whereNull('offerings.1.lead')
+            ->where('offerings.1.copied', false)
             ->where('offerings.2.students', 1)
             ->where('routes.page', '/admin/delivery')
             ->where('routes.offerings', '/admin/delivery/offerings')
-            ->where('routes.options', '/admin/delivery/intake/options')
             ->where('routes.courses', '/admin/delivery/intake/courses')
+            ->where('routes.lecturers', '/admin/delivery/lecturers')
             ->where('routes.intake', '/admin/delivery/intake')
             ->where('routes.roster', '/admin/delivery/roster')
+            ->where('choices.terms.0.label', '2026/27: semester 2')
+            ->where('choices.modes', ['online', 'blended', 'face-to-face'])
+            ->where('choices.sections.0', 'A')
+            ->where('choices.sections.25', 'Z')
             ->where('receipt', null)
-            ->has('portability', 6)
-            ->where('portability.0.format', 'roster-feed')
-            ->where('portability.4.format', 'common-cartridge')
-            ->where('portability.4.href', null));
+            ->where('transfer.export', '/admin/delivery/export')
+            ->where('transfer.template', '/admin/delivery/roster/template'));
+    }
+
+    /** A register shorter than one page still states the window so the table never claims a second page. */
+    public function test_the_register_pages_from_the_first_row_of_the_window(): void
+    {
+        $this->academicUser();
+        $this->seedExtraOfferings(23);
+
+        $this->get('/admin/delivery')->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->where('total', 26)
+            ->has('offerings', 25)
+            ->where('pagination.previous', null)
+            ->where('pagination.next', '/admin/delivery?offering_page=2'));
+
+        $this->get('/admin/delivery?offering_page=2')->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->where('total', 26)
+            ->has('offerings', 1)
+            ->where('pagination.previous', '/admin/delivery?offering_page=1')
+            ->where('pagination.next', null));
+
+        $this->getJson('/admin/delivery?offering_page=0')->assertStatus(422);
+    }
+
+    /** The pipeline card narrows the rows the server pages, so the badge matches the filtered state. */
+    public function test_a_pipeline_card_narrows_the_paged_register_and_links_back(): void
+    {
+        $this->academicUser();
+
+        $this->get('/admin/delivery?state=published')->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->where('state', 'published')
+            ->where('total', 2)
+            ->has('offerings', 2)
+            ->where('offerings.0.state', 'published')
+            ->where('offerings.1.state', 'published')
+            ->where('pagination.previous', null)
+            ->where('pagination.next', null)
+            ->where('pipeline.1.active', true)
+            ->where('pipeline.1.href', '/admin/delivery')
+            ->where('pipeline.0.active', false)
+            ->where('pipeline.0.href', '/admin/delivery?state=draft'));
+
+        $this->getJson('/admin/delivery?state=nope')->assertStatus(422);
+    }
+
+    /** The download is the register as the desk lists it, every page of it, not the visible window. */
+    public function test_the_register_download_exports_every_page_of_the_applied_filter(): void
+    {
+        $this->academicUser('ict_admin');
+        $this->get('/admin/delivery/export')->assertForbidden();
+
+        $this->academicUser();
+        Offering::factory()->create(['external_offering_id' => '=EVIL-1']);
+        $this->seedExtraOfferings(23);
+
+        $content = $this->get('/admin/delivery/export')->assertOk()
+            ->assertDownload('delivery-offerings.csv')
+            ->streamedContent();
+        $lines = $this->csvRows($content);
+
+        $this->assertSame(
+            ['External reference', 'Course code', 'Course title', 'Term', 'Section', 'Mode', 'Instructors', 'Students', 'Completion (%)', 'State'],
+            str_getcsv($lines[0]),
+        );
+        $this->assertCount(28, $lines);
+        $this->assertStringContainsString('DEMO-CSC101-2026-1', $content);
+        $this->assertStringEndsWith('Published', (string) collect($lines)
+            ->first(fn (string $line): bool => str_contains($line, 'DEMO-CSC101-2026-1')));
+        $this->assertStringContainsString("'=EVIL-1", $content);
+
+        $published = $this->get('/admin/delivery/export?state=published')->assertOk()
+            ->assertDownload('delivery-offerings-published.csv')
+            ->streamedContent();
+        $this->assertCount(3, $this->csvRows($published));
+        $this->assertStringNotContainsString('DEMO-CSC101-2026-2', $published);
+
+        $this->getJson('/admin/delivery/export?state=nope')->assertStatus(422);
+    }
+
+    /** The template is the header the importer parses, so no one retypes the feed columns. */
+    public function test_the_desk_hands_out_the_feed_template_the_import_parses(): void
+    {
+        $this->academicUser('ict_admin');
+        $this->get('/admin/delivery/roster/template')->assertForbidden();
+
+        $this->academicUser();
+        $template = $this->get('/admin/delivery/roster/template')->assertOk()
+            ->assertHeader('Content-Type', 'text/csv; charset=UTF-8');
+        $this->assertSame("student_id,offering_id,status,revision\r\n", $template->getContent());
+
+        $this->get('/admin/delivery?state=published')->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->where('transfer.export', '/admin/delivery/export?state=published')
+            ->where('transfer.template', '/admin/delivery/roster/template'));
+    }
+
+    /** @return list<string> */
+    private function csvRows(string $content): array
+    {
+        return array_values(array_filter(explode("\n", $content), fn (string $line): bool => $line !== ''));
+    }
+
+    private function seedExtraOfferings(int $count): void
+    {
+        Offering::factory()->count($count)->create([
+            'curriculum_course_id' => $this->published->curriculum_course_id,
+            'semester_id' => $this->published->semester_id,
+        ]);
     }
 
     public function test_unpublishing_flows_the_offering_lifecycle_and_stops_at_the_permission(): void

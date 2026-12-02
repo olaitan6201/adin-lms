@@ -10,7 +10,8 @@ use SplFileObject;
 
 final class ImportRosterFile
 {
-    private const HEADER = ['student_id', 'offering_id', 'status', 'revision'];
+    /** The header this parser requires, published so a desk can hand out the feed it will accept. */
+    public const HEADER = ['student_id', 'offering_id', 'status', 'revision'];
 
     public function import(string $path): int
     {

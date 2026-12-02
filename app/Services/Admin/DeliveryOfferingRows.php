@@ -127,6 +127,7 @@ final class DeliveryOfferingRows
                 'allocated' => $staff->has($offering->id),
                 ...$this->publication($offering),
                 'allocation' => route('admin.delivery.allocations', ['offering' => $offering->id], absolute: false),
+                'content' => route('admin.content', ['offering' => $offering->id], absolute: false),
             ])
             ->all();
     }

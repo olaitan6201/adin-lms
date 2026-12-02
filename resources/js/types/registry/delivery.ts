@@ -65,6 +65,8 @@ export interface DeliveryOffering {
     publish: string | null;
     unpublish: string | null;
     allocation: string;
+    /** The content library desk for this offering. */
+    content: string;
 }
 
 export interface PipelineStage {

@@ -64,6 +64,7 @@ export function OfferingList({
         const items: ActionItem[] = [
             { label: 'Manage', icon: 'edit', onSelect: () => manage(record) },
             { label: 'Roster', icon: 'users', onSelect: () => showRoster(record) },
+            { label: 'Content', icon: 'document', href: record.content },
         ];
 
         if (record.publish !== null) {

@@ -16,15 +16,17 @@ export function useReferenceCombobox(
     const [open, setOpen] = useState(false);
     const [active, setActive] = useState(0);
     const [touched, setTouched] = useState(false);
-    const { options, status, tooShort } = useReferenceOptions(href, query);
+    // The chosen label is echoed into the input, and searching for it would only replace a real record with an empty result set.
+    const { options, status, tooShort } = useReferenceOptions(href, selection ? '' : query);
     const showList = open && !tooShort;
     const listVisible = showList && options.length > 0;
     const activeIndex = options.length ? Math.min(active, options.length - 1) : -1;
     const typedOnly = !selection && query.trim() !== '';
-    const message = referenceLookupMessage(status, tooShort, options.length, query)
-        ?? (typedOnly && status === 'ready' && options.length > 0
-            ? 'Choose a result from the list to set the value.'
-            : null);
+    // A chosen record echoes its own label into the input, which is not a search the operator can be told came back empty.
+    const message = selection
+        ? null
+        : referenceLookupMessage(status, tooShort, options.length, query)
+            ?? (typedOnly && options.length > 0 ? 'Choose a result from the list to set the value.' : null);
 
     useEffect(() => {
         if (!listVisible || activeIndex < 0) {

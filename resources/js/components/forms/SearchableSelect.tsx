@@ -1,12 +1,11 @@
-import { useEffect, useId, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { useId } from 'react';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { SearchIcon } from '@/components/icons/SearchIcon';
 import { ReferenceOptionList } from './ReferenceOptionList';
-import { listPosition, type Position } from './referenceListPosition';
 import type { ReferenceOption } from './referenceOptions';
 import { useReferenceCombobox } from './useReferenceCombobox';
+import { useReferenceResults } from './useReferenceResults';
 
 type Props = {
     href: string;
@@ -34,42 +33,12 @@ export function SearchableSelect({
     const id = useId();
     const listId = `${id}-listbox`;
     const statusId = `${id}-status`;
-    const anchor = useRef<HTMLDivElement>(null);
-    const [position, setPosition] = useState<Position | null>(null);
-    const [layer, setLayer] = useState<HTMLElement | null>(null);
     const combo = useReferenceCombobox(href, listId, initialValue, initialLabel, onSelect);
+    const { watchAnchor, results } = useReferenceResults(combo.listVisible);
     const invalid = Boolean(error) || (combo.typedOnly && combo.touched);
     const describedBy = [hint && `${id}-hint`, error && `${id}-error`, combo.message && statusId]
         .filter(Boolean)
         .join(' ');
-
-    function watchAnchor(node: HTMLDivElement | null) {
-        anchor.current = node;
-        if (node === null) {
-            return;
-        }
-        // A modal dialog paints in the top layer, so its results must portal into the dialog to stay clickable.
-        setLayer(node.closest('dialog'));
-    }
-
-    useEffect(() => {
-        if (!combo.listVisible) {
-            return;
-        }
-        const place = () => {
-            if (anchor.current) {
-                setPosition(listPosition(anchor.current));
-            }
-        };
-        place();
-        window.addEventListener('resize', place);
-        window.addEventListener('scroll', place, true);
-
-        return () => {
-            window.removeEventListener('resize', place);
-            window.removeEventListener('scroll', place, true);
-        };
-    }, [combo.listVisible]);
 
     return (
         <Field data-invalid={invalid ? true : undefined}>
@@ -118,31 +87,16 @@ export function SearchableSelect({
                     onKeyDown={combo.handleKeyDown}
                 />
             </div>
-            {combo.listVisible && position && createPortal(
-                <div
-                    role="region"
-                    aria-label={`${label} search results`}
-                    data-flipped={position.flipped ? 'true' : undefined}
-                    style={{
-                        position: 'fixed',
-                        top: position.top,
-                        bottom: position.bottom,
-                        left: position.left,
-                        width: position.width,
-                        zIndex: 60,
-                    }}
-                    onMouseDown={(event) => event.preventDefault()}
-                >
-                    <ReferenceOptionList
-                        id={listId}
-                        label={label}
-                        options={combo.options}
-                        active={combo.activeIndex}
-                        onChoose={combo.choose}
-                        onHover={combo.setActive}
-                    />
-                </div>,
-                layer ?? document.body,
+            {results(
+                label,
+                <ReferenceOptionList
+                    id={listId}
+                    label={label}
+                    options={combo.options}
+                    active={combo.activeIndex}
+                    onChoose={combo.choose}
+                    onHover={combo.setActive}
+                />,
             )}
             {combo.message && (
                 <p className="text-sm text-ink-500" id={statusId} aria-live="polite">

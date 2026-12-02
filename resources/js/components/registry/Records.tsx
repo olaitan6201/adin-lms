@@ -49,6 +49,7 @@ export function Records({
     keyboardScroll = false,
     footer,
     bodyClassName,
+    empty,
 }: {
     title: string;
     subtitle?: string;
@@ -61,6 +62,8 @@ export function Records({
     keyboardScroll?: boolean;
     footer?: ReactNode;
     bodyClassName?: string;
+    /** Shown instead of the plain empty row when a narrowing leaves the table with nothing to list. */
+    empty?: ReactNode;
 }) {
     const displayRows = columns.at(-1) === ''
         ? rows.map((row) => [
@@ -79,7 +82,7 @@ export function Records({
                     columns={columns}
                     rows={displayRows}
                     rowKeys={rowKeys}
-                    empty="No records to display."
+                    empty={empty ?? 'No records to display.'}
                     scrollLabel={keyboardScroll ? title : undefined}
                 />
             </div>

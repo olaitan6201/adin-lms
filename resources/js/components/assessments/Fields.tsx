@@ -17,7 +17,7 @@ export function Field({
     optional?: boolean;
 }) {
     return (
-        <Label className="grid min-w-0 gap-2 leading-normal">
+        <Label className="grid min-w-0 gap-1.5 leading-normal">
             {label}
             <ValidatedInput
                 name={name}
@@ -50,7 +50,7 @@ export type Member = {
 };
 export function Roster({ members }: { members: Member[] }) {
     return (
-        <Label className="grid min-w-0 gap-2 leading-normal">
+        <Label className="grid min-w-0 gap-1.5 leading-normal">
             Learner
             <ValidatedSelect name="enrolment" required>
                 {members.map((m) => (

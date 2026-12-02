@@ -20,7 +20,7 @@ export function DeskText({ name, label, value, type = 'text', required = false, 
                 aria-describedby={hint ? `${name}-hint` : undefined}
             />
             {hint && (
-                <span id={`${name}-hint`} className="text-xs text-ink-500">
+                <span id={`${name}-hint`} className="hint">
                     {hint}
                 </span>
             )}
@@ -40,7 +40,7 @@ export function DeskArea({ name, label, value, hint }: Omit<TextFieldProps, 'typ
                 aria-describedby={hint ? `${name}-hint` : undefined}
             />
             {hint && (
-                <span id={`${name}-hint`} className="text-xs text-ink-500">
+                <span id={`${name}-hint`} className="hint">
                     {hint}
                 </span>
             )}
@@ -58,7 +58,7 @@ export function DeskFile({ name, label, hint }: Omit<TextFieldProps, 'type' | 'v
                 name={name}
                 aria-describedby={`${name}-hint`}
             />
-            <span id={`${name}-hint`} className="text-xs text-ink-500">
+            <span id={`${name}-hint`} className="hint">
                 {hint}
             </span>
         </label>

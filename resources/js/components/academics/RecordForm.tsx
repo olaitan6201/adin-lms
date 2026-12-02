@@ -52,7 +52,7 @@ export default function RecordForm({
         <Form
             action={action}
             method={method}
-            className="my-3 grid gap-3 border-l-2 border-border pl-4"
+            className="my-4 grid gap-4 border-l-2 border-border pl-4"
             options={{ preserveScroll }}
             resetOnSuccess={resetOnSuccess}
             onStart={onStart}

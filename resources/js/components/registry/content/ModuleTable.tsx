@@ -3,55 +3,58 @@ import { Action } from '@/components/ui/controls/Action';
 import { releaseLabels, releaseTones, type ContentModule } from '@/types/registry/content';
 
 export function ModuleTable({
+    reference,
     modules,
     onAdd,
     onEdit,
-    onAddResource,
+    onAddManuscript,
 }: {
+    reference: string;
     modules: ContentModule[];
     onAdd: () => void;
     onEdit: (module: ContentModule) => void;
-    onAddResource: (module: ContentModule) => void;
+    onAddManuscript: () => void;
 }) {
+    const items = modules.reduce((total, module) => total + module.items, 0);
+    const subtitle = `${reference} · ${modules.length} ${modules.length === 1 ? 'module' : 'modules'} · ${items} learning ${items === 1 ? 'item' : 'items'}`;
+
     return (
         <Records
-            tableClass="[&_th:last-child]:w-[170px] [&_td:last-child]:text-right"
-            title="Weekly lessons"
-            subtitle={`${modules.length} lessons authored for this offering`}
+            tableClass="[&_th:first-child]:w-[80px] [&_th:last-child]:w-[90px] [&_td:last-child]:text-right"
+            title="Weekly modules"
+            subtitle={subtitle}
             rowKeys={modules.map((module) => module.id)}
             actions={
-                <Action
-                    size="sm"
-                    icon="plus"
-                    onClick={onAdd}
-                >
-                    Add lesson
-                </Action>
+                <>
+                    <Action size="sm" icon="plus" onClick={onAdd}>
+                        Add module
+                    </Action>
+                    <Action
+                        size="sm"
+                        icon="document"
+                        variant="primary"
+                        onClick={onAddManuscript}
+                    >
+                        Chapter manuscript
+                    </Action>
+                </>
             }
-            columns={['Order', 'Lesson', 'Kind', 'Items', 'Learner progress', 'State', '']}
+            columns={['Week', 'Module', 'Items', 'Learner progress', 'State', '']}
             rows={modules.map((module) => [
-                <span key="order" className="font-mono text-[11.5px] text-ink-500">
+                <span key="week" className="font-mono text-[11.5px] font-medium text-ink-500">
                     {module.order}
                 </span>,
                 <span key="title" className="font-medium text-ink-800">
                     {module.title}
-                </span>,
-                <span key="kind" className="text-[13px] text-ink-600">
-                    {module.kind}
                 </span>,
                 <span key="items" className="tnum text-[13px]">
                     {module.items}
                 </span>,
                 <Progress key="progress" n={module.completion} />,
                 status(releaseLabels[module.state] ?? module.state, releaseTones[module.state]),
-                <div key="actions" className="flex justify-end gap-1.5">
-                    <Action size="sm" onClick={() => onEdit(module)}>
-                        Edit
-                    </Action>
-                    <Action size="sm" icon="upload" onClick={() => onAddResource(module)}>
-                        Resource
-                    </Action>
-                </div>,
+                <Action key="edit" size="sm" onClick={() => onEdit(module)}>
+                    Edit
+                </Action>,
             ])}
         />
     );

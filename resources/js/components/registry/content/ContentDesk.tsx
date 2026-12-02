@@ -1,9 +1,9 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Register, useDesk } from '@/components/registry/Desk';
 import { Action } from '@/components/ui/controls/Action';
+import { Note } from '@/components/ui/feedback/Note';
 import type { ContentDeskData, ContentModule } from '@/types/registry/content';
 import { contentDialogs } from './contentDialogs';
-import { OfferingSummary } from './OfferingSummary';
 import { ModuleTable } from './ModuleTable';
 import { ResourceTable } from './ResourceTable';
 import { ChecklistPanel } from './ChecklistPanel';
@@ -18,7 +18,6 @@ export function ContentDesk({
     modules,
     resources,
     checks,
-    counts,
     defaults,
     routes,
     uploads,
@@ -26,6 +25,7 @@ export function ContentDesk({
     const desk = useDesk();
     const [tab, setTab] = useState(0);
     const dialogs = contentDialogs({ desk, routes, modules, defaults });
+    const limitMib = uploads.payload?.sizeLimitMib ?? null;
 
     function addLesson() {
         dialogs.openLesson(null);
@@ -35,52 +35,68 @@ export function ContentDesk({
         dialogs.openResourceAttach(module);
     }
 
+    function resourceTable(lead?: ReactNode) {
+        return (
+            <ResourceTable
+                resources={resources}
+                limitMib={limitMib}
+                onAdd={() => attachResource()}
+                onOpen={dialogs.openVersions}
+                lead={lead}
+            />
+        );
+    }
+
     return (
         <Register
-            eyebrow="Content library"
+            eyebrow="Content"
             title="Content library"
-            description="Weekly lessons, the resources attached to them and the authoring checklist for one offering, read from the live content pipeline."
-            tabs={[['Lessons', counts.lessons], ['Resource register', counts.resources], ['Authoring checklist', checks.length]]}
+            description="Weekly modules, chapter manuscripts and the resources attached to them, with versioning and access control."
+            tabs={[['Modules and resources'], ['Resource register'], ['Authoring checklist']]}
             active={tab}
             select={setTab}
             actions={
                 <>
-                    <Action icon="plus" onClick={addLesson}>
-                        Add lesson
+                    <Action icon="chart" href={routes.report}>
+                        Content report
                     </Action>
                     <Action icon="upload" variant="primary" onClick={() => attachResource()}>
-                        Attach resource
+                        Upload resource
                     </Action>
                 </>
             }
             overlay={desk.overlay}
         >
-            <OfferingSummary offering={offering} />
             {tab === 0 && (
-                <ModuleTable
-                    modules={modules}
-                    onAdd={addLesson}
-                    onEdit={dialogs.openLesson}
-                    onAddResource={attachResource}
-                />
+                <>
+                    <ModuleTable
+                        reference={offering.reference}
+                        modules={modules}
+                        onAdd={addLesson}
+                        onEdit={dialogs.openLesson}
+                        onAddManuscript={addLesson}
+                    />
+                    {resourceTable()}
+                </>
             )}
             {tab === 1 && (
                 <>
-                    <ResourceTable
-                        lead={<MaterialDropzone lessons={modules} lessonHref={routes.lessons} state={uploads} />}
-                        resources={resources}
-                        onAdd={() => attachResource()}
-                        onOpen={dialogs.openVersions}
-                    />
+                    {resourceTable(
+                        <MaterialDropzone lessons={modules} lessonHref={routes.lessons} state={uploads} />,
+                    )}
                     <UploadAllowListPanel state={uploads} />
                 </>
             )}
             {tab === 2 && (
                 <>
-                    <ChecklistPanel checks={checks} counts={counts} />
+                    <ChecklistPanel checks={checks} />
                     <UploadAllowListPanel state={uploads} />
                 </>
             )}
+            <Note tone="sky">
+                Resource access can be scheduled by week and restricted by delivery mode. Replacing a file keeps the previous
+                version available for audit and for students who downloaded it.
+            </Note>
         </Register>
     );
 }

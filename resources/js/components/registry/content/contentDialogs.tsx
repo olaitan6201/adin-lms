@@ -40,10 +40,10 @@ export function contentDialogs({ desk, routes, modules, defaults }: Dialogs) {
         const target = module ? module.update : routes.addLesson;
 
         desk.show({
-            title: module ? 'Edit lesson' : 'Add lesson',
-            subtitle: module ? module.title : `Next order ${defaults.position}`,
-            submit: 'Save lesson',
-            message: 'Lesson saved',
+            title: module ? `Week ${module.order} · ${module.title}` : 'Add module',
+            subtitle: module ? `${module.items} learning items · ${module.state}` : `Next week ${defaults.position}`,
+            submit: 'Save module',
+            message: 'Module saved',
             body: <LessonForm module={module} defaults={defaults} />,
             save: (data) => router.post(target, named(data, lessonFields), { preserveScroll: true }),
         });
@@ -51,8 +51,8 @@ export function contentDialogs({ desk, routes, modules, defaults }: Dialogs) {
 
     function openResourceAttach(module: ContentModule | null) {
         desk.show({
-            title: 'Attach a resource',
-            subtitle: module ? module.title : 'Choose the lesson to attach to',
+            title: 'Upload resource',
+            subtitle: module ? module.title : 'Choose the module to attach to',
             submit: 'Save resource',
             message: 'Resource added',
             body: <ResourceForm lessonHref={routes.lessons} lesson={module} />,

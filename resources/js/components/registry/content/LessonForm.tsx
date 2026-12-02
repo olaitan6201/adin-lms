@@ -6,21 +6,29 @@ const availability = [
     { value: '0', label: 'Draft, hidden from learners' },
 ];
 
-export function LessonForm({ module, defaults }: { module: ContentModule | null; defaults: ContentDefaults }) {
+export function LessonForm({
+    module,
+    defaults,
+    initialKind,
+}: {
+    module: ContentModule | null;
+    defaults: ContentDefaults;
+    initialKind?: string;
+}) {
     const kinds = defaults.kinds.map((kind) => ({ value: kind, label: kind }));
 
     return (
         <div className="space-y-3">
             <DeskText
                 name="title"
-                label="Lesson title"
+                label="Topic title"
                 required
                 value={module?.title}
             />
             <DeskSelect
                 name="kind"
                 label="Lesson kind"
-                value={module?.kind}
+                value={module?.kind ?? initialKind}
                 options={kinds}
             />
             <DeskArea

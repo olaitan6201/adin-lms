@@ -36,6 +36,7 @@ export function OfferingList({
     offering,
     manage,
     decide,
+    showRoster,
     intake,
     importFeed,
     exportUrl,
@@ -50,6 +51,7 @@ export function OfferingList({
     offering: string | null;
     manage: (offering: DeliveryOffering) => void;
     decide: (offering: DeliveryOffering, action: PublicationAction) => void;
+    showRoster: (offering: DeliveryOffering) => void;
     intake: () => void;
     importFeed: () => void;
     exportUrl: string;
@@ -69,7 +71,10 @@ export function OfferingList({
 
     /** Publication entries come from the server links, so the menu never offers a refused transition. */
     function rowActions(record: DeliveryOffering): ActionItem[] {
-        const items: ActionItem[] = [{ label: 'Manage', icon: 'edit', onSelect: () => manage(record) }];
+        const items: ActionItem[] = [
+            { label: 'Manage', icon: 'edit', onSelect: () => manage(record) },
+            { label: 'Roster', icon: 'users', onSelect: () => showRoster(record) },
+        ];
 
         if (record.publish !== null) {
             items.push({ label: 'Publish', icon: 'check', onSelect: () => decide(record, 'publish') });

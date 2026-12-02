@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { router } from '@inertiajs/react';
 import { Register, useDesk } from '@/components/registry/Desk';
 import { Action } from '@/components/ui/controls/Action';
 import type { DeliveryOffering } from '@/types/registry/delivery';
@@ -11,7 +11,7 @@ import { confirmPublication, type PublicationAction } from './OfferingPublicatio
 import { RosterFeedForm } from './RosterFeedForm';
 import type { DeliveryIntakeData } from './intakeTypes';
 import { copySourcesUrl, copyStructureUrl, intakeRoutes } from './intakeTypes';
-import { RosterIngestion } from './RosterIngestion';
+import { OfferingRoster } from './OfferingRoster';
 
 export function DeliveryRegister({
     pipeline,
@@ -28,7 +28,6 @@ export function DeliveryRegister({
 }: DeliveryIntakeData) {
     const desk = useDesk();
     const urls = intakeRoutes(routes);
-    const [tab, setTab] = useState(roster === null ? 0 : 1);
 
     function intake() {
         desk.show({
@@ -85,6 +84,23 @@ export function DeliveryRegister({
         confirmPublication(desk, offering, action);
     }
 
+    /**
+     * The roster of one offering is a read, so it opens in the drawer rather than on a surface of its own.
+     * The desk already serves that read for the reference it is given, so the drawer asks for it and the
+     * body follows the prop back in instead of carrying a second copy of the rows.
+     */
+    function showRoster(offering: DeliveryOffering) {
+        router.reload({
+            only: ['roster'],
+            data: { offering: offering.external ?? offering.id },
+        });
+        desk.show({
+            title: offering.title ?? offering.external ?? 'Offering roster',
+            subtitle: `${offering.term ?? 'No term set'} · learners consumed from the registrar feed`,
+            body: <OfferingRoster offering={offering} />,
+        });
+    }
+
     return (
         <Register
             eyebrow="Course delivery"
@@ -99,38 +115,26 @@ export function DeliveryRegister({
                     New offering
                 </Action>
             }
-            tabs={[['Offerings', total], ['Roster']]}
-            active={tab}
-            select={setTab}
             overlay={desk.overlay}
         >
             {receipt && <DeliveryReceipt text={receipt} />}
-            {tab === 0 && (
-                <>
-                    <DeliveryPipeline pipeline={pipeline} />
-                    <OfferingList
-                        offerings={offerings}
-                        pagination={pagination}
-                        total={total}
-                        state={state}
-                        filters={filters}
-                        choices={choices}
-                        routes={urls}
-                        offering={roster?.offering.id ?? null}
-                        manage={manage}
-                        decide={decide}
-                        intake={intake}
-                        importFeed={importFeed}
-                        exportUrl={transfer.export}
-                    />
-                </>
-            )}
-            {tab === 1 && (
-                <RosterIngestion
-                    routes={urls}
-                    roster={roster}
-                />
-            )}
+            <DeliveryPipeline pipeline={pipeline} />
+            <OfferingList
+                offerings={offerings}
+                pagination={pagination}
+                total={total}
+                state={state}
+                filters={filters}
+                choices={choices}
+                routes={urls}
+                offering={roster?.offering.id ?? null}
+                manage={manage}
+                decide={decide}
+                showRoster={showRoster}
+                intake={intake}
+                importFeed={importFeed}
+                exportUrl={transfer.export}
+            />
         </Register>
     );
 }

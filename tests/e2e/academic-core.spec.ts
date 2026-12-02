@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -7,6 +7,17 @@ import { academicPathwayFixture } from './academic-core-pathway-fixture';
 const workspace = '/admin/academic-core';
 const catalogueSection = 'Course catalogue';
 const curriculumSection = 'Curriculum versions';
+
+async function exportCatalogue(page: Page, info: TestInfo) {
+    const downloading = page.waitForEvent('download');
+    await page.getByRole('link', { name: 'Export curriculum', exact: true }).click();
+    const file = await downloading;
+    const path = info.outputPath(file.suggestedFilename());
+    await file.saveAs(path);
+    const lines = (await readFile(path, 'utf8')).trim().split(/\r?\n/);
+
+    return { filename: file.suggestedFilename(), lines };
+}
 
 function sectionPattern(label: string) {
     return new RegExp(`^${label} \\d+$`);
@@ -50,16 +61,11 @@ test('reads the catalogue, its second page and a programme version', async ({ pa
     await expect(page.getByRole('button', { name: 'Add course', exact: true })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'New curriculum version', exact: true })).toHaveCount(0);
 
-    const downloading = page.waitForEvent('download');
-    await page.getByRole('link', { name: 'Export curriculum', exact: true }).click();
-    const file = await downloading;
-    expect(file.suggestedFilename()).toBe('curriculum-catalogue.csv');
-    const path = info.outputPath(file.suggestedFilename());
-    await file.saveAs(path);
-    const lines = (await readFile(path, 'utf8')).split(/\r?\n/);
-    expect(lines[0]).toBe('Code,Title,Units,Level,Semester,Type,Prerequisite,State');
-    expect(lines.some((line) => line.startsWith(`${course},`))).toBe(true);
-    expect(lines.some((line) => line.startsWith('QA-SORT-22,'))).toBe(true);
+    const unfiltered = await exportCatalogue(page, info);
+    expect(unfiltered.filename).toBe('curriculum-catalogue.csv');
+    expect(unfiltered.lines[0]).toBe('Code,Title,Units,Level,Semester,Type,Prerequisite,State');
+    expect(unfiltered.lines.some((line) => line.startsWith(`${course},`))).toBe(true);
+    expect(unfiltered.lines.some((line) => line.startsWith('QA-SORT-22,'))).toBe(true);
 
     const catalogue = await showSection(page, catalogueSection);
     const courseRow = catalogue.getByRole('row').filter({ hasText: course });
@@ -90,6 +96,13 @@ test('reads the catalogue, its second page and a programme version', async ({ pa
     await expect(catalogue.getByRole('row').filter({ hasText: course })).toBeVisible();
     await expect(catalogue.getByText('1 course', { exact: true })).toBeVisible();
     await expect(catalogue.getByRole('row').filter({ hasText: 'QA-SORT-22' })).toHaveCount(0);
+
+    const filtered = await exportCatalogue(page, info);
+    expect(filtered.lines[0]).toBe('Code,Title,Units,Level,Semester,Type,Prerequisite,State');
+    expect(filtered.lines).toHaveLength(2);
+    expect(filtered.lines[1].startsWith(`${course},`)).toBe(true);
+    expect(filtered.lines.some((line) => line.startsWith('QA-SORT-22,'))).toBe(false);
+
     await page.screenshot({ path: info.outputPath('academic-core-catalogue-filters.png'), animations: 'disabled' });
 
     await catalogue.getByRole('button', { name: 'Filters' }).click();

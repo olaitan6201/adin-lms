@@ -295,4 +295,30 @@ final class ReferenceOptions
             ])
             ->all();
     }
+
+    /**
+     * The same staff records keyed by the lecturer uuid an allocation row stores, for the delivery
+     * desk pickers that write an allocation rather than name a staff number.
+     *
+     * @return list<array{value: string, label: string, description: string|null}>
+     */
+    public function lecturerChoices(string $query): array
+    {
+        return Lecturer::query()
+            ->join('users', 'users.id', '=', 'lecturers.user_id')
+            ->join('departments', 'departments.id', '=', 'lecturers.department_id')
+            ->where(function (Builder $builder) use ($query): void {
+                LikeSearch::contains($builder, 'lecturers.staff_number', $query);
+                LikeSearch::contains($builder, 'users.full_name', $query, or: true);
+            })
+            ->orderBy('users.full_name')
+            ->limit(20)
+            ->get(['lecturers.id', 'lecturers.staff_number', 'users.full_name', 'departments.name as department'])
+            ->map(fn (Lecturer $lecturer): array => [
+                'value' => $lecturer->id,
+                'label' => $lecturer->full_name,
+                'description' => trim($lecturer->staff_number.' · '.$lecturer->department, ' ·'),
+            ])
+            ->all();
+    }
 }

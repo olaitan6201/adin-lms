@@ -18,6 +18,11 @@ class Offering extends DomainModel
         return $this->hasMany(Enrolment::class);
     }
 
+    public function allocations(): HasMany
+    {
+        return $this->hasMany(TeachingAllocation::class);
+    }
+
     protected function casts(): array
     {
         return [
@@ -45,5 +50,11 @@ class Offering extends DomainModel
     public function copiedFrom(): BelongsTo
     {
         return $this->belongsTo(Offering::class, 'copied_from');
+    }
+
+    /** The lecturer who answers for this offering; also carried as an allocation row. */
+    public function leadLecturer(): BelongsTo
+    {
+        return $this->belongsTo(Lecturer::class, 'lead_lecturer_id');
     }
 }

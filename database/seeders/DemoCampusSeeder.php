@@ -65,6 +65,7 @@ class DemoCampusSeeder extends Seeder
             $offering = $this->fixture(Offering::class, ['external_offering_id' => "DEMO-{$code}-2026-1"], [
                 'curriculum_course_id' => $entry->id, 'semester_id' => $semester->id, 'section' => 'A',
                 'delivery_mode' => 'blended', 'status' => 'published', 'approved_by' => $curriculum->approved_by, 'approved_at' => now(),
+                'lead_lecturer_id' => $lecturer->id,
             ]);
             $this->fixture(TeachingAllocation::class, ['lecturer_id' => $lecturer->id, 'offering_id' => $offering->id]);
             if ($code === 'CSC101') {

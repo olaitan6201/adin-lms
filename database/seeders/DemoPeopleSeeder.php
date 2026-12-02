@@ -168,6 +168,26 @@ final class DemoPeopleSeeder extends Seeder
         }
 
         $this->store($rows);
+        $this->nameLeads($rows['teaching_allocations']);
+    }
+
+    /**
+     * The first lecturer allocated to an offering answers for it, so the delivery drawer shows a
+     * lead on a seeded campus instead of an empty field on every row.
+     *
+     * @param  list<array<string, mixed>>  $allocations
+     */
+    private function nameLeads(array $allocations): void
+    {
+        $leads = [];
+
+        foreach ($allocations as $allocation) {
+            $leads[$allocation['offering_id']] ??= $allocation['lecturer_id'];
+        }
+
+        foreach ($leads as $offeringId => $lecturerId) {
+            DB::table('offerings')->where('id', $offeringId)->update(['lead_lecturer_id' => $lecturerId]);
+        }
     }
 
     /** @param array<string, list<array<string, mixed>>> $rows */

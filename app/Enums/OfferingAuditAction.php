@@ -9,6 +9,7 @@ enum OfferingAuditAction: string
 {
     case OfferingCreated = 'delivery.offering.created';
     case StructureCopied = 'delivery.structure.copied';
+    case AllocationUpdated = 'delivery.allocation.updated';
 
     /** Shared with the registrar feed importer: the wire value of existing reconciliation rows. */
     case RosterFeedReconciled = 'feed.reconciled';

@@ -23,7 +23,7 @@ final class LecturerOverviewMarking
             return ['rows' => [], 'awaiting' => 0, 'new' => 0];
         }
 
-        $awaiting = (clone $this->awaiting($offeringIds))->count();
+        $awaiting = $this->awaitingCount($offeringIds);
         $new = (clone $this->awaiting($offeringIds))
             ->where('v.submitted_at', '>=', now()->subDay())
             ->count();
@@ -36,9 +36,19 @@ final class LecturerOverviewMarking
 
         return [
             'rows' => $this->rows($versions),
-            'awaiting' => (int) $awaiting,
+            'awaiting' => $awaiting,
             'new' => (int) $new,
         ];
+    }
+
+    /** Latest submission versions with no score, counted without loading their rows. */
+    public function awaitingCount(array $offeringIds): int
+    {
+        if ($offeringIds === []) {
+            return 0;
+        }
+
+        return (int) (clone $this->awaiting($offeringIds))->count();
     }
 
     /** @param list<string> $offeringIds */

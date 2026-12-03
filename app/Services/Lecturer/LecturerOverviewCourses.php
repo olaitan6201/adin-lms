@@ -3,6 +3,7 @@
 namespace App\Services\Lecturer;
 
 use App\Enums\OfferingDeliveryMode;
+use App\Enums\OfferingStatus;
 use App\Models\Offering;
 use App\Models\User;
 use App\Services\Insights\InsightScope;
@@ -53,6 +54,8 @@ final class LecturerOverviewCourses
                 'enrolled' => $registered,
                 'completion' => $registered === 0 ? null : (int) round(100 * $completed / $registered),
                 'openHref' => null,
+                'state' => $offering->status->value,
+                'stateLabel' => $this->stateLabel($offering->status),
             ];
         }
 
@@ -117,6 +120,16 @@ final class LecturerOverviewCourses
         }
 
         return $semester->session->label.': semester '.$semester->position;
+    }
+
+    private function stateLabel(OfferingStatus $status): string
+    {
+        return match ($status) {
+            OfferingStatus::Draft => 'Draft',
+            OfferingStatus::Published => 'Published',
+            OfferingStatus::Unpublished => 'Unpublished',
+            OfferingStatus::Archived => 'Archived',
+        };
     }
 
     private function mode(?string $value): ?string

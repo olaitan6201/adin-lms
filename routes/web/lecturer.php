@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Lecturer\CoursesController;
 use App\Http\Controllers\Lecturer\OverviewController;
 use Illuminate\Support\Facades\Route;
 
@@ -7,4 +8,7 @@ Route::middleware(['auth', 'lecturer'])->prefix('lecturer')->name('lecturer.')->
     Route::get('overview', OverviewController::class)
         ->middleware('cache.headers:private;no_store')
         ->name('overview');
+    Route::get('courses', CoursesController::class)
+        ->middleware('cache.headers:private;no_store')
+        ->name('courses');
 });

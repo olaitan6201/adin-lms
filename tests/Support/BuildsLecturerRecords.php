@@ -5,6 +5,7 @@ namespace Tests\Support;
 use App\Enums\Assessment\ItemKind;
 use App\Enums\Assessment\ModerationStatus;
 use App\Enums\OfferingDeliveryMode;
+use App\Enums\OfferingStatus;
 use App\Models\AssessmentItem;
 use App\Models\AssessmentScore;
 use App\Models\Assignment;
@@ -27,11 +28,17 @@ use Illuminate\Support\Carbon;
 
 trait BuildsLecturerRecords
 {
-    private function offering(Semester $term, string $code, string $title, OfferingDeliveryMode $mode): Offering
-    {
+    private function offering(
+        Semester $term,
+        string $code,
+        string $title,
+        OfferingDeliveryMode $mode,
+        OfferingStatus $status = OfferingStatus::Draft,
+    ): Offering {
         return Offering::factory()->create([
             'semester_id' => $term->id,
             'delivery_mode' => $mode->value,
+            'status' => $status->value,
             'curriculum_course_id' => CurriculumCourse::factory()->create([
                 'course_id' => Course::factory()->create(['code' => $code])->id,
                 'title' => $title,

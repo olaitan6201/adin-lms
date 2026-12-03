@@ -54,18 +54,20 @@ class AcademicNavigation
         /** @var bool $student */
         $student = $user->student()->exists();
         $guardian = $permissions->contains(fn ($grant) => $grant->role === 'guardian');
+        $isLecturer = $user->lecturer()->exists();
 
         /** @var bool $calendar */
         $calendar = $student || $oversight || $institution->intersect([
             'courses.read_own', 'roster.read', 'academics.manage', 'offerings.manage',
             'examinations.manage', 'curriculum.edit', 'curriculum.approve', 'compliance.read', 'operations.manage',
-        ])->isNotEmpty() || $user->lecturer()->exists();
+        ])->isNotEmpty() || $isLecturer;
 
         $managesStructure = $institution->contains('academics.manage');
         $readsCurriculum = $institution->intersect(['curriculum.edit', 'curriculum.approve', 'compliance.read'])->isNotEmpty();
 
         return array_values(
             array_filter([
+                $this->link('Dashboard', 'lecturer.overview', $isLecturer),
                 $institution->contains('examinations.manage')
                     ? ['label' => 'Examinations office', 'href' => route('assessment.office', [], false)]
                     : null,

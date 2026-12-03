@@ -4,15 +4,18 @@ namespace Database\Seeders;
 
 use App\Enums\Assessment\ItemKind;
 use App\Enums\Assessment\RoundingRule;
+use App\Enums\EnrolmentStatus;
 use App\Enums\Learning\ClassStatus;
 use App\Models\AssessmentItem;
 use App\Models\Assignment;
 use App\Models\ClassSession;
+use App\Models\Enrolment;
 use App\Models\Forum;
 use App\Models\Gradebook;
 use App\Models\GradeBoundary;
 use App\Models\GradingPolicy;
 use App\Models\Offering;
+use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use LogicException;
@@ -26,26 +29,29 @@ final class DemoTeachingWeekSeeder extends Seeder
         }
 
         DB::transaction(function (): void {
-            $course = Offering::where('external_offering_id', 'DEMO-CSC101-2026-1')->sole();
-            $this->assignment($course);
+            $policy = $this->policy();
+            $first = Offering::where('external_offering_id', 'DEMO-CSC101-2026-1')->sole();
+            $firstAssignment = $this->assignment($first, $policy);
 
             Forum::firstOrCreate([
-                'offering_id' => $course->id,
+                'offering_id' => $first->id,
                 'title' => 'Computing seminar',
             ]);
 
             ClassSession::firstOrCreate([
-                'offering_id' => $course->id,
+                'offering_id' => $first->id,
                 'title' => 'Algorithms in everyday life',
             ], [
                 'status' => ClassStatus::Scheduled,
                 'starts_at' => now()->addDay()->setTime(9, 0),
                 'ends_at' => now()->addDay()->setTime(10, 0),
             ]);
+
+            $this->extend($first, $firstAssignment, $policy);
         });
     }
 
-    private function assignment(Offering $course): void
+    private function policy(): GradingPolicy
     {
         $policy = GradingPolicy::firstOrCreate([
             'name' => 'Demo teaching week',
@@ -59,18 +65,23 @@ final class DemoTeachingWeekSeeder extends Seeder
             ], ['grade' => $grade]);
         }
 
+        return $policy;
+    }
+
+    private function assignment(Offering $course, GradingPolicy $policy, string $title = 'Computing reflection', string $instructions = 'Choose one everyday task. Describe its inputs, the steps and the result.'): Assignment
+    {
         $book = Gradebook::firstOrCreate(['offering_id' => $course->id], ['policy_id' => $policy->id]);
         $item = AssessmentItem::firstOrCreate([
             'gradebook_id' => $book->id,
-            'title' => 'Computing reflection',
+            'title' => $title,
         ], [
             'kind' => ItemKind::Assignment,
             'weight_percent' => 100,
             'maximum_score' => 10,
         ]);
 
-        Assignment::firstOrCreate(['item_id' => $item->id], [
-            'instructions' => 'Choose one everyday task. Describe its inputs, the steps and the result.',
+        return Assignment::firstOrCreate(['item_id' => $item->id], [
+            'instructions' => $instructions,
             'opens_at' => now()->subDay(),
             'due_at' => now()->addDays(2),
             'closes_at' => now()->addDays(3),
@@ -80,5 +91,40 @@ final class DemoTeachingWeekSeeder extends Seeder
             'editable' => true,
             'group_work' => false,
         ]);
+    }
+
+    /**
+     * The populated demo campus carries enough learners for a queue, released results and a real
+     * "this week" figure; the minimal two-learner fixture keeps its single assignment untouched.
+     */
+    private function extend(Offering $first, Assignment $firstAssignment, GradingPolicy $policy): void
+    {
+        $registered = Enrolment::where('offering_id', $first->id)
+            ->where('status', EnrolmentStatus::Registered->value)
+            ->count();
+        if ($registered < 10) {
+            return;
+        }
+
+        $second = Offering::where('external_offering_id', 'DEMO-CSC102-2026-1')->sole();
+        $submitter = User::where('email', 'lecturer@demo.example.test')->first();
+        if ($submitter === null) {
+            return;
+        }
+
+        $secondAssignment = $this->assignment($second, $policy, 'Programming log', 'Record the inputs, steps and output of one small program.');
+        $this->due($firstAssignment);
+        $this->due($secondAssignment);
+
+        app(DemoTeachingWeekContent::class)->seed($first, $firstAssignment, $second, $secondAssignment, $policy, $submitter);
+    }
+
+    private function due(Assignment $assignment): void
+    {
+        $assignment->forceFill([
+            'opens_at' => now()->subDays(10),
+            'due_at' => now()->subDays(3),
+            'closes_at' => now()->subDays(2),
+        ])->save();
     }
 }

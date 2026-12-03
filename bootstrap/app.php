@@ -3,6 +3,7 @@
 use App\Http\Middleware\ClearHistoryAtSessionBoundary;
 use App\Http\Middleware\EnsureActiveAccount;
 use App\Http\Middleware\EnsureAdminAccess;
+use App\Http\Middleware\EnsureLecturerAccess;
 use App\Http\Middleware\EnsureSessionSecurity;
 use App\Http\Responses\PortalAccessError;
 use Illuminate\Foundation\Application;
@@ -27,6 +28,7 @@ return Application::configure(basePath: dirname(__DIR__))
             __DIR__.'/../routes/web/insights.php',
             __DIR__.'/../routes/web/integrations.php',
             __DIR__.'/../routes/web/learning.php',
+            __DIR__.'/../routes/web/lecturer.php',
             __DIR__.'/../routes/web/operations.php',
             __DIR__.'/../routes/web/people.php',
         ],
@@ -34,7 +36,10 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->alias(['admin' => EnsureAdminAccess::class]);
+        $middleware->alias([
+            'admin' => EnsureAdminAccess::class,
+            'lecturer' => EnsureLecturerAccess::class,
+        ]);
         $middleware->web(append: [
             ClearHistoryAtSessionBoundary::class,
             EnsureActiveAccount::class,

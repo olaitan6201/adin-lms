@@ -3,6 +3,7 @@
 use App\Http\Controllers\CourseController;
 use App\Http\Controllers\CourseSearchController;
 use App\Http\Controllers\Learning\CheckInController;
+use App\Http\Controllers\Learning\ClassQuestionController;
 use App\Http\Controllers\Learning\ClassroomController;
 use App\Http\Controllers\Learning\ContentController;
 use App\Http\Controllers\Learning\RegisterController;
@@ -50,6 +51,12 @@ Route::middleware('auth')->prefix('courses/{offering}/learning')->name('learning
     Route::post('classes/{session?}', [ClassroomController::class, 'save'])->name('classes.save');
     Route::post('classes/{session}/marks', [RegisterController::class, 'store'])->name('marks');
     Route::get('classes/{session}/register', [RegisterController::class, 'export'])->name('export');
+    Route::prefix('classes/{session}/questions')->name('questions.')->controller(ClassQuestionController::class)
+        ->whereUuid(['offering', 'session'])->middleware('cache.headers:private;no_store')->group(function (): void {
+            Route::get('/', 'index')->middleware('throttle:60,1')->name('index');
+            Route::post('/', 'store')->middleware('throttle:20,1')->name('store');
+            Route::patch('{question}', 'update')->whereUuid('question')->middleware('throttle:30,1')->name('update');
+        });
 });
 
 Route::middleware(['auth', 'throttle:60,1'])->prefix('courses/{offering}/scorm')

@@ -1,7 +1,8 @@
-import { EditorContent, useEditor, type Editor } from '@tiptap/react';
-import StarterKit from '@tiptap/starter-kit';
 import { Markdown } from '@tiptap/markdown';
+import { EditorContent, useEditor } from '@tiptap/react';
+import StarterKit from '@tiptap/starter-kit';
 import { useEffect, useId, useImperativeHandle, useState, type Ref } from 'react';
+import { RichTextToolbar } from './RichTextToolbar';
 
 export type RichTextFieldHandle = {
     insertHeading: (title: string) => void;
@@ -16,52 +17,6 @@ type RichTextFieldProps = {
     onChange?: (markdown: string) => void;
     ref?: Ref<RichTextFieldHandle>;
 };
-
-type Tool = {
-    label: string;
-    text: string;
-    format: string;
-    run: (editor: Editor) => void;
-    active: (editor: Editor) => boolean;
-};
-
-const tools: Tool[] = [
-    {
-        label: 'Bold',
-        text: 'B',
-        format: 'font-bold',
-        run: (editor) => editor.chain().focus().toggleBold().run(),
-        active: (editor) => editor.isActive('bold'),
-    },
-    {
-        label: 'Italic',
-        text: 'I',
-        format: 'italic',
-        run: (editor) => editor.chain().focus().toggleItalic().run(),
-        active: (editor) => editor.isActive('italic'),
-    },
-    {
-        label: 'Heading',
-        text: 'H2',
-        format: 'text-[11px] font-semibold tracking-wide',
-        run: (editor) => editor.chain().focus().toggleHeading({ level: 2 }).run(),
-        active: (editor) => editor.isActive('heading', { level: 2 }),
-    },
-    {
-        label: 'Bullet list',
-        text: '• List',
-        format: '',
-        run: (editor) => editor.chain().focus().toggleBulletList().run(),
-        active: (editor) => editor.isActive('bulletList'),
-    },
-    {
-        label: 'Numbered list',
-        text: '1. List',
-        format: '',
-        run: (editor) => editor.chain().focus().toggleOrderedList().run(),
-        active: (editor) => editor.isActive('orderedList'),
-    },
-];
 
 export function RichTextField({
     name,
@@ -137,26 +92,13 @@ export function RichTextField({
                 {label}
             </span>
             <div className="rich-text-field">
-                <div className="rich-text-toolbar" role="toolbar" aria-label={`${label} formatting`}>
-                    {tools.map((tool) => {
-                        const active = editor !== null && tool.active(editor);
-
-                        return (
-                            <button
-                                key={tool.label}
-                                type="button"
-                                className={`btn btn-sm ${tool.format} ${active ? 'btn-dark' : 'btn-outline'}`}
-                                aria-label={tool.label}
-                                aria-pressed={active}
-                                title={tool.label}
-                                onClick={() => editor && tool.run(editor)}
-                            >
-                                {tool.text}
-                            </button>
-                        );
-                    })}
+                <RichTextToolbar editor={editor} label={label} />
+                <div className="rich-text-body">
+                    <EditorContent editor={editor} />
+                    {markdown === '' && (
+                        <span className="rich-text-placeholder">Start writing…</span>
+                    )}
                 </div>
-                <EditorContent editor={editor} />
             </div>
             {hint && (
                 <span id={hintId} className="hint">

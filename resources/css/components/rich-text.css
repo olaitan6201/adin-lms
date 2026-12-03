@@ -1,6 +1,6 @@
 @layer components {
   .rich-text-field {
-    @apply overflow-hidden rounded-lg border border-ink-200 bg-white;
+    @apply overflow-hidden rounded-lg border border-ink-200 bg-white shadow-sm;
   }
 
   .rich-text-field:focus-within {
@@ -8,11 +8,31 @@
   }
 
   .rich-text-toolbar {
-    @apply flex flex-wrap items-center gap-1.5 border-b border-ink-100 px-2 py-1.5;
+    @apply flex flex-wrap items-center gap-1 border-b border-ink-100 bg-ink-50 px-2 py-1.5;
+  }
+
+  .rich-text-group {
+    @apply flex items-center gap-0.5 border-l border-ink-200/70 pl-1 first:border-l-0 first:pl-0;
+  }
+
+  .rich-text-tool {
+    @apply inline-flex h-7 w-7 items-center justify-center rounded-md text-ink-500 transition-colors hover:bg-white hover:text-ink-900 disabled:pointer-events-none disabled:opacity-35;
+  }
+
+  .rich-text-tool.is-active {
+    @apply bg-brand-50 text-brand-700 ring-1 ring-inset ring-brand-200;
+  }
+
+  .rich-text-body {
+    @apply relative;
   }
 
   .rich-text-surface {
-    @apply min-h-[160px] px-3 py-2 text-sm leading-relaxed text-ink-800 focus:outline-none;
+    @apply min-h-[220px] px-4 py-3 text-sm leading-7 text-ink-800 focus:outline-none;
+  }
+
+  .rich-text-placeholder {
+    @apply pointer-events-none absolute left-4 top-3 text-sm text-ink-400;
   }
 
   .rich-text-surface > * + * {
@@ -20,7 +40,11 @@
   }
 
   .rich-text-surface h2 {
-    @apply mt-4 text-[15px] font-semibold text-ink-900;
+    @apply mt-4 text-base font-semibold text-ink-900;
+  }
+
+  .rich-text-surface blockquote {
+    @apply border-l-2 border-ink-200 pl-3 italic text-ink-600;
   }
 
   .rich-text-surface ul {
@@ -29,6 +53,10 @@
 
   .rich-text-surface ol {
     @apply list-decimal pl-5;
+  }
+
+  .rich-text-surface code {
+    @apply rounded bg-ink-100 px-1 py-0.5 font-mono text-[0.85em] text-ink-800;
   }
 
   .rich-text-surface a {
@@ -41,5 +69,14 @@
 
   .rich-text-surface em {
     @apply italic;
+  }
+
+  .rich-text-surface s,
+  .rich-text-surface del {
+    @apply text-ink-500;
+  }
+
+  .rich-text-surface hr {
+    @apply my-4 border-ink-100;
   }
 }

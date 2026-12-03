@@ -1,3 +1,4 @@
+import { Link } from '@inertiajs/react';
 import type { ClassSession } from '@/types/learning/study';
 import { Badge } from '@/components/ui/data-display/Badge';
 import { Card } from '@/components/ui/layout/Card';
@@ -24,14 +25,24 @@ export function SessionTable({ liveClasses, openDetails, openSchedule }: {
             {session.state === 'completed' ? 'Completed' : session.state === 'cancelled' ? 'Cancelled' : 'Scheduled'}
         </Badge>,
         <div key="actions" className="flex justify-end gap-1.5">
-            <button
-                type="button"
-                className="btn btn-outline btn-sm"
-                aria-label={`Details: ${session.title}`}
-                onClick={() => openDetails(session.id)}
-            >
-                Details
-            </button>
+            {session.state === 'completed' && session.recordingUrl ? (
+                <Link
+                    className="btn btn-outline btn-sm"
+                    href={session.recordingUrl}
+                    aria-label={`Recording: ${session.title}`}
+                >
+                    Recording
+                </Link>
+            ) : (
+                <button
+                    type="button"
+                    className="btn btn-outline btn-sm"
+                    aria-label={`Details: ${session.title}`}
+                    onClick={() => openDetails(session.id)}
+                >
+                    Details
+                </button>
+            )}
         </div>,
     ]);
     const scheduled = liveClasses.filter((session) => session.state === 'scheduled').length;

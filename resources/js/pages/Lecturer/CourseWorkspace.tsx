@@ -11,7 +11,7 @@ import { PageHeader } from '@/components/ui/layout/PageHeader';
 import { Tabs } from '@/components/ui/navigation/Tabs';
 import type { LecturerWorkspaceData } from '@/types/lecturer/workspace';
 
-export default function CourseWorkspace({ workspace }: { workspace: LecturerWorkspaceData }) {
+export default function CourseWorkspace({ workspace, tab }: { workspace: LecturerWorkspaceData; tab: string | null }) {
     const { header, counts, overview, content, resources, assignments, gradebook, attendance, discussion, note } =
         workspace;
 
@@ -26,6 +26,7 @@ export default function CourseWorkspace({ workspace }: { workspace: LecturerWork
             <div className="space-y-5">
                 <Tabs
                     label="Course workspace"
+                    defaultActive={tab ?? undefined}
                     items={[
                         { id: 'overview', label: 'Overview', content: <OverviewTab overview={overview} /> },
                         {

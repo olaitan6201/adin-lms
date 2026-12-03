@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react';
-import type { ClassSession, Room, Archive, SessionDraft } from '@/types/learning/study';
+import type { ClassSession, Recording, Room, Archive, SessionDraft } from '@/types/learning/study';
 import type { OfferingScope, SessionSave } from '@/types/learning/classroom';
 import { Action } from '@/components/ui/controls/Action';
 import { PageHeader } from '@/components/ui/layout/PageHeader';
+import { AttachRecordingDialog } from './AttachRecordingDialog';
 import { ClassroomRegister } from './ClassroomRegister';
 import { LeaveGuardDialog } from './LeaveGuardDialog';
 import { SessionDrawer, type ClassroomSelection } from './SessionDrawer';
@@ -13,7 +14,7 @@ import { Note } from './Parts';
 import { ClassroomSaveError } from './classroomRequests';
 import { useSessionDepartureGuard } from './useSessionDepartureGuard';
 
-export default function Classroom({ liveClasses, room, archive, save, offeringLookup, offeringScope, persisted }: {
+export default function Classroom({ liveClasses, room, archive, save, offeringLookup, offeringScope, persisted, description, attendanceTarget, onAttachRecording }: {
     liveClasses: ClassSession[];
     room: Room | null;
     archive: Archive;
@@ -21,12 +22,16 @@ export default function Classroom({ liveClasses, room, archive, save, offeringLo
     offeringLookup?: string;
     offeringScope?: OfferingScope | null;
     persisted?: boolean;
+    description?: string;
+    attendanceTarget?: ClassSession;
+    onAttachRecording?: (session: ClassSession, recordingId: string) => Promise<void>;
 }) {
     const [panel, setPanel] = useState<{ selection: ClassroomSelection; open: boolean }>({
         selection: { kind: 'schedule' },
         open: false,
     });
     const [register, setRegister] = useState<ClassSession | null>(null);
+    const [attach, setAttach] = useState<Recording | null>(null);
     const [busy, setBusy] = useState(false);
     const [errors, setErrors] = useState<Record<string, string>>({});
     const saving = useRef(false);
@@ -86,11 +91,18 @@ export default function Classroom({ liveClasses, room, archive, save, offeringLo
             <PageHeader
                 eyebrow={offeringScope ? `Classroom · ${offeringScope.label}` : 'Classroom'}
                 title="Live classroom"
-                description="Schedule live classes, announce times and links, and capture attendance and participation alongside asynchronous material."
+                description={description ?? 'Schedule live classes, announce times and links, and capture attendance and participation alongside asynchronous material.'}
                 actions={
-                    <Action icon="plus" variant="primary" onClick={openSchedule}>
-                        Schedule class
-                    </Action>
+                    <>
+                        {attendanceTarget?.attendanceDataUrl && (
+                            <Action icon="chart" variant="outline" onClick={() => openAttendance(attendanceTarget)}>
+                                Attendance report
+                            </Action>
+                        )}
+                        <Action icon="plus" variant="primary" onClick={openSchedule}>
+                            Schedule class
+                        </Action>
+                    </>
                 }
             />
             <div className="space-y-5">
@@ -99,10 +111,10 @@ export default function Classroom({ liveClasses, room, archive, save, offeringLo
                     openRegister={liveSession?.attendanceDataUrl ? () => openAttendance(liveSession) : undefined}
                 />
                 <SessionTable liveClasses={liveClasses} openDetails={openDetails} openSchedule={openSchedule} />
-                <Recordings archive={archive} />
+                <Recordings archive={archive} onAttach={onAttachRecording ? setAttach : undefined} />
                 <Note tone="sky">
-                    Jitsi and Daily rooms play inside this classroom; Google Meet, Zoom and custom links open with
-                    their provider. Each class keeps its own attendance register.
+                    Conferencing is vendor neutral. A session can run on any provider that issues a meeting link,
+                    and every session keeps its own attendance and participation record.
                 </Note>
             </div>
             <SessionDrawer
@@ -121,6 +133,15 @@ export default function Classroom({ liveClasses, room, archive, save, offeringLo
             />
             {register !== null && register.attendanceDataUrl && (
                 <ClassroomRegister session={register} close={closeAttendance} />
+            )}
+            {attach !== null && onAttachRecording && (
+                <AttachRecordingDialog
+                    key={attach.id}
+                    recording={attach}
+                    sessions={liveClasses}
+                    close={() => setAttach(null)}
+                    attach={onAttachRecording}
+                />
             )}
             <LeaveGuardDialog
                 open={departure.pending !== null}

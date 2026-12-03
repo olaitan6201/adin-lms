@@ -87,6 +87,7 @@ export type ClassSession = {
     recordingLookup?: string;
     attendanceUrl?: string | null;
     attendanceDataUrl?: string | null;
+    attachUrl?: string | null;
     questionsUrl?: string;
     contentUrl?: string | null;
 };

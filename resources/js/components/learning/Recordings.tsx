@@ -5,7 +5,7 @@ import { Card } from '@/components/ui/layout/Card';
 import { Table } from '@/components/ui/data-display/Table';
 import { StudyIcon } from './Parts';
 
-export function Recordings({ archive }: { archive: Archive }) {
+export function Recordings({ archive, onAttach }: { archive: Archive; onAttach?: (recording: Recording) => void }) {
     const { openDrawer } = useWorkspaceOverlays();
 
     function showDetails(recording: Recording) {
@@ -52,12 +52,22 @@ export function Recordings({ archive }: { archive: Archive }) {
             <button type="button" className="btn btn-outline btn-sm" onClick={() => showTranscript(recording)}>
                 Transcript
             </button>
+            {onAttach && (
+                <button
+                    type="button"
+                    className="btn btn-outline btn-sm"
+                    aria-label={`Attach recording: ${recording.title}`}
+                    onClick={() => onAttach(recording)}
+                >
+                    Attach
+                </button>
+            )}
         </div>,
     ]);
 
     return (
         <Card
-            className="[&_th:last-child]:w-[180px]"
+            className={onAttach ? '[&_th:last-child]:w-[240px]' : '[&_th:last-child]:w-[180px]'}
             title="Recordings and asynchronous material"
             subtitle="Transcripts where captions are available"
         >

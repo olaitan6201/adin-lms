@@ -38,16 +38,23 @@ function modeCell(mode: string | null): ReactNode {
     return <Badge tone="slate">{mode}</Badge>;
 }
 
-function workspaceCell(row: LecturerCourseListRow): ReactNode {
-    if (row.openHref === null) {
+function actionCell(row: LecturerCourseListRow): ReactNode {
+    if (row.openHref === null && row.classroomHref === null) {
         return null;
     }
 
     return (
-        <div className="flex justify-end">
-            <Action size="sm" href={row.openHref} aria-label={`Open workspace for ${row.code}`}>
-                Workspace
-            </Action>
+        <div className="flex justify-end gap-1.5">
+            {row.classroomHref !== null && (
+                <Action size="sm" href={row.classroomHref} aria-label={`Open live classroom for ${row.code}`}>
+                    Live classroom
+                </Action>
+            )}
+            {row.openHref !== null && (
+                <Action size="sm" href={row.openHref} aria-label={`Open workspace for ${row.code}`}>
+                    Workspace
+                </Action>
+            )}
         </div>
     );
 }
@@ -74,7 +81,7 @@ function courseCells(rows: readonly LecturerCourseListRow[], openable: boolean):
 
     return cells.map((rowCells, index) => [
         ...rowCells,
-        <span key="workspace">{workspaceCell(rows[index])}</span>,
+        <span key="actions">{actionCell(rows[index])}</span>,
     ]);
 }
 
@@ -102,7 +109,7 @@ function countBadges(counts: { courses: number; students: number }, courseBadge:
 }
 
 export function AllocatedCourses({ courses, semester, counts, courseBadge, studentBadge, progressBasis }: AllocatedCoursesProps) {
-    const openable = courses.some((course) => course.openHref !== null);
+    const openable = courses.some((course) => course.openHref !== null || course.classroomHref !== null);
     const columns = openable
         ? ['Course', 'Students', 'Mode', 'State', 'Learner progress', '']
         : ['Course', 'Students', 'Mode', 'State', 'Learner progress'];

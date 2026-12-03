@@ -13,6 +13,7 @@ export type LecturerCourseListRow = {
     enrolled: number;
     completion: number | null;
     openHref: string | null;
+    classroomHref: string | null;
 };
 
 /** A header destination for the courses screen; null means the action is not offered. */

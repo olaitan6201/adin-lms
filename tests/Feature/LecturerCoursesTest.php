@@ -65,6 +65,7 @@ class LecturerCoursesTest extends TestCase
         $this->assertSame(['CRS101', 'CRS102', 'CRS103', 'CRS104'], array_column($data['courses'], 'code'));
         $this->assertSame([
             'id', 'code', 'title', 'term', 'mode', 'enrolled', 'completion', 'openHref', 'state', 'stateLabel',
+            'classroomHref',
         ], array_keys($data['courses'][0]));
         $this->assertSame(['Online', 'Blended', 'Face to face', 'Online'], array_column($data['courses'], 'mode'));
         $this->assertSame(['Published', 'Draft', 'Unpublished', 'Archived'], array_column($data['courses'], 'stateLabel'));
@@ -75,6 +76,7 @@ class LecturerCoursesTest extends TestCase
         $this->assertSame('2026/2027 · Semester 1', $data['courses'][0]['term']);
         foreach ($data['courses'] as $course) {
             $this->assertSame(route('lecturer.courses.show', $course['id'], false), $course['openHref']);
+            $this->assertSame(route('lecturer.classroom', $course['id'], false), $course['classroomHref']);
         }
     }
 

@@ -23,7 +23,7 @@ export function useReferenceResults(visible: boolean): ReferenceResults {
         if (node === null) {
             return;
         }
-        setLayer(node.closest('dialog'));
+        setLayer(node.closest('dialog, [role="dialog"]'));
     }
 
     useEffect(() => {

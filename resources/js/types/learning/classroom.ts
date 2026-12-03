@@ -40,9 +40,6 @@ export type Recording = {
     views: string | number;
     transcript: string | null;
     resourceUrl?: string | null;
-    attachmentUrl?: string | null;
-    moduleId?: string;
-    modules: { id: string; title: string }[];
 };
 
 export type Archive = { recordings: Recording[] };
@@ -89,6 +86,7 @@ export type ClassSession = {
     recordingUrl?: string | null;
     recordingLookup?: string;
     attendanceUrl?: string | null;
+    attendanceDataUrl?: string | null;
     questionsUrl?: string;
     contentUrl?: string | null;
 };

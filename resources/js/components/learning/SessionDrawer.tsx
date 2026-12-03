@@ -18,9 +18,10 @@ type Props = {
     persisted?: boolean;
     busy: boolean;
     errors: Record<string, string>;
+    openAttendance?: (session: ClassSession) => void;
 };
 
-export function SessionDrawer({ selection, session, open, closeSession, ...editor }: Props) {
+export function SessionDrawer({ selection, session, open, closeSession, openAttendance, ...editor }: Props) {
     const scheduling = selection.kind === 'schedule';
     const editable = scheduling || Boolean(session?.details);
     const origin = useRef<HTMLElement | null>(null);
@@ -67,7 +68,12 @@ export function SessionDrawer({ selection, session, open, closeSession, ...edito
                     </button>
                 </div>
                 {editable ? (
-                    <SessionDefinition {...editor} session={session} close={closeSession} />
+                    <SessionDefinition
+                        {...editor}
+                        session={session}
+                        close={closeSession}
+                        openAttendance={openAttendance}
+                    />
                 ) : (
                     <p className="p-5">No session definition is available for this class.</p>
                 )}

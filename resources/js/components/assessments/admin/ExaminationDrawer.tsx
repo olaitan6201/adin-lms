@@ -1,7 +1,7 @@
 import { Action } from '@/components/ui/controls/Action';
 import { Badge } from '@/components/ui/data-display/Badge';
-import { Card } from '@/components/ui/layout/Card';
 import { Table } from '@/components/ui/data-display/Table';
+import { Section } from '@/components/registry/Section';
 import { Drawer } from '../Drawer';
 import { Details } from '../RecordDetails';
 import { useCbtRecord } from './useCbtRecord';
@@ -22,7 +22,7 @@ export function ExaminationDrawer({ exam, close }: { exam: CbtExam; close: () =>
                 <p role="status">Loading blueprint…</p>
             ) : (
                 <>
-                    <Card title="Access and release">
+                    <Section title="Access and release" defaultOpen>
                         <Details
                             items={[
                                 ['Window', `${data.opensAt} – ${data.closesAt}`],
@@ -35,8 +35,11 @@ export function ExaminationDrawer({ exam, close }: { exam: CbtExam; close: () =>
                                 ['Accommodations', String(data.accommodations)],
                             ]}
                         />
-                    </Card>
-                    <Card title="Blueprint" subtitle={`Total ${data.maximum} marks`} bodyClassName="p-0">
+                    </Section>
+                    <Section
+                        title="Blueprint"
+                        summary={`${data.slots.length} slots · ${data.maximum} marks`}
+                    >
                         <Table
                             columns={['Slot', 'Question', 'Points']}
                             rowKeys={data.slots.map((slot) => slot.id)}
@@ -50,10 +53,13 @@ export function ExaminationDrawer({ exam, close }: { exam: CbtExam; close: () =>
                                 </span>,
                             ])}
                         />
-                    </Card>
-                    <Card title="Attempt papers" subtitle="The paper drawn for each attempt is kept as issued" bodyClassName="p-0">
+                    </Section>
+                    <Section
+                        title="Attempt papers"
+                        summary={data.attempts.length === 0 ? 'No attempts yet' : `${data.attempts.length} papers`}
+                    >
                         {data.attempts.length === 0 ? (
-                            <p className="p-4 text-sm text-ink-500">No candidate has started this sitting.</p>
+                            <p className="text-sm text-ink-500">No candidate has started this sitting.</p>
                         ) : (
                             <Table
                                 columns={['Candidate', 'Paper', 'Started', 'State']}
@@ -73,7 +79,7 @@ export function ExaminationDrawer({ exam, close }: { exam: CbtExam; close: () =>
                                 ])}
                             />
                         )}
-                    </Card>
+                    </Section>
                 </>
             )}
             <div className="flex justify-end">

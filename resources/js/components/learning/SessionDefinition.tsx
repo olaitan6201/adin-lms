@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Card } from '@/components/ui/layout/Card';
+import { Section } from '@/components/registry/Section';
 import { useWorkspaceOverlays } from '@/layouts/workspace/WorkspaceOverlays';
 import type { ClassSession, SessionDraft } from '@/types/learning/study';
 import type { OfferingScope } from '@/types/learning/classroom';
@@ -7,7 +7,19 @@ import { SessionBasics } from './SessionBasics';
 import { SessionOptions } from './SessionOptions';
 import { SessionResources } from './SessionResources';
 
-export function SessionDefinition({ session, save, close, offeringLookup, offeringScope, persisted, busy, errors }: {
+const definitionFields = [
+    'title',
+    'offering',
+    'date',
+    'start',
+    'duration',
+    'meetingProvider',
+    'meetingLink',
+    'announcement',
+    'status',
+];
+
+export function SessionDefinition({ session, save, close, offeringLookup, offeringScope, persisted, busy, errors, openAttendance }: {
     session?: ClassSession;
     save: (draft: SessionDraft) => void;
     close: () => void;
@@ -16,6 +28,7 @@ export function SessionDefinition({ session, save, close, offeringLookup, offeri
     persisted?: boolean;
     busy: boolean;
     errors: Record<string, string>;
+    openAttendance?: (session: ClassSession) => void;
 }) {
     const { confirm } = useWorkspaceOverlays();
     const [draft, setDraft] = useState<SessionDraft>(() => ({
@@ -71,6 +84,8 @@ export function SessionDefinition({ session, save, close, offeringLookup, offeri
     const label = persisted
         ? draft.announcement === 'none' ? 'Save' : 'Save and announce'
         : 'Save locally';
+    const summary = session ? `${draft.course} · ${draft.date} · ${draft.start}` : 'New session';
+    const invalid = definitionFields.some((field) => Boolean(errors[field]));
 
     return (
         <form className="flex min-h-0 flex-1 flex-col" onSubmit={submit} aria-busy={busy}>
@@ -81,7 +96,12 @@ export function SessionDefinition({ session, save, close, offeringLookup, offeri
                     </div>
                 )}
                 <fieldset disabled={busy} className="min-w-0 space-y-4">
-                    <Card title="Session definition">
+                    <Section
+                        title="Session definition"
+                        summary={summary}
+                        invalid={invalid}
+                        defaultOpen
+                    >
                         <div className="space-y-3">
                             <p className="text-sm text-ink-500">
                                 {persisted
@@ -95,8 +115,8 @@ export function SessionDefinition({ session, save, close, offeringLookup, offeri
                             />
                             <SessionOptions {...fields} />
                         </div>
-                    </Card>
-                    <SessionResources {...fields} />
+                    </Section>
+                    <SessionResources {...fields} openAttendance={openAttendance} />
                 </fieldset>
             </div>
             <div className="flex flex-wrap justify-end gap-2 border-t border-ink-100 p-4">

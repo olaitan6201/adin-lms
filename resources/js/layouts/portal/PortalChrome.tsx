@@ -1,11 +1,13 @@
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { Icon } from '@/components/icons/Icon';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import type { LinkPicker } from '@/types/navigation/shell';
 import { useWorkspaceShell } from '../workspace/shellModel';
 import { useWorkspaceOverlays } from '../workspace/WorkspaceOverlays';
 import { PortalRail } from './PortalRail';
 import { PortalTopbar } from './PortalTopbar';
 import { ConnectionStatus } from './ConnectionStatus';
+import { TargetPicker } from './TargetPicker';
 
 export function PortalChrome({ path, title, children }: {
     path: string;
@@ -15,6 +17,7 @@ export function PortalChrome({ path, title, children }: {
     const { brand, live } = useWorkspaceShell();
     const { close } = useWorkspaceOverlays();
     const [open, setOpen] = useState(false);
+    const [picker, setPicker] = useState<LinkPicker | null>(null);
     const main = useRef<HTMLElement>(null);
     const closeButton = useRef<HTMLButtonElement>(null);
     const navigated = useRef(false);
@@ -56,6 +59,15 @@ export function PortalChrome({ path, title, children }: {
         closeButton.current?.focus();
     }
 
+    function openPicker(next: LinkPicker) {
+        setPicker(next);
+    }
+
+    function openPickerFromMenu(next: LinkPicker) {
+        setOpen(false);
+        setPicker(next);
+    }
+
     function restoreFocusAfterNavigation(event: Event) {
         if (navigated.current) {
             event.preventDefault();
@@ -80,6 +92,7 @@ export function PortalChrome({ path, title, children }: {
                 <PortalRail
                     path={path}
                     onNavigate={() => setOpen(false)}
+                    onPick={openPickerFromMenu}
                     close={
                         <SheetClose
                             ref={closeButton}
@@ -100,7 +113,7 @@ export function PortalChrome({ path, title, children }: {
                 {live ? 'Skip to content' : 'Skip to main content'}
             </a>
             <aside className="rail hidden lg:flex" aria-label="Primary navigation">
-                <PortalRail path={path} />
+                <PortalRail path={path} onPick={openPicker} />
             </aside>
             <div className="flex min-w-0 flex-1 flex-col lg:pl-[var(--rail-w)]">
                 <PortalTopbar
@@ -122,6 +135,7 @@ export function PortalChrome({ path, title, children }: {
                     </div>
                 </Content>
             </div>
+            <TargetPicker picker={picker} close={() => setPicker(null)} />
         </div>
     );
 }

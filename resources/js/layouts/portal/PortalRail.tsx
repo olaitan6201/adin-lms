@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
 import { Icon } from '@/components/icons/Icon';
 import type { ReactNode } from 'react';
+import type { LinkPicker } from '@/types/navigation/shell';
 import { InstallPortal } from './InstallPortal';
 import { SidebarNavigation } from './SidebarNavigation';
 import { useWorkspaceShell } from '../workspace/shellModel';
@@ -62,10 +63,12 @@ export function PortalRail({
     path,
     close,
     onNavigate,
+    onPick,
 }: {
     path: string;
     close?: ReactNode;
     onNavigate?: () => void;
+    onPick?: (picker: LinkPicker) => void;
 }) {
     const { brand, live } = useWorkspaceShell();
     const home = live?.home ?? '/portal';
@@ -85,7 +88,7 @@ export function PortalRail({
             {live?.signedIn && live.account && (
                 <IdentityCard name={live.account.name} role={live.account.role} href={live.profile} />
             )}
-            <SidebarNavigation path={path} onNavigate={onNavigate} />
+            <SidebarNavigation path={path} onNavigate={onNavigate} onPick={onPick} />
             {live?.signedIn && (
                 <footer className="portal-rail-footer">
                     <div>

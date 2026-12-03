@@ -1,4 +1,3 @@
-import { Link } from '@inertiajs/react';
 import type { ClassSession } from '@/types/learning/study';
 import { Badge } from '@/components/ui/data-display/Badge';
 import { Card } from '@/components/ui/layout/Card';
@@ -33,9 +32,6 @@ export function SessionTable({ liveClasses, openDetails, openSchedule }: {
             >
                 Details
             </button>
-            {session.recordingUrl && (
-                <Link className="btn btn-outline btn-sm" href={session.recordingUrl}>Recording</Link>
-            )}
         </div>,
     ]);
     const scheduled = liveClasses.filter((session) => session.state === 'scheduled').length;

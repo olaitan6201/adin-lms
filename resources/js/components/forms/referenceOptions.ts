@@ -12,6 +12,8 @@ export type ReferenceOption = {
     value: string;
     label: string;
     description: string | null;
+    /** The record uuid when the write value is an external code, so a picker can build a path link. */
+    record?: string;
 };
 
 export type ReferenceOptionStatus = 'idle' | 'loading' | 'ready' | 'error';

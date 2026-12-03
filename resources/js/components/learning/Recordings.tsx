@@ -4,10 +4,9 @@ import { useWorkspaceOverlays } from '@/layouts/workspace/WorkspaceOverlays';
 import { Card } from '@/components/ui/layout/Card';
 import { Table } from '@/components/ui/data-display/Table';
 import { StudyIcon } from './Parts';
-import { RecordingAttachment } from './RecordingAttachment';
 
 export function Recordings({ archive }: { archive: Archive }) {
-    const { openDrawer, close, notify } = useWorkspaceOverlays();
+    const { openDrawer } = useWorkspaceOverlays();
 
     function showDetails(recording: Recording) {
         openDrawer({
@@ -22,23 +21,6 @@ export function Recordings({ archive }: { archive: Archive }) {
             title: `Transcript: ${recording.title}`,
             description: `${recording.course} · ${recording.date}`,
             content: <p className="whitespace-pre-wrap break-words">{recording.transcript || 'No transcript has been provided.'}</p>,
-        });
-    }
-
-    function attach(recording: Recording) {
-        if (!recording.attachmentUrl) {
-            return;
-        }
-
-        function saved() {
-            close();
-            notify('Recording attachment saved.');
-        }
-
-        openDrawer({
-            title: `Attach: ${recording.title}`,
-            description: `${recording.course} · ${recording.date}`,
-            content: <RecordingAttachment recording={recording} saved={saved} cancel={close} />,
         });
     }
 
@@ -70,15 +52,6 @@ export function Recordings({ archive }: { archive: Archive }) {
             <button type="button" className="btn btn-outline btn-sm" onClick={() => showTranscript(recording)}>
                 Transcript
             </button>
-            <button
-                type="button"
-                className="btn btn-outline btn-sm"
-                disabled={!recording.attachmentUrl}
-                title={recording.attachmentUrl ? undefined : 'Attachment is unavailable without course content-write access.'}
-                onClick={() => attach(recording)}
-            >
-                Attach
-            </button>
         </div>,
     ]);
 
@@ -86,7 +59,7 @@ export function Recordings({ archive }: { archive: Archive }) {
         <Card
             className="[&_th:last-child]:w-[180px]"
             title="Recordings and asynchronous material"
-            subtitle="Linked to the module they belong to, with transcripts where captions are available"
+            subtitle="Transcripts where captions are available"
         >
             <Table
                 columns={['Recording', 'Length', 'Views', 'Actions']}

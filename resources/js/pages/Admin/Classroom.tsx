@@ -4,14 +4,13 @@ import { useWorkspaceOverlays } from '@/layouts/workspace/WorkspaceOverlays';
 import type { OfferingScope } from '@/types/learning/classroom';
 import type { Archive, ClassSession, Room, SessionDraft } from '@/types/learning/study';
 
-export default function AdminClassroom({ sessions, room, archive, store, offeringLookup, scope, attendanceUrl }: {
+export default function AdminClassroom({ sessions, room, archive, store, offeringLookup, scope }: {
     sessions: ClassSession[];
     room: Room | null;
     archive: Archive;
     store: string;
     offeringLookup: string;
     scope: OfferingScope | null;
-    attendanceUrl?: string | null;
 }) {
     const { notify } = useWorkspaceOverlays();
 
@@ -41,7 +40,6 @@ export default function AdminClassroom({ sessions, room, archive, store, offerin
             save={persist}
             offeringLookup={offeringLookup}
             offeringScope={scope}
-            attendanceUrl={attendanceUrl}
             persisted
         />
     );

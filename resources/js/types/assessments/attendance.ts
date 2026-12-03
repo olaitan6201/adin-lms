@@ -46,5 +46,4 @@ export type Register = {
     participants: RosterLearner[];
     store: string;
     code: string;
-    close: string;
 };

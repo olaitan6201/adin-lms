@@ -1,10 +1,17 @@
-import type { WorkspaceShellModel } from '@/types/navigation/shell';
+import type { LinkPicker, WorkspaceShellModel } from '@/types/navigation/shell';
 import { adminIcon } from '../portal/adminIcons';
 import { navigationGroups, type Destination } from '../portal/navigationGroups';
 
+type AdminLink = {
+    label: string;
+    href: string;
+    icon: string;
+    picker?: LinkPicker;
+};
+
 type AdminGroup = {
     label: string;
-    links: { label: string; href: string; icon: string }[];
+    links: AdminLink[];
 };
 
 export type PortalProps = {
@@ -26,11 +33,18 @@ export function liveWorkspaceShell(props: PortalProps): WorkspaceShellModel {
     const groups = adminGroups.length
         ? adminGroups.map(({ label, links }) => ({
               label,
-              links: links.map(({ href, label: text, icon }) => ({ href, label: text, Icon: adminIcon(icon) })),
+              links: links.map(({ href, label: text, icon, picker }) => ({
+                  href,
+                  label: text,
+                  Icon: adminIcon(icon),
+                  picker,
+              })),
           }))
         : navigationGroups(signedIn, props.academicLinks ?? [], home).map(({ label, links }) => ({
               label,
-              links: links.flatMap(({ href, label, Icon }) => href ? [{ href, label, Icon }] : []),
+              links: links.flatMap(({ href, label: text, Icon, picker }) => (
+                  href ? [{ href, label: text, Icon, picker }] : []
+              )),
           }));
 
     return {

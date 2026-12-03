@@ -15,6 +15,7 @@ import {
     Target,
     Timer,
     TrendingUp,
+    Upload,
     Users,
     Video,
     type LucideIcon,
@@ -37,6 +38,7 @@ const icons: Record<string, LucideIcon> = {
     target: Target,
     timer: Timer,
     trend: TrendingUp,
+    upload: Upload,
     users: Users,
     video: Video,
 };

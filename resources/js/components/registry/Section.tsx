@@ -31,7 +31,7 @@ export function Section({ title, subtitle, summary, invalid = false, defaultOpen
                             {subtitle && <span className="card-subtitle block">{subtitle}</span>}
                         </span>
                         {summary && (
-                            <span className="max-w-[45%] text-end text-[12px] text-ink-500 group-data-[state=open]:hidden">
+                            <span className="max-w-[45%] truncate text-end text-[12px] text-ink-500 group-data-[state=open]:hidden">
                                 {summary}
                             </span>
                         )}

@@ -20,6 +20,20 @@ export type CrestSource =
         href: '/brand/adin/crest.svg#crest-art';
     };
 
+/** A rail entry that needs a record before it has a destination to visit. */
+export type LinkPicker = {
+    param: 'offering' | 'course' | 'session';
+    lookup: string;
+    template: string;
+};
+
+export type WorkspaceLink = {
+    href: string;
+    label: string;
+    Icon: LucideIcon;
+    picker?: LinkPicker;
+};
+
 export type WorkspaceShellModel = {
     brand: {
         name: string;
@@ -33,7 +47,7 @@ export type WorkspaceShellModel = {
     identities?: Record<WorkspaceRole, { name: string }>;
     notices: readonly ShellNotice[];
     live?: {
-        groups: { label: string; links: { href: string; label: string; Icon: LucideIcon }[] }[];
+        groups: { label: string; links: WorkspaceLink[] }[];
         account: { name: string; role: string } | null;
         home: string;
         notifications?: string;

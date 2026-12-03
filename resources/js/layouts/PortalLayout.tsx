@@ -39,7 +39,8 @@ export function PortalLayout({ children }: { children: ReactNode }) {
     const model = liveWorkspaceShell(props);
     const destination = model.live?.groups
         .flatMap(group => group.links)
-        .find(link => link.href === path);
+        .filter(link => path === link.href || path.startsWith(`${link.href}/`))
+        .sort((a, b) => b.href.length - a.href.length)[0];
     const segments = component.split('/');
     const componentName = segments.at(-1) ?? '';
     const componentLabel = componentName.replace(/([a-z])([A-Z])/g, '$1 $2');

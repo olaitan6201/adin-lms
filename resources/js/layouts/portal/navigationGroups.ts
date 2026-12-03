@@ -23,9 +23,12 @@ import {
     type LucideIcon,
 } from 'lucide-react';
 
+import type { LinkPicker } from '@/types/navigation/shell';
+
 export type Destination = {
     label: string;
-    href: string
+    href: string;
+    picker?: LinkPicker;
 };
 
 const deskSections: Record<string, string> = {
@@ -66,7 +69,16 @@ function deskLinks(links: Destination[], section: string) {
         .map(link => ({ ...link, Icon: deskIcons[link.href] }));
 }
 
-export function navigationGroups(signedIn: boolean, academicLinks: Destination[], home: string) {
+export type NavigationGroup = {
+    label: string;
+    links: { label: string; href: string | undefined; Icon: LucideIcon; picker?: LinkPicker }[];
+};
+
+export function navigationGroups(
+    signedIn: boolean,
+    academicLinks: Destination[],
+    home: string,
+): NavigationGroup[] {
     const routes = document.body.dataset;
     const supplied = (path: string) => academicLinks.find(link => link.href === path)?.href;
     const registrarHome = supplied('/admin/placements');

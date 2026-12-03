@@ -18,12 +18,16 @@ export function PortalSearch() {
     const [query, setQuery] = useState('');
     const { input, results, focusInput, navigateResults } = usePaletteFocus();
     const panel = useRef<HTMLDivElement>(null);
-    const destinations = (live?.groups ?? []).flatMap(({ label: section, links }) => links.map(({ href, label, Icon: Mark }) => ({
-        href,
-        label,
-        section,
-        mark: <Mark className="size-4" aria-hidden="true" />,
-    })));
+    const destinations = (live?.groups ?? []).flatMap(({ label: section, links }) => links.flatMap(({ href, label, Icon: Mark, picker }) => (
+        picker
+            ? []
+            : [{
+                href,
+                label,
+                section,
+                mark: <Mark className="size-4" aria-hidden="true" />,
+            }]
+    )));
     const normalizedQuery = query.trim()
         .toLowerCase();
     const matches = destinations

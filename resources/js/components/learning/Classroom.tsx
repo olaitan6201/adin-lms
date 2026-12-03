@@ -3,30 +3,34 @@ import type { ClassSession, Room, Archive, SessionDraft } from '@/types/learning
 import type { OfferingScope, SessionSave } from '@/types/learning/classroom';
 import { Action } from '@/components/ui/controls/Action';
 import { PageHeader } from '@/components/ui/layout/PageHeader';
+import { ClassroomRegister } from './ClassroomRegister';
+import { LeaveGuardDialog } from './LeaveGuardDialog';
 import { SessionDrawer, type ClassroomSelection } from './SessionDrawer';
 import { SessionTable } from './SessionTable';
 import { Recordings } from './Recordings';
 import { LiveRoom } from './LiveRoom';
 import { Note } from './Parts';
 import { ClassroomSaveError } from './classroomRequests';
+import { useSessionDepartureGuard } from './useSessionDepartureGuard';
 
-export default function Classroom({ liveClasses, room, archive, save, offeringLookup, offeringScope, attendanceUrl, persisted }: {
+export default function Classroom({ liveClasses, room, archive, save, offeringLookup, offeringScope, persisted }: {
     liveClasses: ClassSession[];
     room: Room | null;
     archive: Archive;
     save: SessionSave;
     offeringLookup?: string;
     offeringScope?: OfferingScope | null;
-    attendanceUrl?: string | null;
     persisted?: boolean;
 }) {
     const [panel, setPanel] = useState<{ selection: ClassroomSelection; open: boolean }>({
         selection: { kind: 'schedule' },
         open: false,
     });
+    const [register, setRegister] = useState<ClassSession | null>(null);
     const [busy, setBusy] = useState(false);
     const [errors, setErrors] = useState<Record<string, string>>({});
     const saving = useRef(false);
+    const departure = useSessionDepartureGuard(room !== null);
     const { selection, open } = panel;
     const session = selection.kind === 'details' ? liveClasses.find((row) => row.id === selection.sessionId) : undefined;
 
@@ -44,6 +48,15 @@ export default function Classroom({ liveClasses, room, archive, save, offeringLo
         if (!saving.current) {
             setPanel((current) => ({ ...current, open: false }));
         }
+    }
+
+    function openAttendance(next: ClassSession) {
+        setPanel((current) => ({ ...current, open: false }));
+        setRegister(next);
+    }
+
+    function closeAttendance() {
+        setRegister(null);
     }
 
     async function saveSession(draft: SessionDraft) {
@@ -74,16 +87,9 @@ export default function Classroom({ liveClasses, room, archive, save, offeringLo
                 title="Live classroom"
                 description="Schedule live classes, announce times and links, and capture attendance and participation alongside asynchronous material."
                 actions={
-                    <>
-                        {attendanceUrl && (
-                            <Action icon="chart" variant="outline" href={attendanceUrl}>
-                                Attendance report
-                            </Action>
-                        )}
-                        <Action icon="plus" variant="primary" onClick={openSchedule}>
-                            Schedule class
-                        </Action>
-                    </>
+                    <Action icon="plus" variant="primary" onClick={openSchedule}>
+                        Schedule class
+                    </Action>
                 }
             />
             <div className="space-y-5">
@@ -107,6 +113,17 @@ export default function Classroom({ liveClasses, room, archive, save, offeringLo
                 persisted={persisted}
                 busy={busy}
                 errors={errors}
+                openAttendance={openAttendance}
+            />
+            {register !== null && register.attendanceDataUrl && (
+                <ClassroomRegister session={register} close={closeAttendance} />
+            )}
+            <LeaveGuardDialog
+                open={departure.pending !== null}
+                sessionTitle={room?.title ?? ''}
+                url={departure.pending?.url.href ?? null}
+                cancel={departure.cancel}
+                proceed={departure.proceed}
             />
         </main>
     );

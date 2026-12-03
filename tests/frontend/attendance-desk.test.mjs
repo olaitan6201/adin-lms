@@ -18,18 +18,26 @@ before(async () => {
 });
 after(() => server?.close());
 
-// Literal empty props only: the desk must not reach for a substitute record when it has nothing to show.
+// Literal props only: the desk must not reach for a substitute record when it has nothing to show.
 const empty = {
-    attendanceSessions: [],
+    session: {
+        id: 'session-1',
+        course: 'CSC101',
+        title: 'Live class',
+        date: '1 January 2026',
+        time: '09:00',
+        method: 'In person',
+        state: 'scheduled',
+        present: 0,
+        absent: 0,
+        excused: 0,
+    },
     learners: [],
     bands: [],
     sessionCount: 0,
-    register: null,
-    busy: false,
-    errors: {},
 };
 
-test('the attendance desk shows its empty registers instead of a sample class', async () => {
+test('the attendance desk shows its empty history instead of a sample class', async () => {
     const { default: AttendanceDesk } = await server.ssrLoadModule('/resources/js/components/assessments/AttendanceDesk.tsx');
     const html = renderToStaticMarkup(createElement(AttendanceDesk, empty));
     assert.match(html, /No records to display/);
@@ -38,13 +46,13 @@ test('the attendance desk shows its empty registers instead of a sample class', 
     assert.doesNotMatch(html, /(?:NaN|Infinity|undefined)/);
 });
 
-test('the attendance desk disables opening a register it does not have', async () => {
+test('the attendance desk scopes itself to the class it was opened for', async () => {
     const { default: AttendanceDesk } = await server.ssrLoadModule('/resources/js/components/assessments/AttendanceDesk.tsx');
     const html = renderToStaticMarkup(createElement(AttendanceDesk, empty));
-    const label = html.indexOf('Open register');
-    assert.ok(label > -1, 'Expected the register action on an empty desk');
-    const button = html.slice(html.lastIndexOf('<button', label), label);
-    assert.match(button, /\sdisabled=/);
+    assert.match(html, /Live class/);
+    assert.match(html, /CSC101/);
+    assert.doesNotMatch(html, /Open register/);
+    assert.doesNotMatch(html, /<dialog\b/);
 });
 
 async function verification(props) {

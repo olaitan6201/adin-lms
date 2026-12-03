@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\AccountGrantReferenceController;
 use App\Http\Controllers\Admin\AccountGrantsController;
 use App\Http\Controllers\Admin\AssignmentDeskController;
 use App\Http\Controllers\Admin\AttendanceDeskController;
+use App\Http\Controllers\Admin\AttendanceSessionOptions;
 use App\Http\Controllers\Admin\CalendarDeskController;
 use App\Http\Controllers\Admin\CbtDeskController;
 use App\Http\Controllers\Admin\ClassroomDeskController;
@@ -17,10 +18,12 @@ use App\Http\Controllers\Admin\CommunicationDeskController;
 use App\Http\Controllers\Admin\ContentDeskController;
 use App\Http\Controllers\Admin\ContentUploadController;
 use App\Http\Controllers\Admin\CourseDeskController;
+use App\Http\Controllers\Admin\CourseOptions;
 use App\Http\Controllers\Admin\CurriculumDeskController;
 use App\Http\Controllers\Admin\DeliveryDeskController;
 use App\Http\Controllers\Admin\DeliveryLinksController;
 use App\Http\Controllers\Admin\GradebookDeskController;
+use App\Http\Controllers\Admin\OfferingOptions;
 use App\Http\Controllers\Admin\OverviewController;
 use App\Http\Controllers\Admin\PlacementDeskController;
 use App\Http\Controllers\Admin\QualityController;
@@ -89,13 +92,14 @@ Route::middleware(['auth', 'admin'])->group(function (): void {
                 });
             });
             Route::get('uploads', [ContentUploadController::class, 'page'])->middleware('can:view-admin-content')->name('admin.uploads');
+            Route::get('offerings', OfferingOptions::class)->middleware(['can:view-admin-content', 'throttle:60,1'])->name('admin.offerings');
+            Route::get('course/options', CourseOptions::class)->middleware(['can:view-admin-content', 'throttle:60,1'])->name('admin.course.options');
             Route::get('course/{course}', [CourseDeskController::class, 'index'])->whereUuid('course')->middleware('can:view-admin-content')->name('admin.course');
             Route::prefix('classroom')->name('admin.classroom')->controller(ClassroomDeskController::class)->middleware('can:manage-delivery-links')->group(function (): void {
-                Route::get('/', 'index')->name('');
                 Route::get('offerings', ClassroomOfferingOptions::class)->middleware('throttle:60,1')->name('.offerings');
                 Route::get('offerings/{offering}/recordings', [ClassroomRecordingController::class, 'index'])->whereUuid('offering')->middleware('throttle:60,1')->name('.recordings');
-                Route::post('recordings/{material}/attach', [ClassroomRecordingController::class, 'store'])->whereUuid('material')->middleware('throttle:30,1')->name('.recordings.attach');
-                Route::post('/{session?}', 'store')->whereUuid('session')->middleware('throttle:30,1')->name('.store');
+                Route::get('{offering}', 'index')->whereUuid('offering')->name('');
+                Route::post('{offering}/{session?}', 'store')->whereUuid(['offering', 'session'])->middleware('throttle:30,1')->name('.store');
             });
             Route::prefix('communication')->name('admin.communication')->controller(CommunicationDeskController::class)->middleware('can:view-admin-communication')->group(function (): void {
                 Route::get('/', 'index')->name('');
@@ -154,8 +158,9 @@ Route::middleware(['auth', 'admin'])->group(function (): void {
 
 Route::prefix('admin')->middleware(['auth', 'cache.headers:private;no_store', 'can:view-admin-assessments'])->group(function (): void {
     Route::prefix('attendance')->name('admin.attendance')->controller(AttendanceDeskController::class)->group(function (): void {
-        Route::get('/', 'index')->name('');
+        Route::get('sessions', AttendanceSessionOptions::class)->middleware('throttle:60,1')->name('.sessions');
         Route::get('{session}/register', 'register')->whereUuid('session')->name('.register');
+        Route::get('{session}/register-data', 'data')->whereUuid('session')->middleware('throttle:60,1')->name('.data');
         Route::post('{session}/register', 'store')->whereUuid('session')->middleware('throttle:30,1')->name('.store');
         Route::post('{session}/code', 'rotateCode')->whereUuid('session')->middleware('throttle:30,1')->name('.code');
     });

@@ -33,7 +33,7 @@ final class AdminAttendanceDeskWritesTest extends TestCase
                 $this->ada->id => ['status' => 'present', 'reason' => null],
                 $this->tunde->id => ['status' => 'excused', 'reason' => 'Approved medical leave'],
             ],
-        ])->assertRedirect('/admin/attendance')->assertSessionHasNoErrors();
+        ])->assertRedirect($this->registerUrl($class))->assertSessionHasNoErrors();
 
         $this->assertDatabaseHas('attendance', [
             'class_id' => $class->id,
@@ -48,13 +48,23 @@ final class AdminAttendanceDeskWritesTest extends TestCase
             'status' => 'excused',
         ]);
         $this->assertSame(2, AuditLog::where('action', 'attendance.recorded')->count());
-        $this->get('/admin/attendance')->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('attendanceSessions.0.present', 1)
-            ->where('attendanceSessions.0.excused', 1)
+        $this->get($this->registerUrl($class))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('session.present', 1)
+            ->where('session.excused', 1)
             ->where('learners.0.percent', 0)
             ->where('learners.0.total', 0)
             ->where('learners.1.percent', 100)
             ->where('sessionCount', 1));
+    }
+
+    public function test_a_save_returns_to_the_classroom_only_when_the_actor_can_open_it(): void
+    {
+        $this->academicUser('super_admin');
+        $class = $this->lesson($this->offering, 'Week 5 seminar');
+
+        $this->post($this->registerUrl($class), [
+            'marks' => [$this->ada->id => ['status' => 'present', 'reason' => null]],
+        ])->assertRedirect($this->classroomUrl($class))->assertSessionHasNoErrors();
     }
 
     public function test_correcting_a_saved_mark_without_a_reason_is_rejected(): void
@@ -70,7 +80,7 @@ final class AdminAttendanceDeskWritesTest extends TestCase
 
         $this->post($this->registerUrl($class), [
             'marks' => [$this->ada->id => ['status' => 'absent', 'reason' => 'Left before the break']],
-        ])->assertRedirect('/admin/attendance')->assertSessionHasNoErrors();
+        ])->assertRedirect($this->registerUrl($class))->assertSessionHasNoErrors();
         $this->assertSame('absent', Attendance::sole()->status->value);
         $this->assertDatabaseHas('audit_logs', [
             'action' => 'attendance.recorded',
@@ -104,8 +114,8 @@ final class AdminAttendanceDeskWritesTest extends TestCase
         ])->assertSessionHasErrors('marks');
 
         $this->assertDatabaseCount('attendance', 0);
-        $this->get('/admin/attendance')->assertInertia(
-            fn (AssertableInertia $page) => $page->where('attendanceSessions.0.state', 'cancelled'),
+        $this->get($this->registerUrl($class))->assertInertia(
+            fn (AssertableInertia $page) => $page->where('session.state', 'cancelled'),
         );
     }
 

@@ -4,7 +4,6 @@ namespace App\Services\Admin;
 
 use App\Models\ClassSession;
 use App\Models\MaterialVersion;
-use App\Models\Module;
 use Illuminate\Support\Collection;
 
 final class ClassroomArchive
@@ -13,7 +12,7 @@ final class ClassroomArchive
      * @param  Collection<int, ClassSession>  $sessions
      * @return list<array<string, mixed>>
      */
-    public function read(Collection $sessions, bool $readContent, bool $writeContent): array
+    public function read(Collection $sessions, bool $readContent): array
     {
         $recorded = $sessions->filter(fn (ClassSession $session): bool => $session->recordingMaterial !== null
             && $session->recordingMaterial->module->offering_id === $session->offering_id)
@@ -24,10 +23,8 @@ final class ClassroomArchive
                 $query->from('material_versions as latest')->selectRaw('max(latest.revision)')
                     ->whereColumn('latest.material_id', 'material_versions.material_id');
             })->get(['id', 'material_id', 'transcript'])->keyBy('material_id') : collect();
-        $modules = $writeContent ? Module::whereIn('offering_id', $recorded->pluck('offering_id'))
-            ->orderBy('position')->orderBy('id')->get(['id', 'offering_id', 'title'])->groupBy('offering_id') : collect();
 
-        return $recorded->map(function (ClassSession $session) use ($versions, $modules, $readContent, $writeContent): array {
+        return $recorded->map(function (ClassSession $session) use ($versions, $readContent): array {
             $material = $session->recordingMaterial;
 
             return [
@@ -41,10 +38,6 @@ final class ClassroomArchive
                 'resourceUrl' => $readContent ? route('admin.content', [
                     'offering' => $session->offering_id, 'tab' => 'resources', 'module' => $material->module_id, 'q' => $material->title,
                 ], absolute: false) : null,
-                'attachmentUrl' => $writeContent ? route('admin.classroom.recordings.attach', ['material' => $material->id], absolute: false) : null,
-                'moduleId' => $material->module_id,
-                'modules' => $modules->get($session->offering_id, collect())
-                    ->map(fn (Module $module): array => $module->only(['id', 'title']))->values()->all(),
             ];
         })->values()->all();
     }

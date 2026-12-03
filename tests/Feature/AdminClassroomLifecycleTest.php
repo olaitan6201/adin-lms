@@ -16,7 +16,7 @@ final class AdminClassroomLifecycleTest extends ClassroomTestCase
         $session = $this->classSession();
         $before = $session->fresh()->getRawOriginal();
 
-        $this->post(route('admin.classroom.store', $session), [
+        $this->post($this->storeUrl($session), [
             ...$this->draft(),
             'offering' => 'DEMO-CSC102-2026-1',
             'title' => 'Wrong offering update',
@@ -32,12 +32,12 @@ final class AdminClassroomLifecycleTest extends ClassroomTestCase
         $this->academicUser();
         $session = $this->classSession();
 
-        $this->post(route('admin.classroom.store', $session), [
+        $this->post($this->storeUrl($session), [
             ...$this->draft(), 'status' => $status,
-        ])->assertSessionHasNoErrors()->assertRedirect('/admin/classroom');
+        ])->assertSessionHasNoErrors()->assertRedirect($this->deskUrl());
 
         $this->assertDatabaseHas('classes', ['id' => $session->id, 'status' => $status]);
-        $this->get('/admin/classroom')->assertInertia(fn (Page $page) => $page
+        $this->get($this->deskUrl())->assertInertia(fn (Page $page) => $page
             ->where('sessions.0.details.status', $status));
     }
 
@@ -47,7 +47,7 @@ final class AdminClassroomLifecycleTest extends ClassroomTestCase
     {
         $this->academicUser();
 
-        $this->post('/admin/classroom', [...$this->draft(), $field => $value])
+        $this->post($this->deskUrl(), [...$this->draft(), $field => $value])
             ->assertSessionHasErrors($field);
 
         $this->assertDatabaseCount('classes', 0);
@@ -62,8 +62,8 @@ final class AdminClassroomLifecycleTest extends ClassroomTestCase
         $draft = $this->draft();
         unset($draft['meetingLink']);
 
-        $this->post(route('admin.classroom.store', $session), $draft)
-            ->assertSessionHasNoErrors()->assertRedirect('/admin/classroom');
+        $this->post($this->storeUrl($session), $draft)
+            ->assertSessionHasNoErrors()->assertRedirect($this->deskUrl());
 
         $this->assertDatabaseHas('classes', [
             'id' => $session->id,
@@ -78,14 +78,14 @@ final class AdminClassroomLifecycleTest extends ClassroomTestCase
     {
         $this->academicUser();
         $session = $this->classSession();
-        $url = route('admin.classroom.store', $session);
+        $url = $this->storeUrl($session);
         $this->post($url, [...$this->draft(), 'announcement' => 'students'])->assertSessionHasNoErrors();
         $this->assertDatabaseCount('notifications', 2);
 
         $this->post($url, [...$this->draft(), 'start' => '12:00'])->assertSessionHasNoErrors();
 
         $this->assertDatabaseCount('notifications', 2);
-        $this->get('/admin/classroom')->assertInertia(fn (Page $page) => $page
+        $this->get($this->deskUrl())->assertInertia(fn (Page $page) => $page
             ->where('sessions.0.details.announcement', 'students'));
     }
 
@@ -94,17 +94,17 @@ final class AdminClassroomLifecycleTest extends ClassroomTestCase
         $this->academicUser();
         $session = $this->classSession();
 
-        $this->post(route('admin.classroom.store', $session), [
+        $this->post($this->storeUrl($session), [
             ...$this->draft(), 'meetingLink' => '', 'clearMeetingLink' => true,
-        ])->assertSessionHasNoErrors()->assertRedirect('/admin/classroom');
+        ])->assertSessionHasNoErrors()->assertRedirect($this->deskUrl());
 
         $this->assertNull($session->fresh()->meeting_url);
     }
 
     public function test_guests_cannot_read_or_schedule_classes(): void
     {
-        $this->get('/admin/classroom')->assertRedirect(route('login'));
-        $this->post('/admin/classroom', $this->draft())->assertRedirect(route('login'));
+        $this->get($this->deskUrl())->assertRedirect(route('login'));
+        $this->post($this->deskUrl(), $this->draft())->assertRedirect(route('login'));
 
         $this->assertDatabaseCount('classes', 0);
     }
@@ -115,7 +115,7 @@ final class AdminClassroomLifecycleTest extends ClassroomTestCase
         $session = $this->classSession(ClassStatus::Cancelled);
         $session->forceFill(['starts_at' => now()->subMinutes(10), 'ends_at' => now()->addMinutes(50)])->save();
 
-        $this->get('/admin/classroom')->assertOk()->assertInertia(fn (Page $page) => $page
+        $this->get($this->deskUrl())->assertOk()->assertInertia(fn (Page $page) => $page
             ->where('room', null)
             ->where('sessions.0.state', 'cancelled'));
 

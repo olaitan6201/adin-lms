@@ -18,8 +18,8 @@ final class AdminClassroomGuardianAnnouncementsTest extends ClassroomTestCase
         $guardian = $this->guardian($admin);
         $this->guardian($admin, consented: false);
 
-        $this->post('/admin/classroom', [...$this->draft(), 'announcement' => 'guardians'])
-            ->assertSessionHasNoErrors()->assertRedirect('/admin/classroom');
+        $this->post($this->deskUrl(), [...$this->draft(), 'announcement' => 'guardians'])
+            ->assertSessionHasNoErrors()->assertRedirect($this->deskUrl());
 
         $this->assertSame([$guardian->id], Notification::pluck('recipient_id')->all());
         $notice = Notification::sole();
@@ -36,7 +36,7 @@ final class AdminClassroomGuardianAnnouncementsTest extends ClassroomTestCase
         Enrolment::where('student_id', $this->person('ada')->student->id)
             ->where('offering_id', $this->offering->id)->update(['status' => 'withdrawn']);
 
-        $this->post('/admin/classroom', [...$this->draft(), 'announcement' => 'guardians'])
+        $this->post($this->deskUrl(), [...$this->draft(), 'announcement' => 'guardians'])
             ->assertSessionHasErrors('announcement');
 
         $this->assertDatabaseCount('classes', 0);
@@ -49,7 +49,7 @@ final class AdminClassroomGuardianAnnouncementsTest extends ClassroomTestCase
         $guardian = $this->guardian($admin);
         GuardianAccess::where('guardian_id', $guardian->id)->update(['revoked_at' => now()]);
 
-        $this->post('/admin/classroom', [...$this->draft(), 'announcement' => 'guardians'])
+        $this->post($this->deskUrl(), [...$this->draft(), 'announcement' => 'guardians'])
             ->assertSessionHasErrors('announcement');
 
         $this->assertDatabaseCount('classes', 0);

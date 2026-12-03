@@ -17,7 +17,11 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 final class ReferenceOptions
 {
     /**
-     * @return list<array{value: string, label: string, description: string|null}>
+     * The reference value stays the external code, which schedules and registers are written against;
+     * record is the offering uuid the desks route on, so a picker can build a path link without a
+     * second lookup.
+     *
+     * @return list<array{value: string, record: string, label: string, description: string|null}>
      */
     public function offerings(string $query): array
     {
@@ -41,6 +45,7 @@ final class ReferenceOptions
             ->get()
             ->map(fn (Offering $offering): array => [
                 'value' => (string) $offering->external_offering_id,
+                'record' => $offering->id,
                 'label' => OfferingLabels::label($offering),
                 'description' => OfferingLabels::description($offering),
             ])

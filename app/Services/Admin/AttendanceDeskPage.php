@@ -9,16 +9,14 @@ use App\Models\Attendance;
 use App\Models\ClassSession;
 use App\Services\Learning\ClassRoster;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Attendance desk reads: class registers, per-student standing and the register being edited.
+ * Attendance desk reads: the class the register URL names, the register being edited and the
+ * institution-wide standing that sits beside it.
  */
 final class AttendanceDeskPage
 {
     private const WINDOW_DAYS = 30;
-
-    private const SESSION_LIMIT = 12;
 
     public function __construct(
         private AttendanceStanding $standing,
@@ -26,55 +24,24 @@ final class AttendanceDeskPage
     ) {}
 
     /** @return array<string, mixed> */
-    public function read(?ClassSession $session = null): array
+    public function read(ClassSession $session): array
     {
         $since = CarbonImmutable::now()->subDays(self::WINDOW_DAYS);
-        $rows = $this->sessions($since);
 
         return [
-            'attendanceSessions' => $rows,
-            'base' => route('admin.attendance', absolute: false),
-            'register' => $session === null ? null : $this->register($session, $rows),
+            'session' => $this->row($this->withCourse($session), $this->tally($session)),
             ...$this->standing->read($since),
         ];
     }
 
-    /** @return list<array<string, mixed>> */
-    private function sessions(CarbonImmutable $since): array
-    {
-        return ClassSession::query()
-            ->with(['offering.curriculumCourse.course:id,code'])
-            ->addSelect([
-                'present' => $this->counter(AttendanceStatus::Present),
-                'absent' => $this->counter(AttendanceStatus::Absent),
-                'excused' => $this->counter(AttendanceStatus::Excused),
-                'manual' => $this->counter(AttendanceMethod::Manual, 'method'),
-                'provider' => $this->counter(AttendanceMethod::Provider, 'method'),
-                'checkin' => $this->counter(AttendanceMethod::CheckIn, 'method'),
-            ])
-            ->where('starts_at', '>=', $since)
-            ->orderByDesc('starts_at')
-            ->limit(self::SESSION_LIMIT)
-            ->get()
-            ->map(fn (ClassSession $session): array => $this->row($session, $this->tally($session)))
-            ->values()
-            ->all();
-    }
-
     /** @return array<string, mixed> */
-    private function register(ClassSession $session, array $rows): array
+    public function registerData(ClassSession $session): array
     {
-        $listed = collect($rows)->firstWhere('id', $session->id);
-
         return [
-            'session' => $listed ?? $this->row(
-                $session->loadMissing('offering.curriculumCourse.course:id,code'),
-                $this->tally($session),
-            ),
+            'session' => $this->row($this->withCourse($session), $this->tally($session)),
             'participants' => $this->participants($session),
             'store' => route('admin.attendance.store', ['session' => $session->id], absolute: false),
             'code' => route('admin.attendance.code', ['session' => $session->id], absolute: false),
-            'close' => route('admin.attendance', absolute: false),
         ];
     }
 
@@ -91,6 +58,11 @@ final class AttendanceDeskPage
                 'mark' => $marks[$learner['value']] ?? '',
             ])
             ->all();
+    }
+
+    private function withCourse(ClassSession $session): ClassSession
+    {
+        return $session->loadMissing('offering.curriculumCourse.course:id,code');
     }
 
     /**
@@ -118,13 +90,6 @@ final class AttendanceDeskPage
         ];
     }
 
-    private function counter(AttendanceStatus|AttendanceMethod $value, string $column = 'status'): Builder
-    {
-        return Attendance::selectRaw('count(*)')
-            ->whereColumn('class_id', 'classes.id')
-            ->where($column, $value->value);
-    }
-
     private function course(ClassSession $session): string
     {
         return $session->offering?->curriculumCourse?->course?->code
@@ -150,17 +115,6 @@ final class AttendanceDeskPage
      */
     private function tally(ClassSession $session): array
     {
-        if ($session->offsetExists('present')) {
-            return [
-                'present' => (int) $session->present,
-                'absent' => (int) $session->absent,
-                'excused' => (int) $session->excused,
-                'manual' => (int) $session->manual,
-                'provider' => (int) $session->provider,
-                'checkin' => (int) $session->checkin,
-            ];
-        }
-
         $marks = Attendance::query()->where('class_id', $session->id)->get(['status', 'method']);
 
         return [

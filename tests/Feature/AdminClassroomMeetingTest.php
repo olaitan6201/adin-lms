@@ -15,14 +15,14 @@ final class AdminClassroomMeetingTest extends ClassroomTestCase
     public function test_a_jitsi_room_is_issued_once_and_survives_edits(): void
     {
         $this->academicUser();
-        $this->post('/admin/classroom', [...$this->draft(), 'meetingProvider' => 'jitsi'])
-            ->assertSessionHasNoErrors()->assertRedirect('/admin/classroom');
+        $this->post($this->deskUrl(), [...$this->draft(), 'meetingProvider' => 'jitsi'])
+            ->assertSessionHasNoErrors()->assertRedirect($this->deskUrl());
 
         $session = ClassSession::sole();
         $this->assertSame('jitsi', $session->meeting_provider?->value);
         $this->assertSame('https://meet.jit.si/'.$session->meeting_room, $session->meeting_url);
 
-        $this->post(route('admin.classroom.store', $session), [
+        $this->post($this->storeUrl($session), [
             ...$this->draft(),
             'meetingProvider' => 'jitsi',
             'title' => 'Renamed seminar',
@@ -38,8 +38,8 @@ final class AdminClassroomMeetingTest extends ClassroomTestCase
         Http::fake(['api.daily.test/*' => Http::response(['url' => 'https://demo.daily.co/adin-room', 'name' => 'adin-room'])]);
         $this->academicUser();
 
-        $this->post('/admin/classroom', [...$this->draft(), 'meetingProvider' => 'daily'])
-            ->assertSessionHasNoErrors()->assertRedirect('/admin/classroom');
+        $this->post($this->deskUrl(), [...$this->draft(), 'meetingProvider' => 'daily'])
+            ->assertSessionHasNoErrors()->assertRedirect($this->deskUrl());
 
         $starts = CarbonImmutable::parse('2026-12-01 09:00', config('app.timezone'));
         Http::assertSent(fn (Request $request): bool => $request['privacy'] === 'public'
@@ -60,7 +60,7 @@ final class AdminClassroomMeetingTest extends ClassroomTestCase
         Http::fake();
         $this->academicUser();
 
-        $this->post('/admin/classroom', [...$this->draft(), 'meetingProvider' => 'daily'])
+        $this->post($this->deskUrl(), [...$this->draft(), 'meetingProvider' => 'daily'])
             ->assertSessionHasErrors('meetingProvider');
 
         $this->assertDatabaseCount('classes', 0);
@@ -73,7 +73,7 @@ final class AdminClassroomMeetingTest extends ClassroomTestCase
         Http::fake(['api.daily.test/*' => Http::response(['error' => 'unavailable'], 500)]);
         $this->academicUser();
 
-        $this->post('/admin/classroom', [...$this->draft(), 'meetingProvider' => 'daily'])
+        $this->post($this->deskUrl(), [...$this->draft(), 'meetingProvider' => 'daily'])
             ->assertSessionHasErrors('meetingProvider');
 
         $this->assertDatabaseCount('classes', 0);
@@ -82,14 +82,14 @@ final class AdminClassroomMeetingTest extends ClassroomTestCase
     public function test_meet_and_zoom_links_must_match_the_provider_host(): void
     {
         $this->academicUser();
-        $this->post('/admin/classroom', [
+        $this->post($this->deskUrl(), [
             ...$this->draft(),
             'meetingProvider' => 'meet',
             'meetingLink' => 'https://example.org/room',
         ])->assertSessionHasErrors('meetingLink');
         $this->assertDatabaseCount('classes', 0);
 
-        $this->post('/admin/classroom', [
+        $this->post($this->deskUrl(), [
             ...$this->draft(),
             'meetingProvider' => 'zoom',
             'meetingLink' => 'https://us02web.zoom.us/j/912345',
@@ -103,10 +103,10 @@ final class AdminClassroomMeetingTest extends ClassroomTestCase
     public function test_clearing_a_meeting_removes_the_provider_and_room(): void
     {
         $this->academicUser();
-        $this->post('/admin/classroom', [...$this->draft(), 'meetingProvider' => 'jitsi'])->assertSessionHasNoErrors();
+        $this->post($this->deskUrl(), [...$this->draft(), 'meetingProvider' => 'jitsi'])->assertSessionHasNoErrors();
         $session = ClassSession::sole();
 
-        $this->post(route('admin.classroom.store', $session), [
+        $this->post($this->storeUrl($session), [
             ...$this->draft(),
             'meetingProvider' => null,
             'meetingLink' => '',
@@ -122,10 +122,10 @@ final class AdminClassroomMeetingTest extends ClassroomTestCase
     public function test_the_live_room_embeds_jitsi_and_links_other_providers(): void
     {
         $this->academicUser();
-        $this->post('/admin/classroom', [...$this->draft(), 'meetingProvider' => 'jitsi'])->assertSessionHasNoErrors();
+        $this->post($this->deskUrl(), [...$this->draft(), 'meetingProvider' => 'jitsi'])->assertSessionHasNoErrors();
         ClassSession::sole()->forceFill(['starts_at' => now()->subMinutes(10), 'ends_at' => now()->addMinutes(50)])->save();
 
-        $this->get('/admin/classroom')->assertInertia(fn (Page $page) => $page
+        $this->get($this->deskUrl())->assertInertia(fn (Page $page) => $page
             ->where('room.meeting.provider', 'jitsi')
             ->where('room.meeting.embeddable', true)
             ->where('room.meeting.embedUrl', 'https://meet.jit.si/'.ClassSession::sole()->meeting_room));
@@ -134,7 +134,7 @@ final class AdminClassroomMeetingTest extends ClassroomTestCase
     public function test_users_without_a_scheduling_capability_cannot_choose_a_provider(): void
     {
         $this->actingAs(User::factory()->create())
-            ->post('/admin/classroom', [...$this->draft(), 'meetingProvider' => 'jitsi'])
+            ->post($this->deskUrl(), [...$this->draft(), 'meetingProvider' => 'jitsi'])
             ->assertForbidden();
 
         $this->assertDatabaseCount('classes', 0);

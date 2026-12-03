@@ -60,16 +60,21 @@ final class HoldClassesTest extends TestCase
         ]);
 
         $this->actingAs($this->academicUser('examination_officer'));
-        $this->get('/admin/attendance')->assertInertia(
+        $this->get($this->registerUrl($class))->assertInertia(
             fn (AssertableInertia $page) => $page->where('sessionCount', 0),
         );
 
         $this->artisan('learning:hold-classes')->assertExitCode(0);
 
-        $this->get('/admin/attendance')->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('attendanceSessions.0.state', 'closed')
+        $this->get($this->registerUrl($class))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('session.state', 'closed')
             ->where('sessionCount', 1)
             ->where('learners.0.percent', 100));
+    }
+
+    private function registerUrl(ClassSession $class): string
+    {
+        return "/admin/attendance/{$class->id}/register";
     }
 
     private function lesson(string $title, int $daysAgo, ClassStatus $status = ClassStatus::Scheduled): ClassSession

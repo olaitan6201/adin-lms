@@ -18,8 +18,8 @@ final class AdminClassroomAnnouncementsTest extends ClassroomTestCase
     {
         $this->academicUser();
 
-        $this->post('/admin/classroom', $this->draft())
-            ->assertSessionHasNoErrors()->assertRedirect('/admin/classroom');
+        $this->post($this->deskUrl(), $this->draft())
+            ->assertSessionHasNoErrors()->assertRedirect($this->deskUrl());
 
         $this->assertDatabaseCount('classes', 1);
         $this->assertDatabaseCount('notifications', 0);
@@ -34,8 +34,8 @@ final class AdminClassroomAnnouncementsTest extends ClassroomTestCase
             ->where('offering_id', $this->offering->id)->update(['status' => 'withdrawn']);
         User::factory()->create();
 
-        $this->post('/admin/classroom', [...$this->draft(), 'announcement' => 'students'])
-            ->assertSessionHasNoErrors()->assertRedirect('/admin/classroom');
+        $this->post($this->deskUrl(), [...$this->draft(), 'announcement' => 'students'])
+            ->assertSessionHasNoErrors()->assertRedirect($this->deskUrl());
 
         $this->assertSame([$ada->id], Notification::pluck('recipient_id')->all());
         $notice = Notification::sole();
@@ -49,14 +49,14 @@ final class AdminClassroomAnnouncementsTest extends ClassroomTestCase
     {
         $this->academicUser();
         $session = $this->classSession();
-        $url = route('admin.classroom.store', $session);
+        $url = $this->storeUrl($session);
         $draft = [...$this->draft(), 'announcement' => 'students'];
         $this->post($url, $draft)->assertSessionHasNoErrors();
         $this->assertDatabaseCount('notifications', 2);
         $noticeIds = Notification::orderBy('id')->pluck('id')->all();
         $deliveries = NotificationDelivery::orderBy('id')->pluck('id')->all();
 
-        $this->post($url, $draft)->assertSessionHasNoErrors()->assertRedirect('/admin/classroom');
+        $this->post($url, $draft)->assertSessionHasNoErrors()->assertRedirect($this->deskUrl());
 
         $this->assertSame($noticeIds, Notification::orderBy('id')->pluck('id')->all());
         $this->assertSame($deliveries, NotificationDelivery::orderBy('id')->pluck('id')->all());
@@ -67,13 +67,13 @@ final class AdminClassroomAnnouncementsTest extends ClassroomTestCase
     {
         $this->academicUser();
         $session = $this->classSession();
-        $url = route('admin.classroom.store', $session);
+        $url = $this->storeUrl($session);
         $draft = [...$this->draft(), 'announcement' => 'students'];
         $this->post($url, $draft)->assertSessionHasNoErrors();
         $this->assertDatabaseCount('notifications', 2);
 
         $this->post($url, [...$draft, 'start' => '11:00'])
-            ->assertSessionHasNoErrors()->assertRedirect('/admin/classroom');
+            ->assertSessionHasNoErrors()->assertRedirect($this->deskUrl());
 
         $this->assertDatabaseCount('notifications', 4);
         $this->assertSame(2, Notification::where('recipient_id', $this->person('ada')->id)->count());
@@ -91,8 +91,8 @@ final class AdminClassroomAnnouncementsTest extends ClassroomTestCase
             'notification_preference_id' => $preference->id, 'channel' => 'email', 'enabled' => false,
         ]);
 
-        $this->post('/admin/classroom', [...$this->draft(), 'announcement' => 'students'])
-            ->assertSessionHasNoErrors()->assertRedirect('/admin/classroom');
+        $this->post($this->deskUrl(), [...$this->draft(), 'announcement' => 'students'])
+            ->assertSessionHasNoErrors()->assertRedirect($this->deskUrl());
 
         $notice = Notification::where('recipient_id', $ada->id)->sole();
         $this->assertDatabaseMissing('notification_deliveries', ['notification_id' => $notice->id]);
@@ -104,7 +104,7 @@ final class AdminClassroomAnnouncementsTest extends ClassroomTestCase
     {
         $this->academicUser();
 
-        $this->post('/admin/classroom', [...$this->draft(), 'announcement' => 'guardians'])
+        $this->post($this->deskUrl(), [...$this->draft(), 'announcement' => 'guardians'])
             ->assertSessionHasErrors('announcement');
 
         $this->assertDatabaseCount('classes', 0);
@@ -130,7 +130,7 @@ final class AdminClassroomAnnouncementsTest extends ClassroomTestCase
         $session = $this->classSession();
         $before = $session->fresh()->getRawOriginal();
 
-        $this->post(route('admin.classroom.store', $session), [
+        $this->post($this->storeUrl($session), [
             ...$this->draft(), 'title' => 'Must not be saved', 'announcement' => 'guardians',
         ])->assertSessionHasErrors('announcement');
 

@@ -63,9 +63,27 @@ final class ClassroomSessionResource extends JsonResource
                 'offering' => $this->offering_id, 'tab' => 'resources', 'module' => $material->module_id, 'q' => $material->title,
             ], absolute: false) : null,
             ...($this->writeContent ? ['recordingLookup' => route('admin.classroom.recordings', ['offering' => $this->offering_id], absolute: false)] : []),
-            'attendanceUrl' => $this->attendance ? route('admin.attendance.register', ['session' => $this->id], absolute: false) : null,
+            ...$this->attendanceLinks(),
             'questionsUrl' => route('learning.questions.index', ['offering' => $this->offering_id, 'session' => $this->id], absolute: false),
             'contentUrl' => $contentUrl,
+        ];
+    }
+
+    /**
+     * The history page and the in-place register read share the attendance gate, so an actor without
+     * it receives neither and the classroom never offers a control that answers 403.
+     *
+     * @return array{attendanceUrl: string|null, attendanceDataUrl: string|null}
+     */
+    private function attendanceLinks(): array
+    {
+        if (! $this->attendance) {
+            return ['attendanceUrl' => null, 'attendanceDataUrl' => null];
+        }
+
+        return [
+            'attendanceUrl' => route('admin.attendance.register', ['session' => $this->id], absolute: false),
+            'attendanceDataUrl' => route('admin.attendance.data', ['session' => $this->id], absolute: false),
         ];
     }
 

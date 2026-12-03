@@ -31,6 +31,21 @@ abstract class ClassroomTestCase extends TestCase
         $this->offering = Offering::whereExternalOfferingId('DEMO-CSC101-2026-1')->sole();
     }
 
+    /** The classroom is scoped by the offering uuid in the path, not by a query string. */
+    protected function deskUrl(?Offering $offering = null): string
+    {
+        return '/admin/classroom/'.($offering ?? $this->offering)->id;
+    }
+
+    /** The write route carries both the path offering and the session being edited. */
+    protected function storeUrl(ClassSession $session): string
+    {
+        return route('admin.classroom.store', [
+            'offering' => $session->offering_id,
+            'session' => $session->id,
+        ]);
+    }
+
     /** @return array<string, string> */
     protected function draft(): array
     {

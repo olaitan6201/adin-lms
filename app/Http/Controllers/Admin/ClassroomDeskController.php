@@ -4,42 +4,45 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Requests\Admin\ScheduleClassRequest;
 use App\Models\ClassSession;
+use App\Models\Offering;
 use App\Services\Admin\ClassroomDeskPage;
 use App\Services\Learning\ClassroomSchedule;
-use App\Services\Lookups\OfferingReference;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
 final class ClassroomDeskController
 {
-    public function index(Request $request, ClassroomDeskPage $page): Response
+    public function index(Request $request, Offering $offering, ClassroomDeskPage $page): Response
     {
-        $offering = OfferingReference::fromRequest($request);
-
         return Inertia::render('Admin/Classroom', [
             ...$page->read($request->user(), $offering),
-            'store' => route(
-                'admin.classroom.store',
-                $offering === null ? [] : ['offering' => $offering->id],
-                absolute: false,
-            ),
+            'store' => route('admin.classroom.store', ['offering' => $offering->id], absolute: false),
             'offeringLookup' => route('admin.classroom.offerings', absolute: false),
         ]);
     }
 
     public function store(
         ScheduleClassRequest $request,
+        Offering $offering,
         ClassroomSchedule $schedule,
         ?ClassSession $session = null,
     ): RedirectResponse {
-        $saved = $schedule->save($request, $session);
-        $scope = $request->query('offering');
+        if ($request->validated('offering') !== $offering->external_offering_id) {
+            throw ValidationException::withMessages([
+                'offering' => 'Schedule this class against the offering the page is scoped to.',
+            ]);
+        }
+        if ($session !== null && $session->offering_id !== $offering->id) {
+            throw ValidationException::withMessages([
+                'offering' => 'A class must remain in its original offering.',
+            ]);
+        }
 
-        return to_route(
-            'admin.classroom',
-            is_string($scope) && $scope === $saved->offering_id ? ['offering' => $scope] : [],
-        );
+        $schedule->save($request, $session);
+
+        return to_route('admin.classroom', ['offering' => $offering->id]);
     }
 }

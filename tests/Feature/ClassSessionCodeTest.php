@@ -32,8 +32,9 @@ final class ClassSessionCodeTest extends TestCase
         $class = $this->lesson();
 
         $this->get($this->registerUrl($class))->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('register.code', $this->codeUrl($class))
-            ->where('register.session.code', null));
+            ->where('session.code', null)
+            ->where('session.id', $class->id));
+        $this->getJson($this->dataUrl($class))->assertJsonPath('code', $this->codeUrl($class));
         $this->assertNull($class->fresh()->session_code);
 
         $this->post($this->codeUrl($class))->assertSessionHasNoErrors();
@@ -41,7 +42,7 @@ final class ClassSessionCodeTest extends TestCase
         $this->assertMatchesRegularExpression('/^DEMOCSC101-[A-Z0-9]{6}$/', (string) $code);
 
         $this->get($this->registerUrl($class))->assertInertia(
-            fn (AssertableInertia $page) => $page->where('register.session.code', $code),
+            fn (AssertableInertia $page) => $page->where('session.code', $code),
         );
     }
 
@@ -81,7 +82,7 @@ final class ClassSessionCodeTest extends TestCase
         $class = $this->lesson(ClassStatus::Cancelled);
 
         $this->get($this->registerUrl($class))->assertInertia(
-            fn (AssertableInertia $page) => $page->where('register.session.code', null),
+            fn (AssertableInertia $page) => $page->where('session.code', null),
         );
         $this->assertNull($class->fresh()->session_code);
 
@@ -105,6 +106,11 @@ final class ClassSessionCodeTest extends TestCase
     private function registerUrl(ClassSession $class): string
     {
         return "/admin/attendance/{$class->id}/register";
+    }
+
+    private function dataUrl(ClassSession $class): string
+    {
+        return "/admin/attendance/{$class->id}/register-data";
     }
 
     private function codeUrl(ClassSession $class): string

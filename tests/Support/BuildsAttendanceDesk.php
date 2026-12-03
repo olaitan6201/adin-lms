@@ -76,4 +76,10 @@ trait BuildsAttendanceDesk
     {
         return "/admin/attendance/{$class->id}/register";
     }
+
+    /** Where a saved register returns the officer: the classroom of the class's offering. */
+    private function classroomUrl(ClassSession $class): string
+    {
+        return "/admin/classroom/{$class->offering_id}";
+    }
 }

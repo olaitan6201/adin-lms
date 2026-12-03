@@ -5,6 +5,44 @@ import { Card } from '@/components/ui/layout/Card';
 import { Action } from '@/components/ui/controls/Action';
 import { Table } from '@/components/ui/data-display/Table';
 
+function actionCell(session: ClassSession, openDetails: (sessionId: string) => void) {
+    if (session.state !== 'completed') {
+        return (
+            <button
+                type="button"
+                className="btn btn-outline btn-sm"
+                aria-label={`Details: ${session.title}`}
+                onClick={() => openDetails(session.id)}
+            >
+                Details
+            </button>
+        );
+    }
+
+    if (session.recordingUrl) {
+        return (
+            <Link
+                className="btn btn-outline btn-sm"
+                href={session.recordingUrl}
+                aria-label={`Recording: ${session.title}`}
+            >
+                Recording
+            </Link>
+        );
+    }
+
+    return (
+        <button
+            type="button"
+            className="btn btn-outline btn-sm"
+            aria-label={`Link recording: ${session.title}`}
+            onClick={() => openDetails(session.id)}
+        >
+            Link recording
+        </button>
+    );
+}
+
 export function SessionTable({ liveClasses, openDetails, openSchedule }: {
     liveClasses: ClassSession[];
     openDetails: (sessionId: string) => void;
@@ -25,24 +63,7 @@ export function SessionTable({ liveClasses, openDetails, openSchedule }: {
             {session.state === 'completed' ? 'Completed' : session.state === 'cancelled' ? 'Cancelled' : 'Scheduled'}
         </Badge>,
         <div key="actions" className="flex justify-end gap-1.5">
-            {session.state === 'completed' && session.recordingUrl ? (
-                <Link
-                    className="btn btn-outline btn-sm"
-                    href={session.recordingUrl}
-                    aria-label={`Recording: ${session.title}`}
-                >
-                    Recording
-                </Link>
-            ) : (
-                <button
-                    type="button"
-                    className="btn btn-outline btn-sm"
-                    aria-label={`Details: ${session.title}`}
-                    onClick={() => openDetails(session.id)}
-                >
-                    Details
-                </button>
-            )}
+            {actionCell(session, openDetails)}
         </div>,
     ]);
     const scheduled = liveClasses.filter((session) => session.state === 'scheduled').length;

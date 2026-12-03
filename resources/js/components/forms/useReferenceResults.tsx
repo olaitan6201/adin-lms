@@ -1,6 +1,40 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { listPosition, type Position } from './referenceListPosition';
+import { listPosition, type FixedOrigin, type Position } from './referenceListPosition';
+
+/** A fixed layer is measured against its containing block, so a transformed dialog shifts its origin. */
+function fixedOrigin(layer: HTMLElement): FixedOrigin | null {
+    if (layer === document.body) {
+        return null;
+    }
+
+    const style = getComputedStyle(layer);
+    const containsFixed =
+        style.transform !== 'none' ||
+        style.translate !== 'none' ||
+        style.rotate !== 'none' ||
+        style.scale !== 'none' ||
+        style.perspective !== 'none' ||
+        style.filter !== 'none' ||
+        style.backdropFilter !== 'none' ||
+        /paint|layout|strict|content/.test(style.contain) ||
+        /transform|perspective|filter/.test(style.willChange);
+
+    if (!containsFixed) {
+        return null;
+    }
+
+    const rect = layer.getBoundingClientRect();
+    const borderTop = parseFloat(style.borderTopWidth) || 0;
+    const borderLeft = parseFloat(style.borderLeftWidth) || 0;
+    const borderBottom = parseFloat(style.borderBottomWidth) || 0;
+
+    return {
+        left: rect.left + borderLeft,
+        top: rect.top + borderTop,
+        bottom: rect.bottom - borderBottom,
+    };
+}
 
 type ReferenceResults = {
     /** Attach to the element that wraps the field; the list is measured against it. */
@@ -31,9 +65,12 @@ export function useReferenceResults(visible: boolean): ReferenceResults {
             return;
         }
         const place = () => {
-            if (anchor.current) {
-                setPosition(listPosition(anchor.current));
+            if (!anchor.current) {
+                return;
             }
+
+            const target = layer ?? document.body;
+            setPosition(listPosition(anchor.current, fixedOrigin(target) ?? undefined));
         };
         place();
         window.addEventListener('resize', place);
@@ -43,7 +80,7 @@ export function useReferenceResults(visible: boolean): ReferenceResults {
             window.removeEventListener('resize', place);
             window.removeEventListener('scroll', place, true);
         };
-    }, [visible]);
+    }, [visible, layer]);
 
     function results(label: string, contents: ReactNode): ReactNode {
         if (!visible || position === null) {

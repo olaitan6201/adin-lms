@@ -34,6 +34,7 @@ export function CoursePlan({ outcomes, structure, policy, content, qa }: CourseP
                 }
                 columns={['Ref', 'Course learning outcome', 'Programme outcomes']}
                 rowKeys={outcomes.map((outcome) => outcome.id)}
+                empty="No course learning outcomes are recorded for this listing."
                 rows={outcomes.map((outcome, index) => [
                     <span key="ref" className="font-mono text-[11.5px] text-ink-500">
                         {`LO${index + 1}`}

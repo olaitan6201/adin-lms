@@ -69,6 +69,7 @@ class AcademicNavigation
             array_filter([
                 $this->link('Dashboard', 'lecturer.overview', $isLecturer),
                 $this->link('My courses', 'lecturer.courses', $isLecturer),
+                $this->link('Live classroom', 'lecturer.classroom', $isLecturer),
                 $institution->contains('examinations.manage')
                     ? ['label' => 'Examinations office', 'href' => route('assessment.office', [], false)]
                     : null,

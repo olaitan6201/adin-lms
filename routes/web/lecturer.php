@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Lecturer\ClassroomController;
 use App\Http\Controllers\Lecturer\CoursesController;
 use App\Http\Controllers\Lecturer\CourseWorkspaceController;
 use App\Http\Controllers\Lecturer\OverviewController;
@@ -16,4 +17,7 @@ Route::middleware(['auth', 'lecturer'])->prefix('lecturer')->name('lecturer.')->
         ->whereUuid('offering')
         ->middleware('cache.headers:private;no_store')
         ->name('courses.show');
+    Route::get('classroom', ClassroomController::class)
+        ->middleware('cache.headers:private;no_store')
+        ->name('classroom');
 });

@@ -95,6 +95,7 @@ final class AdminOverviewTest extends InsightCase
         $this->assertTrue(Str::isUuid($overview['participation']['metrics'][0]['id']));
         $this->assertSame(0, $overview['participation']['metrics'][0]['value']);
         $this->assertSame(['Draft offering'], array_column($overview['approvals'], 'status'));
+        $this->assertSame('/admin/delivery?intake=1', $overview['links']['offerings']);
         $this->assertStringNotContainsString('UNRELEASED', json_encode($overview, JSON_THROW_ON_ERROR));
         $this->get($overview['approvals'][0]['href'])->assertOk();
         app(ChangeRoleGrant::class)->apply($admin->id, RoleCode::SuperAdmin, 'institution', false);

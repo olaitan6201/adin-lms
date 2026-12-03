@@ -1,4 +1,5 @@
-import { router } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
+import { useEffect, useRef } from 'react';
 import { Register, useDesk } from '@/components/registry/Desk';
 import { Action } from '@/components/ui/controls/Action';
 import type { DeliveryOffering } from '@/types/registry/delivery';
@@ -28,6 +29,8 @@ export function DeliveryRegister({
 }: DeliveryIntakeData) {
     const desk = useDesk();
     const urls = intakeRoutes(routes);
+    const page = usePage();
+    const openedIntake = useRef(false);
 
     function intake() {
         desk.show({
@@ -42,6 +45,24 @@ export function DeliveryRegister({
             ),
         });
     }
+
+    // The overview's "New course offering" action lands here with ?intake=1.
+    const openIntake = useRef(intake);
+
+    useEffect(() => {
+        if (openedIntake.current) {
+            return;
+        }
+
+        const parameters = new URLSearchParams(new URL(page.url, window.location.origin).search);
+
+        if (!parameters.has('intake')) {
+            return;
+        }
+
+        openedIntake.current = true;
+        openIntake.current();
+    }, [page.url]);
 
     function importFeed() {
         desk.show({

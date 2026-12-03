@@ -67,14 +67,17 @@ final class AdminOverview
             'activity' => $this->activity->recent(),
             'links' => [
                 'reports' => route('insights.reports', $filters, false),
-                'offerings' => $this->link($user, PermissionCode::OfferingsManage, 'academics.delivery'),
+                'offerings' => $this->link($user, PermissionCode::OfferingsManage, 'admin.delivery', ['intake' => 1]),
                 'structure' => $this->link($user, PermissionCode::AcademicsManage, 'admin.structure'),
             ],
         ];
     }
 
-    private function link(User $user, PermissionCode $permission, string $route): ?string
+    /** @param array<string, scalar> $parameters */
+    private function link(User $user, PermissionCode $permission, string $route, array $parameters = []): ?string
     {
-        return $this->authority->institutionAllows($user, $permission) ? route($route, [], false) : null;
+        return $this->authority->institutionAllows($user, $permission)
+            ? route($route, $parameters, false)
+            : null;
     }
 }

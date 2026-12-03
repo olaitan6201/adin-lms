@@ -1,6 +1,4 @@
-import { SearchableSelect } from '@/components/forms/SearchableSelect';
 import { RichTextField } from '@/components/ui/controls/RichTextField';
-import type { ContentModule } from '@/types/registry/content';
 import { DeskFile, DeskSelect, DeskText } from './Fields';
 
 const downloads = [
@@ -8,18 +6,9 @@ const downloads = [
     { value: '0', label: 'View only in the reader' },
 ];
 
-export function ResourceForm({ lessonHref, lesson }: { lessonHref: string; lesson: ContentModule | null }) {
+export function ResourceForm() {
     return (
         <div className="space-y-3">
-            <SearchableSelect
-                href={lessonHref}
-                name="lesson"
-                label="Attach to lesson"
-                hint="Search the lessons in this offering."
-                required
-                initialValue={lesson?.id}
-                initialLabel={lesson?.title}
-            />
             <DeskText
                 name="title"
                 label="Resource title"

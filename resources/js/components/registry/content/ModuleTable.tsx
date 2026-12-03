@@ -1,5 +1,6 @@
 import { Progress, Records, status } from '@/components/registry/Records';
 import { Action } from '@/components/ui/controls/Action';
+import { ActionMenu, type ActionItem } from '@/components/ui/controls/ActionMenu';
 import { releaseLabels, releaseTones, type ContentModule } from '@/types/registry/content';
 
 export function ModuleTable({
@@ -7,20 +8,30 @@ export function ModuleTable({
     modules,
     onAdd,
     onEdit,
+    onUpload,
     onManuscript,
 }: {
     reference: string;
     modules: ContentModule[];
     onAdd: () => void;
     onEdit: (module: ContentModule) => void;
+    onUpload: (module: ContentModule) => void;
     onManuscript: (module: ContentModule) => void;
 }) {
     const items = modules.reduce((total, module) => total + module.items, 0);
     const subtitle = `${reference} · ${modules.length} ${modules.length === 1 ? 'module' : 'modules'} · ${items} learning ${items === 1 ? 'item' : 'items'}`;
 
+    function rowActions(module: ContentModule): ActionItem[] {
+        return [
+            { label: 'Manuscript', icon: 'document', onSelect: () => onManuscript(module) },
+            { label: 'Edit', icon: 'edit', onSelect: () => onEdit(module) },
+            { label: 'Upload resource', icon: 'upload', onSelect: () => onUpload(module) },
+        ];
+    }
+
     return (
         <Records
-            tableClass="[&_th:first-child]:w-[80px] [&_th:last-child]:w-[190px] [&_td:last-child]:text-right"
+            tableClass="[&_th:first-child]:w-[80px] [&_th:last-child]:w-[110px] [&_td:last-child]:text-right"
             title="Weekly modules"
             subtitle={subtitle}
             rowKeys={modules.map((module) => module.id)}
@@ -42,19 +53,10 @@ export function ModuleTable({
                 </span>,
                 <Progress key="progress" n={module.completion} />,
                 status(releaseLabels[module.state] ?? module.state, releaseTones[module.state]),
-                <>
-                    <Action
-                        key="manuscript"
-                        size="sm"
-                        icon="document"
-                        onClick={() => onManuscript(module)}
-                    >
-                        Manuscript
-                    </Action>
-                    <Action key="edit" size="sm" onClick={() => onEdit(module)}>
-                        Edit
-                    </Action>
-                </>,
+                <ActionMenu
+                    key="actions"
+                    items={rowActions(module)}
+                />,
             ])}
         />
     );

@@ -24,14 +24,14 @@ export function ContentDesk({
 }: ContentDeskProps) {
     const desk = useDesk();
     const [tab, setTab] = useState(0);
-    const dialogs = contentDialogs({ desk, routes, modules, defaults });
+    const dialogs = contentDialogs({ desk, routes, defaults });
     const limitMib = uploads.payload?.sizeLimitMib ?? null;
 
     function addLesson() {
         dialogs.openLesson(null);
     }
 
-    function attachResource(module: ContentModule | null = null) {
+    function attachResource(module: ContentModule) {
         dialogs.openResourceAttach(module);
     }
 
@@ -40,7 +40,6 @@ export function ContentDesk({
             <ResourceTable
                 resources={resources}
                 limitMib={limitMib}
-                onAdd={() => attachResource()}
                 onOpen={dialogs.openVersions}
                 lead={lead}
             />
@@ -56,14 +55,9 @@ export function ContentDesk({
             active={tab}
             select={setTab}
             actions={
-                <>
-                    <Action icon="chart" href={routes.report}>
-                        Content report
-                    </Action>
-                    <Action icon="upload" variant="primary" onClick={() => attachResource()}>
-                        Upload resource
-                    </Action>
-                </>
+                <Action icon="chart" href={routes.report}>
+                    Content report
+                </Action>
             }
             overlay={desk.overlay}
         >
@@ -74,6 +68,7 @@ export function ContentDesk({
                         modules={modules}
                         onAdd={addLesson}
                         onEdit={dialogs.openLesson}
+                        onUpload={attachResource}
                         onManuscript={dialogs.openManuscript}
                     />
                     {resourceTable()}

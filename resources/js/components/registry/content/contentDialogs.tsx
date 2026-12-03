@@ -31,12 +31,11 @@ function named(data: FormData, fields: string[]): Record<string, string> {
 type Dialogs = {
     desk: Desk;
     routes: ContentRoutes;
-    modules: ContentModule[];
     defaults: ContentDefaults;
 };
 
 /** The content desk editors: each keeps its unsaved inputs in the dialog and posts to its owner's route. */
-export function contentDialogs({ desk, routes, modules, defaults }: Dialogs) {
+export function contentDialogs({ desk, routes, defaults }: Dialogs) {
     function openLesson(module: ContentModule | null) {
         const target = module ? module.update : routes.addLesson;
 
@@ -50,26 +49,15 @@ export function contentDialogs({ desk, routes, modules, defaults }: Dialogs) {
         });
     }
 
-    function openResourceAttach(module: ContentModule | null) {
+    function openResourceAttach(module: ContentModule) {
         desk.show({
             title: 'Upload resource',
-            subtitle: module ? module.title : 'Choose the module to attach to',
+            subtitle: `Week ${module.order} · ${module.title}`,
             submit: 'Save resource',
             message: 'Resource added',
-            body: <ResourceForm lessonHref={routes.lessons} lesson={module} />,
-            save: (data) => storeResource(data),
+            body: <ResourceForm />,
+            save: (data) => router.post(module.materials, data, { preserveScroll: true }),
         });
-    }
-
-    function storeResource(data: FormData): string | void {
-        const lesson = String(data.get('lesson') ?? '').trim();
-        const target = modules.find((module) => module.id === lesson);
-
-        if (target === undefined) {
-            return 'Choose a lesson in this offering to attach the resource to.';
-        }
-
-        router.post(target.materials, data, { preserveScroll: true });
     }
 
     async function openVersions(resource: ContentResource) {

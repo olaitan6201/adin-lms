@@ -8,13 +8,11 @@ import { releaseLabels, releaseTones, type ContentResource } from '@/types/regis
 export function ResourceTable({
     resources,
     limitMib,
-    onAdd,
     onOpen,
     lead,
 }: {
     resources: ContentResource[];
     limitMib: number | null;
-    onAdd: () => void;
     onOpen: (resource: ContentResource) => void;
     lead?: ReactNode;
 }) {
@@ -25,17 +23,7 @@ export function ResourceTable({
             subtitle="Files, links and embeds attached to the course with their access rule"
             rowKeys={resources.map((resource) => resource.id)}
             actions={
-                <>
-                    {limitMib !== null && <Badge tone="slate">{`Upload limit ${limitMib} MiB`}</Badge>}
-                    <Action
-                        size="sm"
-                        icon="upload"
-                        variant="primary"
-                        onClick={onAdd}
-                    >
-                        Upload resource
-                    </Action>
-                </>
+                limitMib !== null && <Badge tone="slate">{`Upload limit ${limitMib} MiB`}</Badge>
             }
             columns={['Resource', 'Version', 'Updated', 'Access', '']}
             rows={resources.map((resource) => [

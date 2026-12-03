@@ -11,6 +11,7 @@ use App\Models\LearningMaterial;
 use App\Models\MaterialVersion;
 use App\Models\Module;
 use App\Models\Offering;
+use App\Models\User;
 use App\Services\Learning\LessonWriter;
 use App\Services\Learning\RevisionWriter;
 use Illuminate\Support\Facades\DB;
@@ -73,6 +74,35 @@ final class ContentDeskWrites
                     'revision' => $written->revision,
                     'file' => $written->file_id,
                     'title' => $request->input('title'),
+                ],
+            ]);
+        }, 3);
+    }
+
+    public function restoreRevision(
+        Offering $offering,
+        Module $lesson,
+        LearningMaterial $material,
+        MaterialVersion $source,
+        User $actor,
+    ): void {
+        abort_unless($lesson->offering_id === $offering->id, 404);
+        abort_if($material->module_id !== $lesson->id, 404);
+        abort_if($source->material_id !== $material->id, 404);
+
+        DB::transaction(function () use ($lesson, $material, $source, $actor): void {
+            $written = $this->revisions->restore($lesson, $material, $source, $actor->id);
+            AuditLog::forceCreate([
+                'actor_id' => $actor->id,
+                'subject_key' => 'learning_materials:'.$material->id,
+                'action' => ContentAuditAction::MaterialRestored->value,
+                'occurred_at' => now(),
+                'details' => [
+                    'module' => $lesson->id,
+                    'revision' => $written->revision,
+                    'file' => $written->file_id,
+                    'title' => $material->title,
+                    'restored_from' => (int) $source->revision,
                 ],
             ]);
         }, 3);

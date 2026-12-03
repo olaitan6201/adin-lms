@@ -17,6 +17,34 @@ final class RevisionWriter
         private UploadAllowList $allowList,
     ) {}
 
+    public function restore(
+        Module $lesson,
+        LearningMaterial $material,
+        MaterialVersion $source,
+        string $actor,
+    ): MaterialVersion {
+        return DB::transaction(function () use ($lesson, $material, $source, $actor): MaterialVersion {
+            Module::whereKey($lesson->id)->lockForUpdate()->firstOrFail();
+            $revision = MaterialVersion::where('material_id', $material->id)->max('revision') + 1;
+            $restored = new MaterialVersion;
+            $restored
+                ->forceFill([
+                    'material_id' => $material->id,
+                    'revision' => $revision,
+                    'body' => $source->body,
+                    'external_url' => $source->external_url,
+                    'transcript' => $source->transcript,
+                    'file_id' => $source->file_id,
+                    'caption_file_id' => $source->caption_file_id,
+                    'created_at' => now(),
+                    'created_by' => $actor,
+                ])
+                ->save();
+
+            return $restored;
+        });
+    }
+
     public function append(RevisionRequest $request, Module $lesson, ?LearningMaterial $material): void
     {
         $files = [];

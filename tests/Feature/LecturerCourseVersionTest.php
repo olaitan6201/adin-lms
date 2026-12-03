@@ -85,6 +85,88 @@ final class LecturerCourseVersionTest extends TestCase
         $this->assertSame(2, MaterialVersion::query()->where('material_id', $material->id)->count());
     }
 
+    public function test_a_lecturer_restores_a_previous_revision_as_the_current_one(): void
+    {
+        $fixture = $this->workspaceFixture();
+        $workspace = $this->openWorkspace($fixture);
+        $material = LearningMaterial::query()->where('title', 'Course notes')->firstOrFail();
+        MaterialVersion::forceCreate([
+            'material_id' => $material->id,
+            'revision' => 1,
+            'body' => 'First edition of the course notes.',
+            'created_at' => now()->subDays(2),
+            'created_by' => $fixture['user']->id,
+        ]);
+        MaterialVersion::forceCreate([
+            'material_id' => $material->id,
+            'revision' => 2,
+            'body' => 'Second edition of the course notes.',
+            'created_at' => now()->subDay(),
+            'created_by' => $fixture['user']->id,
+        ]);
+
+        $detail = $this->actingAsLecturer($fixture)->getJson($workspace['resources'][0]['detail'])->json();
+        $restore = $detail['revisions'][1]['restore'];
+        $this->assertNull($detail['revisions'][0]['restore']);
+        $this->assertSame(route('lecturer.courses.materials.restore', [
+            'offering' => $fixture['offering']->id,
+            'lesson' => $material->module_id,
+            'material' => $material->id,
+            'version' => MaterialVersion::query()
+                ->where('material_id', $material->id)
+                ->where('revision', 1)
+                ->value('id'),
+        ], false), $restore);
+
+        $other = Module::query()
+            ->where('offering_id', $fixture['offering']->id)
+            ->where('position', 2)
+            ->firstOrFail();
+        $foreignMaterial = LearningMaterial::forceCreate([
+            'module_id' => $other->id,
+            'title' => 'Foreign resource',
+            'download_allowed' => true,
+        ]);
+        $foreign = MaterialVersion::forceCreate([
+            'material_id' => $foreignMaterial->id,
+            'revision' => 1,
+            'body' => 'Foreign body.',
+            'created_at' => now(),
+            'created_by' => $fixture['user']->id,
+        ]);
+
+        $this->actingAsLecturer($fixture)
+            ->post(route('lecturer.courses.materials.restore', [
+                'offering' => $fixture['offering']->id,
+                'lesson' => $material->module_id,
+                'material' => $material->id,
+                'version' => $foreign->id,
+            ]))
+            ->assertNotFound();
+        $this->withSession(['security.mfa_user' => $fixture['stranger']->id])
+            ->actingAs($fixture['stranger']->fresh())
+            ->post($restore)
+            ->assertForbidden();
+
+        $this->actingAsLecturer($fixture)
+            ->post($restore)
+            ->assertRedirect(route('lecturer.courses.show', ['offering' => $fixture['offering']->id, 'tab' => 'resources']));
+
+        $versions = MaterialVersion::query()
+            ->where('material_id', $material->id)
+            ->orderBy('revision')
+            ->get();
+        $this->assertSame([1, 2, 3], $versions->pluck('revision')->all());
+        $this->assertSame('First edition of the course notes.', $versions->last()->body);
+
+        $audit = AuditLog::query()
+            ->where('action', ContentAuditAction::MaterialRestored->value)
+            ->sole();
+        $this->assertSame(3, $audit->details['revision']);
+        $this->assertSame(1, $audit->details['restored_from']);
+        $this->assertSame('learning_materials:'.$material->id, $audit->subject_key);
+    }
+
     /** @param  array{user: User}  $fixture */
     private function actingAsLecturer(array $fixture): static
     {

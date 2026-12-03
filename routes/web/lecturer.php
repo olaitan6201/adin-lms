@@ -40,6 +40,10 @@ Route::middleware(['auth', 'lecturer'])->prefix('lecturer')->name('lecturer.')->
             ->whereUuid(['offering', 'lesson', 'material'])
             ->middleware('throttle:30,1')
             ->name('materials.store');
+        Route::post('{lesson}/materials/{material}/versions/{version}/restore', 'restoreMaterial')
+            ->whereUuid(['offering', 'lesson', 'material', 'version'])
+            ->middleware('throttle:30,1')
+            ->name('materials.restore');
         Route::patch('materials/{material}/access', 'updateAccess')
             ->whereUuid(['offering', 'material'])
             ->middleware('throttle:30,1')

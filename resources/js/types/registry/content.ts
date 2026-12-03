@@ -108,6 +108,7 @@ export interface ContentRevision {
     caption: boolean;
     transcript: boolean;
     external: boolean;
+    restore: string | null;
 }
 
 export interface ContentResourceDetail {

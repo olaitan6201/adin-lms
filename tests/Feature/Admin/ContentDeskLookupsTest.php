@@ -44,6 +44,7 @@ final class ContentDeskLookupsTest extends TestCase
             ->assertJsonPath('access.downloadAllowed', true)
             ->assertJsonPath('revisions.0.revision', 1)
             ->assertJsonPath('revisions.0.link', null)
+            ->assertJsonPath('revisions.0.restore', null)
             ->assertJsonPath('revision', null)
             ->assertJsonPath('update', "/admin/content/{$this->offering->id}/materials/{$this->material->id}/access");
 

@@ -22,7 +22,15 @@ function revisionSource(revision: ContentRevision): string {
     return revision.transcript ? 'Text only' : 'No file';
 }
 
-function RevisionRow({ revision, latest }: { revision: ContentRevision; latest: boolean }) {
+function RevisionRow({
+    revision,
+    latest,
+    onRestore,
+}: {
+    revision: ContentRevision;
+    latest: boolean;
+    onRestore?: (revision: ContentRevision) => void;
+}) {
     return (
         <li className="flex items-start justify-between gap-3 py-3">
             <div>
@@ -33,13 +41,20 @@ function RevisionRow({ revision, latest }: { revision: ContentRevision; latest: 
                     {[revision.date, revision.author, revision.size].filter(Boolean).join(' · ')}
                 </p>
             </div>
-            {revision.link === null ? (
-                <span className="text-[12px] text-ink-400">{revisionSource(revision)}</span>
-            ) : (
-                <a className="btn btn-outline btn-sm" href={revision.link}>
-                    Download
-                </a>
-            )}
+            <div className="flex items-center gap-2">
+                {!latest && revision.restore !== null && onRestore && (
+                    <Action size="sm" onClick={() => onRestore(revision)}>
+                        Restore
+                    </Action>
+                )}
+                {revision.link === null ? (
+                    <span className="text-[12px] text-ink-400">{revisionSource(revision)}</span>
+                ) : (
+                    <a className="btn btn-outline btn-sm" href={revision.link}>
+                        Download
+                    </a>
+                )}
+            </div>
         </li>
     );
 }
@@ -47,9 +62,11 @@ function RevisionRow({ revision, latest }: { revision: ContentRevision; latest: 
 export function AccessForm({
     detail,
     onNewVersion,
+    onRestore,
 }: {
     detail: ContentResourceDetail;
     onNewVersion?: () => void;
+    onRestore?: (revision: ContentRevision) => void;
 }) {
     return (
         <>
@@ -70,6 +87,7 @@ export function AccessForm({
                             key={revision.revision}
                             revision={revision}
                             latest={index === 0}
+                            onRestore={onRestore}
                         />
                     ))}
                 </ul>

@@ -7,6 +7,7 @@ use App\Http\Requests\Admin\ContentAccessRequest;
 use App\Http\Requests\Learning\LessonRequest;
 use App\Http\Requests\Learning\RevisionRequest;
 use App\Models\LearningMaterial;
+use App\Models\MaterialVersion;
 use App\Models\Module;
 use App\Models\Offering;
 use App\Models\User;
@@ -69,6 +70,20 @@ final class CourseContentController extends Controller
         return $this->workspace($offering, 'resources');
     }
 
+    public function restoreMaterial(
+        Request $request,
+        Offering $offering,
+        Module $lesson,
+        LearningMaterial $material,
+        MaterialVersion $version,
+        ContentDeskWrites $writes,
+    ): RedirectResponse {
+        $this->authorise($request->user(), $offering);
+        $writes->restoreRevision($offering, $lesson, $material, $version, $request->user());
+
+        return $this->workspace($offering, 'resources');
+    }
+
     public function updateAccess(
         ContentAccessRequest $request,
         Offering $offering,
@@ -94,6 +109,7 @@ final class CourseContentController extends Controller
             'download' => 'learning.download',
             'update' => 'lecturer.courses.materials.access',
             'revision' => 'lecturer.courses.materials.store',
+            'restore' => 'lecturer.courses.materials.restore',
         ]));
     }
 

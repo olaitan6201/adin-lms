@@ -11,6 +11,7 @@ import { DeskSelect } from './Fields';
 import { LessonForm } from './LessonForm';
 import { openManuscript } from './manuscriptDialog';
 import { ResourceForm } from './ResourceForm';
+import { openRestoreDialog } from './restoreDialog';
 
 const lessonFields = ['title', 'body', 'position', 'activity_type', 'published', 'opens_at', 'closes_at'];
 const accessFields = ['download_allowed', 'opens_at', 'closes_at'];
@@ -137,6 +138,7 @@ export function contentDialogs({ desk, routes, defaults }: Dialogs) {
                 <AccessForm
                     detail={detail}
                     onNewVersion={() => openNewVersion(detail)}
+                    onRestore={(revision) => openRestoreDialog(desk, detail, revision)}
                 />
             ),
             save: (data) => router.patch(detail.update, named(data, accessFields), { preserveScroll: true }),

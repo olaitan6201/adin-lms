@@ -27,7 +27,6 @@ final class ClassroomSchedule
 
     public function save(ScheduleClassRequest $request, ?ClassSession $session = null): ClassSession
     {
-        abort_unless($request->user()->can('manage-delivery-links'), 403);
         $audience = ClassAnnouncementAudience::from($request->validated('announcement', 'none'));
         $meeting = $this->meeting->resolve($request, $session);
 

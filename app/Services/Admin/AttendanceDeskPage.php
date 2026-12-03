@@ -35,13 +35,13 @@ final class AttendanceDeskPage
     }
 
     /** @return array<string, mixed> */
-    public function registerData(ClassSession $session): array
+    public function registerData(ClassSession $session, ?string $store = null, ?string $code = null): array
     {
         return [
             'session' => $this->row($this->withCourse($session), $this->tally($session)),
             'participants' => $this->participants($session),
-            'store' => route('admin.attendance.store', ['session' => $session->id], absolute: false),
-            'code' => route('admin.attendance.code', ['session' => $session->id], absolute: false),
+            'store' => $store ?? route('admin.attendance.store', ['session' => $session->id], absolute: false),
+            'code' => $code ?? route('admin.attendance.code', ['session' => $session->id], absolute: false),
         ];
     }
 

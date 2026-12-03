@@ -5,19 +5,20 @@ namespace App\Http\Resources\Admin;
 use App\Enums\Learning\ClassAnnouncementAudience;
 use App\Enums\Learning\ClassStatus;
 use App\Models\ClassSession;
+use App\Models\LearningMaterial;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
-final class ClassroomSessionResource extends JsonResource
+class ClassroomSessionResource extends JsonResource
 {
     public function __construct(
         ClassSession $resource,
-        private CarbonImmutable $now,
-        private bool $readContent,
-        private bool $writeContent,
-        private bool $attendance,
-        private ClassAnnouncementAudience $announcement,
+        protected CarbonImmutable $now,
+        protected bool $readContent,
+        protected bool $writeContent,
+        protected bool $attendance,
+        protected ClassAnnouncementAudience $announcement,
     ) {
         parent::__construct($resource);
     }
@@ -28,7 +29,7 @@ final class ClassroomSessionResource extends JsonResource
         $starts = $this->starts_at->timezone(config('app.timezone'));
         $material = $this->recordingMaterial;
         $hasRecording = $material !== null && $material->module->offering_id === $this->offering_id;
-        $contentUrl = $this->readContent ? route('admin.content', ['offering' => $this->offering_id], absolute: false) : null;
+        $recordingLookup = $this->recordingLookupUrl();
 
         return [
             'id' => $this->id,
@@ -59,14 +60,42 @@ final class ClassroomSessionResource extends JsonResource
                 'status' => $this->status->value,
                 'recordingMaterialId' => $hasRecording ? $material->id : null,
             ],
-            'recordingUrl' => $hasRecording && $contentUrl !== null ? route('admin.content', [
-                'offering' => $this->offering_id, 'tab' => 'resources', 'module' => $material->module_id, 'q' => $material->title,
-            ], absolute: false) : null,
-            ...($this->writeContent ? ['recordingLookup' => route('admin.classroom.recordings', ['offering' => $this->offering_id], absolute: false)] : []),
+            'recordingUrl' => $hasRecording ? $this->recordingUrl($material) : null,
+            ...($recordingLookup === null ? [] : ['recordingLookup' => $recordingLookup]),
             ...$this->attendanceLinks(),
-            'questionsUrl' => route('learning.questions.index', ['offering' => $this->offering_id, 'session' => $this->id], absolute: false),
-            'contentUrl' => $contentUrl,
+            'questionsUrl' => $this->questionsUrl(),
+            'contentUrl' => $this->contentUrl(),
+            ...$this->extraLinks(),
         ];
+    }
+
+    protected function contentUrl(): ?string
+    {
+        if (! $this->readContent) {
+            return null;
+        }
+
+        return route('admin.content', ['offering' => $this->offering_id], absolute: false);
+    }
+
+    protected function recordingUrl(LearningMaterial $material): ?string
+    {
+        if (! $this->readContent) {
+            return null;
+        }
+
+        return route('admin.content', [
+            'offering' => $this->offering_id, 'tab' => 'resources', 'module' => $material->module_id, 'q' => $material->title,
+        ], absolute: false);
+    }
+
+    protected function recordingLookupUrl(): ?string
+    {
+        if (! $this->writeContent) {
+            return null;
+        }
+
+        return route('admin.classroom.recordings', ['offering' => $this->offering_id], absolute: false);
     }
 
     /**
@@ -75,7 +104,7 @@ final class ClassroomSessionResource extends JsonResource
      *
      * @return array{attendanceUrl: string|null, attendanceDataUrl: string|null}
      */
-    private function attendanceLinks(): array
+    protected function attendanceLinks(): array
     {
         if (! $this->attendance) {
             return ['attendanceUrl' => null, 'attendanceDataUrl' => null];
@@ -85,6 +114,17 @@ final class ClassroomSessionResource extends JsonResource
             'attendanceUrl' => route('admin.attendance.register', ['session' => $this->id], absolute: false),
             'attendanceDataUrl' => route('admin.attendance.data', ['session' => $this->id], absolute: false),
         ];
+    }
+
+    protected function questionsUrl(): string
+    {
+        return route('learning.questions.index', ['offering' => $this->offering_id, 'session' => $this->id], absolute: false);
+    }
+
+    /** @return array<string, string|null> */
+    protected function extraLinks(): array
+    {
+        return [];
     }
 
     private function startsLabel(CarbonImmutable $starts): string

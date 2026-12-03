@@ -18,6 +18,7 @@ use App\Models\User;
 use App\Services\Learning\Conferencing\ClassroomMeeting;
 use App\Services\Lookups\OfferingLabels;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
 
 final class ClassroomDeskPage
 {
@@ -33,24 +34,8 @@ final class ClassroomDeskPage
         $readContent = $actor->can('view-admin-content');
         $writeContent = $actor->can('edit-academic-core');
         $attendance = $actor->can('view-admin-assessments');
-        $sessions = ClassSession::query()
-            ->where('offering_id', $offering->id)
-            ->with(['offering.curriculumCourse.course:id,code', 'recordingMaterial:id,title,module_id', 'recordingMaterial.module:id,title,offering_id'])
-            ->addSelect([
-                'attendees' => Attendance::selectRaw('count(*)')
-                    ->whereColumn('class_id', 'classes.id')
-                    ->where('status', AttendanceStatus::Present->value),
-                'capacity' => Enrolment::selectRaw('count(*)')
-                    ->whereColumn('offering_id', 'classes.offering_id')
-                    ->where('status', EnrolmentStatus::Registered->value),
-            ])
-            ->orderBy('starts_at')->orderBy('id')->get();
-        $audiences = AuditLog::query()->whereIn('subject_key', $sessions->map(fn (ClassSession $session): string => AuditLog::subject($session)))
-            ->whereIn('action', array_column(ClassroomAuditAction::cases(), 'value'))
-            ->whereNotNull('details->announcement')->orderByDesc('occurred_at')->orderByDesc('id')
-            ->get(['subject_key', 'details'])->unique('subject_key')->mapWithKeys(
-                fn (AuditLog $entry): array => [$entry->subject_key => ClassAnnouncementAudience::from($entry->details['announcement'])],
-            );
+        $sessions = $this->sessions([$offering->id]);
+        $audiences = $this->audiences($sessions);
         $live = $sessions->first(fn (ClassSession $session): bool => $session->status === ClassStatus::Scheduled
             && $session->starts_at->lte($now) && $session->ends_at->gt($now));
 
@@ -68,8 +53,53 @@ final class ClassroomDeskPage
         ];
     }
 
+    /**
+     * The class rows shared by the scoped desk and the lecturer classroom.
+     *
+     * @param  list<string>  $offeringIds
+     * @return Collection<int, ClassSession>
+     */
+    public function sessions(array $offeringIds): Collection
+    {
+        if ($offeringIds === []) {
+            return collect();
+        }
+
+        return ClassSession::query()
+            ->whereIn('offering_id', $offeringIds)
+            ->with(['offering.curriculumCourse.course:id,code', 'recordingMaterial:id,title,module_id', 'recordingMaterial.module:id,title,offering_id'])
+            ->addSelect([
+                'attendees' => Attendance::selectRaw('count(*)')
+                    ->whereColumn('class_id', 'classes.id')
+                    ->where('status', AttendanceStatus::Present->value),
+                'capacity' => Enrolment::selectRaw('count(*)')
+                    ->whereColumn('offering_id', 'classes.offering_id')
+                    ->where('status', EnrolmentStatus::Registered->value),
+            ])
+            ->orderBy('starts_at')->orderBy('id')->get();
+    }
+
+    /**
+     * @param  Collection<int, ClassSession>  $sessions
+     * @return Collection<string, ClassAnnouncementAudience>
+     */
+    public function audiences(Collection $sessions): Collection
+    {
+        if ($sessions->isEmpty()) {
+            return collect();
+        }
+
+        return AuditLog::query()
+            ->whereIn('subject_key', $sessions->map(fn (ClassSession $session): string => AuditLog::subject($session)))
+            ->whereIn('action', array_column(ClassroomAuditAction::cases(), 'value'))
+            ->whereNotNull('details->announcement')->orderByDesc('occurred_at')->orderByDesc('id')
+            ->get(['subject_key', 'details'])->unique('subject_key')->mapWithKeys(
+                fn (AuditLog $entry): array => [$entry->subject_key => ClassAnnouncementAudience::from($entry->details['announcement'])],
+            );
+    }
+
     /** @return array<string, mixed> */
-    private function room(ClassSession $session, CarbonImmutable $now): array
+    public function room(ClassSession $session, CarbonImmutable $now): array
     {
         $presenter = TeachingAllocation::query()
             ->where('offering_id', $session->offering_id)

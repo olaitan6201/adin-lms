@@ -11,7 +11,7 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
-final class SaveClassRegisterRequest extends FormRequest
+class SaveClassRegisterRequest extends FormRequest
 {
     /** @var array<string, string>|null */
     private ?array $persisted = null;

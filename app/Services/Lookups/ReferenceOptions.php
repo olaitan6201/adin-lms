@@ -19,14 +19,20 @@ final class ReferenceOptions
     /**
      * The reference value stays the external code, which schedules and registers are written against;
      * record is the offering uuid the desks route on, so a picker can build a path link without a
-     * second lookup.
+     * second lookup. Supplying ids narrows the lookup to the offerings an actor is allocated to.
      *
+     * @param  list<string>|null  $ids
      * @return list<array{value: string, record: string, label: string, description: string|null}>
      */
-    public function offerings(string $query): array
+    public function offerings(string $query, ?array $ids = null): array
     {
+        if ($ids === []) {
+            return [];
+        }
+
         return Offering::query()
             ->whereNotNull('external_offering_id')
+            ->when($ids !== null, fn (Builder $builder) => $builder->whereIn('offerings.id', $ids))
             ->where(function (Builder $builder) use ($query): void {
                 LikeSearch::contains($builder, 'external_offering_id', $query);
                 $builder->orWhereHas(

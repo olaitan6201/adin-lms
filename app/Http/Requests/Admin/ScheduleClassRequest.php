@@ -11,7 +11,7 @@ use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-final class ScheduleClassRequest extends FormRequest
+class ScheduleClassRequest extends FormRequest
 {
     public function authorize(): bool
     {

@@ -27,12 +27,15 @@ export function ContentDesk({
     const [tab, setTab] = useState<ContentTab>(() => readContentQuery().tab);
     const [moduleFilter, setModuleFilter] = useState(() => readContentQuery().module);
     const [accessFilter, setAccessFilter] = useState(() => readContentQuery().access);
+    const [query, setQuery] = useState('');
     const dialogs = contentDialogs({ desk, routes, defaults });
     const limitMib = uploads.payload?.sizeLimitMib ?? null;
-    const narrowed = moduleFilter !== '' || accessFilter !== '';
+    const needle = query.trim().toLowerCase();
+    const narrowed = needle !== '' || moduleFilter !== '' || accessFilter !== '';
 
     const shown = resources.filter(
         (resource) =>
+            (needle === '' || `${resource.title} ${resource.lesson}`.toLowerCase().includes(needle)) &&
             (moduleFilter === '' || resource.module === moduleFilter) &&
             (accessFilter === '' || resource.state === accessFilter),
     );
@@ -62,6 +65,10 @@ export function ContentDesk({
         remember({ tab: 'resources', module: module.id, access: '' });
     }
 
+    function chooseQuery(value: string) {
+        setQuery(value);
+    }
+
     function chooseModule(value: string) {
         setModuleFilter(value);
         remember({ tab, module: value, access: accessFilter });
@@ -73,6 +80,7 @@ export function ContentDesk({
     }
 
     function clearFilters() {
+        setQuery('');
         setModuleFilter('');
         setAccessFilter('');
         remember({ tab, module: '', access: '' });
@@ -114,8 +122,10 @@ export function ContentDesk({
                         lead={
                             <ResourceFilters
                                 modules={modules}
+                                query={query}
                                 module={moduleFilter}
                                 access={accessFilter}
+                                onQuery={chooseQuery}
                                 onModule={chooseModule}
                                 onAccess={chooseAccess}
                                 onClear={clearFilters}

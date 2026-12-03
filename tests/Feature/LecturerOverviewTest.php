@@ -53,8 +53,6 @@ class LecturerOverviewTest extends TestCase
         );
         $this->assertSame(
             [
-                'materials' => null,
-                'assignment' => null,
                 'courses' => '/lecturer/courses',
                 'calendar' => '/calendar',
             ],
@@ -80,6 +78,8 @@ class LecturerOverviewTest extends TestCase
         $this->assertStringContainsString('2 submissions are waiting for a mark.', $overview['description']);
         foreach ($overview['courses'] as $course) {
             $this->assertSame(route('lecturer.courses.show', $course['id'], false), $course['openHref']);
+            $this->assertSame(route('learning.index', $course['id'], false), $course['learningHref']);
+            $this->assertSame(route('assessment.desk', $course['id'], false), $course['assessmentHref']);
         }
         foreach ($overview['marking'] as $row) {
             $this->assertNull($row['markHref']);

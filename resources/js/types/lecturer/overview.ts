@@ -1,7 +1,5 @@
 /** A pending destination for a header or section action; null means the action is not offered. */
 export type LecturerOverviewLinks = {
-    materials: string | null;
-    assignment: string | null;
     courses: string | null;
     calendar: string | null;
 };
@@ -30,6 +28,10 @@ export type LecturerCourseRow = {
     enrolled: number;
     completion: number | null;
     openHref: string | null;
+    /** Authoring desk for this course, where material is uploaded. */
+    learningHref: string;
+    /** Assessment desk for this course, where an assignment is created. */
+    assessmentHref: string;
 };
 
 /** One live class or examination sitting inside the next seven days. */

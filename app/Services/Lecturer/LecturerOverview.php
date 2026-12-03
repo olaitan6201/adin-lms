@@ -23,14 +23,19 @@ final class LecturerOverview
         $schedule = $this->schedule->build($courses['ids'], $courses['codes'], $courses['enrolled']);
         $performance = $this->performance->build($courses['ids'], $courses['codes'], $courses['enrolled']);
         $series = $performance['series'];
+        $rows = array_map(
+            fn (array $row): array => $row + [
+                'learningHref' => route('learning.index', $row['id'], false),
+                'assessmentHref' => route('assessment.desk', $row['id'], false),
+            ],
+            $courses['rows'],
+        );
 
         return [
             'greeting' => $this->greeting($user),
             'description' => $this->description(count($courses['rows']), $marking['awaiting']),
             'semester' => $courses['semester'],
             'links' => [
-                'materials' => null,
-                'assignment' => null,
                 'courses' => route('lecturer.courses', [], false),
                 'calendar' => route('insights.calendar', [], false),
             ],
@@ -45,7 +50,7 @@ final class LecturerOverview
                 singleCode: count($courses['rows']) === 1 ? $courses['rows'][0]['code'] : null,
                 spark: $this->spark($series),
             ),
-            'courses' => $courses['rows'],
+            'courses' => $rows,
             'upcoming' => $schedule['upcoming'],
             'marking' => $marking['rows'],
             'markingNew' => $marking['new'],

@@ -64,8 +64,13 @@ export function OfferingList({
         const items: ActionItem[] = [
             { label: 'Manage', icon: 'edit', onSelect: () => manage(record) },
             { label: 'Roster', icon: 'users', onSelect: () => showRoster(record) },
-            { label: 'Content', icon: 'document', href: record.content },
         ];
+
+        if (record.overview !== null) {
+            items.push({ label: 'Course overview', icon: 'graduation', href: record.overview });
+        }
+
+        items.push({ label: 'Content', icon: 'document', href: record.content });
 
         if (record.publish !== null) {
             items.push({ label: 'Publish', icon: 'check', onSelect: () => decide(record, 'publish') });

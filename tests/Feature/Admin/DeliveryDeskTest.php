@@ -73,6 +73,7 @@ final class DeliveryDeskTest extends TestCase
             ->where('offerings.0.copied', false)
             ->where('offerings.0.allocation', "/admin/delivery/{$this->published->id}/allocations")
             ->where('offerings.0.content', "/admin/content/{$this->published->id}")
+            ->where('offerings.0.overview', "/admin/course?course={$this->published->curriculumCourse->course_id}")
             ->where('offerings.0.students', 2)
             ->where('offerings.0.sessions', 0)
             ->where('offerings.0.completion', 50)

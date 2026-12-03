@@ -128,8 +128,22 @@ final class DeliveryOfferingRows
                 ...$this->publication($offering),
                 'allocation' => route('admin.delivery.allocations', ['offering' => $offering->id], absolute: false),
                 'content' => route('admin.content', ['offering' => $offering->id], absolute: false),
+                'overview' => $this->overview($offering),
             ])
             ->all();
+    }
+
+    /**
+     * The course overview desk for the catalogue course this offering was drawn from, which an
+     * offering without a curriculum listing cannot open.
+     */
+    private function overview(Offering $offering): ?string
+    {
+        $course = $offering->curriculumCourse?->course_id;
+
+        return $course === null
+            ? null
+            : route('admin.course', ['course' => $course], absolute: false);
     }
 
     /**

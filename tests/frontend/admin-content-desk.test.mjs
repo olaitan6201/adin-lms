@@ -38,18 +38,21 @@ function module(overrides = {}) {
     };
 }
 
-test('the weekly lesson table keeps the prototype column labels', async () => {
+test('the weekly module table keeps the prototype column labels', async () => {
     const table = await server.ssrLoadModule('/resources/js/components/registry/content/ModuleTable.tsx');
     const html = renderToStaticMarkup(
         createElement(table.ModuleTable, {
+            reference: 'ACC302',
             modules: [module()],
             onAdd: () => {},
             onEdit: () => {},
-            onAddResource: () => {},
+            onUpload: () => {},
+            onManuscript: () => {},
+            onViewResources: () => {},
         }),
     );
 
-    assert.match(html, /<th scope="col">Lesson<\/th>/, 'the prototype names the weekly unit column');
+    assert.match(html, /<th scope="col">Module<\/th>/, 'the prototype names the weekly unit column');
     assert.match(html, /<th scope="col">Learner progress<\/th>/, 'the prototype names the completion column');
     assert.match(html, />40%</, 'the completion column still renders the learner percentage');
 });

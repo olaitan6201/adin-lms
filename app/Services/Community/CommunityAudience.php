@@ -7,6 +7,7 @@ use App\Enums\RoleCode;
 use App\Enums\ScopeType;
 use App\Models\Enrolment;
 use App\Models\GroupMember;
+use App\Models\GuardianAccess;
 use App\Models\Module;
 use App\Models\RoleGrant;
 use App\Models\Student;
@@ -45,6 +46,24 @@ final class CommunityAudience
         $students = Student::whereIn('id', $registrations->select('student_id'));
 
         return User::where('status', 'active')->whereIn('id', $students->select('user_id'));
+    }
+
+    /**
+     * Guardians holding an active approved-access record for a registered student
+     * in the offering. Consent to a notice family is applied by the caller.
+     *
+     * @return Builder<User>
+     */
+    public function guardians(string $offering): Builder
+    {
+        $students = Enrolment::where('offering_id', $offering)
+            ->where('status', EnrolmentStatus::Registered)
+            ->select('student_id');
+        $guardians = GuardianAccess::whereNull('revoked_at')
+            ->whereIn('student_id', $students)
+            ->select('guardian_id');
+
+        return User::where('status', 'active')->whereIn('id', $guardians);
     }
 
     /** @return Builder<User> */

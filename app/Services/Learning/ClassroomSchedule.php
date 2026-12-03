@@ -27,7 +27,6 @@ final class ClassroomSchedule
     {
         abort_unless($request->user()->can('manage-delivery-links'), 403);
         $audience = ClassAnnouncementAudience::from($request->validated('announcement', 'none'));
-        $this->notices->validateAudience($audience);
 
         return DB::transaction(function () use ($request, $session, $audience): ClassSession {
             $current = $session === null ? null : ClassSession::lockForUpdate()->findOrFail($session->id);
@@ -35,6 +34,7 @@ final class ClassroomSchedule
             if ($current !== null && $current->offering_id !== $offering->id) {
                 throw ValidationException::withMessages(['offering' => 'A class must remain in its original offering.']);
             }
+            $this->notices->validateAudience($offering->id, $audience);
 
             $data = $request->payload($current);
             if (array_key_exists('recordingMaterialId', $request->validated())

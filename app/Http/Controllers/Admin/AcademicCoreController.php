@@ -17,12 +17,14 @@ final class AcademicCoreController
 {
     public function index(AcademicCoreRequest $request, AcademicCorePage $page): Response
     {
+        $coursePage = $request->validated('course_page');
+
         return Inertia::render(
             'Admin/AcademicCore',
             AcademicCoreResource::make($page->read(
                 $request->user(),
                 $request->validated('course'),
-                (int) ($request->validated('course_page') ?? 1),
+                $coursePage === null ? null : (int) $coursePage,
                 $request->catalogueFilters(),
                 $request->validated('version'),
             ))->resolve($request),

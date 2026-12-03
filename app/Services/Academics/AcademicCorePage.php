@@ -22,7 +22,7 @@ final class AcademicCorePage
     public function read(
         User $actor,
         ?string $courseId,
-        int $coursePage = 1,
+        ?int $coursePage = null,
         array $courseFilters = [],
         ?string $versionId = null,
     ): array {
@@ -33,7 +33,9 @@ final class AcademicCorePage
         $versions = Curriculum::query()->whereNotNull('academic_pathway_id')
             ->with(['academicPathway.programme', 'academicPathway.specialization.department'])
             ->orderBy('academic_pathway_id')->orderByDesc('version')->get();
-        $catalogue = $this->catalogue->read($coursePage, $courseFilters);
+        $course = $this->course($courseId);
+        $page = $coursePage ?? ($course === null ? 1 : $this->catalogue->pageFor($course->code, $courseFilters));
+        $catalogue = $this->catalogue->read($page, $courseFilters);
         $version = $this->versionDetail->read($versionId);
 
         return [
@@ -48,7 +50,7 @@ final class AcademicCorePage
                 'from' => $catalogue['from'],
                 'to' => $catalogue['to'],
             ],
-            'course' => $this->course($courseId),
+            'course' => $course,
             'courseFilters' => [
                 'q' => $courseFilters['q'] ?? null,
                 'level' => $courseFilters['level'] ?? null,

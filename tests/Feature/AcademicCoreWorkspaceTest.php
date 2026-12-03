@@ -82,6 +82,25 @@ final class AcademicCoreWorkspaceTest extends TestCase
                 ->etc());
     }
 
+    public function test_a_course_link_opens_the_catalogue_page_that_holds_the_course(): void
+    {
+        $this->academicUser('super_admin');
+
+        foreach (range(1, 25) as $number) {
+            Course::factory()->create(['code' => sprintf('AAA%03d', $number)]);
+        }
+
+        $target = Course::factory()->create(['code' => 'ZZZ999']);
+
+        $this->get(route('admin.academic-core', ['course' => $target->id]))->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('course.id', $target->id)
+                ->where('course_pagination.current', 2)
+                ->has('courses', 1)
+                ->where('courses.0.id', $target->id)
+                ->etc());
+    }
+
     public function test_workspace_denies_actors_without_institutional_curriculum_permission(): void
     {
         $this->getJson(route('admin.academic-core'))->assertUnauthorized();

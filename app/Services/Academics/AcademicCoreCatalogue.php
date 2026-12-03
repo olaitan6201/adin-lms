@@ -40,6 +40,19 @@ final class AcademicCoreCatalogue
     }
 
     /**
+     * The catalogue page a course sits on under the current filters, so a direct
+     * course link opens the drawer on the page that holds its row.
+     *
+     * @param  array{q?: string|null, level?: string|null, semester?: int|string|null, requirement?: string|null}  $filters
+     */
+    public function pageFor(string $code, array $filters = []): int
+    {
+        $before = $this->courses($filters)->where('courses.code', '<', $code)->count();
+
+        return intdiv($before, self::ROWS_PER_PAGE) + 1;
+    }
+
+    /**
      * @return array{levels: list<string>, semesters: list<int>, requirements: list<string>}
      */
     public function options(): array

@@ -4,7 +4,6 @@ import type { CourseDefinition, CoursePrerequisite } from '@/types/registry/cour
 
 type CourseOverviewProps = {
     definition: CourseDefinition;
-    code: string;
     department: string | null;
     listedAt: string | null;
     listings: number;
@@ -19,9 +18,8 @@ function requirement(definition: CourseDefinition): string {
     return definition.requirementMode === null ? 'Optional' : cap(definition.requirementMode);
 }
 
-function facts({ definition, code, department, listedAt, listings }: CourseOverviewProps): [string, string][] {
+function facts({ definition, department, listedAt, listings }: CourseOverviewProps): [string, string][] {
     return [
-        ['Course code', code],
         ['Department', department ?? 'No department recorded'],
         ['Registered on', listedAt ?? 'No creation date recorded'],
         ['Curriculum', definition.programme ?? 'Curriculum without a programme'],
@@ -40,7 +38,7 @@ function Prerequisites({ prerequisites }: { prerequisites: CoursePrerequisite[] 
         <Card
             title="Entry requirement"
             subtitle="Courses recorded as required before this listing"
-            actions={status(`${prerequisites.length} recorded`)}
+            actions={prerequisites.length > 0 ? status(`${prerequisites.length} recorded`) : null}
         >
             {prerequisites.length === 0 ? (
                 <p className="text-[13px] text-ink-500">No prerequisite course is recorded for this listing.</p>
@@ -62,29 +60,31 @@ export function CourseOverview(props: CourseOverviewProps) {
     const { definition } = props;
 
     return (
-        <Card
-            title="Course overview"
-            subtitle="The purpose and outline recorded for this listing"
-            actions={status(definition.state === null ? 'Not approved' : cap(definition.state))}
-        >
-            <div className="space-y-5">
-                <section>
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-ink-400">Purpose</p>
-                    <p className="mt-1.5 max-w-3xl text-[13.5px] leading-relaxed text-ink-700">{definition.purpose}</p>
-                </section>
-                <section>
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-ink-400">Course outline</p>
-                    <p className="mt-1.5 max-w-3xl text-[13.5px] leading-relaxed text-ink-700">
-                        {definition.outline ?? 'No outline recorded for this listing.'}
-                    </p>
-                </section>
-                <div className="grid gap-4 lg:grid-cols-2">
-                    <Card title="Catalogue definition">
-                        <Details entries={facts(props)} />
-                    </Card>
-                    <Prerequisites prerequisites={props.prerequisites} />
+        <>
+            <Card
+                title="Course overview"
+                subtitle="The purpose and outline recorded for this listing"
+                actions={status(definition.state === null ? 'Not approved' : cap(definition.state))}
+            >
+                <div className="space-y-5">
+                    <section>
+                        <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-ink-400">Purpose</p>
+                        <p className="mt-1.5 max-w-3xl text-[13.5px] leading-relaxed text-ink-700">{definition.purpose}</p>
+                    </section>
+                    <section>
+                        <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-ink-400">Course outline</p>
+                        <p className="mt-1.5 max-w-3xl text-[13.5px] leading-relaxed text-ink-700">
+                            {definition.outline ?? 'No outline recorded for this listing.'}
+                        </p>
+                    </section>
                 </div>
+            </Card>
+            <div className="grid gap-4 lg:grid-cols-2">
+                <Card title="Catalogue definition">
+                    <Details entries={facts(props)} />
+                </Card>
+                <Prerequisites prerequisites={props.prerequisites} />
             </div>
-        </Card>
+        </>
     );
 }

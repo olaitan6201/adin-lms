@@ -43,7 +43,7 @@ final class CourseDeskPage
         ];
     }
 
-    /** @return array{revision: string|null, content: string|null} */
+    /** @return array{revision: string|null, content: string|null, qa: string|null} */
     private function routes(User $actor, ?CurriculumCourse $listing, ?string $offering): array
     {
         $core = $listing !== null && $actor->can('view-academic-core');
@@ -53,6 +53,9 @@ final class CourseDeskPage
             'content' => $offering === null
                 ? null
                 : route('admin.content', ['offering' => $offering], absolute: false),
+            'qa' => $actor->can('view-quality-assurance')
+                ? route('quality.index', absolute: false)
+                : null,
         ];
     }
 

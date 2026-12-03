@@ -82,6 +82,8 @@ export type CourseDeskRoutes = {
     revision: string | null;
     /** The content library desk of the course's latest offering, null when it has none. */
     content: string | null;
+    /** The quality assurance desk, null when the reader cannot open it. */
+    qa: string | null;
 };
 
 export type CourseDeskData = {

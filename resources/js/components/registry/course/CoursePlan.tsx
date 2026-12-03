@@ -8,15 +8,30 @@ type CoursePlanProps = {
     structure: CourseModule[];
     policy: CoursePolicy | null;
     content: string | null;
+    qa: string | null;
 };
 
-export function CoursePlan({ outcomes, structure, policy, content }: CoursePlanProps) {
+export function CoursePlan({ outcomes, structure, policy, content, qa }: CoursePlanProps) {
     return (
         <>
             <Records
                 title="Learning outcomes and programme mapping"
                 subtitle="CCMAS mapping checked at approval and re-checked by quality assurance"
-                actions={status(`${outcomes.length} recorded`)}
+                actions={
+                    <>
+                        {outcomes.length > 0 && status(`${outcomes.length} recorded`)}
+                        {qa !== null && (
+                            <Action
+                                href={qa}
+                                icon="target"
+                                variant="primary"
+                                size="sm"
+                            >
+                                Report approved structure for QA
+                            </Action>
+                        )}
+                    </>
+                }
                 columns={['Ref', 'Course learning outcome', 'Programme outcomes']}
                 rowKeys={outcomes.map((outcome) => outcome.id)}
                 rows={outcomes.map((outcome, index) => [
@@ -36,15 +51,17 @@ export function CoursePlan({ outcomes, structure, policy, content }: CoursePlanP
                 subtitle="The lesson sequence carried by the offerings of this course, drafts included"
                 columns={['Offering', 'Sequence', 'Topic', 'Kind', 'Materials', 'State']}
                 rowKeys={structure.map((module) => module.id)}
-                actions={content !== null && (
-                    <Action
-                        href={content}
-                        icon="document"
-                        size="sm"
-                    >
-                        Open content library
-                    </Action>
-                )}
+                actions={
+                    content !== null && (
+                        <Action
+                            href={content}
+                            icon="document"
+                            size="sm"
+                        >
+                            Open content library
+                        </Action>
+                    )
+                }
                 rows={structure.map((module) => [
                     <span key="offering" className="font-mono text-[12px] text-ink-500">
                         {module.offering}
@@ -73,7 +90,7 @@ export function CoursePlan({ outcomes, structure, policy, content }: CoursePlanP
                 <Records
                     title="Assessment plan"
                     subtitle={`Weighted components of ${policy.name} ${policy.version} (${policy.rounding}) for ${policy.offering}`}
-                    actions={status(`Total ${policy.total}`)}
+                    actions={status(`Total ${policy.total}`, policy.total === '100%' ? 'emerald' : 'rose')}
                     columns={['Component', 'Source', 'Weight', 'Kind', 'Ceiling']}
                     rowKeys={policy.items.map((item) => item.id)}
                     rows={policy.items.map((item) => [

@@ -10,7 +10,6 @@ import type {
 } from '@/types/registry/course';
 import { CourseOverview } from './CourseOverview';
 import { CoursePlan } from './CoursePlan';
-import { CourseDeliveryRecord } from './CourseDeliveryRecord';
 
 function courseLabel(course: CourseRecordData): string {
     return course.definition === null ? course.code : `${course.code} · ${course.definition.title}`;
@@ -33,11 +32,13 @@ function CourseBody({
     structure,
     policy,
     content,
+    qa,
 }: {
     course: CourseRecordData;
     structure: CourseModule[];
     policy: CoursePolicy | null;
     content: string | null;
+    qa: string | null;
 }) {
     const definition = course.definition;
 
@@ -49,7 +50,6 @@ function CourseBody({
         <>
             <CourseOverview
                 definition={definition}
-                code={course.code}
                 department={course.department}
                 listedAt={course.listedAt}
                 listings={course.listings}
@@ -60,15 +60,15 @@ function CourseBody({
                 structure={structure}
                 policy={policy}
                 content={content}
+                qa={qa}
             />
-            <CourseDeliveryRecord offerings={course.offerings} />
         </>
     );
 }
 
 export function CourseRecord({ course, structure, policy, routes }: CourseDeskData) {
     return (
-        <main className="registry-desk min-w-0">
+        <main className="registry-desk min-w-0 space-y-5">
             <PageHeader
                 eyebrow="Academic"
                 title={courseLabel(course)}
@@ -82,12 +82,19 @@ export function CourseRecord({ course, structure, policy, routes }: CourseDeskDa
                 </Note>
             )}
             {course.definition !== null && (
-                <CourseBody
-                    course={course}
-                    structure={structure}
-                    policy={policy}
-                    content={routes.content}
-                />
+                <>
+                    <Note>
+                        The overview, outline and outcome mapping shown here are the catalogue source a student reads.
+                        Any change starts a new draft and requires re-approval before it reaches students.
+                    </Note>
+                    <CourseBody
+                        course={course}
+                        structure={structure}
+                        policy={policy}
+                        content={routes.content}
+                        qa={routes.qa}
+                    />
+                </>
             )}
         </main>
     );

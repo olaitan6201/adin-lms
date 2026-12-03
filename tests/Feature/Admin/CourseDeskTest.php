@@ -76,6 +76,7 @@ class CourseDeskTest extends AssessmentCase
                 ->where('policy.items.0.maximum', '10')
                 ->where('topbarTitle', 'Course overview')
                 ->where('routes.content', '/admin/content/'.$this->offering->id)
+                ->where('routes.qa', null)
                 ->where('routes.revision', '/admin/academic-core?course='.$listing->course_id));
     }
 
@@ -111,6 +112,7 @@ class CourseDeskTest extends AssessmentCase
                 ->where('structure', [])
                 ->where('policy', null)
                 ->where('routes.content', null)
+                ->where('routes.qa', null)
                 ->where('routes.revision', null));
 
         $this->as($this->administrator())->get('/admin/course')->assertNotFound();

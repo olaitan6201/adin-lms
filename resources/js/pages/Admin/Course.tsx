@@ -5,7 +5,7 @@ import type { CourseDeskData } from '@/types/registry/course';
 export default function Course(props: CourseDeskData) {
     return (
         <>
-            <Head title="Course record" />
+            <Head title="Course overview" />
             <CourseRecord {...props} />
         </>
     );

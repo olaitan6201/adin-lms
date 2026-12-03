@@ -6,6 +6,12 @@ import { SessionQuestionsButton } from './SessionQuestionsButton';
 const roomControl = 'btn btn-sm border-white/10 bg-white/10 text-white disabled:opacity-60';
 
 export function LiveRoom({ room }: { room: Room | null }) {
+    const controls = room?.meeting?.embeddable
+        ? `Meeting controls live inside the ${room.meeting.label} room.`
+        : room?.meeting
+          ? `Meeting controls live in ${room.meeting.label}.`
+          : null;
+
     return (
         <Card title="Live room preview" subtitle="Session questions and recorded attendance; join the meeting to take part">
             <div className="overflow-hidden rounded-xl border border-ink-200 bg-ink-900">
@@ -81,51 +87,19 @@ export function LiveRoom({ room }: { room: Room | null }) {
                         </div>
                     </div>
                 </div>
-                <div className="flex flex-wrap items-center gap-2 border-t border-white/10 px-4 py-2.5">
-                    <button
-                        type="button"
-                        className={roomControl}
-                        disabled
-                        aria-describedby="classroom-media-help"
-                    >
-                        <StudyIcon name="mic" className="size-4" />
-                        <span>Mute</span>
-                    </button>
-                    <button
-                        type="button"
-                        className={roomControl}
-                        disabled
-                        aria-describedby="classroom-media-help"
-                    >
-                        <StudyIcon name="monitor" className="size-4" />
-                        <span>Share screen</span>
-                    </button>
-                    {room?.questionsUrl ? (
-                        <SessionQuestionsButton url={room.questionsUrl} title={room.title} className={roomControl}>
-                            <StudyIcon name="chat" className="size-4" />
-                            <span>Questions</span>
-                        </SessionQuestionsButton>
-                    ) : (
-                        <button type="button" className={roomControl} disabled>
-                            <StudyIcon name="chat" className="size-4" />
-                            <span>Questions</span>
-                        </button>
-                    )}
-                    <button
-                        type="button"
-                        className={roomControl}
-                        disabled
-                        aria-describedby="classroom-media-help"
-                    >
-                        <StudyIcon name="camera" className="size-4" />
-                        <span>Record</span>
-                    </button>
-                    <span id="classroom-media-help" className="ml-auto text-[11.5px] text-ink-300">
-                        {room?.meeting?.embeddable
-                            ? `Media controls live inside the ${room.meeting.label} room.`
-                            : 'Media controls unavailable: join a provider meeting to take part.'}
-                    </span>
-                </div>
+                {(room?.questionsUrl || controls) && (
+                    <div className="flex flex-wrap items-center gap-2 border-t border-white/10 px-4 py-2.5">
+                        {room?.questionsUrl && (
+                            <SessionQuestionsButton url={room.questionsUrl} title={room.title} className={roomControl}>
+                                <StudyIcon name="chat" className="size-4" />
+                                <span>Questions</span>
+                            </SessionQuestionsButton>
+                        )}
+                        {controls && (
+                            <span className="ml-auto text-[11.5px] text-ink-300">{controls}</span>
+                        )}
+                    </div>
+                )}
             </div>
         </Card>
     );

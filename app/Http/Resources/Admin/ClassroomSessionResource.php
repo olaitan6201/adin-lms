@@ -37,6 +37,7 @@ final class ClassroomSessionResource extends JsonResource
             'starts' => $this->startsLabel($starts),
             'duration' => $this->starts_at->diffInMinutes($this->ends_at).' min',
             'mode' => match (true) {
+                $this->meeting_provider !== null => $this->meeting_provider->label(),
                 $this->meeting_url !== null => 'Conferencing link',
                 $hasRecording => 'Recording available',
                 default => 'In person',
@@ -52,6 +53,7 @@ final class ClassroomSessionResource extends JsonResource
                 'offering' => $this->offering->external_offering_id,
                 'date' => $starts->format('Y-m-d'),
                 'start' => $starts->format('H:i'),
+                'meetingProvider' => $this->meeting_provider?->value,
                 'meetingLink' => (string) $this->meeting_url,
                 'announcement' => $this->announcement->value,
                 'status' => $this->status->value,

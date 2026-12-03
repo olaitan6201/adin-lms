@@ -14,11 +14,15 @@ use App\Models\ClassSession;
 use App\Models\Enrolment;
 use App\Models\TeachingAllocation;
 use App\Models\User;
+use App\Services\Learning\Conferencing\ClassroomMeeting;
 use Carbon\CarbonImmutable;
 
 final class ClassroomDeskPage
 {
-    public function __construct(private ClassroomArchive $archive) {}
+    public function __construct(
+        private ClassroomArchive $archive,
+        private ClassroomMeeting $meeting,
+    ) {}
 
     /** @return array<string, mixed> */
     public function read(User $actor): array
@@ -75,6 +79,7 @@ final class ClassroomDeskPage
             'joined' => $session->attendees.' marked present',
             'enrolled' => 'of '.$session->capacity.' registered learners; not a connected count',
             'meetingUrl' => $session->meeting_url,
+            'meeting' => $this->meeting->view($session->meeting_provider, $session->meeting_url),
             'startsAt' => $session->starts_at->toIso8601String(),
             'questionsUrl' => route('learning.questions.index', ['offering' => $session->offering_id, 'session' => $session->id], absolute: false),
         ];

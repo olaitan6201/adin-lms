@@ -13,11 +13,16 @@ use App\Models\Offering;
 use App\Models\TeachingAllocation;
 use App\Models\User;
 use App\Policies\LearningPolicy;
+use App\Services\Learning\Conferencing\ClassroomMeeting;
 use Illuminate\Support\Collection;
 
 final class ClassroomWorkspace
 {
-    public function __construct(private LearningPolicy $policy, private ClassRegister $register) {}
+    public function __construct(
+        private LearningPolicy $policy,
+        private ClassRegister $register,
+        private ClassroomMeeting $meeting,
+    ) {}
 
     public function props(Offering $offering, User $user, bool $staff): array
     {
@@ -58,6 +63,10 @@ final class ClassroomWorkspace
                     'mark' => $s->mark?->value,
                     'questionsUrl' => route('learning.questions.index', ['offering' => $offering->id, 'session' => $s->id], absolute: false),
                     'meeting_url' => $s->status !== ClassStatus::Cancelled ? $s->meeting_url : null,
+                    'meeting' => $this->meeting->view(
+                        $s->status !== ClassStatus::Cancelled ? $s->meeting_provider : null,
+                        $s->status !== ClassStatus::Cancelled ? $s->meeting_url : null,
+                    ),
                     'recording_material_id' => $materials->has($s->recording_material_id)
                         ? $s->recording_material_id
                         : null,

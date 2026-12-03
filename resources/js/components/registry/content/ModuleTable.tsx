@@ -7,37 +7,27 @@ export function ModuleTable({
     modules,
     onAdd,
     onEdit,
-    onAddManuscript,
+    onManuscript,
 }: {
     reference: string;
     modules: ContentModule[];
     onAdd: () => void;
     onEdit: (module: ContentModule) => void;
-    onAddManuscript: () => void;
+    onManuscript: (module: ContentModule) => void;
 }) {
     const items = modules.reduce((total, module) => total + module.items, 0);
     const subtitle = `${reference} · ${modules.length} ${modules.length === 1 ? 'module' : 'modules'} · ${items} learning ${items === 1 ? 'item' : 'items'}`;
 
     return (
         <Records
-            tableClass="[&_th:first-child]:w-[80px] [&_th:last-child]:w-[90px] [&_td:last-child]:text-right"
+            tableClass="[&_th:first-child]:w-[80px] [&_th:last-child]:w-[190px] [&_td:last-child]:text-right"
             title="Weekly modules"
             subtitle={subtitle}
             rowKeys={modules.map((module) => module.id)}
             actions={
-                <>
-                    <Action size="sm" icon="plus" onClick={onAdd}>
-                        Add module
-                    </Action>
-                    <Action
-                        size="sm"
-                        icon="document"
-                        variant="primary"
-                        onClick={onAddManuscript}
-                    >
-                        Chapter manuscript
-                    </Action>
-                </>
+                <Action size="sm" icon="plus" onClick={onAdd}>
+                    Add module
+                </Action>
             }
             columns={['Week', 'Module', 'Items', 'Learner progress', 'State', '']}
             rows={modules.map((module) => [
@@ -52,9 +42,19 @@ export function ModuleTable({
                 </span>,
                 <Progress key="progress" n={module.completion} />,
                 status(releaseLabels[module.state] ?? module.state, releaseTones[module.state]),
-                <Action key="edit" size="sm" onClick={() => onEdit(module)}>
-                    Edit
-                </Action>,
+                <>
+                    <Action
+                        key="manuscript"
+                        size="sm"
+                        icon="document"
+                        onClick={() => onManuscript(module)}
+                    >
+                        Manuscript
+                    </Action>
+                    <Action key="edit" size="sm" onClick={() => onEdit(module)}>
+                        Edit
+                    </Action>
+                </>,
             ])}
         />
     );

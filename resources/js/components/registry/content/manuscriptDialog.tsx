@@ -3,25 +3,18 @@ import type { Desk } from '@/components/registry/Desk';
 import type { ContentModule } from '@/types/registry/content';
 import { ManuscriptForm } from './ManuscriptForm';
 
-export function openManuscript(desk: Desk, modules: ContentModule[]) {
+export function openManuscript(desk: Desk, module: ContentModule) {
     desk.show({
         title: 'Chapter manuscript',
-        subtitle: 'Author the chapter text for a module in this offering',
+        subtitle: `Week ${module.order} · ${module.title}`,
         submit: 'Save manuscript',
         message: 'Chapter manuscript saved',
-        body: <ManuscriptForm modules={modules} />,
-        save: (data) => saveManuscript(modules, data),
+        body: <ManuscriptForm module={module} />,
+        save: (data) => saveManuscript(module, data),
     });
 }
 
-function saveManuscript(modules: ContentModule[], data: FormData): string | void {
-    const id = String(data.get('lesson') ?? '');
-    const module = modules.find((candidate) => candidate.id === id);
-
-    if (module === undefined) {
-        return 'Choose a module to author.';
-    }
-
+function saveManuscript(module: ContentModule, data: FormData): void {
     router.post(module.update, payload(module, String(data.get('body') ?? '')), {
         preserveScroll: true,
     });

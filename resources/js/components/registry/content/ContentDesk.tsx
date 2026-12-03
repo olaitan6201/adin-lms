@@ -31,10 +31,6 @@ export function ContentDesk({
         dialogs.openLesson(null);
     }
 
-    function addManuscript() {
-        dialogs.openManuscript();
-    }
-
     function attachResource(module: ContentModule | null = null) {
         dialogs.openResourceAttach(module);
     }
@@ -78,7 +74,7 @@ export function ContentDesk({
                         modules={modules}
                         onAdd={addLesson}
                         onEdit={dialogs.openLesson}
-                        onAddManuscript={addManuscript}
+                        onManuscript={dialogs.openManuscript}
                     />
                     {resourceTable()}
                 </>

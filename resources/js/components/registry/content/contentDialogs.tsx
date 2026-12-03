@@ -105,6 +105,6 @@ export function contentDialogs({ desk, routes, modules, defaults }: Dialogs) {
         openLesson,
         openResourceAttach,
         openVersions,
-        openManuscript: () => openManuscript(desk, modules),
+        openManuscript: (module: ContentModule) => openManuscript(desk, module),
     };
 }

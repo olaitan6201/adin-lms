@@ -47,7 +47,7 @@ final class ContentResourceRows
     }
 
     /**
-     * @param  array{download?: string, update?: string}  $routes
+     * @param  array{download?: string, update?: string, revision?: string}  $routes
      * @return array<string, mixed>
      */
     public function detail(LearningMaterial $material, array $routes = []): array
@@ -78,11 +78,17 @@ final class ContentResourceRows
                 ], absolute: false) : null,
                 'caption' => $version->caption_file_id !== null,
                 'transcript' => $version->transcript !== null,
+                'external' => $version->external_url !== null,
             ])->all(),
             'update' => route($routes['update'] ?? 'admin.content.materials.update', [
                 'offering' => $material->module->offering_id,
                 'material' => $material->id,
             ], absolute: false),
+            'revision' => isset($routes['revision']) ? route($routes['revision'], [
+                'offering' => $material->module->offering_id,
+                'lesson' => $material->module_id,
+                'material' => $material->id,
+            ], absolute: false) : null,
         ];
     }
 

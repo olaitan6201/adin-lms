@@ -137,4 +137,25 @@ class LecturerCourseWorkspaceTest extends TestCase
         $this->assertSame(2, $held['present']);
         $this->assertSame(50, $held['percentage']);
     }
+
+    public function test_the_full_roster_page_lists_every_registered_student(): void
+    {
+        $fixture = $this->workspaceFixture();
+
+        $this->withSession(['security.mfa_user' => $fixture['user']->id])
+            ->actingAs($fixture['user']->fresh())
+            ->get(route('lecturer.courses.roster', $fixture['offering']))
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $inertia) => $inertia
+                ->component('Lecturer/CourseRoster')
+                ->where('title', 'Algorithmic Thinking')
+                ->where('roster.total', 4)
+                ->has('roster.rows', 4)
+                ->where('roster.rows.0.matric', 'CRS/002'));
+
+        $this->withSession(['security.mfa_user' => $fixture['stranger']->id])
+            ->actingAs($fixture['stranger']->fresh())
+            ->get(route('lecturer.courses.roster', $fixture['offering']))
+            ->assertForbidden();
+    }
 }

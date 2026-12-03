@@ -133,8 +133,36 @@ export function contentDialogs({ desk, routes, defaults }: Dialogs) {
             subtitle: `${detail.type} · ${detail.lesson}`,
             submit: 'Save access',
             message: 'Resource access updated',
-            body: <AccessForm detail={detail} />,
+            body: (
+                <AccessForm
+                    detail={detail}
+                    onNewVersion={() => openNewVersion(detail)}
+                />
+            ),
             save: (data) => router.patch(detail.update, named(data, accessFields), { preserveScroll: true }),
+        });
+    }
+
+    function openNewVersion(detail: ContentResourceDetail) {
+        const target = detail.revision;
+        if (target === null) {
+            return;
+        }
+
+        desk.show({
+            title: `New version · ${detail.title}`,
+            subtitle: `${detail.type} · ${detail.lesson}`,
+            submit: 'Upload version',
+            message: 'Version uploaded',
+            body: (
+                <ResourceForm
+                    title={detail.title}
+                    downloadAllowed={detail.access.downloadAllowed ? '1' : '0'}
+                    opensAt={detail.access.opensAt}
+                    closesAt={detail.access.closesAt}
+                />
+            ),
+            save: (data) => router.post(target, data, { preserveScroll: true }),
         });
     }
 

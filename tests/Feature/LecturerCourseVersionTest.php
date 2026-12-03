@@ -1,0 +1,89 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\ContentAuditAction;
+use App\Models\AuditLog;
+use App\Models\LearningMaterial;
+use App\Models\MaterialVersion;
+use App\Models\Module;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\BuildsLecturerWorkspace;
+use Tests\TestCase;
+
+final class LecturerCourseVersionTest extends TestCase
+{
+    use BuildsLecturerWorkspace;
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->withoutVite();
+    }
+
+    public function test_a_lecturer_appends_a_new_version_to_an_existing_resource(): void
+    {
+        $fixture = $this->workspaceFixture();
+        $workspace = $this->openWorkspace($fixture);
+        $material = LearningMaterial::query()->where('title', 'Course notes')->firstOrFail();
+        MaterialVersion::forceCreate([
+            'material_id' => $material->id,
+            'revision' => 1,
+            'body' => 'First edition of the course notes.',
+            'created_at' => now()->subDay(),
+            'created_by' => $fixture['user']->id,
+        ]);
+
+        $detail = $this->actingAsLecturer($fixture)->getJson($workspace['resources'][0]['detail'])->json();
+        $this->assertSame(route('lecturer.courses.materials.store', [
+            'offering' => $fixture['offering']->id,
+            'lesson' => $material->module_id,
+            'material' => $material->id,
+        ], false), $detail['revision']);
+
+        $this->actingAsLecturer($fixture)
+            ->post($detail['revision'], [
+                'title' => 'Course notes',
+                'body' => 'Second edition of the course notes.',
+                'download_allowed' => true,
+            ])
+            ->assertRedirect(route('lecturer.courses.show', ['offering' => $fixture['offering']->id, 'tab' => 'resources']));
+
+        $versions = MaterialVersion::query()
+            ->where('material_id', $material->id)
+            ->orderBy('revision')
+            ->get();
+        $this->assertSame([1, 2], $versions->pluck('revision')->all());
+        $this->assertSame('Second edition of the course notes.', $versions->last()->body);
+
+        $audit = AuditLog::query()
+            ->where('actor_id', $fixture['user']->id)
+            ->where('action', ContentAuditAction::MaterialRevised->value)
+            ->sole();
+        $this->assertSame(2, $audit->details['revision']);
+        $this->assertSame('learning_materials:'.$material->id, $audit->subject_key);
+
+        $otherModule = Module::query()
+            ->where('offering_id', $fixture['offering']->id)
+            ->where('position', 2)
+            ->firstOrFail();
+        $this->actingAsLecturer($fixture)
+            ->post('/lecturer/courses/'.$fixture['offering']->id.'/'.$otherModule->id.'/materials/'.$material->id, [
+                'title' => 'Course notes',
+                'body' => 'Misfiled revision.',
+                'download_allowed' => true,
+            ])
+            ->assertNotFound();
+
+        $this->assertSame(2, MaterialVersion::query()->where('material_id', $material->id)->count());
+    }
+
+    /** @param  array{user: User}  $fixture */
+    private function actingAsLecturer(array $fixture): static
+    {
+        return $this->withSession(['security.mfa_user' => $fixture['user']->id])
+            ->actingAs($fixture['user']->fresh());
+    }
+}

@@ -93,6 +93,7 @@ final class CourseContentController extends Controller
         return $this->json($rows->detail($material, [
             'download' => 'learning.download',
             'update' => 'lecturer.courses.materials.access',
+            'revision' => 'lecturer.courses.materials.store',
         ]));
     }
 

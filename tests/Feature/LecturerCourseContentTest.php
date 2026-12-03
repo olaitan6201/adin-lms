@@ -9,7 +9,6 @@ use App\Models\Module;
 use App\Models\Offering;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Inertia\Testing\AssertableInertia;
 use Tests\Support\BuildsLecturerWorkspace;
 use Tests\TestCase;
 
@@ -173,25 +172,6 @@ final class LecturerCourseContentTest extends TestCase
         $this->actingAsLecturer($fixture)
             ->patch('/lecturer/courses/'.$fixture['offering']->id.'/materials/'.$material->id.'/access', ['download_allowed' => false])
             ->assertNotFound();
-    }
-
-    public function test_the_full_roster_page_lists_every_registered_student(): void
-    {
-        $fixture = $this->workspaceFixture();
-
-        $this->actingAsLecturer($fixture)
-            ->get(route('lecturer.courses.roster', $fixture['offering']))
-            ->assertOk()
-            ->assertInertia(fn (AssertableInertia $inertia) => $inertia
-                ->component('Lecturer/CourseRoster')
-                ->where('title', 'Algorithmic Thinking')
-                ->where('roster.total', 4)
-                ->has('roster.rows', 4)
-                ->where('roster.rows.0.matric', 'CRS/002'));
-
-        $this->actingAsStranger($fixture)
-            ->get(route('lecturer.courses.roster', $fixture['offering']))
-            ->assertForbidden();
     }
 
     /** @param  array{user: User}  $fixture */

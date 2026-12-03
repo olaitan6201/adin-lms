@@ -6,12 +6,23 @@ const downloads = [
     { value: '0', label: 'View only in the reader' },
 ];
 
-export function ResourceForm() {
+export function ResourceForm({
+    title = '',
+    downloadAllowed = '1',
+    opensAt = null,
+    closesAt = null,
+}: {
+    title?: string;
+    downloadAllowed?: string;
+    opensAt?: string | null;
+    closesAt?: string | null;
+}) {
     return (
         <div className="space-y-3">
             <DeskText
                 name="title"
                 label="Resource title"
+                value={title}
                 required
             />
             <RichTextField
@@ -33,7 +44,7 @@ export function ResourceForm() {
             <DeskSelect
                 name="download_allowed"
                 label="Download"
-                value="1"
+                value={downloadAllowed}
                 options={downloads}
             />
             <div className="grid gap-3 sm:grid-cols-2">
@@ -41,11 +52,13 @@ export function ResourceForm() {
                     name="opens_at"
                     label="Available from"
                     type="datetime-local"
+                    value={opensAt}
                 />
                 <DeskText
                     name="closes_at"
                     label="Available until"
                     type="datetime-local"
+                    value={closesAt}
                 />
             </div>
         </div>

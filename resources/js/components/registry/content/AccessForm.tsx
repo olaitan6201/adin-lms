@@ -1,4 +1,5 @@
 import { status } from '@/components/registry/Records';
+import { Action } from '@/components/ui/controls/Action';
 import { Card } from '@/components/ui/layout/Card';
 import {
     releaseLabels,
@@ -13,6 +14,14 @@ const downloads = [
     { value: '0', label: 'View only in the reader' },
 ];
 
+function revisionSource(revision: ContentRevision): string {
+    if (revision.external) {
+        return 'External link';
+    }
+
+    return revision.transcript ? 'Text only' : 'No file';
+}
+
 function RevisionRow({ revision, latest }: { revision: ContentRevision; latest: boolean }) {
     return (
         <li className="flex items-start justify-between gap-3 py-3">
@@ -25,7 +34,7 @@ function RevisionRow({ revision, latest }: { revision: ContentRevision; latest: 
                 </p>
             </div>
             {revision.link === null ? (
-                <span className="text-[12px] text-ink-400">{revision.transcript ? 'Text only' : 'No file'}</span>
+                <span className="text-[12px] text-ink-400">{revisionSource(revision)}</span>
             ) : (
                 <a className="btn btn-outline btn-sm" href={revision.link}>
                     Download
@@ -35,12 +44,25 @@ function RevisionRow({ revision, latest }: { revision: ContentRevision; latest: 
     );
 }
 
-export function AccessForm({ detail }: { detail: ContentResourceDetail }) {
+export function AccessForm({
+    detail,
+    onNewVersion,
+}: {
+    detail: ContentResourceDetail;
+    onNewVersion?: () => void;
+}) {
     return (
         <>
             <Card
                 title="Version history"
                 subtitle={`${detail.revisions.length} revision(s) kept for audit`}
+                actions={
+                    detail.revision !== null && onNewVersion ? (
+                        <Action size="sm" icon="upload" onClick={onNewVersion}>
+                            New version
+                        </Action>
+                    ) : undefined
+                }
             >
                 <ul className="divide-y divide-ink-100">
                     {detail.revisions.map((revision, index) => (

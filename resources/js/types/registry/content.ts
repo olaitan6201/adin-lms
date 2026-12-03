@@ -107,6 +107,7 @@ export interface ContentRevision {
     link: string | null;
     caption: boolean;
     transcript: boolean;
+    external: boolean;
 }
 
 export interface ContentResourceDetail {
@@ -122,4 +123,5 @@ export interface ContentResourceDetail {
     };
     revisions: ContentRevision[];
     update: string;
+    revision: string | null;
 }

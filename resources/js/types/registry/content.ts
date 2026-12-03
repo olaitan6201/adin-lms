@@ -121,6 +121,10 @@ export interface ContentResourceDetail {
         opensAt: string | null;
         closesAt: string | null;
     };
+    current: {
+        body: string | null;
+        externalUrl: string | null;
+    } | null;
     revisions: ContentRevision[];
     update: string;
     revision: string | null;

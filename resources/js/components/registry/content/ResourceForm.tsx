@@ -8,11 +8,15 @@ const downloads = [
 
 export function ResourceForm({
     title = '',
+    body = '',
+    externalUrl = '',
     downloadAllowed = '1',
     opensAt = null,
     closesAt = null,
 }: {
     title?: string;
+    body?: string;
+    externalUrl?: string;
     downloadAllowed?: string;
     opensAt?: string | null;
     closesAt?: string | null;
@@ -28,12 +32,14 @@ export function ResourceForm({
             <RichTextField
                 name="body"
                 label="Text content"
+                value={body}
                 hint="Required when no file or link is attached. Saved as markdown."
             />
             <DeskText
                 name="external_url"
                 label="External link"
                 type="url"
+                value={externalUrl}
                 hint="An https link to the material."
             />
             <DeskFile

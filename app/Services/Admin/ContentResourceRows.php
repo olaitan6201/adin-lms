@@ -67,6 +67,10 @@ final class ContentResourceRows
                 'opensAt' => $this->local($material->opens_at),
                 'closesAt' => $this->local($material->closes_at),
             ],
+            'current' => $latest === null ? null : [
+                'body' => $latest->body,
+                'externalUrl' => $latest->external_url,
+            ],
             'revisions' => $versions->map(fn (MaterialVersion $version): array => [
                 'revision' => $version->revision,
                 'date' => $version->created_at->timezone(config('app.timezone'))->format('d M Y'),

@@ -42,6 +42,8 @@ final class LecturerCourseVersionTest extends TestCase
             'lesson' => $material->module_id,
             'material' => $material->id,
         ], false), $detail['revision']);
+        $this->assertSame('First edition of the course notes.', $detail['current']['body']);
+        $this->assertNull($detail['current']['externalUrl']);
 
         $this->actingAsLecturer($fixture)
             ->post($detail['revision'], [
@@ -64,6 +66,9 @@ final class LecturerCourseVersionTest extends TestCase
             ->sole();
         $this->assertSame(2, $audit->details['revision']);
         $this->assertSame('learning_materials:'.$material->id, $audit->subject_key);
+
+        $refreshed = $this->actingAsLecturer($fixture)->getJson($workspace['resources'][0]['detail'])->json();
+        $this->assertSame('Second edition of the course notes.', $refreshed['current']['body']);
 
         $otherModule = Module::query()
             ->where('offering_id', $fixture['offering']->id)

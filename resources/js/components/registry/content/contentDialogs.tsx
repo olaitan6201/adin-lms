@@ -157,6 +157,8 @@ export function contentDialogs({ desk, routes, defaults }: Dialogs) {
             body: (
                 <ResourceForm
                     title={detail.title}
+                    body={detail.current?.body ?? ''}
+                    externalUrl={detail.current?.externalUrl ?? ''}
                     downloadAllowed={detail.access.downloadAllowed ? '1' : '0'}
                     opensAt={detail.access.opensAt}
                     closesAt={detail.access.closesAt}

@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react';
 import { Register, useDesk } from '@/components/registry/Desk';
 import { Action } from '@/components/ui/controls/Action';
 import type { DeliveryOffering } from '@/types/registry/delivery';
+import { AllocationRequestQueue } from './AllocationRequestQueue';
 import { DeliveryPipeline } from './DeliveryPipeline';
 import { DeliveryReceipt } from './DeliveryReceipt';
 import { OfferingIntakeForm } from './OfferingIntakeForm';
@@ -25,6 +26,7 @@ export function DeliveryRegister({
     routes,
     choices,
     transfer,
+    allocationRequests,
     receipt = null,
 }: DeliveryIntakeData) {
     const desk = useDesk();
@@ -140,6 +142,7 @@ export function DeliveryRegister({
         >
             {receipt && <DeliveryReceipt text={receipt} />}
             <DeliveryPipeline pipeline={pipeline} />
+            <AllocationRequestQueue requests={allocationRequests} />
             <OfferingList
                 offerings={offerings}
                 pagination={pagination}

@@ -134,6 +134,16 @@ export interface DeliveryRoster {
     rows: RosterRow[];
 }
 
+/** One allocation request a lecturer filed from their courses screen. */
+export interface AllocationRequestRow {
+    id: string;
+    lecturer: string;
+    course: string;
+    context: string | null;
+    note: string | null;
+    requested: string;
+}
+
 export interface DeliveryDeskData {
     pipeline: PipelineStage[];
     offerings: DeliveryOffering[];
@@ -146,6 +156,8 @@ export interface DeliveryDeskData {
     /** The desk's own file endpoints: the register download for the state in play and the blank feed. */
     transfer: { export: string; template: string };
     roster: DeliveryRoster | null;
+    /** Courses lecturers asked the academic office to assign them, newest first. */
+    allocationRequests: AllocationRequestRow[];
     routes: {
         page: string;
         offerings: string;

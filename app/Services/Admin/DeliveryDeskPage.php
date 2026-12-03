@@ -26,6 +26,7 @@ final class DeliveryDeskPage
         private DeliveryOfferingRows $rows,
         private DeliveryRoster $roster,
         private OfferingIntakeOptions $intake,
+        private AllocationRequestQueue $allocationRequests,
     ) {}
 
     /**
@@ -60,6 +61,7 @@ final class DeliveryDeskPage
                 'to' => $register['to'],
             ],
             'roster' => $selected === null ? null : $this->roster->read($selected),
+            'allocationRequests' => $this->allocationRequests->latest(),
             'receipt' => session('delivery_receipt'),
             'transfer' => [
                 'export' => route('admin.delivery.export', $this->facets($filters), absolute: false),

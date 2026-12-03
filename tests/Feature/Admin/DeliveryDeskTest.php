@@ -4,6 +4,7 @@ namespace Tests\Feature\Admin;
 
 use App\Models\AcademicLevel;
 use App\Models\AcademicSession;
+use App\Models\AllocationRequest;
 use App\Models\LessonProgress;
 use App\Models\Module;
 use App\Models\Offering;
@@ -201,6 +202,24 @@ final class DeliveryDeskTest extends TestCase
         $this->get('/admin/delivery?state=published')->assertOk()->assertInertia(fn (Assert $page) => $page
             ->where('transfer.export', '/admin/delivery/export?state=published')
             ->where('transfer.template', '/admin/delivery/roster/template'));
+    }
+
+    /** The courses lecturers asked for are read on the desk the academic office works from. */
+    public function test_the_desk_lists_the_allocation_requests_lecturers_filed(): void
+    {
+        $this->academicUser();
+        $lecturer = $this->published->allocations()->firstOrFail()->lecturer;
+        AllocationRequest::create([
+            'lecturer_id' => $lecturer->id,
+            'offering_id' => $this->draft->id,
+            'note' => 'Happy to take this on.',
+        ]);
+
+        $this->get('/admin/delivery')->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->has('allocationRequests', 1)
+            ->where('allocationRequests.0.lecturer', 'Demo Lecturer')
+            ->where('allocationRequests.0.course', 'DEMO-CSC101 · Introduction to Computing')
+            ->where('allocationRequests.0.note', 'Happy to take this on.'));
     }
 
     /** @return list<string> */

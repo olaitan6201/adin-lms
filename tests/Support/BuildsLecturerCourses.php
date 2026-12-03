@@ -122,7 +122,7 @@ trait BuildsLecturerCourses
         return ['user' => $user];
     }
 
-    /** @return array{user: User} */
+    /** @return array{user: User, offering: Offering} */
     private function unmeasuredCoursesFixture(): array
     {
         $this->seed(AuthoritySeeder::class);
@@ -134,9 +134,10 @@ trait BuildsLecturerCourses
         ]);
         $user = User::factory()->create(['full_name' => 'Solo Lecturer']);
         $lecturer = Lecturer::factory()->create(['user_id' => $user->id]);
-        $this->allocate($user, $lecturer, $this->offering($term, 'ONE101', 'Solo Module', OfferingDeliveryMode::Online));
+        $offering = $this->offering($term, 'ONE101', 'Solo Module', OfferingDeliveryMode::Online);
+        $this->allocate($user, $lecturer, $offering);
 
-        return ['user' => $user];
+        return ['user' => $user, 'offering' => $offering];
     }
 
     private function timedClass(

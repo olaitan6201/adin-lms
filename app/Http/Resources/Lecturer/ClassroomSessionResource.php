@@ -37,10 +37,4 @@ final class ClassroomSessionResource extends BaseClassroomSessionResource
                 : null,
         ];
     }
-
-    /** @return array<string, string|null> */
-    protected function extraLinks(): array
-    {
-        return ['attachUrl' => route('lecturer.classroom.attach', ['session' => $this->id], absolute: false)];
-    }
 }

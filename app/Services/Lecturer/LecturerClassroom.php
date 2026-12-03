@@ -8,52 +8,47 @@ use App\Http\Resources\Lecturer\ClassroomSessionResource;
 use App\Models\AuditLog;
 use App\Models\ClassSession;
 use App\Models\LearningMaterial;
-use App\Models\User;
+use App\Models\Offering;
 use App\Services\Admin\ClassroomArchive;
 use App\Services\Admin\ClassroomDeskPage;
+use App\Services\Lookups\OfferingLabels;
 use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Support\Collection;
 
 /**
- * The lecturer Live classroom: the shared classroom read, scoped to the offerings
- * the lecturer is allocated to this semester.
+ * The lecturer Live classroom: the shared classroom read, scoped to the one offering
+ * the lecturer teaches through the chosen route.
  */
 final class LecturerClassroom
 {
-    private const NO_ALLOCATIONS = 'No courses are allocated to you this semester.';
-
-    private const NO_CLASSES = 'No classes are scheduled for your courses.';
-
-    private const ALLOCATED = 'Live classes across the courses allocated to you, each with its own meeting link and register.';
-
     public function __construct(
-        private readonly LecturerOverviewCourses $courses,
         private readonly ClassroomDeskPage $desk,
         private readonly ClassroomArchive $archive,
     ) {}
 
     /** @return array<string, mixed> */
-    public function build(User $user): array
+    public function build(Offering $offering): array
     {
-        $courses = $this->courses->build($user);
         $now = CarbonImmutable::now();
-        $sessions = $this->desk->sessions($courses['ids']);
+        $sessions = $this->desk->sessions([$offering->id]);
         $audiences = $this->desk->audiences($sessions);
         $live = $sessions->first(fn (ClassSession $session): bool => $session->status === ClassStatus::Scheduled
             && $session->starts_at->lte($now) && $session->ends_at->gt($now));
 
         return [
-            'description' => $this->description($courses['ids'], $sessions),
             'sessions' => $sessions->map(fn (ClassSession $session): array => (new ClassroomSessionResource(
                 $session, $now, true, true, true,
                 $audiences->get(AuditLog::subject($session), ClassAnnouncementAudience::None),
             ))->resolve())->values()->all(),
             'room' => $live === null ? null : $this->desk->room($live, $now),
             'archive' => ['recordings' => $this->archive->read($sessions, true, $this->workspaceResource())],
-            'store' => route('lecturer.classroom.store', absolute: false),
+            'store' => route('lecturer.classroom.store', ['offering' => $offering->id], absolute: false),
             'offeringLookup' => route('lecturer.classroom.offerings', absolute: false),
-            'scope' => null,
+            'scope' => [
+                'id' => (string) $offering->external_offering_id,
+                'label' => OfferingLabels::label($offering),
+            ],
             'attendanceSessionId' => $this->attendanceTarget($sessions, $now)?->id,
         ];
     }
@@ -71,19 +66,6 @@ final class LecturerClassroom
             ?? $sessions->first(fn (ClassSession $session): bool => $session->status === ClassStatus::Scheduled
                 && $session->ends_at->gt($now))
             ?? $sessions->filter(fn (ClassSession $session): bool => $session->status !== ClassStatus::Cancelled)->last();
-    }
-
-    /**
-     * @param  list<string>  $offeringIds
-     * @param  Collection<int, ClassSession>  $sessions
-     */
-    private function description(array $offeringIds, Collection $sessions): string
-    {
-        if ($offeringIds === []) {
-            return self::NO_ALLOCATIONS;
-        }
-
-        return $sessions->isEmpty() ? self::NO_CLASSES : self::ALLOCATED;
     }
 
     /** @return Closure(ClassSession, LearningMaterial): string */

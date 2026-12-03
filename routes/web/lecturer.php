@@ -4,7 +4,6 @@ use App\Http\Controllers\Lecturer\AllocationRequestController;
 use App\Http\Controllers\Lecturer\ClassroomAttendanceController;
 use App\Http\Controllers\Lecturer\ClassroomController;
 use App\Http\Controllers\Lecturer\ClassroomLookupController;
-use App\Http\Controllers\Lecturer\ClassroomRecordingController;
 use App\Http\Controllers\Lecturer\CoursesController;
 use App\Http\Controllers\Lecturer\CourseWorkspaceController;
 use App\Http\Controllers\Lecturer\OverviewController;
@@ -21,7 +20,8 @@ Route::middleware(['auth', 'lecturer'])->prefix('lecturer')->name('lecturer.')->
         ->whereUuid('offering')
         ->middleware('cache.headers:private;no_store')
         ->name('courses.show');
-    Route::get('classroom', [ClassroomController::class, 'index'])
+    Route::get('classroom/{offering}', [ClassroomController::class, 'index'])
+        ->whereUuid('offering')
         ->middleware('cache.headers:private;no_store')
         ->name('classroom');
 
@@ -45,12 +45,8 @@ Route::middleware(['auth', 'lecturer'])->prefix('lecturer')->name('lecturer.')->
             ->whereUuid('session')
             ->middleware('throttle:30,1')
             ->name('register.code');
-        Route::post('sessions/{session}/recording', [ClassroomRecordingController::class, 'store'])
-            ->whereUuid('session')
-            ->middleware('throttle:30,1')
-            ->name('attach');
-        Route::post('{session?}', [ClassroomController::class, 'store'])
-            ->whereUuid('session')
+        Route::post('{offering}/{session?}', [ClassroomController::class, 'store'])
+            ->whereUuid(['offering', 'session'])
             ->middleware('throttle:30,1')
             ->name('store');
     });

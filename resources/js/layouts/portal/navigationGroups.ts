@@ -102,7 +102,7 @@ export function navigationGroups(
         return lecturerNavigationGroups(
             lecturerHome,
             supplied('/lecturer/courses'),
-            supplied('/lecturer/classroom'),
+            academicLinks.find(link => link.href === '/lecturer/classroom'),
             supplied('/calendar'),
             routes.reports,
             supplied('/community/notification-settings'),

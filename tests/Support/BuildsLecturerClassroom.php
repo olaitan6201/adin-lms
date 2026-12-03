@@ -91,12 +91,12 @@ trait BuildsLecturerClassroom
         ];
     }
 
-    /** @param array{user: User} $fixture */
+    /** @param array{user: User, offering: Offering} $fixture */
     private function openClassroom(array $fixture): array
     {
         $page = $this->withSession(['security.mfa_user' => $fixture['user']->id])
             ->actingAs($fixture['user']->fresh())
-            ->get('/lecturer/classroom');
+            ->get('/lecturer/classroom/'.$fixture['offering']->id);
         $page->assertOk();
 
         return $page->inertiaProps();

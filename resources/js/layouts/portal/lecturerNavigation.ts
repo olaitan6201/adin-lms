@@ -9,11 +9,16 @@ import {
 
 import type { NavigationGroup } from './navigationGroups';
 
+type ClassroomDestination = {
+    href: string;
+    picker?: NavigationGroup['links'][number]['picker'];
+};
+
 /** The prototype lecturer rail, restricted to destinations the app serves today. */
 export function lecturerNavigationGroups(
     dashboardHref: string,
     coursesHref: string | undefined,
-    classroomHref: string | undefined,
+    classroom: ClassroomDestination | undefined,
     calendarHref: string | undefined,
     reportsHref: string | undefined,
     notificationHref: string | undefined,
@@ -29,8 +34,8 @@ export function lecturerNavigationGroups(
                 ...(coursesHref
                     ? [{ label: 'My courses', href: coursesHref, Icon: BookOpen }]
                     : []),
-                ...(classroomHref
-                    ? [{ label: 'Live classroom', href: classroomHref, Icon: Video }]
+                ...(classroom
+                    ? [{ label: 'Live classroom', href: classroom.href, picker: classroom.picker, Icon: Video }]
                     : []),
             ],
         },

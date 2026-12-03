@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\LearningMaterial;
+use App\Models\Offering;
 use App\Models\User;
 use App\Services\Academics\AcademicNavigation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -22,39 +23,40 @@ class LecturerClassroomTest extends TestCase
 
     public function test_guests_are_redirected_and_non_lecturers_are_forbidden(): void
     {
-        $this->get('/lecturer/classroom')->assertRedirect(route('login'));
-        $this->actingAs(User::factory()->create())->get('/lecturer/classroom')->assertForbidden();
+        $offering = $this->classroomFixture()['offering'];
+
+        $this->get('/lecturer/classroom/'.$offering->id)->assertRedirect(route('login'));
+        $this->actingAs(User::factory()->create())->get('/lecturer/classroom/'.$offering->id)->assertForbidden();
     }
 
-    public function test_an_unallocated_lecturer_gets_the_empty_payload(): void
+    public function test_the_bare_path_does_not_open_and_a_foreign_offering_is_forbidden(): void
     {
-        $data = $this->openClassroom($this->emptyCoursesFixture());
+        $fixture = $this->classroomFixture();
+        $this->withSession(['security.mfa_user' => $fixture['user']->id])
+            ->actingAs($fixture['user']->fresh());
 
-        foreach ([
-            'description', 'sessions', 'room', 'archive', 'store', 'offeringLookup',
-            'scope', 'attendanceSessionId',
-        ] as $key) {
-            $this->assertArrayHasKey($key, $data);
-        }
-        $this->assertSame('No courses are allocated to you this semester.', $data['description']);
+        $this->get('/lecturer/classroom')->assertNotFound();
+
+        $foreign = Offering::query()
+            ->whereHas('curriculumCourse.course', fn ($course) => $course->where('code', 'ENG210'))
+            ->firstOrFail();
+        $this->get('/lecturer/classroom/'.$foreign->id)->assertForbidden();
+    }
+
+    public function test_an_allocation_without_classes_is_scoped_to_its_offering(): void
+    {
+        $fixture = $this->unmeasuredCoursesFixture();
+        $data = $this->openClassroom($fixture);
+
+        $this->assertArrayNotHasKey('description', $data);
         $this->assertSame([], $data['sessions']);
-        $this->assertNull($data['room']);
         $this->assertSame(['recordings' => []], $data['archive']);
-        $this->assertNull($data['scope']);
+        $this->assertNull($data['room']);
         $this->assertNull($data['attendanceSessionId']);
-        $this->assertSame('/lecturer/classroom', $data['store']);
+        $this->assertSame((string) $fixture['offering']->external_offering_id, $data['scope']['id']);
+        $this->assertSame('ONE101 · Solo Module', $data['scope']['label']);
+        $this->assertSame('/lecturer/classroom/'.$fixture['offering']->id, $data['store']);
         $this->assertSame('/lecturer/classroom/offerings', $data['offeringLookup']);
-    }
-
-    public function test_an_allocation_without_classes_says_so(): void
-    {
-        $data = $this->openClassroom($this->unmeasuredCoursesFixture());
-
-        $this->assertSame('No classes are scheduled for your courses.', $data['description']);
-        $this->assertSame([], $data['sessions']);
-        $this->assertSame(['recordings' => []], $data['archive']);
-        $this->assertNull($data['room']);
-        $this->assertNull($data['attendanceSessionId']);
     }
 
     public function test_sessions_are_the_shared_scoped_read_in_time_order(): void
@@ -62,10 +64,8 @@ class LecturerClassroomTest extends TestCase
         $fixture = $this->classroomFixture();
         $data = $this->openClassroom($fixture);
 
-        $this->assertSame(
-            'Live classes across the courses allocated to you, each with its own meeting link and register.',
-            $data['description'],
-        );
+        $this->assertSame((string) $fixture['offering']->external_offering_id, $data['scope']['id']);
+        $this->assertSame('ACC302 · Financial Accounting', $data['scope']['label']);
         $this->assertSame([
             'Foreign archive',
             'Practical briefing: titration',
@@ -100,9 +100,9 @@ class LecturerClassroomTest extends TestCase
         foreach ($data['sessions'] as $session) {
             $this->assertNull($session['contentUrl']);
             $this->assertNull($session['attendanceUrl']);
+            $this->assertArrayNotHasKey('attachUrl', $session);
             $this->assertSame('/lecturer/classroom/offerings/'.$fixture['offering']->id.'/recordings', $session['recordingLookup']);
             $this->assertSame("/lecturer/classroom/sessions/{$session['id']}/register-data", $session['attendanceDataUrl']);
-            $this->assertSame("/lecturer/classroom/sessions/{$session['id']}/recording", $session['attachUrl']);
         }
 
         $recording = $byTitle['Practical briefing: titration']['recordingUrl'];
@@ -136,8 +136,7 @@ class LecturerClassroomTest extends TestCase
     {
         $data = $this->openClassroom($this->classroomFixture());
         $classroom = array_intersect_key($data, array_flip([
-            'description', 'sessions', 'room', 'archive', 'store', 'offeringLookup',
-            'scope', 'attendanceSessionId',
+            'sessions', 'room', 'archive', 'store', 'offeringLookup', 'scope', 'attendanceSessionId',
         ]));
 
         array_walk_recursive($classroom, function (mixed $value): void {
@@ -151,12 +150,18 @@ class LecturerClassroomTest extends TestCase
         });
     }
 
-    public function test_academic_navigation_offers_the_classroom_to_lecturers(): void
+    public function test_academic_navigation_opens_the_classroom_through_the_offering_picker(): void
     {
         $fixture = $this->classroomFixture();
         $links = app(AcademicNavigation::class)->forUser($fixture['user']->fresh());
+        $classroom = collect($links)->firstWhere('label', 'Live classroom');
 
-        $this->assertContains(['label' => 'Live classroom', 'href' => '/lecturer/classroom'], $links);
-        $this->assertSame('/lecturer/classroom', route('lecturer.classroom', absolute: false));
+        $this->assertSame('/lecturer/classroom', $classroom['href']);
+        $this->assertSame('video', $classroom['icon']);
+        $this->assertSame([
+            'param' => 'offering',
+            'lookup' => '/lecturer/classroom/offerings',
+            'template' => '/lecturer/classroom/{offering}',
+        ], $classroom['picker']);
     }
 }

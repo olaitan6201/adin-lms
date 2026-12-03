@@ -34,7 +34,7 @@ final class ClassroomAttendanceController extends Controller
     ): RedirectResponse {
         $saver->save($session, $request->user(), $request->marks());
 
-        return to_route('lecturer.classroom');
+        return to_route('lecturer.classroom', ['offering' => $session->offering_id]);
     }
 
     public function code(Request $request, ClassSession $session, SessionCodes $codes): RedirectResponse
@@ -42,7 +42,7 @@ final class ClassroomAttendanceController extends Controller
         $this->authoriseAllocation($request->user(), $session);
         $codes->rotate($session, $request->user());
 
-        return to_route('lecturer.classroom');
+        return to_route('lecturer.classroom', ['offering' => $session->offering_id]);
     }
 
     private function authoriseAllocation(User $user, ClassSession $session): void

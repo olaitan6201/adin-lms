@@ -1,9 +1,8 @@
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
-import { useRef, useState, type ChangeEvent } from 'react';
+import { useRef, type ChangeEvent } from 'react';
 import { RichTextField, type RichTextFieldHandle } from '@/components/ui/controls/RichTextField';
-import { Manuscript } from './Manuscript';
 import type { Choice, Lesson } from './contracts';
 
 type ManuscriptEditorProps = {
@@ -12,8 +11,6 @@ type ManuscriptEditorProps = {
 };
 
 export function ManuscriptEditor({ lesson, quizzes }: ManuscriptEditorProps) {
-    const [text, setText] = useState(lesson?.body || '');
-    const [preview, setPreview] = useState(false);
     const field = useRef<RichTextFieldHandle>(null);
 
     function insertHeading(name: string) {
@@ -92,17 +89,7 @@ export function ManuscriptEditor({ lesson, quizzes }: ManuscriptEditorProps) {
                 name="body"
                 label="Lesson text (outcomes, examples, exercises and references)"
                 value={lesson?.body}
-                onChange={setText}
             />
-            <Button
-                variant="outline"
-                type="button"
-                aria-expanded={preview}
-                onClick={() => setPreview(!preview)}
-            >
-                Preview manuscript
-            </Button>
-            {preview && <Manuscript text={text} />}
         </fieldset>
     );
 }

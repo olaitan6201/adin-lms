@@ -4,10 +4,32 @@ import * as React from "react"
 import { cn } from "cn"
 import { Label as LabelPrimitive } from "radix-ui"
 
+function RequiredMark() {
+  return (
+    <span aria-hidden="true" className="required-mark">
+      *
+    </span>
+  )
+}
+
 function Label({
   className,
+  children,
   ...props
 }: React.ComponentProps<typeof LabelPrimitive.Root>) {
+  const parts = React.Children.toArray(children)
+
+  if (typeof parts[0] === "string") {
+    parts[0] = (
+      <span key="label-text">
+        {parts[0]}
+        <RequiredMark />
+      </span>
+    )
+  } else {
+    parts.push(<RequiredMark key="required-mark" />)
+  }
+
   return (
     <LabelPrimitive.Root
       data-slot="label"
@@ -16,7 +38,9 @@ function Label({
         className
       )}
       {...props}
-    />
+    >
+      {parts}
+    </LabelPrimitive.Root>
   )
 }
 

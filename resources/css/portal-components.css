@@ -126,6 +126,15 @@
     @apply mt-1 text-xs leading-relaxed text-ink-500;
   }
 
+  .required-mark {
+    @apply ml-1 hidden text-rose-600;
+  }
+
+  label:has([required]) .required-mark,
+  label[data-required='true'] .required-mark {
+    @apply inline;
+  }
+
   .badge {
     @apply inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-semibold tracking-wide;
   }

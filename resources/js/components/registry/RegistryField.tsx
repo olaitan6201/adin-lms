@@ -50,7 +50,10 @@ function FieldInput({ label, value, options, type = 'text', required, readOnly }
 export function Field(props: FieldProps) {
     return (
         <label className="block">
-            <span className="label">{props.label}</span>
+            <span className="label">
+                {props.label}
+                <span aria-hidden="true" className="required-mark">*</span>
+            </span>
             <FieldInput {...props} />
         </label>
     );

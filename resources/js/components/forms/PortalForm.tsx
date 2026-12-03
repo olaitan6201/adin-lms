@@ -16,7 +16,12 @@ export function PortalField({ label, error, announceError = true, 'aria-describe
 
     return (
         <Field data-invalid={error ? true : undefined}>
-            <FieldLabel htmlFor={id}>{label}</FieldLabel>
+            <FieldLabel
+                htmlFor={id}
+                data-required={input.required ? 'true' : undefined}
+            >
+                {label}
+            </FieldLabel>
             <Input
                 {...input}
                 id={id}

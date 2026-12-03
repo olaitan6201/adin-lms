@@ -21,7 +21,10 @@ export function AnnouncementsPanel({ announcements, columns, recoveryUrl, body, 
             <Card title="Publish an institution announcement">
                 <form className="space-y-3" onSubmit={publish}>
                     <label className="block">
-                        <span className="label">Message</span>
+                        <span className="label">
+                            Message
+                            <span aria-hidden="true" className="required-mark">*</span>
+                        </span>
                         <textarea
                             required
                             rows={3}

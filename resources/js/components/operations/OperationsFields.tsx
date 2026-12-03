@@ -14,7 +14,12 @@ export function OperationsSelect({ label, error, children, ...select }: Componen
     const id = useId();
     return (
         <div>
-            <Label htmlFor={id}>{label}</Label>
+            <Label
+                htmlFor={id}
+                data-required={select.required ? 'true' : undefined}
+            >
+                {label}
+            </Label>
             <NativeSelect
                 {...select}
                 id={id}

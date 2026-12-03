@@ -81,7 +81,10 @@ export function InviteForm({ action, referenceHrefs, onInvited }: {
                         required
                     />
                     <label className="block">
-                        <span className="label">Invite as</span>
+                        <span className="label">
+                            Invite as
+                            <span aria-hidden="true" className="required-mark">*</span>
+                        </span>
                         <select
                             className="select"
                             name="role"

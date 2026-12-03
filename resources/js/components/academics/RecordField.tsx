@@ -50,7 +50,12 @@ export function RecordField({ field, error }: {
 
     return (
         <Field className="min-w-0 [&>[data-slot=native-select-wrapper]]:max-w-full" data-invalid={error ? true : undefined}>
-            <FieldLabel htmlFor={id}>{field.label}</FieldLabel>
+            <FieldLabel
+                htmlFor={id}
+                data-required={field.optional ? undefined : 'true'}
+            >
+                {field.label}
+            </FieldLabel>
             {field.description && (
                 <p className="text-sm text-muted-foreground" id={`${id}-hint`}>
                     {field.description}

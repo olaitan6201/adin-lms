@@ -10,7 +10,10 @@ type TextFieldProps = {
 export function DeskText({ name, label, value, type = 'text', required = false, hint }: TextFieldProps) {
     return (
         <label className="block">
-            <span className="label">{label}</span>
+            <span className="label">
+                {label}
+                <span aria-hidden="true" className="required-mark">*</span>
+            </span>
             <input
                 className="input block w-full"
                 type={type}
@@ -31,7 +34,10 @@ export function DeskText({ name, label, value, type = 'text', required = false, 
 export function DeskArea({ name, label, value, hint }: Omit<TextFieldProps, 'type' | 'required'>) {
     return (
         <label className="block">
-            <span className="label">{label}</span>
+            <span className="label">
+                {label}
+                <span aria-hidden="true" className="required-mark">*</span>
+            </span>
             <textarea
                 className="input block w-full"
                 rows={3}
@@ -51,7 +57,10 @@ export function DeskArea({ name, label, value, hint }: Omit<TextFieldProps, 'typ
 export function DeskFile({ name, label, hint }: Omit<TextFieldProps, 'type' | 'value' | 'required'>) {
     return (
         <label className="block">
-            <span className="label">{label}</span>
+            <span className="label">
+                {label}
+                <span aria-hidden="true" className="required-mark">*</span>
+            </span>
             <input
                 className="input block w-full"
                 type="file"
@@ -78,7 +87,10 @@ export function DeskSelect({
 }) {
     return (
         <label className="block">
-            <span className="label">{label}</span>
+            <span className="label">
+                {label}
+                <span aria-hidden="true" className="required-mark">*</span>
+            </span>
             <select className="select block w-full" name={name} defaultValue={value ?? options[0]?.value}>
                 {options.map((option) => (
                     <option key={option.value} value={option.value}>

@@ -42,7 +42,12 @@ export function SearchableSelect({
 
     return (
         <Field data-invalid={invalid ? true : undefined}>
-            <FieldLabel htmlFor={id}>{label}</FieldLabel>
+            <FieldLabel
+                htmlFor={id}
+                data-required={required ? 'true' : undefined}
+            >
+                {label}
+            </FieldLabel>
             {hint && (
                 <p className="text-sm text-ink-500" id={`${id}-hint`}>
                     {hint}

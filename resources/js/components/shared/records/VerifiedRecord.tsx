@@ -18,7 +18,9 @@ export function VerifiedRecord({ children, error }: {
                 aria-describedby={error ? `${id}-error` : undefined}
             />
             <FieldContent>
-                <FieldLabel htmlFor={id}>{children}</FieldLabel>
+                <FieldLabel htmlFor={id} data-required="true">
+                    {children}
+                </FieldLabel>
                 <FieldError id={`${id}-error`} role={undefined}>
                     {error}
                 </FieldError>

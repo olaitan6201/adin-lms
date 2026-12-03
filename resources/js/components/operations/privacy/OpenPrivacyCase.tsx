@@ -46,7 +46,9 @@ export function OpenPrivacyCase({ routes }: { routes: PrivacyRoutes }) {
                                     receipt for independent verification. Advancing a case does not delete data.
                                 </p>
                             )}
-                            <Label htmlFor="opening-reference">External case reference</Label>
+                            <Label htmlFor="opening-reference" data-required="true">
+                                External case reference
+                            </Label>
                             <Input
                                 id="opening-reference"
                                 name="reference"

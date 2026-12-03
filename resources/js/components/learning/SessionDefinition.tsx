@@ -49,7 +49,10 @@ export function SessionDefinition({ session, save, offeringLookup, persisted }: 
                         : 'Saved changes stay on this page until you leave or reload. No announcement is sent.'}
                 </p>
                 <label className="block">
-                    <span className="label">Title</span>
+                    <span className="label">
+                        Title
+                        <span aria-hidden="true" className="required-mark">*</span>
+                    </span>
                     <input
                         required
                         pattern=".*\S.*"
@@ -67,7 +70,10 @@ export function SessionDefinition({ session, save, offeringLookup, persisted }: 
                     />
                 ) : (
                     <label className="block">
-                        <span className="label">Course</span>
+                        <span className="label">
+                            Course
+                            <span aria-hidden="true" className="required-mark">*</span>
+                        </span>
                         <input
                             required
                             pattern=".*\S.*"
@@ -80,7 +86,10 @@ export function SessionDefinition({ session, save, offeringLookup, persisted }: 
                 )}
                 <div className="grid grid-cols-2 gap-3">
                     <label className="block">
-                        <span className="label">Date</span>
+                        <span className="label">
+                            Date
+                            <span aria-hidden="true" className="required-mark">*</span>
+                        </span>
                         <input
                             required
                             className="input"
@@ -90,7 +99,10 @@ export function SessionDefinition({ session, save, offeringLookup, persisted }: 
                         />
                     </label>
                     <label className="block">
-                        <span className="label">Start time</span>
+                        <span className="label">
+                            Start time
+                            <span aria-hidden="true" className="required-mark">*</span>
+                        </span>
                         <input
                             required
                             className="input"

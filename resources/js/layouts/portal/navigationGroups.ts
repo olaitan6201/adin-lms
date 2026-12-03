@@ -94,6 +94,7 @@ export function navigationGroups(
         '/community/notification-settings',
         '/examinations-office',
         '/lecturer/overview',
+        '/lecturer/courses',
     ]);
     const groups = signedIn
         ? [
@@ -104,7 +105,7 @@ export function navigationGroups(
               {
                   label: 'Learning',
                   links: [
-                      { label: 'My courses', href: routes.courses, Icon: BookOpen },
+                      { label: 'My courses', href: supplied('/lecturer/courses') ?? routes.courses, Icon: BookOpen },
                       { label: 'Search courses', href: routes.search, Icon: Search },
                       { label: 'Check in', href: supplied('/student/check-in'), Icon: LogIn },
                       { label: 'Downloads', href: supplied('/student/downloads'), Icon: Download },

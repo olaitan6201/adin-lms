@@ -30,7 +30,7 @@ export function Progress({ n, label, stacked }: ProgressProps) {
             <span
                 className="prog-track flex-1"
                 role="progressbar"
-                aria-label="Completion"
+                aria-label={label ?? 'Completion'}
                 aria-valuemin={0}
                 aria-valuemax={100}
                 aria-valuenow={n}

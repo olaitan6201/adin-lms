@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\Admin\Settings;
+namespace App\Http\Controllers\Settings;
 
 use App\Enums\NotificationAuditAction;
 use App\Enums\PermissionCode;
@@ -13,12 +13,14 @@ use App\Services\Notifications\SignedInDevices;
 use App\Services\Notifications\TestNotice;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
 /**
  * The notification settings desk: per-family channels and digest, quiet hours and
- * the sessions this account is signed in on.
+ * the sessions this account is signed in on. The admin and guardian workspaces
+ * both mount it; every redirect returns to the desk of the route that served it.
  */
 final class NotificationSettingsController
 {
@@ -35,7 +37,7 @@ final class NotificationSettingsController
 
     public function index(Request $request): Response
     {
-        return Inertia::render('Admin/Settings/Notifications', $this->page->read($request));
+        return Inertia::render('Settings/Notifications', $this->page->read($request));
     }
 
     public function update(
@@ -45,7 +47,7 @@ final class NotificationSettingsController
         $preferences->save($request->user(), $request->categories(), $request->switches());
         $this->audit($request, NotificationAuditAction::PreferencesSaved);
 
-        return to_route('admin.settings.notifications.index')->with('status', self::COPY['saved']);
+        return $this->desk($request, self::COPY['saved']);
     }
 
     public function test(Request $request, TestNotice $notice): RedirectResponse
@@ -53,12 +55,9 @@ final class NotificationSettingsController
         $result = $notice->send($request->user());
         $this->audit($request, NotificationAuditAction::TestQueued, $result);
 
-        return to_route('admin.settings.notifications.index')->with(
-            'status',
-            $result['status'] === 'muted'
-                ? self::COPY['muted']
-                : self::COPY[$result['status']].' '.$result['address'].'.',
-        );
+        return $this->desk($request, $result['status'] === 'muted'
+            ? self::COPY['muted']
+            : self::COPY[$result['status']].' '.$result['address'].'.');
     }
 
     public function destroyDevices(
@@ -70,10 +69,14 @@ final class NotificationSettingsController
         $count = $devices->signOutOthers($request->user(), $request);
         $this->audit($request, NotificationAuditAction::DevicesSignedOut, ['sessions' => $count]);
 
-        return to_route('admin.settings.notifications.index')->with(
-            'status',
-            $count > 0 ? self::COPY['signedOut'] : self::COPY['noneSignedOut'],
-        );
+        return $this->desk($request, $count > 0 ? self::COPY['signedOut'] : self::COPY['noneSignedOut']);
+    }
+
+    private function desk(Request $request, string $status): RedirectResponse
+    {
+        $name = Str::beforeLast((string) $request->route()?->getName(), '.');
+
+        return redirect()->route($name.'.index')->with('status', $status);
     }
 
     /** @param array<string, mixed> $details */

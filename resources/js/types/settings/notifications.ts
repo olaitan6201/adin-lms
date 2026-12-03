@@ -47,6 +47,7 @@ export type DeviceRow = {
 };
 
 export type NotificationDesk = {
+    context: 'admin' | 'guardian';
     email: string;
     saved: boolean;
     flash: string | null;

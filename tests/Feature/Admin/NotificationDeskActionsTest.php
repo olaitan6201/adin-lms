@@ -5,7 +5,7 @@ namespace Tests\Feature\Admin;
 use App\Enums\AuthenticationOutcome;
 use App\Enums\DeviceSessionState;
 use App\Enums\NotificationChannel;
-use App\Http\Controllers\Admin\Settings\NotificationSettingsController;
+use App\Http\Controllers\Settings\NotificationSettingsController;
 use App\Models\AuditLog;
 use App\Models\LoginEvent;
 use App\Models\Notification;

@@ -12,6 +12,7 @@ use App\Services\Authority\ScopedAuthority;
 use App\Services\Notifications\NotificationPreferenceCatalogue as Copy;
 use App\Services\Notifications\PreferenceProfile as Profile;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 
 /**
  * Assembles the notification settings desk: prototype sections, the effective
@@ -31,8 +32,10 @@ final class NotificationDeskPage
         $user = $request->user();
         $profile = $this->preferences->profileFor($user);
         $sessions = $this->authority->institutionAllows($user, PermissionCode::OperationsManage);
+        $desk = Str::beforeLast((string) $request->route()?->getName(), '.');
 
         return [
+            'context' => str_starts_with($desk, 'guardian.') ? 'guardian' : 'admin',
             'email' => $user->email,
             'saved' => $profile->saved,
             'flash' => $request->session()->get('status'),
@@ -43,9 +46,9 @@ final class NotificationDeskPage
             'canSignOutDevices' => $sessions,
             'sessionsUrl' => $sessions ? route('profile.edit', absolute: false) : null,
             'actions' => [
-                'save' => route('admin.settings.notifications.update', absolute: false),
-                'test' => route('admin.settings.notifications.test', absolute: false),
-                'devices' => route('admin.settings.notifications.devices.destroy', absolute: false),
+                'save' => route($desk.'.update', absolute: false),
+                'test' => route($desk.'.test', absolute: false),
+                'devices' => route($desk.'.devices.destroy', absolute: false),
             ],
         ];
     }

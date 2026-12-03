@@ -115,7 +115,7 @@ class AdminDeskRoutesTest extends TestCase
             ->component('Insights/Reports')
             ->where('scope', 'institution'));
         $this->get('/admin/settings/notifications')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
-            ->component('Admin/Settings/Notifications')
+            ->component('Settings/Notifications')
             ->has('categories')
             ->has('quietHours')
             ->has('devices'));

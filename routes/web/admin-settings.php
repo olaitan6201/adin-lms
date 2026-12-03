@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Controllers\Admin\Settings\NotificationSettingsController;
+use App\Http\Controllers\Settings\NotificationSettingsController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('admin/settings/notifications')->name('admin.settings.notifications.')

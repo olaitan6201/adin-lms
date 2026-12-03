@@ -74,7 +74,7 @@ class LecturerOverviewTest extends TestCase
         $this->assertSame(['OVW/003', 'OVW/002'], array_column($overview['marking'], 'matric'));
         $this->assertSame(['Halima Sani', 'Femi Adebayo'], array_column($overview['marking'], 'student'));
         $this->assertSame(1, $overview['markingNew']);
-        $this->assertSame('5 students total', $overview['tiles'][0]['figureLabel']);
+        $this->assertSame('students total', $overview['tiles'][0]['figureLabel']);
         $this->assertSame('2', $overview['tiles'][1]['value']);
         $this->assertSame('1 arrived in the last 24 hours', $overview['tiles'][1]['change']);
         $this->assertStringContainsString('2 submissions are waiting for a mark.', $overview['description']);
@@ -96,7 +96,7 @@ class LecturerOverviewTest extends TestCase
         $this->assertStringContainsString('OVW101 · 90 min · 3 enrolled', $overview['upcoming'][0]['meta']);
         $this->assertStringContainsString('OVW101 · 90 min · 3 candidates', $overview['upcoming'][1]['meta']);
         $this->assertNotContains('Out of window', array_column($overview['upcoming'], 'title'));
-        $this->assertSame('1 recording to publish', $overview['tiles'][2]['figureLabel']);
+        $this->assertSame('recording to publish', $overview['tiles'][2]['figureLabel']);
         foreach ($overview['upcoming'] as $item) {
             $this->assertNull($item['href']);
         }

@@ -7,6 +7,8 @@ use App\Services\Learning\ContentUploadLedger;
 use App\Services\Learning\UploadAllowList;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
+use Inertia\Inertia;
+use Inertia\Response;
 
 /**
  * Serves and saves the institution upload allow-list enforced by UploadAllowList before any
@@ -16,6 +18,14 @@ use Illuminate\Http\RedirectResponse;
 final class ContentUploadController
 {
     public function __construct(private readonly UploadAllowList $allowList) {}
+
+    public function page(): Response
+    {
+        return Inertia::render('Admin/UploadPolicy', [
+            'endpoint' => route('admin.content.upload', absolute: false),
+            'content_receipt' => session('content_receipt'),
+        ]);
+    }
 
     public function show(ContentUploadLedger $ledger): JsonResponse
     {

@@ -14,6 +14,7 @@ use App\Services\Learning\UploadAllowList;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Support\AcademicAccess;
 use Tests\Support\BuildsContentDesk;
 use Tests\TestCase;
@@ -54,9 +55,19 @@ final class ContentUploadAllowListTest extends TestCase
     {
         $this->academicUser('ict_admin');
         $this->get("/admin/content/{$this->offering->id}")->assertForbidden();
+        $this->get('/admin/uploads')->assertForbidden();
 
         $this->post('/admin/content/upload', $this->validSet())->assertForbidden();
         $this->assertSame(0, SystemConfiguration::where('key', UploadAllowList::KEY)->count());
+    }
+
+    public function test_the_policy_page_carries_the_allow_list_away_from_the_content_desk(): void
+    {
+        $this->academicUser();
+
+        $this->get('/admin/uploads')->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->component('Admin/UploadPolicy')
+            ->where('endpoint', '/admin/content/upload'));
     }
 
     public function test_the_form_request_refuses_types_the_validator_cannot_admit(): void

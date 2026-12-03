@@ -4,7 +4,7 @@ import { useUploadAllowList } from '@/components/registry/content/uploadAllowLis
 import type { ContentDeskData } from '@/types/registry/content';
 
 export default function AdminContent(props: ContentDeskData) {
-    const uploads = useUploadAllowList(props.routes);
+    const uploads = useUploadAllowList(props.routes.allowList);
 
     return (
         <>

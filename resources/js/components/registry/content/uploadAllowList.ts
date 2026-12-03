@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import type { ContentRoutes } from '@/types/registry/content';
 
 /** One validation the server actually runs for a group, from UploadValidationMode::label(). */
 export interface UploadCheck {
@@ -50,9 +49,6 @@ export interface UploadAllowListState {
     reload: () => void;
 }
 
-/** Verbatim from UploadAllowList::guard(): a refused type is named in the server's own words. */
-export const ALLOW_LIST_REFUSAL = 'This file type is not on the institution upload allow-list.';
-
 async function readAllowList(endpoint: string): Promise<UploadAllowListPayload | null> {
     try {
         const response = await fetch(endpoint, {
@@ -67,8 +63,7 @@ async function readAllowList(endpoint: string): Promise<UploadAllowListPayload |
 }
 
 /** Reads the institution allow-list once per mount and reloads it after a save or a refused read. */
-export function useUploadAllowList(routes: ContentRoutes): UploadAllowListState {
-    const endpoint = routes.allowList;
+export function useUploadAllowList(endpoint: string): UploadAllowListState {
     const [payload, setPayload] = useState<UploadAllowListPayload | null>(null);
     const [failed, setFailed] = useState(false);
     const [attempt, setAttempt] = useState(0);

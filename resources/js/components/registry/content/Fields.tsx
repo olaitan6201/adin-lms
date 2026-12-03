@@ -79,17 +79,21 @@ export function DeskSelect({
     label,
     value,
     options,
+    required = true,
 }: {
     name: string;
     label: string;
     value?: string | null;
     options: { value: string; label: string }[];
+    required?: boolean;
 }) {
     return (
         <label className="block">
             <span className="label">
                 {label}
-                <span aria-hidden="true" className="required-mark">*</span>
+                {required && (
+                    <span aria-hidden="true" className="required-mark">*</span>
+                )}
             </span>
             <select className="select block w-full" name={name} defaultValue={value ?? options[0]?.value}>
                 {options.map((option) => (

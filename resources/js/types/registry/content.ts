@@ -36,6 +36,7 @@ export interface ContentModule {
     order: number;
     title: string;
     kind: string;
+    activity: string | null;
     objectives: string | null;
     items: number;
     completion: number;

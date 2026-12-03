@@ -7,6 +7,16 @@ const availability = [
     { value: '0', label: 'Draft, hidden from learners' },
 ];
 
+const activityTypes = [
+    { value: '', label: 'Not classified' },
+    { value: 'lecture', label: 'Lecture' },
+    { value: 'reading', label: 'Reading' },
+    { value: 'tutorial', label: 'Tutorial' },
+    { value: 'practical', label: 'Practical' },
+    { value: 'workshop', label: 'Workshop' },
+    { value: 'seminar', label: 'Seminar' },
+];
+
 export function LessonForm({
     module,
     defaults,
@@ -34,6 +44,13 @@ export function LessonForm({
                 type="number"
                 required
                 value={module?.order ?? defaults.position}
+            />
+            <DeskSelect
+                name="activity_type"
+                label="Activity type"
+                required={false}
+                value={module?.activity ?? ''}
+                options={activityTypes}
             />
             <DeskSelect
                 name="published"

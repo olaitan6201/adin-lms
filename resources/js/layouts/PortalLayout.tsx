@@ -43,7 +43,7 @@ export function PortalLayout({ children }: { children: ReactNode }) {
     const segments = component.split('/');
     const componentName = segments.at(-1) ?? '';
     const componentLabel = componentName.replace(/([a-z])([A-Z])/g, '$1 $2');
-    const title = destination?.label ?? componentLabel;
+    const title = props.topbarTitle ?? destination?.label ?? componentLabel;
 
     return (
         <PortalContent path={path} title={title} model={model}>

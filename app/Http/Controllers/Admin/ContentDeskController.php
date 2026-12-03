@@ -31,7 +31,10 @@ final class ContentDeskController
 {
     public function index(Offering $offering, ContentDeskPage $page): Response
     {
-        return Inertia::render('Admin/Content', $page->read($offering));
+        return Inertia::render('Admin/Content', [
+            ...$page->read($offering),
+            'topbarTitle' => 'Content library',
+        ]);
     }
 
     public function report(Offering $offering, ContentReportCsv $csv): StreamedResponse

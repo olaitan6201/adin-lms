@@ -12,6 +12,7 @@ export type PortalProps = {
     workspaceHome?: string;
     branding?: { institution: string; logoWhite: string; logoFull: string };
     portalIdentity?: { name: string; role: string } | null;
+    topbarTitle?: string;
     academicLinks?: Destination[];
     adminNavigation?: AdminGroup[];
     academicPeriod?: { year: string; semester: string } | null;

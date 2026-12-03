@@ -41,6 +41,7 @@ final class ContentDeskTest extends TestCase
 
         $this->get("/admin/content/{$this->offering->id}")->assertOk()->assertInertia(fn (Assert $page) => $page
             ->component('Admin/Content')
+            ->where('topbarTitle', 'Content library')
             ->where('routes.page', "/admin/content/{$this->offering->id}")
             ->where('routes.report', "/admin/content/{$this->offering->id}/report")
             ->where('routes.allowList', '/admin/content/upload'));

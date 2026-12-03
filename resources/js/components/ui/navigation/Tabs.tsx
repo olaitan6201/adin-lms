@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { Tabs as TabPrimitive } from 'radix-ui';
 import { Card } from '@/components/ui/layout/Card';
 
@@ -19,10 +19,19 @@ type TabsProps = {
 };
 
 export function Tabs({ label, items, active, defaultActive, onChange, notice }: TabsProps) {
+    const strip = useRef<HTMLDivElement>(null);
+
+    function change(id: string) {
+        onChange?.(id);
+        requestAnimationFrame(() => {
+            strip.current?.querySelector<HTMLElement>('[role="tab"][data-state="active"]')?.focus();
+        });
+    }
+
     return (
-        <TabPrimitive.Root value={active} defaultValue={defaultActive ?? items[0]?.id} onValueChange={onChange}>
+        <TabPrimitive.Root value={active} defaultValue={defaultActive ?? items[0]?.id} onValueChange={change}>
             <Card bodyClassName="p-0">
-                <div className="overflow-x-auto border-b border-ink-100" data-scroll>
+                <div ref={strip} className="overflow-x-auto border-b border-ink-100" data-scroll>
                     <TabPrimitive.List aria-label={label} className="flex min-w-max gap-1">
                         {items.map(({ id, label: tabLabel, count }) => (
                             <TabPrimitive.Trigger

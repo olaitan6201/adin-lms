@@ -4,14 +4,8 @@ import { Action } from '@/components/ui/controls/Action';
 import { Badge } from '@/components/ui/data-display/Badge';
 import { Table } from '@/components/ui/data-display/Table';
 import { Card } from '@/components/ui/layout/Card';
+import { releaseTones } from '@/types/registry/content';
 import type { WorkspaceResourceRow } from '@/types/lecturer/workspace';
-
-const ACCESS_TONES: Record<string, string> = {
-    published: 'emerald',
-    scheduled: 'sky',
-    restricted: 'amber',
-    draft: 'amber',
-};
 
 function subtitle(row: WorkspaceResourceRow): string {
     return row.size ? `${row.type} · ${row.size}` : row.type;
@@ -34,7 +28,7 @@ function resourceCells(
         <Badge key="version" tone="slate">
             {row.version ?? '—'}
         </Badge>,
-        <Badge key="access" tone={ACCESS_TONES[row.state] ?? 'slate'}>
+        <Badge key="access" tone={releaseTones[row.state]}>
             {row.stateLabel}
         </Badge>,
         <span key="updated" className="text-[12.5px] text-ink-500">

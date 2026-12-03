@@ -5,14 +5,8 @@ import { Action } from '@/components/ui/controls/Action';
 import { Badge } from '@/components/ui/data-display/Badge';
 import { Table } from '@/components/ui/data-display/Table';
 import { Card } from '@/components/ui/layout/Card';
+import { releaseTones } from '@/types/registry/content';
 import type { WorkspaceModuleRow } from '@/types/lecturer/workspace';
-
-const STATE_TONES: Record<string, string> = {
-    published: 'emerald',
-    scheduled: 'sky',
-    restricted: 'amber',
-    draft: 'amber',
-};
 
 const CHAPTER_PARTS = [
     'Objectives',
@@ -42,7 +36,7 @@ function moduleCells(
             {row.items}
         </span>,
         <Progress key="progress" n={row.completion} label={`${row.title} learner progress`} />,
-        <Badge key="state" tone={STATE_TONES[row.state] ?? 'slate'}>
+        <Badge key="state" tone={releaseTones[row.state]}>
             {row.stateLabel}
         </Badge>,
         <div key="actions" className="flex justify-end">

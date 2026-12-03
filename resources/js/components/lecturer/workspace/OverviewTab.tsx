@@ -1,76 +1,8 @@
-import { Icon } from '@/components/icons/Icon';
-import { Progress } from '@/components/registry/RecordMeasures';
-import { Action } from '@/components/ui/controls/Action';
 import { EmptyState } from '@/components/ui/feedback/EmptyState';
+import { Action } from '@/components/ui/controls/Action';
 import { Card } from '@/components/ui/layout/Card';
-import type { WorkspaceOverview } from '@/types/lecturer/workspace';
-
-const TONE_CLASSES = { amber: 'text-amber-600', rose: 'text-rose-600' } as const;
-
-function initials(name: string): string {
-    return name
-        .split(' ')
-        .filter(Boolean)
-        .map((part) => part[0])
-        .slice(0, 2)
-        .join('')
-        .toUpperCase();
-}
-
-function progressRow(label: string, value: number | null, index: number) {
-    if (value === null) {
-        return (
-            <div key={index} className="flex items-center justify-between gap-3 text-xs">
-                <span className="font-medium text-ink-500">{label}</span>
-                <span className="text-ink-400">Not measured yet</span>
-            </div>
-        );
-    }
-
-    return (
-        <Progress
-            key={index}
-            n={value}
-            label={label}
-            stacked
-        />
-    );
-}
-
-function attentionRow(
-    item: WorkspaceOverview['attention'][number],
-    index: number,
-    onOpen: (tab: string) => void,
-) {
-    return (
-        <li key={index} className="flex items-start gap-3 py-3">
-            <span className={`mt-0.5 ${TONE_CLASSES[item.tone]}`}>
-                <Icon name={item.icon} className="size-4" />
-            </span>
-            <span className="min-w-0 flex-1">
-                <span className="block text-[13.5px] font-medium text-ink-800">{item.title}</span>
-                <span className="mt-0.5 block text-xs text-ink-500">{item.meta}</span>
-            </span>
-            <Action size="sm" onClick={() => onOpen(item.tab)}>
-                Open
-            </Action>
-        </li>
-    );
-}
-
-function studentRow(row: WorkspaceOverview['students']['rows'][number]) {
-    return (
-        <li key={row.id} className="flex items-center gap-3 py-2.5">
-            <span className="flex size-7 items-center justify-center rounded-full bg-ink-100 text-[10px] font-semibold text-ink-600">
-                {initials(row.name)}
-            </span>
-            <span className="min-w-0 flex-1 truncate text-[13px] text-ink-700">{row.name}</span>
-            <span className={`tnum text-[12px] ${row.completion !== null && row.completion < 60 ? 'text-rose-700' : 'text-ink-500'}`}>
-                {row.completion === null ? '—' : `${row.completion}%`}
-            </span>
-        </li>
-    );
-}
+import { AttentionRow, ProgressRow, StudentRow } from './OverviewLists';
+import type { WorkspaceOverview, WorkspaceTabId } from '@/types/lecturer/workspace';
 
 export function OverviewTab({
     overview,
@@ -78,7 +10,7 @@ export function OverviewTab({
     rosterHref,
 }: {
     overview: WorkspaceOverview;
-    onOpenTab: (tab: string) => void;
+    onOpenTab: (tab: WorkspaceTabId) => void;
     rosterHref: string;
 }) {
     const { tiles, progress, attention, details, students } = overview;
@@ -102,7 +34,9 @@ export function OverviewTab({
                         ))}
                     </div>
                     <div className="mt-5 space-y-4">
-                        {progress.map((row, index) => progressRow(row.label, row.value, index))}
+                        {progress.map((row) => (
+                            <ProgressRow key={row.label} row={row} />
+                        ))}
                     </div>
                 </Card>
                 <Card title="What needs attention">
@@ -114,7 +48,9 @@ export function OverviewTab({
                         />
                     ) : (
                         <ul className="divide-y divide-ink-100">
-                            {attention.map((item, index) => attentionRow(item, index, onOpenTab))}
+                            {attention.map((item) => (
+                                <AttentionRow key={`${item.tab}-${item.title}`} item={item} onOpen={onOpenTab} />
+                            ))}
                         </ul>
                     )}
                 </Card>
@@ -147,7 +83,9 @@ export function OverviewTab({
                         />
                     ) : (
                         <ul className="divide-y divide-ink-100">
-                            {students.rows.map((row) => studentRow(row))}
+                            {students.rows.map((row) => (
+                                <StudentRow key={row.id} row={row} />
+                            ))}
                         </ul>
                     )}
                 </Card>

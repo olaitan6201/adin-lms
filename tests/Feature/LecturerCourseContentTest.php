@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Enums\ContentAuditAction;
+use App\Models\AuditLog;
 use App\Models\LearningMaterial;
 use App\Models\Module;
 use App\Models\Offering;
@@ -77,6 +79,22 @@ final class LecturerCourseContentTest extends TestCase
         $this->assertSame('Week 1 revised', $updated->title);
         $this->assertSame('lecture', $updated->activity_type?->value);
 
+        $this->actingAsLecturer($fixture)
+            ->post($workspace['content'][0]['update'], [
+                'title' => 'Week 1 revised',
+                'position' => 1,
+                'published' => true,
+                'activity_type' => null,
+            ])
+            ->assertRedirect(route('lecturer.courses.show', ['offering' => $fixture['offering']->id, 'tab' => 'content']));
+        $this->assertNull(Module::query()->findOrFail($workspace['content'][0]['id'])->activity_type);
+
+        $saves = AuditLog::query()
+            ->where('actor_id', $fixture['user']->id)
+            ->where('action', ContentAuditAction::LessonSaved->value);
+        $this->assertSame(3, (clone $saves)->count());
+        $this->assertSame(2, (clone $saves)->where('subject_key', AuditLog::subject($updated))->count());
+
         $this->actingAsStranger($fixture)
             ->post($workspace['links']['addLesson'], ['title' => 'Intrusion', 'position' => 9, 'published' => true])
             ->assertForbidden();
@@ -105,6 +123,16 @@ final class LecturerCourseContentTest extends TestCase
             ->assertRedirect(route('lecturer.courses.show', ['offering' => $fixture['offering']->id, 'tab' => 'resources']));
 
         $this->assertFalse((bool) LearningMaterial::query()->findOrFail($detail['id'])->download_allowed);
+
+        $this->assertSame(1, AuditLog::query()
+            ->where('actor_id', $fixture['user']->id)
+            ->where('action', ContentAuditAction::MaterialRevised->value)
+            ->count());
+        $this->assertSame(1, AuditLog::query()
+            ->where('actor_id', $fixture['user']->id)
+            ->where('action', ContentAuditAction::AccessUpdated->value)
+            ->where('subject_key', AuditLog::key('learning_materials', $detail['id']))
+            ->count());
     }
 
     public function test_content_writes_outside_the_offering_are_not_found(): void
@@ -131,6 +159,16 @@ final class LecturerCourseContentTest extends TestCase
                 'body' => 'Body.',
                 'download_allowed' => true,
             ])
+            ->assertNotFound();
+        $this->actingAsLecturer($fixture)
+            ->post('/lecturer/courses/'.$fixture['offering']->id.'/lessons/'.$foreign->id, [
+                'title' => 'Wrong course lesson',
+                'position' => 3,
+                'published' => true,
+            ])
+            ->assertNotFound();
+        $this->actingAsLecturer($fixture)
+            ->getJson('/lecturer/courses/'.$fixture['offering']->id.'/resources/'.$material->id)
             ->assertNotFound();
         $this->actingAsLecturer($fixture)
             ->patch('/lecturer/courses/'.$fixture['offering']->id.'/materials/'.$material->id.'/access', ['download_allowed' => false])

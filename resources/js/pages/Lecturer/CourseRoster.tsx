@@ -5,13 +5,7 @@ import { Action } from '@/components/ui/controls/Action';
 import { Table } from '@/components/ui/data-display/Table';
 import { Card } from '@/components/ui/layout/Card';
 import { PageHeader } from '@/components/ui/layout/PageHeader';
-
-type RosterRow = {
-    id: string;
-    name: string;
-    matric: string;
-    completion: number | null;
-};
+import type { WorkspaceRoster } from '@/types/lecturer/workspace';
 
 export default function CourseRoster({
     title,
@@ -21,12 +15,12 @@ export default function CourseRoster({
 }: {
     title: string;
     eyebrow: string;
-    roster: { total: number; rows: RosterRow[] };
+    roster: WorkspaceRoster;
     links: { workspace: string };
 }) {
     const subtitle = `${roster.total} registered ${roster.total === 1 ? 'student' : 'students'}`;
 
-    function cells(rows: RosterRow[]): ReactNode[][] {
+    function cells(rows: WorkspaceRoster['rows']): ReactNode[][] {
         return rows.map((row) => [
             <span key="name" className="font-medium text-ink-800">
                 {row.name}

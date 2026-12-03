@@ -13,9 +13,15 @@ import { Action } from '@/components/ui/controls/Action';
 import { Note } from '@/components/ui/feedback/Note';
 import { PageHeader } from '@/components/ui/layout/PageHeader';
 import { Tabs } from '@/components/ui/navigation/Tabs';
-import type { LecturerWorkspaceData } from '@/types/lecturer/workspace';
+import type { LecturerWorkspaceData, WorkspaceTabId } from '@/types/lecturer/workspace';
 
-export default function CourseWorkspace({ workspace, tab }: { workspace: LecturerWorkspaceData; tab: string | null }) {
+export default function CourseWorkspace({
+    workspace,
+    tab,
+}: {
+    workspace: LecturerWorkspaceData;
+    tab: WorkspaceTabId | null;
+}) {
     const {
         header,
         links,
@@ -30,9 +36,15 @@ export default function CourseWorkspace({ workspace, tab }: { workspace: Lecture
         discussion,
         note,
     } = workspace;
-    const [active, setActive] = useState(tab ?? 'overview');
+    const [active, setActive] = useState<string>(tab ?? 'overview');
+    const [syncedTab, setSyncedTab] = useState<WorkspaceTabId | null>(tab);
     const desk = useDesk();
     const actions = contentActions(desk, links, defaults, content);
+
+    if (tab !== syncedTab) {
+        setSyncedTab(tab);
+        setActive(tab ?? 'overview');
+    }
 
     return (
         <main>

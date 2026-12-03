@@ -18,12 +18,33 @@ export type WorkspaceContentDefaults = {
     position: number;
 };
 
+export type WorkspaceTabId =
+    | 'overview'
+    | 'content'
+    | 'resources'
+    | 'assignments'
+    | 'gradebook'
+    | 'attendance'
+    | 'discussions';
+
 export type WorkspaceOverview = {
     tiles: { label: string; value: string }[];
     progress: { label: string; value: number | null }[];
-    attention: { icon: string; tone: 'amber' | 'rose'; title: string; meta: string; tab: string }[];
+    attention: { icon: string; tone: 'amber' | 'rose'; title: string; meta: string; tab: WorkspaceTabId }[];
     details: { label: string; value: string }[];
     students: { total: number; rows: { id: string; name: string; completion: number | null }[] };
+};
+
+export type WorkspaceRosterRow = {
+    id: string;
+    name: string;
+    matric: string;
+    completion: number | null;
+};
+
+export type WorkspaceRoster = {
+    total: number;
+    rows: WorkspaceRosterRow[];
 };
 
 export type WorkspaceModuleRow = {

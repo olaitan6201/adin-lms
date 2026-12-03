@@ -5,6 +5,7 @@ import type {
     ContentModule,
     ContentResourceDetail,
 } from '@/types/registry/content';
+import { EmptyState } from '@/components/ui/feedback/EmptyState';
 import { AccessForm } from './AccessForm';
 import { DeskSelect } from './Fields';
 import { LessonForm } from './LessonForm';
@@ -46,11 +47,34 @@ export function contentDialogs({ desk, routes, defaults }: Dialogs) {
             submit: 'Save module',
             message: 'Module saved',
             body: <LessonForm module={module} defaults={defaults} />,
-            save: (data) => router.post(target, named(data, lessonFields), { preserveScroll: true }),
+            save: (data) => {
+                const payload: Record<string, string | null> = named(data, lessonFields);
+                if (!String(data.get('activity_type') ?? '').trim()) {
+                    payload.activity_type = null;
+                }
+
+                router.post(target, payload, { preserveScroll: true });
+            },
         });
     }
 
     function openResourceAttach(module: ContentModule | null, choices: ModuleChoice[] = []) {
+        if (module === null && choices.length === 0) {
+            desk.show({
+                title: 'Upload resource',
+                subtitle: 'Choose the module this resource belongs to',
+                body: (
+                    <EmptyState
+                        icon="document"
+                        title="No modules yet"
+                        description="Add a module before attaching a resource to it."
+                    />
+                ),
+            });
+
+            return;
+        }
+
         const fallback = choices.map((choice) => ({
             value: choice.id,
             label: `Week ${choice.order} · ${choice.title}`,

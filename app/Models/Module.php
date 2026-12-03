@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\Learning\LessonActivityType;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -16,6 +17,7 @@ class Module extends DomainModel
         return [
             'opens_at' => 'immutable_datetime',
             'closes_at' => 'immutable_datetime',
+            'activity_type' => LessonActivityType::class,
         ];
     }
 

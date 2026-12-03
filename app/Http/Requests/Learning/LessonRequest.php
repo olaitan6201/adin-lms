@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Learning;
 
+use App\Enums\Learning\LessonActivityType;
 use App\Policies\LearningPolicy;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -19,6 +20,7 @@ class LessonRequest extends FormRequest
             'title' => 'required|string|max:191',
             'published' => 'required|boolean',
             'body' => 'nullable|string|max:250000',
+            'activity_type' => ['nullable', Rule::enum(LessonActivityType::class)],
             'prerequisite_id' => 'nullable|uuid',
             'position' => [
                 'required',

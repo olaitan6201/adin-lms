@@ -2,6 +2,8 @@
 
 namespace App\Services\Admin;
 
+use Illuminate\Support\Str;
+
 /**
  * Authoring completeness for one offering, derived from the lesson and resource rows the desk
  * already holds so the checklist cannot disagree with the tables above it.
@@ -28,6 +30,8 @@ final class ContentAuthoringChecks
         $practical = $this->withSection($lessons, ['practical exercise']);
         $revision = $this->withSection($lessons, ['revision questions']);
         $references = $this->withSection($lessons, ['reading list', 'summary']);
+        $activities = count(array_filter($lessons, fn (array $row): bool => $row['activity'] !== null));
+        $quizzes = array_sum(array_column($lessons, 'quizzes'));
 
         return [
             $this->check('Course overview', $catalogued ? 'Linked to the catalogue course' : 'No catalogue course linked', ! $catalogued),
@@ -44,6 +48,8 @@ final class ContentAuthoringChecks
             $this->check('Worked examples', "{$worked} of {$count} chapters include one", $count > 0 && $worked === 0),
             $this->check('Practical examples', "{$practical} of {$count} chapters include one", $count > 0 && $practical === 0),
             $this->check('Exercises and revision questions', "{$revision} of {$count} chapters include them", $count > 0 && $revision === 0),
+            $this->check('Activities', "{$activities} ".Str::plural('activity', $activities), false),
+            $this->check('Quizzes', "{$quizzes} ".Str::plural('quiz', $quizzes), false),
             $this->check('Summary and references', "{$references} of {$count} chapters include them", $count > 0 && $references === 0),
         ];
     }

@@ -9,6 +9,7 @@ use App\Models\LessonProgress;
 use App\Models\Module;
 use App\Models\Offering;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Weekly module rows for one offering, with the resource count and learner completion the register
@@ -34,6 +35,8 @@ final class ContentLessonRows
                 'completed_count' => LessonProgress::selectRaw('count(*)')
                     ->whereColumn('module_id', 'modules.id')
                     ->whereNotNull('completed_at'),
+                'quiz_count' => DB::table('module_quizzes')->selectRaw('count(*)')
+                    ->whereColumn('module_id', 'modules.id'),
             ])
             ->orderBy('position')
             ->get()
@@ -54,8 +57,10 @@ final class ContentLessonRows
             'order' => (int) $lesson->position,
             'title' => $lesson->title,
             'kind' => $this->release->kind($lesson),
+            'activity' => $lesson->activity_type?->value,
             'objectives' => $lesson->body,
             'items' => (int) $lesson->resource_count,
+            'quizzes' => (int) $lesson->quiz_count,
             'completion' => $learners === 0 ? 0 : (int) round(100 * (int) $lesson->completed_count / $learners),
             'state' => $this->release->for($lesson)->value,
             'published' => ! $this->release->draft($lesson),

@@ -11,6 +11,8 @@ use Illuminate\Validation\ValidationException;
 
 final class LessonWriter
 {
+    public function __construct(private ModuleQuizLinks $quizzes) {}
+
     public function save(LessonRequest $request, Offering $offering, ?Module $lesson): void
     {
         DB::transaction(function () use ($request, $offering, $lesson): void {
@@ -32,6 +34,7 @@ final class LessonWriter
                 'closes_at' => $request->date('closes_at')?->utc(),
                 'kind' => $this->kindOf($record)->stored($request->boolean('published')),
             ])->save();
+            $this->quizzes->sync($record, $record->body);
         }, 3);
     }
 

@@ -12,7 +12,7 @@ use Illuminate\Validation\ValidationException;
 final class ClassSessionWriter
 {
     /**
-     * @param  array{title: string, starts_at: string, ends_at: string, meeting_url?: string|null, recording_material_id?: string|null, status: string}  $data
+     * @param  array{title: string, starts_at: string, ends_at: string, meeting_url?: string|null, meeting_provider?: string|null, meeting_room?: string|null, recording_material_id?: string|null, status: string}  $data
      */
     public function save(Offering $offering, array $data, ?ClassSession $session = null): ClassSession
     {

@@ -12,6 +12,7 @@ use App\Models\LearningMaterial;
 use App\Models\Offering;
 use App\Models\User;
 use App\Policies\ClassroomRecordingPolicy;
+use App\Services\Learning\Conferencing\ClassroomMeeting;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -21,14 +22,16 @@ final class ClassroomSchedule
         private ClassSessionWriter $writer,
         private ClassroomNotices $notices,
         private ClassroomRecordingPolicy $recordings,
+        private ClassroomMeeting $meeting,
     ) {}
 
     public function save(ScheduleClassRequest $request, ?ClassSession $session = null): ClassSession
     {
         abort_unless($request->user()->can('manage-delivery-links'), 403);
         $audience = ClassAnnouncementAudience::from($request->validated('announcement', 'none'));
+        $meeting = $this->meeting->resolve($request, $session);
 
-        return DB::transaction(function () use ($request, $session, $audience): ClassSession {
+        return DB::transaction(function () use ($request, $session, $audience, $meeting): ClassSession {
             $current = $session === null ? null : ClassSession::lockForUpdate()->findOrFail($session->id);
             $offering = Offering::whereExternalOfferingId($request->offeringId())->firstOrFail();
             if ($current !== null && $current->offering_id !== $offering->id) {
@@ -36,7 +39,7 @@ final class ClassroomSchedule
             }
             $this->notices->validateAudience($offering->id, $audience);
 
-            $data = $request->payload($current);
+            $data = $request->payload($meeting, $current);
             if (array_key_exists('recordingMaterialId', $request->validated())
                 && $data['recording_material_id'] !== $current?->recording_material_id) {
                 $this->validateRecording($request->user(), $offering, $data['recording_material_id']);
@@ -88,6 +91,7 @@ final class ClassroomSchedule
                 'starts_at' => $session->starts_at->toIso8601String(),
                 'ends_at' => $session->ends_at->toIso8601String(),
                 'status' => $session->status->value,
+                'provider' => $session->meeting_provider?->value,
                 ...($audience === null ? [] : ['announcement' => $audience->value]),
             ],
         ]);

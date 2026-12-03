@@ -62,6 +62,8 @@ class DeliveryCopy
             days: $days,
             defaults: [
                 'meeting_url' => null,
+                'meeting_provider' => null,
+                'meeting_room' => null,
                 'recording_material_id' => null,
                 'status' => 'scheduled',
             ],

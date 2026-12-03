@@ -2,6 +2,7 @@ import { CourseDisclosure } from '@/components/learning/CourseDisclosure';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import type { Material } from './contracts';
 import { ExternalResource } from './ExternalResource';
+import { Manuscript } from './Manuscript';
 import { ResourceForm } from './ResourceForm';
 
 type ResourceReaderProps = {
@@ -25,7 +26,7 @@ export function ResourceReader({ material, action }: ResourceReaderProps) {
                                     Revision {v.revision}
                                     {v.author && ` · ${v.author}`}
                                 </small>
-                                {v.body && <p className="whitespace-pre-wrap">{v.body}</p>}
+                                {v.body && <Manuscript text={v.body} />}
                                 {v.image && (
                                     <img
                                         loading="lazy"

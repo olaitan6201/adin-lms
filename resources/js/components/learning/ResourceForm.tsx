@@ -1,6 +1,7 @@
 import { CourseDisclosure } from '@/components/learning/CourseDisclosure';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
+import { RichTextField } from '@/components/ui/controls/RichTextField';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { Textarea } from '@/components/ui/textarea';
 import { EntryForm } from './EntryForm';
@@ -25,10 +26,7 @@ export function ResourceForm({ action, item }: ResourceFormProps) {
                         defaultValue={item?.title}
                     />
                 </Label>
-                <Label className="grid gap-2">
-                    Resource text
-                    <Textarea name="body" />
-                </Label>
+                <RichTextField name="body" label="Resource text" />
                 <Label className="grid gap-2">
                     External resource or quiz (HTTPS)
                     <Input type="url" name="external_url" />

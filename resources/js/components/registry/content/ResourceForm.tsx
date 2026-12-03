@@ -1,6 +1,7 @@
 import { SearchableSelect } from '@/components/forms/SearchableSelect';
+import { RichTextField } from '@/components/ui/controls/RichTextField';
 import type { ContentModule } from '@/types/registry/content';
-import { DeskArea, DeskFile, DeskSelect, DeskText } from './Fields';
+import { DeskFile, DeskSelect, DeskText } from './Fields';
 
 const downloads = [
     { value: '1', label: 'Allow download' },
@@ -24,10 +25,10 @@ export function ResourceForm({ lessonHref, lesson }: { lessonHref: string; lesso
                 label="Resource title"
                 required
             />
-            <DeskArea
+            <RichTextField
                 name="body"
                 label="Text content"
-                hint="Required when no file or link is attached."
+                hint="Required when no file or link is attached. Saved as markdown."
             />
             <DeskText
                 name="external_url"

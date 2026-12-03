@@ -128,6 +128,7 @@ final class DeliveryOfferingRows
                 ...$this->publication($offering),
                 'allocation' => route('admin.delivery.allocations', ['offering' => $offering->id], absolute: false),
                 'content' => route('admin.content', ['offering' => $offering->id], absolute: false),
+                'classroom' => route('admin.classroom', ['offering' => $offering->id], absolute: false),
                 'overview' => $this->overview($offering),
             ])
             ->all();

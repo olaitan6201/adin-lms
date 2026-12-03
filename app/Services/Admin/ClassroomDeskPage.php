@@ -12,9 +12,11 @@ use App\Models\Attendance;
 use App\Models\AuditLog;
 use App\Models\ClassSession;
 use App\Models\Enrolment;
+use App\Models\Offering;
 use App\Models\TeachingAllocation;
 use App\Models\User;
 use App\Services\Learning\Conferencing\ClassroomMeeting;
+use App\Services\Lookups\OfferingLabels;
 use Carbon\CarbonImmutable;
 
 final class ClassroomDeskPage
@@ -25,13 +27,14 @@ final class ClassroomDeskPage
     ) {}
 
     /** @return array<string, mixed> */
-    public function read(User $actor): array
+    public function read(User $actor, ?Offering $offering = null): array
     {
         $now = CarbonImmutable::now();
         $readContent = $actor->can('view-admin-content');
         $writeContent = $actor->can('edit-academic-core');
         $attendance = $actor->can('view-admin-assessments');
         $sessions = ClassSession::query()
+            ->when($offering !== null, fn ($query) => $query->where('offering_id', $offering->id))
             ->with(['offering.curriculumCourse.course:id,code', 'recordingMaterial:id,title,module_id', 'recordingMaterial.module:id,title,offering_id'])
             ->addSelect([
                 'attendees' => Attendance::selectRaw('count(*)')
@@ -59,6 +62,10 @@ final class ClassroomDeskPage
             'room' => $live === null ? null : $this->room($live, $now),
             'archive' => ['recordings' => $this->archive->read($sessions, $readContent, $writeContent)],
             'attendanceUrl' => $attendance ? route('admin.attendance', absolute: false) : null,
+            'scope' => $offering === null ? null : [
+                'id' => (string) $offering->external_offering_id,
+                'label' => OfferingLabels::label($offering),
+            ],
         ];
     }
 

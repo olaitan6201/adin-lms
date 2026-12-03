@@ -41,7 +41,49 @@ final class AdminClassroomDeskTest extends TestCase
             ->where('sessions.0.details.status', 'scheduled')
             ->where('store', '/admin/classroom')
             ->where('offeringLookup', '/admin/classroom/offerings')
+            ->where('scope', null)
             ->has('archive.recordings'));
+    }
+
+    public function test_the_desk_scopes_to_the_offering_that_linked_to_it(): void
+    {
+        $this->academicUser();
+        $other = Offering::whereExternalOfferingId('DEMO-CSC101-2026-2')->sole();
+        ClassSession::forceCreate([
+            'offering_id' => $this->offering->id,
+            'title' => 'First term seminar',
+            'status' => 'scheduled',
+            'starts_at' => '2026-12-01 09:00:00',
+            'ends_at' => '2026-12-01 10:00:00',
+        ]);
+        ClassSession::forceCreate([
+            'offering_id' => $other->id,
+            'title' => 'Second term seminar',
+            'status' => 'scheduled',
+            'starts_at' => '2027-02-01 09:00:00',
+            'ends_at' => '2027-02-01 10:00:00',
+        ]);
+
+        $this->get('/admin/classroom?offering='.$this->offering->id)->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('Admin/Classroom')
+            ->has('sessions', 1)
+            ->where('sessions.0.title', 'First term seminar')
+            ->where('scope.id', 'DEMO-CSC101-2026-1')
+            ->where('scope.label', 'DEMO-CSC101 · Introduction to Computing')
+            ->where('store', "/admin/classroom?offering={$this->offering->id}"));
+
+        $this->get('/admin/classroom?offering=00000000-0000-7000-8000-000000000000')->assertNotFound();
+    }
+
+    public function test_a_scoped_desk_keeps_its_offering_after_scheduling(): void
+    {
+        $this->academicUser();
+
+        $this->post("/admin/classroom?offering={$this->offering->id}", $this->draft())
+            ->assertSessionHasNoErrors()
+            ->assertRedirect("/admin/classroom?offering={$this->offering->id}");
+
+        $this->assertSame($this->offering->id, ClassSession::sole()->offering_id);
     }
 
     public function test_an_administrator_schedules_a_class_against_the_selected_offering(): void

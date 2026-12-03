@@ -1,5 +1,6 @@
 import { useRef } from 'react';
 import type { ClassSession, SessionDraft } from '@/types/learning/study';
+import type { OfferingScope } from '@/types/learning/classroom';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
 import { SessionDefinition } from './SessionDefinition';
 import { StudyIcon } from './Parts';
@@ -13,6 +14,7 @@ type Props = {
     closeSession: () => void;
     save: (draft: SessionDraft) => void;
     offeringLookup?: string;
+    offeringScope?: OfferingScope | null;
     persisted?: boolean;
     busy: boolean;
     errors: Record<string, string>;

@@ -1,3 +1,7 @@
+export type OfferingScope = {
+    id: string;
+    label: string;
+};
 export type AnnouncementAudience = 'none' | 'students' | 'guardians';
 export type ClassStatus = 'scheduled' | 'held' | 'cancelled';
 export type MeetingProvider = 'jitsi' | 'daily' | 'meet' | 'zoom' | 'custom';

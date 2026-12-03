@@ -2,15 +2,17 @@ import { useState, type FormEvent } from 'react';
 import { Card } from '@/components/ui/layout/Card';
 import { useWorkspaceOverlays } from '@/layouts/workspace/WorkspaceOverlays';
 import type { ClassSession, SessionDraft } from '@/types/learning/study';
+import type { OfferingScope } from '@/types/learning/classroom';
 import { SessionBasics } from './SessionBasics';
 import { SessionOptions } from './SessionOptions';
 import { SessionResources } from './SessionResources';
 
-export function SessionDefinition({ session, save, close, offeringLookup, persisted, busy, errors }: {
+export function SessionDefinition({ session, save, close, offeringLookup, offeringScope, persisted, busy, errors }: {
     session?: ClassSession;
     save: (draft: SessionDraft) => void;
     close: () => void;
     offeringLookup?: string;
+    offeringScope?: OfferingScope | null;
     persisted?: boolean;
     busy: boolean;
     errors: Record<string, string>;
@@ -18,8 +20,8 @@ export function SessionDefinition({ session, save, close, offeringLookup, persis
     const { confirm } = useWorkspaceOverlays();
     const [draft, setDraft] = useState<SessionDraft>(() => ({
         title: session?.title ?? '',
-        course: session?.course ?? '',
-        offering: session?.details?.offering,
+        course: session?.course ?? offeringScope?.label ?? '',
+        offering: session?.details?.offering ?? offeringScope?.id,
         date: session?.details?.date ?? '',
         start: session?.details?.start ?? '',
         duration: session?.duration ?? '60 min',
@@ -48,7 +50,7 @@ export function SessionDefinition({ session, save, close, offeringLookup, persis
         const candidate = {
             ...draft,
             title: draft.title.trim(),
-            offering: session ? draft.offering : String(values.get('offering') ?? ''),
+            offering: session ? draft.offering : String(values.get('offering') ?? draft.offering ?? ''),
             clearMeetingLink: draft.meetingProvider === '' || (draft.clearMeetingLink ?? false),
         };
         if (candidate.status === 'cancelled' && session?.details?.status !== 'cancelled') {
@@ -86,7 +88,11 @@ export function SessionDefinition({ session, save, close, offeringLookup, persis
                                     ? 'Choose an audience to announce this session when saving.'
                                     : 'Demo changes last for this visit only. No announcement is sent.'}
                             </p>
-                            <SessionBasics {...fields} offeringLookup={offeringLookup} />
+                            <SessionBasics
+                                {...fields}
+                                offeringLookup={offeringLookup}
+                                offeringScope={offeringScope}
+                            />
                             <SessionOptions {...fields} />
                         </div>
                     </Card>

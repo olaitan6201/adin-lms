@@ -1,4 +1,5 @@
 import type { ClassSession, SessionDraft } from '@/types/learning/study';
+import type { OfferingScope } from '@/types/learning/classroom';
 import { SearchableSelect } from '@/components/forms/SearchableSelect';
 
 export type SessionFieldsProps = {
@@ -8,8 +9,9 @@ export type SessionFieldsProps = {
     errors: Record<string, string>;
 };
 
-export function SessionBasics({ session, draft, update, errors, offeringLookup }: SessionFieldsProps & {
+export function SessionBasics({ session, draft, update, errors, offeringLookup, offeringScope }: SessionFieldsProps & {
     offeringLookup?: string;
+    offeringScope?: OfferingScope | null;
 }) {
     return (
         <>
@@ -29,7 +31,15 @@ export function SessionBasics({ session, draft, update, errors, offeringLookup }
                 />
                 {errors.title && <span id="session-title-error" className="text-sm text-rose-700">{errors.title}</span>}
             </label>
-            {offeringLookup && !session ? (
+            {offeringScope && !session ? (
+                <>
+                    <label className="block">
+                        <span className="label">Course</span>
+                        <input className="input" readOnly value={offeringScope.label} />
+                    </label>
+                    <input type="hidden" name="offering" value={offeringScope.id} />
+                </>
+            ) : offeringLookup && !session ? (
                 <SearchableSelect
                     href={offeringLookup}
                     name="offering"

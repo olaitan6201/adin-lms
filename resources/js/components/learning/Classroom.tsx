@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import type { ClassSession, Room, Archive, SessionDraft } from '@/types/learning/study';
-import type { SessionSave } from '@/types/learning/classroom';
+import type { OfferingScope, SessionSave } from '@/types/learning/classroom';
 import { Action } from '@/components/ui/controls/Action';
 import { PageHeader } from '@/components/ui/layout/PageHeader';
 import { SessionDrawer, type ClassroomSelection } from './SessionDrawer';
@@ -10,12 +10,13 @@ import { LiveRoom } from './LiveRoom';
 import { Note } from './Parts';
 import { ClassroomSaveError } from './classroomRequests';
 
-export default function Classroom({ liveClasses, room, archive, save, offeringLookup, attendanceUrl, persisted }: {
+export default function Classroom({ liveClasses, room, archive, save, offeringLookup, offeringScope, attendanceUrl, persisted }: {
     liveClasses: ClassSession[];
     room: Room | null;
     archive: Archive;
     save: SessionSave;
     offeringLookup?: string;
+    offeringScope?: OfferingScope | null;
     attendanceUrl?: string | null;
     persisted?: boolean;
 }) {
@@ -69,7 +70,7 @@ export default function Classroom({ liveClasses, room, archive, save, offeringLo
     return (
         <main className="learning-surface">
             <PageHeader
-                eyebrow="Classroom"
+                eyebrow={offeringScope ? `Classroom · ${offeringScope.label}` : 'Classroom'}
                 title="Live classroom"
                 description="Schedule live classes, announce times and links, and capture attendance and participation alongside asynchronous material."
                 actions={
@@ -102,6 +103,7 @@ export default function Classroom({ liveClasses, room, archive, save, offeringLo
                 closeSession={closeSession}
                 save={saveSession}
                 offeringLookup={offeringLookup}
+                offeringScope={offeringScope}
                 persisted={persisted}
                 busy={busy}
                 errors={errors}

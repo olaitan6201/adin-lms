@@ -71,6 +71,7 @@ export function OfferingList({
         }
 
         items.push({ label: 'Content', icon: 'document', href: record.content });
+        items.push({ label: 'Live classroom', icon: 'video', href: record.classroom });
 
         if (record.publish !== null) {
             items.push({ label: 'Publish', icon: 'check', onSelect: () => decide(record, 'publish') });

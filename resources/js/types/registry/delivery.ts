@@ -67,6 +67,8 @@ export interface DeliveryOffering {
     allocation: string;
     /** The content library desk for this offering. */
     content: string;
+    /** The live classroom desk scoped to this offering. */
+    classroom: string;
     /** The course overview desk for the catalogue course, null without a curriculum listing. */
     overview: string | null;
 }

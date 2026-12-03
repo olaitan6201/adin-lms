@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Icon } from '@/components/icons/Icon';
 import { Progress } from '@/components/registry/RecordMeasures';
+import { Action } from '@/components/ui/controls/Action';
 import { Badge } from '@/components/ui/data-display/Badge';
 import { Table } from '@/components/ui/data-display/Table';
 import { Card } from '@/components/ui/layout/Card';
@@ -26,7 +27,10 @@ const CHAPTER_PARTS = [
     'References and reading list',
 ];
 
-function moduleCells(rows: readonly WorkspaceModuleRow[]): ReactNode[][] {
+function moduleCells(
+    rows: readonly WorkspaceModuleRow[],
+    onEdit: (row: WorkspaceModuleRow) => void,
+): ReactNode[][] {
     return rows.map((row) => [
         <span key="week" className="font-mono text-[11.5px] font-medium text-ink-500">
             {row.order}
@@ -41,19 +45,44 @@ function moduleCells(rows: readonly WorkspaceModuleRow[]): ReactNode[][] {
         <Badge key="state" tone={STATE_TONES[row.state] ?? 'slate'}>
             {row.stateLabel}
         </Badge>,
+        <div key="actions" className="flex justify-end">
+            <Action size="sm" onClick={() => onEdit(row)}>
+                Edit
+            </Action>
+        </div>,
     ]);
 }
 
-export function ContentTab({ rows }: { rows: WorkspaceModuleRow[] }) {
+export function ContentTab({
+    rows,
+    onAdd,
+    onChapter,
+    onEdit,
+}: {
+    rows: WorkspaceModuleRow[];
+    onAdd: () => void;
+    onChapter: () => void;
+    onEdit: (row: WorkspaceModuleRow) => void;
+}) {
     return (
         <div className="space-y-5">
             <Card
                 title="Weekly modules"
                 subtitle="Content structure and learner progress per module"
+                actions={
+                    <>
+                        <Action size="sm" icon="plus" onClick={onAdd}>
+                            Add module
+                        </Action>
+                        <Action size="sm" icon="edit" onClick={onChapter}>
+                            Write chapter
+                        </Action>
+                    </>
+                }
             >
                 <Table
-                    columns={['Week', 'Module', 'Items', 'Progress', 'State']}
-                    rows={moduleCells(rows)}
+                    columns={['Week', 'Module', 'Items', 'Progress', 'State', '']}
+                    rows={moduleCells(rows, onEdit)}
                     rowKeys={rows.map((row) => row.id)}
                     caption="Weekly modules"
                     scrollLabel="Weekly modules"

@@ -1,15 +1,27 @@
 /** Wire shape for the lecturer course workspace, rendered from `/lecturer/courses/{offering}`. */
 
+import type { ContentReleaseState } from '@/types/registry/content';
+
 export type WorkspaceHeader = {
     eyebrow: string;
     title: string;
     meta: string[];
 };
 
+export type WorkspaceLinks = {
+    preview: string;
+    roster: string;
+    addLesson: string;
+};
+
+export type WorkspaceContentDefaults = {
+    position: number;
+};
+
 export type WorkspaceOverview = {
     tiles: { label: string; value: string }[];
     progress: { label: string; value: number | null }[];
-    attention: { icon: string; tone: 'amber' | 'rose'; title: string; meta: string }[];
+    attention: { icon: string; tone: 'amber' | 'rose'; title: string; meta: string; tab: string }[];
     details: { label: string; value: string }[];
     students: { total: number; rows: { id: string; name: string; completion: number | null }[] };
 };
@@ -18,11 +30,18 @@ export type WorkspaceModuleRow = {
     id: string;
     order: number;
     title: string;
+    kind: string;
+    activity: string | null;
+    opensAt: string | null;
+    closesAt: string | null;
     items: number;
     completion: number;
-    state: string;
+    state: ContentReleaseState;
     stateLabel: string;
     published: boolean;
+    edit: string;
+    update: string;
+    materials: string;
 };
 
 export type WorkspaceResourceRow = {
@@ -33,8 +52,9 @@ export type WorkspaceResourceRow = {
     size: string | null;
     version: string | null;
     updated: string;
-    state: string;
+    state: ContentReleaseState;
     stateLabel: string;
+    detail: string;
 };
 
 export type WorkspaceAssignmentRow = {
@@ -78,6 +98,8 @@ export type WorkspaceAttendance = {
 
 export type LecturerWorkspaceData = {
     header: WorkspaceHeader;
+    links: WorkspaceLinks;
+    defaults: WorkspaceContentDefaults;
     counts: { content: number; resources: number; assignments: number };
     overview: WorkspaceOverview;
     content: WorkspaceModuleRow[];

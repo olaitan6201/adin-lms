@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Icon } from '@/components/icons/Icon';
+import { Action } from '@/components/ui/controls/Action';
 import { Badge } from '@/components/ui/data-display/Badge';
 import { Table } from '@/components/ui/data-display/Table';
 import { Card } from '@/components/ui/layout/Card';
@@ -16,7 +17,10 @@ function subtitle(row: WorkspaceResourceRow): string {
     return row.size ? `${row.type} · ${row.size}` : row.type;
 }
 
-function resourceCells(rows: readonly WorkspaceResourceRow[]): ReactNode[][] {
+function resourceCells(
+    rows: readonly WorkspaceResourceRow[],
+    onManage: (row: WorkspaceResourceRow) => void,
+): ReactNode[][] {
     return rows.map((row) => [
         <div key="resource" className="flex items-center gap-2.5">
             <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-ink-50 text-ink-500">
@@ -36,15 +40,36 @@ function resourceCells(rows: readonly WorkspaceResourceRow[]): ReactNode[][] {
         <span key="updated" className="text-[12.5px] text-ink-500">
             {row.updated}
         </span>,
+        <div key="actions" className="flex justify-end">
+            <Action size="sm" onClick={() => onManage(row)}>
+                Manage
+            </Action>
+        </div>,
     ]);
 }
 
-export function ResourcesTab({ rows }: { rows: WorkspaceResourceRow[] }) {
+export function ResourcesTab({
+    rows,
+    onUpload,
+    onManage,
+}: {
+    rows: WorkspaceResourceRow[];
+    onUpload: () => void;
+    onManage: (row: WorkspaceResourceRow) => void;
+}) {
     return (
-        <Card title="Resources" subtitle="Files, links and embeds attached to this course">
+        <Card
+            title="Resources"
+            subtitle="Files, links and embeds attached to this course"
+            actions={
+                <Action size="sm" icon="upload" onClick={onUpload}>
+                    Upload resource
+                </Action>
+            }
+        >
             <Table
-                columns={['Resource', 'Version', 'Access', 'Updated']}
-                rows={resourceCells(rows)}
+                columns={['Resource', 'Version', 'Access', 'Updated', '']}
+                rows={resourceCells(rows, onManage)}
                 rowKeys={rows.map((row) => row.id)}
                 caption="Course resources"
                 scrollLabel="Course resources"

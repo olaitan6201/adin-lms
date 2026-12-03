@@ -3,17 +3,18 @@ import type { Desk } from '@/components/registry/Desk';
 import type {
     ContentDefaults,
     ContentModule,
-    ContentResource,
     ContentResourceDetail,
-    ContentRoutes,
 } from '@/types/registry/content';
 import { AccessForm } from './AccessForm';
+import { DeskSelect } from './Fields';
 import { LessonForm } from './LessonForm';
 import { openManuscript } from './manuscriptDialog';
 import { ResourceForm } from './ResourceForm';
 
-const lessonFields = ['title', 'body', 'position', 'published', 'opens_at', 'closes_at'];
+const lessonFields = ['title', 'body', 'position', 'activity_type', 'published', 'opens_at', 'closes_at'];
 const accessFields = ['download_allowed', 'opens_at', 'closes_at'];
+
+type ModuleChoice = Pick<ContentModule, 'id' | 'order' | 'title' | 'materials'>;
 
 function named(data: FormData, fields: string[]): Record<string, string> {
     const payload: Record<string, string> = {};
@@ -30,7 +31,7 @@ function named(data: FormData, fields: string[]): Record<string, string> {
 
 type Dialogs = {
     desk: Desk;
-    routes: ContentRoutes;
+    routes: { addLesson: string };
     defaults: ContentDefaults;
 };
 
@@ -49,18 +50,42 @@ export function contentDialogs({ desk, routes, defaults }: Dialogs) {
         });
     }
 
-    function openResourceAttach(module: ContentModule) {
+    function openResourceAttach(module: ContentModule | null, choices: ModuleChoice[] = []) {
+        const fallback = choices.map((choice) => ({
+            value: choice.id,
+            label: `Week ${choice.order} · ${choice.title}`,
+        }));
+
         desk.show({
             title: 'Upload resource',
-            subtitle: `Week ${module.order} · ${module.title}`,
+            subtitle: module ? `Week ${module.order} · ${module.title}` : 'Choose the module this resource belongs to',
             submit: 'Save resource',
             message: 'Resource added',
-            body: <ResourceForm />,
-            save: (data) => router.post(module.materials, data, { preserveScroll: true }),
+            body: (
+                <>
+                    {module === null && (
+                        <DeskSelect
+                            name="module_id"
+                            label="Module"
+                            value=""
+                            options={fallback}
+                        />
+                    )}
+                    <ResourceForm />
+                </>
+            ),
+            save: (data) => {
+                const target = module ?? choices.find((choice) => choice.id === data.get('module_id'));
+                if (!target) {
+                    return 'Choose the module this resource belongs to.';
+                }
+
+                router.post(target.materials, data, { preserveScroll: true });
+            },
         });
     }
 
-    async function openVersions(resource: ContentResource) {
+    async function openVersions(resource: { detail: string }) {
         try {
             const response = await fetch(resource.detail, {
                 headers: { Accept: 'application/json' },

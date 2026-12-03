@@ -1,5 +1,6 @@
 import { Icon } from '@/components/icons/Icon';
 import { Progress } from '@/components/registry/RecordMeasures';
+import { Action } from '@/components/ui/controls/Action';
 import { EmptyState } from '@/components/ui/feedback/EmptyState';
 import { Card } from '@/components/ui/layout/Card';
 import type { WorkspaceOverview } from '@/types/lecturer/workspace';
@@ -36,7 +37,11 @@ function progressRow(label: string, value: number | null, index: number) {
     );
 }
 
-function attentionRow(item: WorkspaceOverview['attention'][number], index: number) {
+function attentionRow(
+    item: WorkspaceOverview['attention'][number],
+    index: number,
+    onOpen: (tab: string) => void,
+) {
     return (
         <li key={index} className="flex items-start gap-3 py-3">
             <span className={`mt-0.5 ${TONE_CLASSES[item.tone]}`}>
@@ -46,6 +51,9 @@ function attentionRow(item: WorkspaceOverview['attention'][number], index: numbe
                 <span className="block text-[13.5px] font-medium text-ink-800">{item.title}</span>
                 <span className="mt-0.5 block text-xs text-ink-500">{item.meta}</span>
             </span>
+            <Action size="sm" onClick={() => onOpen(item.tab)}>
+                Open
+            </Action>
         </li>
     );
 }
@@ -64,7 +72,15 @@ function studentRow(row: WorkspaceOverview['students']['rows'][number]) {
     );
 }
 
-export function OverviewTab({ overview }: { overview: WorkspaceOverview }) {
+export function OverviewTab({
+    overview,
+    onOpenTab,
+    rosterHref,
+}: {
+    overview: WorkspaceOverview;
+    onOpenTab: (tab: string) => void;
+    rosterHref: string;
+}) {
     const { tiles, progress, attention, details, students } = overview;
     const studentsLabel = `${students.total} registered ${students.total === 1 ? 'student' : 'students'}`;
 
@@ -98,7 +114,7 @@ export function OverviewTab({ overview }: { overview: WorkspaceOverview }) {
                         />
                     ) : (
                         <ul className="divide-y divide-ink-100">
-                            {attention.map((item, index) => attentionRow(item, index))}
+                            {attention.map((item, index) => attentionRow(item, index, onOpenTab))}
                         </ul>
                     )}
                 </Card>
@@ -114,7 +130,15 @@ export function OverviewTab({ overview }: { overview: WorkspaceOverview }) {
                         ))}
                     </dl>
                 </Card>
-                <Card title="Enrolled students" subtitle={studentsLabel}>
+                <Card
+                    title="Enrolled students"
+                    subtitle={studentsLabel}
+                    actions={
+                        <Action size="sm" href={rosterHref}>
+                            Open full roster
+                        </Action>
+                    }
+                >
                     {students.rows.length === 0 ? (
                         <EmptyState
                             icon="users"

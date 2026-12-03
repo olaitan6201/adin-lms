@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 
 import type { LinkPicker } from '@/types/navigation/shell';
+import { lecturerNavigationGroups } from './lecturerNavigation';
 
 export type Destination = {
     label: string;
@@ -96,6 +97,16 @@ export function navigationGroups(
         '/lecturer/overview',
         '/lecturer/courses',
     ]);
+    if (signedIn && lecturerHome) {
+        return lecturerNavigationGroups(
+            lecturerHome,
+            supplied('/lecturer/courses'),
+            supplied('/calendar'),
+            routes.reports,
+            supplied('/community/notification-settings'),
+        );
+    }
+
     const groups = signedIn
         ? [
               {

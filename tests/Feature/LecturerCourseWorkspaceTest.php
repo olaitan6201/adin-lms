@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\LearningMaterial;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia;
@@ -44,7 +45,7 @@ class LecturerCourseWorkspaceTest extends TestCase
         $workspace = $page->inertiaProps('workspace');
 
         $this->assertSame([
-            'header', 'counts', 'overview', 'content', 'resources',
+            'header', 'links', 'defaults', 'counts', 'overview', 'content', 'resources',
             'assignments', 'gradebook', 'attendance', 'discussion', 'note',
         ], array_keys($workspace));
         $this->assertSame('CRS101 · 2026/2027 · Semester 1', $workspace['header']['eyebrow']);
@@ -65,7 +66,21 @@ class LecturerCourseWorkspaceTest extends TestCase
         $this->assertSame(['Published', 'Draft'], array_column($workspace['content'], 'stateLabel'));
         $this->assertSame(['Course notes'], array_column($workspace['resources'], 'title'));
         $this->assertSame(['published'], array_column($workspace['resources'], 'state'));
-        $this->assertArrayNotHasKey('detail', $workspace['resources'][0]);
+
+        $material = LearningMaterial::query()->firstOrFail();
+        $this->assertSame(
+            route('lecturer.courses.resources.show', ['offering' => $fixture['offering']->id, 'material' => $material->id], false),
+            $workspace['resources'][0]['detail'],
+        );
+        $this->assertSame(
+            route('lecturer.courses.lessons.show', ['offering' => $fixture['offering']->id, 'lesson' => $workspace['content'][0]['id']], false),
+            $workspace['content'][0]['edit'],
+        );
+        $this->assertSame(
+            route('learning.index', ['offering' => $fixture['offering']->id], false).'?preview=1',
+            $workspace['links']['preview'],
+        );
+        $this->assertSame(3, $workspace['defaults']['position']);
 
         $assignment = $workspace['assignments'][0];
         $this->assertSame('Algorithms portfolio', $assignment['title']);

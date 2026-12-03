@@ -83,6 +83,7 @@ final class WorkspaceOverview
                 'tone' => 'amber',
                 'title' => $drafts.' '.($drafts === 1 ? 'module is' : 'modules are').' still in draft',
                 'meta' => 'Draft modules stay invisible to students until they are published.',
+                'tab' => 'content',
             ];
         }
 
@@ -92,6 +93,7 @@ final class WorkspaceOverview
                 'tone' => 'amber',
                 'title' => $awaiting.' '.($awaiting === 1 ? 'submission is' : 'submissions are').' waiting for a score',
                 'meta' => 'Open the assignment to mark the queue.',
+                'tab' => 'assignments',
             ];
         }
 
@@ -101,6 +103,7 @@ final class WorkspaceOverview
                 'tone' => 'rose',
                 'title' => $below.' '.($below === 1 ? 'student is' : 'students are').' below 60% attendance',
                 'meta' => 'Counted across the held sessions of this course.',
+                'tab' => 'attendance',
             ];
         }
 

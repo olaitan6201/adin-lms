@@ -4,6 +4,8 @@ use App\Http\Controllers\Lecturer\AllocationRequestController;
 use App\Http\Controllers\Lecturer\ClassroomAttendanceController;
 use App\Http\Controllers\Lecturer\ClassroomController;
 use App\Http\Controllers\Lecturer\ClassroomLookupController;
+use App\Http\Controllers\Lecturer\CourseContentController;
+use App\Http\Controllers\Lecturer\CourseRosterController;
 use App\Http\Controllers\Lecturer\CoursesController;
 use App\Http\Controllers\Lecturer\CourseWorkspaceController;
 use App\Http\Controllers\Lecturer\OverviewController;
@@ -20,6 +22,33 @@ Route::middleware(['auth', 'lecturer'])->prefix('lecturer')->name('lecturer.')->
         ->whereUuid('offering')
         ->middleware('cache.headers:private;no_store')
         ->name('courses.show');
+    Route::get('courses/{offering}/roster', CourseRosterController::class)
+        ->whereUuid('offering')
+        ->middleware('cache.headers:private;no_store')
+        ->name('courses.roster');
+
+    Route::prefix('courses/{offering}')->name('courses.')->controller(CourseContentController::class)->group(function (): void {
+        Route::get('lessons/{lesson}', 'lesson')
+            ->whereUuid(['offering', 'lesson'])
+            ->middleware('throttle:60,1')
+            ->name('lessons.show');
+        Route::post('lessons/{lesson?}', 'saveLesson')
+            ->whereUuid(['offering', 'lesson'])
+            ->middleware('throttle:30,1')
+            ->name('lessons.save');
+        Route::post('{lesson}/materials/{material?}', 'storeMaterial')
+            ->whereUuid(['offering', 'lesson', 'material'])
+            ->middleware('throttle:30,1')
+            ->name('materials.store');
+        Route::patch('materials/{material}/access', 'updateAccess')
+            ->whereUuid(['offering', 'material'])
+            ->middleware('throttle:30,1')
+            ->name('materials.access');
+        Route::get('resources/{material}', 'resource')
+            ->whereUuid(['offering', 'material'])
+            ->middleware('throttle:60,1')
+            ->name('resources.show');
+    });
     Route::get('classroom/{offering}', [ClassroomController::class, 'index'])
         ->whereUuid('offering')
         ->middleware('cache.headers:private;no_store')

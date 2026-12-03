@@ -16,13 +16,16 @@ final class ContentResourceRows
 {
     public function __construct(private ContentReleaseState $release) {}
 
-    /** @return list<array<string, mixed>> */
-    public function rows(Offering $offering): array
+    /**
+     * @param  array{detail?: string}  $routes
+     * @return list<array<string, mixed>>
+     */
+    public function rows(Offering $offering, array $routes = []): array
     {
         $materials = $this->materials($offering);
         $versions = $this->versions($materials->pluck('id')->all());
 
-        return $materials->map(function (LearningMaterial $material) use ($versions): array {
+        return $materials->map(function (LearningMaterial $material) use ($offering, $versions, $routes): array {
             $latest = $versions->get($material->id, collect())->first();
 
             return [
@@ -36,13 +39,18 @@ final class ContentResourceRows
                 'version' => $latest === null ? null : 'v'.$latest->revision,
                 'revisions' => $versions->get($material->id, collect())->count(),
                 'state' => $this->release->for($material)->value,
-                'detail' => route('admin.content.resources.show', ['material' => $material->id], absolute: false),
+                'detail' => isset($routes['detail'])
+                    ? route($routes['detail'], ['offering' => $offering->id, 'material' => $material->id], absolute: false)
+                    : route('admin.content.resources.show', ['material' => $material->id], absolute: false),
             ];
         })->all();
     }
 
-    /** @return array<string, mixed> */
-    public function detail(LearningMaterial $material): array
+    /**
+     * @param  array{download?: string, update?: string}  $routes
+     * @return array<string, mixed>
+     */
+    public function detail(LearningMaterial $material, array $routes = []): array
     {
         $material->loadMissing('module:id,title,offering_id');
         $versions = $this->versions([$material->id])->get($material->id, collect());
@@ -64,14 +72,14 @@ final class ContentResourceRows
                 'date' => $version->created_at->timezone(config('app.timezone'))->format('d M Y'),
                 'author' => $version->createdBy?->full_name ?? 'Author without a profile',
                 'size' => $version->file ? Number::fileSize((int) $version->file->size_bytes) : null,
-                'link' => $version->file_id ? route('admin.content.files.download', [
+                'link' => $version->file_id ? route($routes['download'] ?? 'admin.content.files.download', [
                     'offering' => $material->module->offering_id,
                     'version' => $version->id,
                 ], absolute: false) : null,
                 'caption' => $version->caption_file_id !== null,
                 'transcript' => $version->transcript !== null,
             ])->all(),
-            'update' => route('admin.content.materials.update', [
+            'update' => route($routes['update'] ?? 'admin.content.materials.update', [
                 'offering' => $material->module->offering_id,
                 'material' => $material->id,
             ], absolute: false),

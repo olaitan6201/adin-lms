@@ -19,8 +19,11 @@ final class ContentLessonRows
 {
     public function __construct(private ContentReleaseState $release) {}
 
-    /** @return list<array<string, mixed>> */
-    public function rows(Offering $offering): array
+    /**
+     * @param  array{update?: string, materials?: string}  $routes
+     * @return list<array<string, mixed>>
+     */
+    public function rows(Offering $offering, array $routes = []): array
     {
         $learners = Enrolment::query()
             ->where('offering_id', $offering->id)
@@ -40,7 +43,7 @@ final class ContentLessonRows
             ])
             ->orderBy('position')
             ->get()
-            ->map(fn (Module $lesson): array => $this->row($lesson, $offering, $learners))
+            ->map(fn (Module $lesson): array => $this->row($lesson, $offering, $learners, $routes))
             ->all();
     }
 
@@ -49,8 +52,11 @@ final class ContentLessonRows
         return (int) Module::query()->where('offering_id', $offering->id)->max('position') + 1;
     }
 
-    /** @return array<string, mixed> */
-    private function row(Module $lesson, Offering $offering, int $learners): array
+    /**
+     * @param  array{update?: string, materials?: string}  $routes
+     * @return array<string, mixed>
+     */
+    private function row(Module $lesson, Offering $offering, int $learners, array $routes = []): array
     {
         return [
             'id' => $lesson->id,
@@ -66,8 +72,8 @@ final class ContentLessonRows
             'published' => ! $this->release->draft($lesson),
             'opensAt' => $this->local($lesson->opens_at),
             'closesAt' => $this->local($lesson->closes_at),
-            'update' => route('admin.content.lessons.save', ['offering' => $offering->id, 'lesson' => $lesson->id], absolute: false),
-            'materials' => route('admin.content.materials.store', ['offering' => $offering->id, 'lesson' => $lesson->id], absolute: false),
+            'update' => route($routes['update'] ?? 'admin.content.lessons.save', ['offering' => $offering->id, 'lesson' => $lesson->id], absolute: false),
+            'materials' => route($routes['materials'] ?? 'admin.content.materials.store', ['offering' => $offering->id, 'lesson' => $lesson->id], absolute: false),
         ];
     }
 

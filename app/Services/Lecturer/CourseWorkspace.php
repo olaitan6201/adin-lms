@@ -33,6 +33,14 @@ final class CourseWorkspace
 
         return [
             'header' => $this->header($offering, $learners, $modules),
+            'links' => [
+                'preview' => route('learning.index', $offering, false).'?preview=1',
+                'roster' => route('lecturer.courses.roster', $offering, false),
+                'addLesson' => route('lecturer.courses.lessons.save', $offering, false),
+            ],
+            'defaults' => [
+                'position' => (int) max(array_column($modules, 'order') ?: [0]) + 1,
+            ],
             'counts' => [
                 'content' => count($modules),
                 'resources' => count($resources),

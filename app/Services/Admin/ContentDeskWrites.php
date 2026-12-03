@@ -4,8 +4,8 @@ namespace App\Services\Admin;
 
 use App\Enums\ContentAuditAction;
 use App\Http\Requests\Admin\ContentAccessRequest;
-use App\Http\Requests\Admin\ContentLessonRequest;
-use App\Http\Requests\Admin\ContentResourceRequest;
+use App\Http\Requests\Learning\LessonRequest;
+use App\Http\Requests\Learning\RevisionRequest;
 use App\Models\AuditLog;
 use App\Models\LearningMaterial;
 use App\Models\MaterialVersion;
@@ -16,9 +16,9 @@ use App\Services\Learning\RevisionWriter;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Admin content library writes. Lessons and resource revisions are delegated to the existing
- * learning writers so the application keeps one versioning and upload path; this class adds the
- * offering scope check, the audit entry and the access window, which has no lecturer equivalent.
+ * Content library writes shared by the admin desk and the lecturer workspace. Lessons and resource
+ * revisions are delegated to the existing learning writers so the application keeps one versioning
+ * and upload path; this class adds the offering scope check, the audit entry and the access window.
  * The audit row is written inside the same outer transaction as the delegated write.
  */
 final class ContentDeskWrites
@@ -28,7 +28,7 @@ final class ContentDeskWrites
         private RevisionWriter $revisions,
     ) {}
 
-    public function saveLesson(ContentLessonRequest $request, Offering $offering, ?Module $lesson): void
+    public function saveLesson(LessonRequest $request, Offering $offering, ?Module $lesson): void
     {
         abort_if($lesson !== null && $lesson->offering_id !== $offering->id, 404);
         DB::transaction(function () use ($request, $offering, $lesson): void {
@@ -53,7 +53,7 @@ final class ContentDeskWrites
     }
 
     public function saveMaterial(
-        ContentResourceRequest $request,
+        RevisionRequest $request,
         Offering $offering,
         Module $lesson,
         ?LearningMaterial $material,

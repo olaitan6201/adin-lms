@@ -1,8 +1,8 @@
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
-import { Textarea } from '@/components/ui/textarea';
 import { useRef, useState, type ChangeEvent } from 'react';
+import { RichTextField, type RichTextFieldHandle } from '@/components/ui/controls/RichTextField';
 import { Manuscript } from './Manuscript';
 import type { Choice, Lesson } from './contracts';
 
@@ -14,22 +14,16 @@ type ManuscriptEditorProps = {
 export function ManuscriptEditor({ lesson, quizzes }: ManuscriptEditorProps) {
     const [text, setText] = useState(lesson?.body || '');
     const [preview, setPreview] = useState(false);
-    const input = useRef<HTMLTextAreaElement>(null);
+    const field = useRef<RichTextFieldHandle>(null);
 
-    function insert(block: string) {
-        const at = input.current?.selectionEnd ?? text.length;
-        const insertion = `\n\n${block}\n\n`;
-        setText(text.slice(0, at) + insertion + text.slice(at));
-        requestAnimationFrame(() => {
-            input.current?.focus();
-            input.current?.setSelectionRange(at + insertion.length, at + insertion.length);
-        });
+    function insertHeading(name: string) {
+        field.current?.insertHeading(name);
     }
 
     function insertQuiz(event: ChangeEvent<HTMLSelectElement>) {
         const quiz = quizzes.find((choice) => choice.id === event.currentTarget.value);
         if (quiz) {
-            insert(`[${quiz.title}](${quiz.id})`);
+            field.current?.insertText(`[${quiz.title}](${quiz.id})`);
         }
 
         event.currentTarget.value = '';
@@ -38,7 +32,7 @@ export function ManuscriptEditor({ lesson, quizzes }: ManuscriptEditorProps) {
     function insertResource(event: ChangeEvent<HTMLSelectElement>) {
         const resourceId = event.currentTarget.value;
         if (resourceId) {
-            insert(`{{resource:${resourceId}}}`);
+            field.current?.insertText(`{{resource:${resourceId}}}`);
         }
 
         event.currentTarget.value = '';
@@ -47,9 +41,7 @@ export function ManuscriptEditor({ lesson, quizzes }: ManuscriptEditorProps) {
     return (
         <fieldset className="space-y-3">
             <legend className="font-semibold">Chapter manuscript</legend>
-            <p>
-                Insert a section or write your own. Use a blank line between paragraphs and a dash for each list item.
-            </p>
+            <p>Insert a section or write your own. Formatting is saved as markdown.</p>
             <div className="flex flex-wrap gap-2">
                 {[
                     'Outcomes',
@@ -63,7 +55,7 @@ export function ManuscriptEditor({ lesson, quizzes }: ManuscriptEditorProps) {
                         variant="outline"
                         type="button"
                         key={name}
-                        onClick={() => insert(`## ${name}`)}
+                        onClick={() => insertHeading(name)}
                     >
                         {name}
                     </Button>
@@ -95,17 +87,13 @@ export function ManuscriptEditor({ lesson, quizzes }: ManuscriptEditorProps) {
                     </NativeSelect>
                 </Label>
             )}
-            <Label className="grid gap-2">
-                Lesson text (outcomes, examples, exercises and references)
-                <Textarea
-                    ref={input}
-                    rows={10}
-                    maxLength={250000}
-                    name="body"
-                    value={text}
-                    onChange={(e) => setText(e.target.value)}
-                />
-            </Label>
+            <RichTextField
+                ref={field}
+                name="body"
+                label="Lesson text (outcomes, examples, exercises and references)"
+                value={lesson?.body}
+                onChange={setText}
+            />
             <Button
                 variant="outline"
                 type="button"

@@ -63,6 +63,10 @@ it rather than substituting another copy or claiming compliance.
   exemption: that staff number does not exist yet, so it stays typed input.
 - Keep page components in their functional or role directory under
   `resources/js/pages/`, and shared SVGs in `resources/js/components/icons/`.
+- Long-form authoring fields (chapter text, lesson text, objectives and later
+  prose fields) use the shared `RichTextField` (`components/ui/controls`). It
+  edits rich text and stores markdown, so previews, learners and exports read
+  the same source.
 
 ### React component readability
 

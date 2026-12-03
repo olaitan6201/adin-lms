@@ -15,6 +15,7 @@
 @import './learning/course.css';
 @import './assessments/desk.css';
 @import './assessments/panels.css';
+@import './components/rich-text.css';
 @import './reports/print.css';
 
 @custom-variant dark (&:is(.dark *));

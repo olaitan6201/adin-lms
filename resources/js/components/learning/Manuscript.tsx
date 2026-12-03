@@ -2,16 +2,28 @@ import { Fragment, type ReactNode } from 'react';
 import { manuscriptBlocks, resourceId } from './manuscriptBlocks';
 
 function inline(text: string) {
-    return text.split(/(\[[^\]\n]+\]\([^\s)]+\))/g).map((part, index) => {
+    return text.split(/(\[[^\]\n]+\]\([^\s)]+\)|\*\*[^*\n]+\*\*|\*[^*\n]+\*)/g).map((part, index) => {
         const link =
             /^\[([^\]]+)\]\((https:\/\/[^\s)]+|\/courses\/[a-f0-9-]+\/assessments(?:#item-[a-f0-9-]+)?)\)$/.exec(part);
-        return link ? (
-            <a className="underline" key={index} href={link[2]}>
-                {link[1]}
-            </a>
-        ) : (
-            part
-        );
+        if (link) {
+            return (
+                <a className="underline" key={index} href={link[2]}>
+                    {link[1]}
+                </a>
+            );
+        }
+
+        const bold = /^\*\*([^*\n]+)\*\*$/.exec(part);
+        if (bold) {
+            return <strong key={index}>{bold[1]}</strong>;
+        }
+
+        const italic = /^\*([^*\n]+)\*$/.exec(part);
+        if (italic) {
+            return <em key={index}>{italic[1]}</em>;
+        }
+
+        return part;
     });
 }
 

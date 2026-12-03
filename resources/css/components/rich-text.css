@@ -1,0 +1,45 @@
+@layer components {
+  .rich-text-field {
+    @apply overflow-hidden rounded-lg border border-ink-200 bg-white;
+  }
+
+  .rich-text-field:focus-within {
+    @apply border-brand-500 ring-2 ring-brand-500/20;
+  }
+
+  .rich-text-toolbar {
+    @apply flex flex-wrap items-center gap-1.5 border-b border-ink-100 px-2 py-1.5;
+  }
+
+  .rich-text-surface {
+    @apply min-h-[160px] px-3 py-2 text-sm leading-relaxed text-ink-800 focus:outline-none;
+  }
+
+  .rich-text-surface > * + * {
+    @apply mt-2;
+  }
+
+  .rich-text-surface h2 {
+    @apply mt-4 text-[15px] font-semibold text-ink-900;
+  }
+
+  .rich-text-surface ul {
+    @apply list-disc pl-5;
+  }
+
+  .rich-text-surface ol {
+    @apply list-decimal pl-5;
+  }
+
+  .rich-text-surface a {
+    @apply text-brand-700 underline;
+  }
+
+  .rich-text-surface strong {
+    @apply font-semibold text-ink-900;
+  }
+
+  .rich-text-surface em {
+    @apply italic;
+  }
+}

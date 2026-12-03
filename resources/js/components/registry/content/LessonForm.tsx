@@ -1,5 +1,6 @@
 import type { ContentDefaults, ContentModule } from '@/types/registry/content';
-import { DeskArea, DeskSelect, DeskText } from './Fields';
+import { RichTextField } from '@/components/ui/controls/RichTextField';
+import { DeskSelect, DeskText } from './Fields';
 
 const availability = [
     { value: '1', label: 'Published to learners' },
@@ -31,11 +32,11 @@ export function LessonForm({
                 value={module?.kind ?? initialKind}
                 options={kinds}
             />
-            <DeskArea
+            <RichTextField
                 name="body"
                 label="Objectives"
-                hint="What a learner should be able to do after this lesson."
                 value={module?.objectives}
+                hint="What a learner should be able to do after this lesson."
             />
             <DeskText
                 name="position"

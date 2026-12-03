@@ -53,7 +53,7 @@ final class LecturerOverviewCourses
                 'mode' => $this->mode($offering->delivery_mode),
                 'enrolled' => $registered,
                 'completion' => $registered === 0 ? null : (int) round(100 * $completed / $registered),
-                'openHref' => null,
+                'openHref' => route('lecturer.courses.show', $offering->id, false),
                 'state' => $offering->status->value,
                 'stateLabel' => $this->stateLabel($offering->status),
             ];

@@ -70,7 +70,7 @@ class LecturerCoursesTest extends TestCase
         $this->assertSame('Algorithmic Thinking', $data['courses'][0]['title']);
         $this->assertSame('2026/2027 · Semester 1', $data['courses'][0]['term']);
         foreach ($data['courses'] as $course) {
-            $this->assertNull($course['openHref']);
+            $this->assertSame(route('lecturer.courses.show', $course['id'], false), $course['openHref']);
         }
     }
 

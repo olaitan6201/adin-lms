@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Section } from '@/components/overview/AdminOverviewSection';
 import { Progress } from '@/components/registry/RecordMeasures';
+import { Action } from '@/components/ui/controls/Action';
 import { Badge } from '@/components/ui/data-display/Badge';
 import { Table } from '@/components/ui/data-display/Table';
 import { EmptyState } from '@/components/ui/feedback/EmptyState';
@@ -37,8 +38,22 @@ function modeCell(mode: string | null): ReactNode {
     return <Badge tone="slate">{mode}</Badge>;
 }
 
-function courseCells(rows: readonly LecturerCourseListRow[]): ReactNode[][] {
-    return rows.map((row) => [
+function workspaceCell(row: LecturerCourseListRow): ReactNode {
+    if (row.openHref === null) {
+        return null;
+    }
+
+    return (
+        <div className="flex justify-end">
+            <Action size="sm" href={row.openHref} aria-label={`Open workspace for ${row.code}`}>
+                Workspace
+            </Action>
+        </div>
+    );
+}
+
+function courseCells(rows: readonly LecturerCourseListRow[], openable: boolean): ReactNode[][] {
+    const cells = rows.map((row) => [
         <div key="course" className="min-w-0">
             <p className="font-medium text-ink-800">{row.title}</p>
             <p className="font-mono text-[11px] text-ink-400">{courseContext(row)}</p>
@@ -51,6 +66,15 @@ function courseCells(rows: readonly LecturerCourseListRow[]): ReactNode[][] {
             {row.stateLabel}
         </Badge>,
         <span key="progress">{completionCell(row)}</span>,
+    ]);
+
+    if (!openable) {
+        return cells;
+    }
+
+    return cells.map((rowCells, index) => [
+        ...rowCells,
+        <span key="workspace">{workspaceCell(rows[index])}</span>,
     ]);
 }
 
@@ -78,6 +102,11 @@ function countBadges(counts: { courses: number; students: number }, courseBadge:
 }
 
 export function AllocatedCourses({ courses, semester, counts, courseBadge, studentBadge, progressBasis }: AllocatedCoursesProps) {
+    const openable = courses.some((course) => course.openHref !== null);
+    const columns = openable
+        ? ['Course', 'Students', 'Mode', 'State', 'Learner progress', '']
+        : ['Course', 'Students', 'Mode', 'State', 'Learner progress'];
+
     return (
         <Section
             title="Allocated courses"
@@ -93,8 +122,8 @@ export function AllocatedCourses({ courses, semester, counts, courseBadge, stude
             ) : (
                 <div>
                     <Table
-                        columns={['Course', 'Students', 'Mode', 'State', 'Learner progress']}
-                        rows={courseCells(courses)}
+                        columns={columns}
+                        rows={courseCells(courses, openable)}
                         rowKeys={courses.map((course) => course.id)}
                         caption="Your allocated courses"
                         scrollLabel="Your allocated courses"

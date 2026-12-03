@@ -79,7 +79,7 @@ class LecturerOverviewTest extends TestCase
         $this->assertSame('1 arrived in the last 24 hours', $overview['tiles'][1]['change']);
         $this->assertStringContainsString('2 submissions are waiting for a mark.', $overview['description']);
         foreach ($overview['courses'] as $course) {
-            $this->assertNull($course['openHref']);
+            $this->assertSame(route('lecturer.courses.show', $course['id'], false), $course['openHref']);
         }
         foreach ($overview['marking'] as $row) {
             $this->assertNull($row['markHref']);

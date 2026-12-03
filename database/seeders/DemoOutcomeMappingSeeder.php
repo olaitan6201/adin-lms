@@ -8,30 +8,43 @@ use Illuminate\Support\Str;
 use LogicException;
 
 /**
- * Course and programme outcomes for the demo computing courses, so the course desk
- * shows real outcome rows and their CCMAS mapping instead of the empty state. The
- * curriculum comes from each course's newest placement, which is the one the desk reads.
+ * Course and programme outcomes for selected demo courses, so the course desk
+ * shows real outcome rows and their CCMAS mapping instead of the empty state
+ * or an unmapped list. The curriculum comes from each course's newest
+ * placement, which is the one the desk reads.
  */
 final class DemoOutcomeMappingSeeder extends Seeder
 {
     private const array PROGRAMME_OUTCOMES = [
-        'Apply computational thinking to frame and solve problems.',
-        'Design, build and evaluate software that meets stated requirements.',
-        'Communicate technical work clearly to technical and non-technical audiences.',
+        'computing' => [
+            'Apply computational thinking to frame and solve problems.',
+            'Design, build and evaluate software that meets stated requirements.',
+            'Communicate technical work clearly to technical and non-technical audiences.',
+        ],
+        'accounting' => [
+            'Prepare and interpret financial statements for reporting entities.',
+            'Record and classify transactions using accounting standards.',
+            'Communicate financial information and analyses clearly.',
+        ],
     ];
 
-    /** @var array<string, list<array{0: string, 1: list<int>}>> */
+    /** @var array<string, array{0: string, 1: list<array{0: string, 1: list<int>}>}> */
     private const array COURSE_OUTCOMES = [
-        'DEMO-CSC101' => [
+        'DEMO-CSC101' => ['computing', [
             ['Describe how computer hardware and software components work together.', [1]],
             ['Explain how digital data is represented, stored and processed.', [1]],
             ['Use common productivity and development tools safely.', [2]],
-        ],
-        'DEMO-CSC102' => [
+        ]],
+        'DEMO-CSC102' => ['computing', [
             ['Write structured programs using variables, control flow and functions.', [2]],
             ['Trace and debug a program to locate and correct logical errors.', [2]],
             ['Document a program and explain its design in writing.', [3]],
-        ],
+        ]],
+        'ACC302' => ['accounting', [
+            ['Explain the accounting equation and apply it to transactions.', [2]],
+            ['Record transactions in journals and transfer to ledgers.', [2]],
+            ['Prepare a trial balance and identify errors of principle.', [1]],
+        ]],
     ];
 
     public function run(): void
@@ -43,14 +56,17 @@ final class DemoOutcomeMappingSeeder extends Seeder
         DB::transaction(function (): void {
             $programme = [];
 
-            foreach (self::COURSE_OUTCOMES as $code => $outcomes) {
+            foreach (self::COURSE_OUTCOMES as $code => [$set, $outcomes]) {
                 $listing = $this->listing($code);
 
                 if ($listing === null) {
                     continue;
                 }
 
-                $programme[$listing->curriculum_id] ??= $this->programmeOutcomes($listing->curriculum_id);
+                $programme[$listing->curriculum_id] ??= $this->programmeOutcomes(
+                    $listing->curriculum_id,
+                    self::PROGRAMME_OUTCOMES[$set],
+                );
 
                 foreach ($outcomes as [$statement, $targets]) {
                     $outcomeId = $this->courseOutcome($listing->id, $statement);
@@ -82,11 +98,12 @@ final class DemoOutcomeMappingSeeder extends Seeder
     }
 
     /**
+     * @param  list<string>  $statements
      * @return list<string> Programme outcome ids, in statement order.
      */
-    private function programmeOutcomes(string $curriculum): array
+    private function programmeOutcomes(string $curriculum, array $statements): array
     {
-        return array_map(fn (string $statement): string => $this->programmeOutcome($curriculum, $statement), self::PROGRAMME_OUTCOMES);
+        return array_map(fn (string $statement): string => $this->programmeOutcome($curriculum, $statement), $statements);
     }
 
     private function programmeOutcome(string $curriculum, string $statement): string

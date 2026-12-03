@@ -2,12 +2,22 @@
 
 namespace App\Services\Lecturer;
 
+use App\Enums\Learning\ClassAnnouncementAudience;
+use App\Enums\Learning\ClassStatus;
+use App\Http\Resources\Lecturer\ClassroomSessionResource;
+use App\Models\AuditLog;
+use App\Models\ClassSession;
+use App\Models\LearningMaterial;
 use App\Models\User;
+use App\Services\Admin\ClassroomArchive;
+use App\Services\Admin\ClassroomDeskPage;
 use Carbon\CarbonImmutable;
+use Closure;
+use Illuminate\Support\Collection;
 
 /**
- * The lecturer Live classroom: the register of classes across the lecturer's
- * allocated offerings, the one session inside its window, and their recordings.
+ * The lecturer Live classroom: the shared classroom read, scoped to the offerings
+ * the lecturer is allocated to this semester.
  */
 final class LecturerClassroom
 {
@@ -17,72 +27,69 @@ final class LecturerClassroom
 
     private const ALLOCATED = 'Live classes across the courses allocated to you, each with its own meeting link and register.';
 
-    private const NOTE = 'Each class session keeps its own meeting link or provider room and its own attendance register. '
-        .'Meeting controls stay inside the provider\'s room; nothing on this page changes a session.';
-
     public function __construct(
         private readonly LecturerOverviewCourses $courses,
-        private readonly ClassroomSessions $sessions,
-        private readonly ClassroomRoom $room,
-        private readonly ClassroomRecordings $recordings,
+        private readonly ClassroomDeskPage $desk,
+        private readonly ClassroomArchive $archive,
     ) {}
 
-    /**
-     * @return array{
-     *     description: string,
-     *     semester: ?string,
-     *     room: ?array<string, mixed>,
-     *     sessionsBadge: string,
-     *     sessions: list<array<string, mixed>>,
-     *     recordings: list<array<string, mixed>>,
-     *     note: string
-     * }
-     */
+    /** @return array<string, mixed> */
     public function build(User $user): array
     {
         $courses = $this->courses->build($user);
         $now = CarbonImmutable::now();
-        $sessions = $this->sessions->ordered($courses['ids'], $now);
-        $rows = $this->sessions->rows($sessions, $courses['codes'], $courses['enrolled'], $now);
-        $live = $this->sessions->live($sessions, $now);
+        $sessions = $this->desk->sessions($courses['ids']);
+        $audiences = $this->desk->audiences($sessions);
+        $live = $sessions->first(fn (ClassSession $session): bool => $session->status === ClassStatus::Scheduled
+            && $session->starts_at->lte($now) && $session->ends_at->gt($now));
 
         return [
-            'description' => $this->description($courses['ids'], $rows),
-            'semester' => $courses['semester'],
-            'room' => $live === null ? null : $this->room->build(
-                $live,
-                $courses['codes'][$live->offering_id] ?? $live->offering_id,
-                (int) ($courses['enrolled'][$live->offering_id] ?? 0),
-                $now,
-            ),
-            'sessionsBadge' => $this->badge($rows),
-            'sessions' => $rows,
-            'recordings' => $this->recordings->build($sessions, $courses['codes']),
-            'note' => self::NOTE,
+            'description' => $this->description($courses['ids'], $sessions),
+            'sessions' => $sessions->map(fn (ClassSession $session): array => (new ClassroomSessionResource(
+                $session, $now, true, true, true,
+                $audiences->get(AuditLog::subject($session), ClassAnnouncementAudience::None),
+            ))->resolve())->values()->all(),
+            'room' => $live === null ? null : $this->desk->room($live, $now),
+            'archive' => ['recordings' => $this->archive->read($sessions, true, $this->workspaceResource())],
+            'store' => route('lecturer.classroom.store', absolute: false),
+            'offeringLookup' => route('lecturer.classroom.offerings', absolute: false),
+            'scope' => null,
+            'attendanceSessionId' => $this->attendanceTarget($sessions, $now)?->id,
         ];
     }
 
     /**
-     * @param  list<string>  $offeringIds
-     * @param  list<array<string, mixed>>  $rows
+     * The register opens on the live class, else the next scheduled one, else the most
+     * recent class that still keeps a register.
+     *
+     * @param  Collection<int, ClassSession>  $sessions
      */
-    private function description(array $offeringIds, array $rows): string
+    private function attendanceTarget(Collection $sessions, CarbonImmutable $now): ?ClassSession
+    {
+        return $sessions->first(fn (ClassSession $session): bool => $session->status === ClassStatus::Scheduled
+            && $session->starts_at->lte($now) && $session->ends_at->gt($now))
+            ?? $sessions->first(fn (ClassSession $session): bool => $session->status === ClassStatus::Scheduled
+                && $session->ends_at->gt($now))
+            ?? $sessions->filter(fn (ClassSession $session): bool => $session->status !== ClassStatus::Cancelled)->last();
+    }
+
+    /**
+     * @param  list<string>  $offeringIds
+     * @param  Collection<int, ClassSession>  $sessions
+     */
+    private function description(array $offeringIds, Collection $sessions): string
     {
         if ($offeringIds === []) {
             return self::NO_ALLOCATIONS;
         }
 
-        return $rows === [] ? self::NO_CLASSES : self::ALLOCATED;
+        return $sessions->isEmpty() ? self::NO_CLASSES : self::ALLOCATED;
     }
 
-    /** @param list<array<string, mixed>> $rows */
-    private function badge(array $rows): string
+    /** @return Closure(ClassSession, LearningMaterial): string */
+    private function workspaceResource(): Closure
     {
-        $upcoming = count(array_filter(
-            $rows,
-            fn (array $row): bool => $row['state'] === 'live' || $row['state'] === 'scheduled',
-        ));
-
-        return $upcoming === 0 ? '' : $upcoming.' scheduled';
+        return fn (ClassSession $session, LearningMaterial $material): string => route('lecturer.courses.show', ['offering' => $session->offering_id], absolute: false)
+            .'?tab=resources&module='.$material->module_id.'&q='.urlencode($material->title);
     }
 }

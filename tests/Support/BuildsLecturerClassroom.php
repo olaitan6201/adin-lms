@@ -99,7 +99,7 @@ trait BuildsLecturerClassroom
             ->get('/lecturer/classroom');
         $page->assertOk();
 
-        return $page->inertiaProps('classroom');
+        return $page->inertiaProps();
     }
 
     private function classroomSession(

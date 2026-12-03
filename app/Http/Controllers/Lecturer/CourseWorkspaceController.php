@@ -13,6 +13,8 @@ use Inertia\Response;
 
 final class CourseWorkspaceController extends Controller
 {
+    private const TABS = ['overview', 'content', 'resources', 'assignments', 'gradebook', 'attendance', 'discussions'];
+
     public function __construct(
         private readonly InsightScope $scope,
         private readonly CourseWorkspace $workspace,
@@ -29,6 +31,7 @@ final class CourseWorkspaceController extends Controller
 
         return Inertia::render('Lecturer/CourseWorkspace', [
             'workspace' => $this->workspace->build($offering),
+            'tab' => in_array($request->query('tab'), self::TABS, true) ? $request->query('tab') : null,
         ]);
     }
 }

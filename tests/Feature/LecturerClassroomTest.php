@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\LearningMaterial;
 use App\Models\User;
 use App\Services\Academics\AcademicNavigation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -29,17 +30,20 @@ class LecturerClassroomTest extends TestCase
     {
         $data = $this->openClassroom($this->emptyCoursesFixture());
 
-        $this->assertSame(
-            ['description', 'semester', 'room', 'sessionsBadge', 'sessions', 'recordings', 'note'],
-            array_keys($data),
-        );
+        foreach ([
+            'description', 'sessions', 'room', 'archive', 'store', 'offeringLookup',
+            'scope', 'attendanceSessionId',
+        ] as $key) {
+            $this->assertArrayHasKey($key, $data);
+        }
         $this->assertSame('No courses are allocated to you this semester.', $data['description']);
-        $this->assertNull($data['semester']);
-        $this->assertNull($data['room']);
-        $this->assertSame('', $data['sessionsBadge']);
         $this->assertSame([], $data['sessions']);
-        $this->assertSame([], $data['recordings']);
-        $this->assertStringStartsWith('Each class session keeps its own meeting link', $data['note']);
+        $this->assertNull($data['room']);
+        $this->assertSame(['recordings' => []], $data['archive']);
+        $this->assertNull($data['scope']);
+        $this->assertNull($data['attendanceSessionId']);
+        $this->assertSame('/lecturer/classroom', $data['store']);
+        $this->assertSame('/lecturer/classroom/offerings', $data['offeringLookup']);
     }
 
     public function test_an_allocation_without_classes_says_so(): void
@@ -47,12 +51,13 @@ class LecturerClassroomTest extends TestCase
         $data = $this->openClassroom($this->unmeasuredCoursesFixture());
 
         $this->assertSame('No classes are scheduled for your courses.', $data['description']);
-        $this->assertSame('', $data['sessionsBadge']);
         $this->assertSame([], $data['sessions']);
-        $this->assertSame([], $data['recordings']);
+        $this->assertSame(['recordings' => []], $data['archive']);
+        $this->assertNull($data['room']);
+        $this->assertNull($data['attendanceSessionId']);
     }
 
-    public function test_sessions_are_ordered_and_scoped_to_the_lecturers_offering(): void
+    public function test_sessions_are_the_shared_scoped_read_in_time_order(): void
     {
         $fixture = $this->classroomFixture();
         $data = $this->openClassroom($fixture);
@@ -61,53 +66,89 @@ class LecturerClassroomTest extends TestCase
             'Live classes across the courses allocated to you, each with its own meeting link and register.',
             $data['description'],
         );
-        $this->assertSame('2026/2027: semester 1', $data['semester']);
         $this->assertSame([
+            'Foreign archive',
+            'Practical briefing: titration',
+            'Cancelled clinic',
             'Tutorial: consolidation',
             'Workshop: narrative voice',
-            'Cancelled clinic',
-            'Practical briefing: titration',
-            'Foreign archive',
         ], array_column($data['sessions'], 'title'));
-        $this->assertSame(['live', 'scheduled', 'cancelled', 'completed', 'completed'], array_column($data['sessions'], 'state'));
-        $this->assertSame(['In session', 'Scheduled', 'Cancelled', 'Completed', 'Completed'], array_column($data['sessions'], 'stateLabel'));
-        $this->assertSame(['Jitsi', 'In person', 'In person', 'Custom link', 'In person'], array_column($data['sessions'], 'mode'));
-        $this->assertSame(['sky', 'slate', 'slate', 'sky', 'slate'], array_column($data['sessions'], 'modeTone'));
-        $this->assertSame([2, 0, 0, 1, 0], array_column($data['sessions'], 'attendees'));
+        $this->assertSame(
+            ['completed', 'completed', 'cancelled', 'scheduled', 'scheduled'],
+            array_column($data['sessions'], 'state'),
+        );
+        $this->assertSame(
+            ['In person', 'Custom link', 'In person', 'Jitsi', 'In person'],
+            array_column($data['sessions'], 'mode'),
+        );
+        $this->assertSame([0, 1, 0, 2, 0], array_column($data['sessions'], 'attendees'));
         $this->assertSame([3, 3, 3, 3, 3], array_column($data['sessions'], 'capacity'));
-        $this->assertSame(['ACC302'], array_values(array_unique(array_column($data['sessions'], 'code'))));
-        $this->assertSame('2 scheduled', $data['sessionsBadge']);
-        $this->assertSame([
-            'id', 'code', 'title', 'starts', 'startsAtIso', 'duration', 'mode',
-            'modeTone', 'attendees', 'capacity', 'state', 'stateLabel',
-        ], array_keys($data['sessions'][0]));
+        $this->assertSame(['ACC302'], array_values(array_unique(array_column($data['sessions'], 'course'))));
         $this->assertSame('60 min', $data['sessions'][0]['duration']);
     }
 
-    public function test_recordings_come_only_from_attached_materials_in_the_same_offering(): void
+    public function test_links_stay_inside_the_lecturers_surface(): void
+    {
+        $fixture = $this->classroomFixture();
+        $data = $this->openClassroom($fixture);
+        $byTitle = collect($data['sessions'])->keyBy('title');
+
+        $this->assertSame($fixture['live']->id, $data['attendanceSessionId']);
+        $this->assertSame($fixture['live']->id, $data['room']['id']);
+        $this->assertSame('2 marked present', $data['room']['joined']);
+
+        foreach ($data['sessions'] as $session) {
+            $this->assertNull($session['contentUrl']);
+            $this->assertNull($session['attendanceUrl']);
+            $this->assertSame('/lecturer/classroom/offerings/'.$fixture['offering']->id.'/recordings', $session['recordingLookup']);
+            $this->assertSame("/lecturer/classroom/sessions/{$session['id']}/register-data", $session['attendanceDataUrl']);
+            $this->assertSame("/lecturer/classroom/sessions/{$session['id']}/recording", $session['attachUrl']);
+        }
+
+        $recording = $byTitle['Practical briefing: titration']['recordingUrl'];
+        $this->assertStringStartsWith('/lecturer/courses/'.$fixture['offering']->id.'?tab=resources', $recording);
+        $this->assertStringContainsString('module='.$fixture['material']->module_id, $recording);
+        $this->assertStringContainsString('q=Tutorial+recording', $recording);
+        $this->assertNull($byTitle['Foreign archive']['recordingUrl']);
+    }
+
+    public function test_recordings_come_only_from_materials_in_the_same_offering(): void
     {
         $fixture = $this->classroomFixture();
         $data = $this->openClassroom($fixture);
 
-        $this->assertCount(1, $data['recordings']);
-        $this->assertSame(['id', 'title', 'code', 'module', 'date'], array_keys($data['recordings'][0]));
-        $this->assertSame($fixture['material']->id, $data['recordings'][0]['id']);
-        $this->assertSame('Tutorial recording', $data['recordings'][0]['title']);
-        $this->assertSame('Week 3 — Volumetric analysis', $data['recordings'][0]['module']);
-        $this->assertSame('29 Nov 2026', $data['recordings'][0]['date']);
+        $this->assertCount(1, $data['archive']['recordings']);
+        $recording = $data['archive']['recordings'][0];
+        $this->assertSame(
+            ['id', 'title', 'course', 'date', 'length', 'views', 'transcript', 'resourceUrl'],
+            array_keys($recording),
+        );
+        $this->assertSame($fixture['material']->id, $recording['id']);
+        $this->assertSame('Tutorial recording', $recording['title']);
+        $this->assertSame('ACC302', $recording['course']);
+        $this->assertSame('—', $recording['length']);
+        $this->assertSame('—', $recording['views']);
+        $this->assertStringStartsWith('/lecturer/courses/'.$fixture['offering']->id, $recording['resourceUrl']);
+        $this->assertSame($fixture['material']->id, LearningMaterial::query()->findOrFail($recording['id'])->id);
     }
 
-    public function test_the_payload_carries_no_admin_only_keys(): void
+    public function test_the_payload_carries_no_admin_destination(): void
     {
         $data = $this->openClassroom($this->classroomFixture());
-        $keys = [];
-        array_walk_recursive($data, function (mixed $value, string $key) use (&$keys): void {
-            $keys[] = $key;
-        });
+        $classroom = array_intersect_key($data, array_flip([
+            'description', 'sessions', 'room', 'archive', 'store', 'offeringLookup',
+            'scope', 'attendanceSessionId',
+        ]));
 
-        foreach (['contentUrl', 'attendanceUrl', 'attendanceDataUrl', 'recordingUrl', 'recordingLookup', 'questionsUrl', 'transcript'] as $forbidden) {
-            $this->assertNotContains($forbidden, $keys);
-        }
+        array_walk_recursive($classroom, function (mixed $value): void {
+            if (! is_string($value)) {
+                return;
+            }
+
+            foreach (['/admin/', 'admin.classroom', 'admin.attendance', 'admin.content'] as $admin) {
+                $this->assertStringNotContainsString($admin, $value);
+            }
+        });
     }
 
     public function test_academic_navigation_offers_the_classroom_to_lecturers(): void

@@ -77,6 +77,12 @@ final class ContentDeskTest extends TestCase
                 ->where('counts.lessons', 1)
                 ->where('counts.published', 1)
                 ->where('counts.revisions', 1)
+                ->has('checks', 15)
+                ->where('checks.0.label', 'Course overview')
+                ->where('checks.0.value', 'Linked to the catalogue course')
+                ->where('checks.10.label', 'Chapter manuscripts')
+                ->where('checks.10.value', '0 of 1 drafted')
+                ->where('checks.14.label', 'Summary and references')
                 ->where('routes.lessons', "/admin/content/{$this->offering->id}/lessons")
                 ->where('routes.addLesson', "/admin/content/{$this->offering->id}/lessons"));
     }

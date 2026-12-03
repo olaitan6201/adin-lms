@@ -33,7 +33,7 @@ final class ContentDeskPage
             'offering' => $this->summary($offering),
             'modules' => $lessons,
             'resources' => $resources,
-            'checks' => $this->checks->rows($lessons, $resources),
+            'checks' => $this->checks->rows($lessons, $resources, filled($offering->curriculum_course_id)),
             'counts' => [
                 'lessons' => count($lessons),
                 'published' => count($lessons) - $drafts,

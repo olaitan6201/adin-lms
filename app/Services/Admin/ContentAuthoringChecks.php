@@ -13,7 +13,7 @@ final class ContentAuthoringChecks
      * @param  list<array<string, mixed>>  $resources
      * @return list<array{label: string, value: string, attention: bool}>
      */
-    public function rows(array $lessons, array $resources): array
+    public function rows(array $lessons, array $resources, bool $catalogued): array
     {
         $count = count($lessons);
         $published = count(array_filter($lessons, fn (array $row): bool => $row['published']));
@@ -23,8 +23,14 @@ final class ContentAuthoringChecks
         $files = count(array_filter($resources, fn (array $row): bool => ! in_array($row['type'], ['Link', 'Text'], true)));
         $revised = count(array_filter($resources, fn (array $row): bool => $row['revisions'] > 1));
         $restricted = count(array_filter($resources, fn (array $row): bool => $row['state'] === 'restricted'));
+        $manuscripts = $this->withSection($lessons, ['worked example', 'practical exercise', 'revision questions', 'reading list', 'summary']);
+        $worked = $this->withSection($lessons, ['worked example']);
+        $practical = $this->withSection($lessons, ['practical exercise']);
+        $revision = $this->withSection($lessons, ['revision questions']);
+        $references = $this->withSection($lessons, ['reading list', 'summary']);
 
         return [
+            $this->check('Course overview', $catalogued ? 'Linked to the catalogue course' : 'No catalogue course linked', ! $catalogued),
             $this->check('Topic lessons', "{$count} in the register", $count === 0),
             $this->check('Published lessons', "{$published} of {$count} published", $published < $count),
             $this->check('Lessons with objectives', "{$objectives} of {$count} written", $objectives < $count),
@@ -34,7 +40,37 @@ final class ContentAuthoringChecks
             $this->check('Resources with a file', "{$files} of ".count($resources).' carry a file', $files === 0),
             $this->check('Revised resources', "{$revised} of ".count($resources).' have more than one revision', false),
             $this->check('Restricted resources', "{$restricted} withheld from learners", $restricted > 0),
+            $this->check('Chapter manuscripts', "{$manuscripts} of {$count} drafted", $count > 0 && $manuscripts === 0),
+            $this->check('Worked examples', "{$worked} of {$count} chapters include one", $count > 0 && $worked === 0),
+            $this->check('Practical examples', "{$practical} of {$count} chapters include one", $count > 0 && $practical === 0),
+            $this->check('Exercises and revision questions', "{$revision} of {$count} chapters include them", $count > 0 && $revision === 0),
+            $this->check('Summary and references', "{$references} of {$count} chapters include them", $count > 0 && $references === 0),
         ];
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $lessons
+     * @param  list<string>  $sections
+     */
+    private function withSection(array $lessons, array $sections): int
+    {
+        return count(array_filter($lessons, fn (array $row): bool => $this->hasSection($row['objectives'], $sections)));
+    }
+
+    /** @param  list<string>  $sections */
+    private function hasSection(mixed $body, array $sections): bool
+    {
+        if (! is_string($body) || $body === '') {
+            return false;
+        }
+
+        foreach ($sections as $section) {
+            if (preg_match('/^#{1,6}\s*'.preg_quote($section, '/').'\b/mi', $body) === 1) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** @return array{label: string, value: string, attention: bool} */

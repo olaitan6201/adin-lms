@@ -52,7 +52,12 @@ class LecturerOverviewTest extends TestCase
             array_column($overview['tiles'], 'label'),
         );
         $this->assertSame(
-            ['materials' => null, 'assignment' => null, 'courses' => null, 'calendar' => null],
+            [
+                'materials' => null,
+                'assignment' => null,
+                'courses' => '/lecturer/courses',
+                'calendar' => '/calendar',
+            ],
             $overview['links'],
         );
     }

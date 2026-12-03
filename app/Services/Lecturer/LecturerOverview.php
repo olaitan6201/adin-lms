@@ -28,7 +28,12 @@ final class LecturerOverview
             'greeting' => $this->greeting($user),
             'description' => $this->description(count($courses['rows']), $marking['awaiting']),
             'semester' => $courses['semester'],
-            'links' => ['materials' => null, 'assignment' => null, 'courses' => null, 'calendar' => null],
+            'links' => [
+                'materials' => null,
+                'assignment' => null,
+                'courses' => route('lecturer.courses', [], false),
+                'calendar' => route('insights.calendar', [], false),
+            ],
             'tiles' => $this->tiles->build(
                 allocationCount: count($courses['rows']),
                 studentsTotal: array_sum($courses['enrolled']),

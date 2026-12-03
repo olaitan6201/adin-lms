@@ -2,6 +2,7 @@ import { CourseHeader } from '@/components/learning/CourseHeader';
 import { Head, Link } from '@inertiajs/react';
 import { ClassScheduleForm } from '@/components/learning/ClassScheduleForm';
 import { AttendanceForm } from '@/components/learning/AttendanceForm';
+import { SessionQuestionsButton } from '@/components/learning/SessionQuestionsButton';
 import type { Choice, Workspace, Session, Participant } from '@/components/learning/contracts';
 
 interface ClassroomProps extends Workspace {
@@ -116,6 +117,7 @@ export default function Classroom({
                             Recording or alternative
                         </Link>
                     )}
+                    {s.questionsUrl && <SessionQuestionsButton url={s.questionsUrl} title={s.title} />}
                     {staff && (
                         <>
                             <ClassScheduleForm

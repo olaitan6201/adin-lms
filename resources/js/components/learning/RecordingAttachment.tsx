@@ -1,68 +1,96 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import type { Recording } from '@/types/learning/study';
+import { ClassroomSaveError, postClassroom } from './classroomRequests';
 
-export type Attachment = {
-    moduleId: string;
-    name: string;
-};
-
-export function RecordingAttachment({ recording, initial, save, cancel }: {
+export function RecordingAttachment({ recording, saved, cancel }: {
     recording: Recording;
-    initial?: Attachment;
-    save: (attachment: Attachment) => void;
+    saved: () => void;
     cancel: () => void;
 }) {
-    const [error, setError] = useState('');
+    const [busy, setBusy] = useState(false);
+    const [errors, setErrors] = useState<Record<string, string>>({});
+    const saving = useRef(false);
 
-    function submit(event: FormEvent<HTMLFormElement>) {
+    async function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
+        if (saving.current || !recording.attachmentUrl) {
+            return;
+        }
+
         const values = new FormData(event.currentTarget);
-        const moduleId = String(values.get('module') ?? '');
+        const moduleId = String(values.get('moduleId') ?? '');
         const name = String(values.get('name') ?? '').trim();
-        if (!recording.modules.some((module) => module.id === moduleId)) {
-            setError(`Choose a module from ${recording.course}.`);
-            return;
+        saving.current = true;
+        setBusy(true);
+        setErrors({});
+        try {
+            await postClassroom(recording.attachmentUrl, { moduleId, name });
+            saved();
+        } catch (failure) {
+            setErrors(failure instanceof ClassroomSaveError
+                ? failure.fields
+                : { form: failure instanceof Error ? failure.message : 'Unable to attach. Please retry.' });
+        } finally {
+            saving.current = false;
+            setBusy(false);
         }
-
-        if (!name || name.length > 120) {
-            setError('Enter a resource name of 1 to 120 characters.');
-            return;
-        }
-
-        save({ moduleId, name });
     }
 
     return (
-        <form className="space-y-4" onSubmit={submit}>
+        <form className="space-y-4" onSubmit={submit} aria-busy={busy}>
+            {Object.keys(errors).length > 0 && (
+                <p role="alert" className="text-sm text-rose-700">
+                    {errors.form ?? 'Check the highlighted fields. The resource has not been changed.'}
+                </p>
+            )}
             <label className="block">
-                Module in {recording.course}
+                <span className="label">Module in {recording.course}</span>
                 <select
                     className="select"
-                    name="module"
-                    defaultValue={initial?.moduleId ?? ''}
+                    name="moduleId"
+                    defaultValue={recording.moduleId ?? ''}
                     required
+                    disabled={busy}
+                    aria-invalid={Boolean(errors.moduleId)}
+                    aria-describedby={errors.moduleId ? 'attachment-module-error' : undefined}
                 >
                     <option value="">Choose a module</option>
                     {recording.modules.map((module) => (
                         <option key={module.id} value={module.id}>{module.title}</option>
                     ))}
                 </select>
+                {errors.moduleId && <span id="attachment-module-error" className="text-sm text-rose-700">{errors.moduleId}</span>}
             </label>
             <label className="block">
-                Resource name
+                <span className="label">Resource name</span>
                 <input
                     className="input"
                     name="name"
-                    defaultValue={initial?.name ?? recording.title}
+                    defaultValue={recording.title}
                     maxLength={120}
                     required
+                    disabled={busy}
+                    aria-invalid={Boolean(errors.name)}
+                    aria-describedby={errors.name ? 'attachment-name-error' : undefined}
                 />
+                {errors.name && <span id="attachment-name-error" className="text-sm text-rose-700">{errors.name}</span>}
             </label>
-            <p>This creates a local resource reference for this visit. No recording is uploaded or published.</p>
-            {error && <p role="alert">{error}</p>}
-            <div className="flex gap-2">
-                <button type="button" className="btn btn-outline" onClick={cancel}>Cancel</button>
-                <button type="submit" className="btn btn-primary">Attach locally</button>
+            <p className="text-sm text-ink-500">
+                This moves the existing resource to the selected module in this offering and updates its name.
+                It does not upload a new recording or change publication status.
+            </p>
+            <div className="flex flex-wrap gap-2">
+                <button
+                    type="button"
+                    className="btn btn-outline"
+                    onClick={cancel}
+                    disabled={busy}
+                >
+                    Cancel
+                </button>
+                <button type="submit" className="btn btn-primary" disabled={busy || !recording.attachmentUrl}>
+                    {busy ? 'Attaching…' : 'Attach'}
+                </button>
             </div>
         </form>
     );

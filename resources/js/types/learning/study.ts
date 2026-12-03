@@ -81,62 +81,11 @@ export type StudyModules = {
     type: string;
 }[];
 
-export type Room = {
-    title: string;
-    elapsed: string;
-    presenter: string;
-    slide?: string;
-    dividendQuestion?: string;
-    eliminationQuestion?: string;
-    joined: string;
-    enrolled: string;
-};
-
-export type Recording = {
-    id: string;
-    title: string;
-    course: string;
-    date: string;
-    length: string;
-    views: string | number;
-    transcript: string | null;
-    modules: {
-        id: string;
-        title: string;
-    }[];
-};
-
-export type Archive = { recordings: Recording[] };
-
-export type SessionDetails = {
-    date: string;
-    start: string;
-    meetingLink: string;
-    announcement?: string;
-    checkin?: string;
-};
-
-export type SessionDraft = {
-    sessionId?: string;
-    offering?: string;
-    title: string;
-    course: string;
-    date: string;
-    start: string;
-    duration: string;
-    meetingLink: string;
-    announcement: string;
-};
-
-export type ClassSession = {
-    details?: SessionDetails;
-    id: string;
-    title: string;
-    course: string;
-    starts: string;
-    duration: string;
-    mode: string;
-    attendees: number;
-    capacity?: number;
-    state: string;
-};
+export type {
+    Archive,
+    ClassSession,
+    Recording,
+    Room,
+    SessionDetails,
+    SessionDraft,
+} from './classroom';

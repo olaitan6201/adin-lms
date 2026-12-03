@@ -1,64 +1,69 @@
-import { SessionTable } from './SessionTable';
+import { useRef, useState } from 'react';
 import type { ClassSession, Room, Archive, SessionDraft } from '@/types/learning/study';
-import { useWorkspaceOverlays } from '@/layouts/workspace/WorkspaceOverlays';
-import { SessionDrawer, type ClassroomSelection } from '@/components/learning/SessionDrawer';
-import { Recordings } from './Recordings';
-import { LiveRoom } from '@/components/learning/LiveRoom';
-import { useState } from 'react';
+import type { SessionSave } from '@/types/learning/classroom';
 import { Action } from '@/components/ui/controls/Action';
-import { Card } from '@/components/ui/layout/Card';
 import { PageHeader } from '@/components/ui/layout/PageHeader';
-import { Note } from '@/components/learning/Parts';
+import { SessionDrawer, type ClassroomSelection } from './SessionDrawer';
+import { SessionTable } from './SessionTable';
+import { Recordings } from './Recordings';
+import { LiveRoom } from './LiveRoom';
+import { Note } from './Parts';
+import { ClassroomSaveError } from './classroomRequests';
 
-export default function Classroom({
-    liveClasses,
-    room,
-    archive,
-    save,
-    offeringLookup,
-    persisted,
-}: {
+export default function Classroom({ liveClasses, room, archive, save, offeringLookup, attendanceUrl, persisted }: {
     liveClasses: ClassSession[];
     room: Room | null;
     archive: Archive;
-    save: (draft: SessionDraft) => void;
+    save: SessionSave;
     offeringLookup?: string;
+    attendanceUrl?: string | null;
     persisted?: boolean;
 }) {
-    const { openDrawer } = useWorkspaceOverlays();
-    const [panel, setPanel] = useState<{
-        selection: ClassroomSelection;
-        open: boolean;
-    }>({
+    const [panel, setPanel] = useState<{ selection: ClassroomSelection; open: boolean }>({
         selection: { kind: 'schedule' },
         open: false,
     });
+    const [busy, setBusy] = useState(false);
+    const [errors, setErrors] = useState<Record<string, string>>({});
+    const saving = useRef(false);
     const { selection, open } = panel;
-    const openDetails = (sessionId: string) => setPanel({ selection: { kind: 'details', sessionId }, open: true });
-    const openSchedule = () => setPanel({ selection: { kind: 'schedule' }, open: true });
     const session = selection.kind === 'details' ? liveClasses.find((row) => row.id === selection.sessionId) : undefined;
 
-    function showAttendance() {
-        openDrawer({
-            title: 'Attendance report',
-            description: 'Attendance by classroom session',
-            content: (
-                <ul>
-                    {liveClasses.map((row) => (
-                        <li key={row.id}>{row.course} · {row.title}: {row.attendees} joined</li>
-                    ))}
-                </ul>
-            ),
-        });
+    function openDetails(sessionId: string) {
+        setErrors({});
+        setPanel({ selection: { kind: 'details', sessionId }, open: true });
+    }
+
+    function openSchedule() {
+        setErrors({});
+        setPanel({ selection: { kind: 'schedule' }, open: true });
     }
 
     function closeSession() {
-        setPanel({ selection, open: false });
+        if (!saving.current) {
+            setPanel((current) => ({ ...current, open: false }));
+        }
     }
 
-    function saveSession(draft: SessionDraft) {
-        save({ ...draft, sessionId: selection.kind === 'details' ? session?.id : undefined });
-        closeSession();
+    async function saveSession(draft: SessionDraft) {
+        if (saving.current) {
+            return;
+        }
+
+        saving.current = true;
+        setBusy(true);
+        setErrors({});
+        try {
+            await save({ ...draft, sessionId: selection.kind === 'details' ? session?.id : undefined });
+            setPanel((current) => ({ ...current, open: false }));
+        } catch (error) {
+            setErrors(error instanceof ClassroomSaveError
+                ? error.fields
+                : { form: error instanceof Error ? error.message : 'Unable to save. Your draft has been kept.' });
+        } finally {
+            saving.current = false;
+            setBusy(false);
+        }
     }
 
     return (
@@ -69,27 +74,19 @@ export default function Classroom({
                 description="Schedule live classes, announce times and links, and capture attendance and participation alongside asynchronous material."
                 actions={
                     <>
-                        <Action icon="chart" variant="outline" onClick={showAttendance}>
-                            Attendance report
-                        </Action>
+                        {attendanceUrl && (
+                            <Action icon="chart" variant="outline" href={attendanceUrl}>
+                                Attendance report
+                            </Action>
+                        )}
                         <Action icon="plus" variant="primary" onClick={openSchedule}>
                             Schedule class
                         </Action>
                     </>
                 }
             />
-
             <div className="space-y-5">
-                {room === null ? (
-                    <Card title="Live room preview" subtitle="Shown while a scheduled class is in session">
-                        <p className="text-sm text-ink-500">
-                            No class is in session right now. The scheduled classes below carry their own meeting links and
-                            attendance records.
-                        </p>
-                    </Card>
-                ) : (
-                    <LiveRoom room={room} />
-                )}
+                <LiveRoom room={room} />
                 <SessionTable liveClasses={liveClasses} openDetails={openDetails} openSchedule={openSchedule} />
                 <Recordings archive={archive} />
                 <Note tone="sky">
@@ -98,6 +95,7 @@ export default function Classroom({
                 </Note>
             </div>
             <SessionDrawer
+                key={selection.kind === 'details' ? selection.sessionId : 'schedule'}
                 session={session}
                 selection={selection}
                 open={open}
@@ -105,6 +103,8 @@ export default function Classroom({
                 save={saveSession}
                 offeringLookup={offeringLookup}
                 persisted={persisted}
+                busy={busy}
+                errors={errors}
             />
         </main>
     );

@@ -1,0 +1,95 @@
+export type AnnouncementAudience = 'none' | 'students' | 'guardians';
+export type ClassStatus = 'scheduled' | 'held' | 'cancelled';
+
+export type Room = {
+    id?: string;
+    title: string;
+    elapsed: string;
+    presenter: string;
+    startsAt?: string;
+    meetingUrl?: string | null;
+    questionsUrl?: string;
+    slide?: string;
+    dividendQuestion?: string;
+    eliminationQuestion?: string;
+    joined: string;
+    enrolled: string;
+};
+
+export type Recording = {
+    id: string;
+    title: string;
+    course: string;
+    date: string;
+    length: string;
+    views: string | number;
+    transcript: string | null;
+    resourceUrl?: string | null;
+    attachmentUrl?: string | null;
+    moduleId?: string;
+    modules: { id: string; title: string }[];
+};
+
+export type Archive = { recordings: Recording[] };
+
+export type SessionDetails = {
+    offering?: string;
+    date: string;
+    start: string;
+    meetingLink: string;
+    announcement?: string;
+    status?: ClassStatus;
+    recordingMaterialId?: string | null;
+    checkin?: string;
+};
+
+export type SessionDraft = {
+    sessionId?: string;
+    offering?: string;
+    title: string;
+    course: string;
+    date: string;
+    start: string;
+    duration: string;
+    meetingLink: string;
+    announcement: string;
+    status?: ClassStatus;
+    clearMeetingLink?: boolean;
+    recordingMaterialId?: string | null;
+};
+
+export type ClassSession = {
+    details?: SessionDetails;
+    id: string;
+    title: string;
+    course: string;
+    starts: string;
+    duration: string;
+    mode: string;
+    attendees: number;
+    capacity?: number;
+    state: string;
+    recordingUrl?: string | null;
+    recordingLookup?: string;
+    attendanceUrl?: string | null;
+    questionsUrl?: string;
+    contentUrl?: string | null;
+};
+
+export type SessionSave = (draft: SessionDraft) => void | Promise<void>;
+
+export type ClassQuestion = {
+    id: string;
+    body: string;
+    author: string;
+    createdAt: string;
+    answer: string | null;
+    answeredBy: string | null;
+    answerUrl: string | null;
+};
+
+export type ClassQuestions = {
+    questions: ClassQuestion[];
+    canAsk: boolean;
+    canAnswer: boolean;
+};

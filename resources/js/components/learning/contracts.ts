@@ -44,6 +44,7 @@ export interface Participant {
     full_name: string;
 }
 export interface Session {
+    questionsUrl?: string;
     accepts_marks: boolean;
     id: string;
     title: string;

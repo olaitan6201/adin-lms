@@ -1,155 +1,108 @@
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import { Card } from '@/components/ui/layout/Card';
-import { SearchableSelect } from '@/components/forms/SearchableSelect';
+import { useWorkspaceOverlays } from '@/layouts/workspace/WorkspaceOverlays';
 import type { ClassSession, SessionDraft } from '@/types/learning/study';
+import { SessionBasics } from './SessionBasics';
+import { SessionOptions } from './SessionOptions';
+import { SessionResources } from './SessionResources';
 
-const announcementOptions = ['Send to enrolled students and to guardians with consent', 'Enrolled students only'];
-
-export function SessionDefinition({ session, save, offeringLookup, persisted }: {
+export function SessionDefinition({ session, save, close, offeringLookup, persisted, busy, errors }: {
     session?: ClassSession;
     save: (draft: SessionDraft) => void;
+    close: () => void;
     offeringLookup?: string;
     persisted?: boolean;
+    busy: boolean;
+    errors: Record<string, string>;
 }) {
+    const { confirm } = useWorkspaceOverlays();
     const [draft, setDraft] = useState<SessionDraft>(() => ({
         title: session?.title ?? '',
         course: session?.course ?? '',
+        offering: session?.details?.offering,
         date: session?.details?.date ?? '',
         start: session?.details?.start ?? '',
         duration: session?.duration ?? '60 min',
         meetingLink: session?.details?.meetingLink ?? '',
-        announcement: session?.details?.announcement ?? announcementOptions[0],
+        clearMeetingLink: false,
+        announcement: session?.details?.announcement === 'students' || session?.details?.announcement === 'guardians'
+            ? session.details.announcement
+            : 'none',
+        status: session?.details?.status ?? (session?.state === 'completed' ? 'held' : 'scheduled'),
+        recordingMaterialId: session?.details?.recordingMaterialId ?? null,
     }));
-    function update(field: keyof SessionDraft, value: string) {
-        setDraft((current) => ({ ...current, [field]: value }));
+
+    function update(changes: Partial<SessionDraft>) {
+        setDraft((current) => ({ ...current, ...changes }));
     }
 
-    function submit(event: React.FormEvent<HTMLFormElement>) {
+    function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        const data = new FormData(event.currentTarget);
-        const offering = String(data.get('offering') ?? '');
-        save({
+        if (busy) {
+            return;
+        }
+
+        const values = new FormData(event.currentTarget);
+        const candidate = {
             ...draft,
             title: draft.title.trim(),
-            course: draft.course.trim(),
-            offering: offering === '' ? undefined : offering,
-        });
+            offering: session ? draft.offering : String(values.get('offering') ?? ''),
+        };
+        if (candidate.status === 'cancelled' && session?.details?.status !== 'cancelled') {
+            confirm({
+                title: 'Cancel this class?',
+                body: 'The session will be marked cancelled. Its attendance history will be preserved.',
+                confirmLabel: 'Cancel class',
+                danger: true,
+                onConfirm: () => save(candidate),
+            });
+            return;
+        }
+
+        save(candidate);
     }
 
+    const fields = { session, draft, update, errors };
+    const label = persisted
+        ? draft.announcement === 'none' ? 'Save' : 'Save and announce'
+        : 'Save locally';
+
     return (
-        <Card title="Session definition">
-            <form
-                id="classroom-definition"
-                className="space-y-3"
-                onSubmit={submit}
-            >
-                <p className="text-sm">
-                    {persisted
-                        ? 'Saving records the session and its meeting link. No announcement is sent.'
-                        : 'Saved changes stay on this page until you leave or reload. No announcement is sent.'}
-                </p>
-                <label className="block">
-                    <span className="label">
-                        Title
-                        <span aria-hidden="true" className="required-mark">*</span>
-                    </span>
-                    <input
-                        required
-                        pattern=".*\S.*"
-                        className="input"
-                        value={draft.title}
-                        onChange={(e) => update('title', e.target.value)}
-                    />
-                </label>
-                {offeringLookup && !session ? (
-                    <SearchableSelect
-                        href={offeringLookup}
-                        name="offering"
-                        label="Course"
-                        required
-                    />
-                ) : (
-                    <label className="block">
-                        <span className="label">
-                            Course
-                            <span aria-hidden="true" className="required-mark">*</span>
-                        </span>
-                        <input
-                            required
-                            pattern=".*\S.*"
-                            className="input"
-                            readOnly={!!session}
-                            value={draft.course}
-                            onChange={(e) => update('course', e.target.value)}
-                        />
-                    </label>
+        <form className="flex min-h-0 flex-1 flex-col" onSubmit={submit} aria-busy={busy}>
+            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5" data-scroll>
+                {Object.keys(errors).length > 0 && (
+                    <div className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800" role="alert">
+                        {errors.form ?? 'Check the highlighted fields. Your changes have not been saved.'}
+                    </div>
                 )}
-                <div className="grid grid-cols-2 gap-3">
-                    <label className="block">
-                        <span className="label">
-                            Date
-                            <span aria-hidden="true" className="required-mark">*</span>
-                        </span>
-                        <input
-                            required
-                            className="input"
-                            type="date"
-                            value={draft.date}
-                            onChange={(e) => update('date', e.target.value)}
-                        />
-                    </label>
-                    <label className="block">
-                        <span className="label">
-                            Start time
-                            <span aria-hidden="true" className="required-mark">*</span>
-                        </span>
-                        <input
-                            required
-                            className="input"
-                            type="time"
-                            value={draft.start}
-                            onChange={(e) => update('start', e.target.value)}
-                        />
-                    </label>
-                </div>
-                <label className="block">
-                    <span className="label">Duration</span>
-                    <select
-                        className="select"
-                        value={draft.duration}
-                        onChange={(e) => update('duration', e.target.value)}
-                    >
-                        {[60, 90, 120].map((minutes) => (
-                            <option key={minutes} value={`${minutes} min`}>
-                                {minutes} minutes
-                            </option>
-                        ))}
-                    </select>
-                </label>
-                <label className="block">
-                    <span className="label">Meeting link</span>
-                    <input
-                        className="input"
-                        readOnly={Boolean(session)}
-                        value={draft.meetingLink}
-                        onChange={(e) => update('meetingLink', e.target.value)}
-                    />
-                </label>
-                {!persisted && (
-                    <label className="block">
-                        <span className="label">Announcement</span>
-                        <select
-                            className="select"
-                            value={draft.announcement}
-                            onChange={(e) => update('announcement', e.target.value)}
-                        >
-                            {announcementOptions.map((option) => (
-                                <option key={option}>{option}</option>
-                            ))}
-                        </select>
-                    </label>
-                )}
-            </form>
-        </Card>
+                <fieldset disabled={busy} className="min-w-0 space-y-4">
+                    <Card title="Session definition">
+                        <div className="space-y-3">
+                            <p className="text-sm text-ink-500">
+                                {persisted
+                                    ? 'Choose an audience to announce this session when saving.'
+                                    : 'Demo changes last for this visit only. No announcement is sent.'}
+                            </p>
+                            <SessionBasics {...fields} offeringLookup={offeringLookup} />
+                            <SessionOptions {...fields} />
+                        </div>
+                    </Card>
+                    <SessionResources {...fields} />
+                </fieldset>
+            </div>
+            <div className="flex flex-wrap justify-end gap-2 border-t border-ink-100 p-4">
+                <button
+                    type="button"
+                    className="btn btn-outline"
+                    disabled={busy}
+                    onClick={close}
+                >
+                    Close
+                </button>
+                <button type="submit" className="btn btn-primary" disabled={busy}>
+                    {busy ? 'Saving…' : label}
+                </button>
+            </div>
+        </form>
     );
 }

@@ -1,0 +1,57 @@
+import { Link } from '@inertiajs/react';
+import { SearchableSelect } from '@/components/forms/SearchableSelect';
+import { Card } from '@/components/ui/layout/Card';
+import type { SessionFieldsProps } from './SessionBasics';
+import { SessionQuestionsButton } from './SessionQuestionsButton';
+
+export function SessionResources({ session, draft, update, errors }: SessionFieldsProps) {
+    if (!session) {
+        return null;
+    }
+
+    return (
+        <>
+            <Card title="Recording and asynchronous material">
+                <div className="space-y-3">
+                    {session.recordingLookup && (
+                        <SearchableSelect
+                            href={session.recordingLookup}
+                            name="recordingMaterialId"
+                            label="Existing recording or resource"
+                            hint="Search resources in this course offering. Clear the selection to remove the association."
+                            error={errors.recordingMaterialId}
+                            initialValue={draft.recordingMaterialId ?? undefined}
+                            initialLabel={draft.recordingMaterialId ? 'Current associated resource' : undefined}
+                            onSelect={(option) => update({ recordingMaterialId: option?.value ?? null })}
+                        />
+                    )}
+                    <div className="flex flex-wrap gap-3 text-sm">
+                        {session.recordingUrl && (
+                            <Link className="underline" href={session.recordingUrl}>Open recording or resource</Link>
+                        )}
+                        {session.contentUrl && (
+                            <Link className="underline" href={session.contentUrl}>Manage course material</Link>
+                        )}
+                    </div>
+                    {!session.recordingUrl && <p className="text-sm text-ink-500">No recording is linked to this session.</p>}
+                </div>
+            </Card>
+            <Card title="Attendance and questions">
+                <div className="space-y-3">
+                    <p className="text-sm text-ink-500">
+                        Attendance is recorded in the class register, not inferred from meeting or question activity.
+                    </p>
+                    {session.details?.checkin && <p className="text-sm">{session.details.checkin}</p>}
+                    <div className="flex flex-wrap gap-2">
+                        {session.attendanceUrl && (
+                            <Link className="btn btn-outline btn-sm" href={session.attendanceUrl}>Open attendance register</Link>
+                        )}
+                        {session.questionsUrl && (
+                            <SessionQuestionsButton url={session.questionsUrl} title={session.title} />
+                        )}
+                    </div>
+                </div>
+            </Card>
+        </>
+    );
+}

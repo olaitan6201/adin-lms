@@ -17,8 +17,8 @@ class AcademicAuthorityTest extends TestCase
     public static function roles(): array
     {
         return [
-            ['institutional_admin', ['Dashboard', 'Academic structure', 'People and roles', 'Curriculum catalogue', 'Course delivery', 'Course overview', 'Upload policy', 'Live classroom', 'Communication', 'Calendar', 'Reports and analytics', 'Notification settings'], true],
-            ['super_admin', ['Dashboard', 'Academic structure', 'People and roles', 'Curriculum catalogue', 'Course delivery', 'Course overview', 'Upload policy', 'Live classroom', 'Assignments', 'CBT examinations', 'Gradebook', 'Attendance', 'Communication', 'Calendar', 'Reports and analytics', 'QA and compliance', 'Administration', 'Notification settings'], true],
+            ['institutional_admin', ['Dashboard', 'Academic structure', 'People and roles', 'Curriculum catalogue', 'Course delivery', 'Upload policy', 'Live classroom', 'Communication', 'Calendar', 'Reports and analytics', 'Notification settings'], true],
+            ['super_admin', ['Dashboard', 'Academic structure', 'People and roles', 'Curriculum catalogue', 'Course delivery', 'Upload policy', 'Live classroom', 'Assignments', 'CBT examinations', 'Gradebook', 'Attendance', 'Communication', 'Calendar', 'Reports and analytics', 'QA and compliance', 'Administration', 'Notification settings'], true],
             ['quality_assurance_officer', ['Curriculum catalogue', 'QA and compliance', 'Notification settings'], false],
             ['dean', ['Organisation', 'Calendar', 'Notification settings'], false],
             ['head_of_department', ['Organisation', 'Calendar', 'Notification settings'], false],

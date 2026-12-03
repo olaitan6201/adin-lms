@@ -88,8 +88,7 @@ Route::middleware(['auth', 'admin'])->group(function (): void {
                 });
             });
             Route::get('uploads', [ContentUploadController::class, 'page'])->middleware('can:view-admin-content')->name('admin.uploads');
-            Route::get('course', [CourseDeskController::class, 'index'])->middleware('can:view-admin-content')->name('admin.course');
-            Route::get('course/courses', [CourseDeskController::class, 'courses'])->middleware(['can:view-admin-content', 'throttle:60,1'])->name('admin.course.courses');
+            Route::get('course/{course}', [CourseDeskController::class, 'index'])->whereUuid('course')->middleware('can:view-admin-content')->name('admin.course');
             Route::prefix('classroom')->name('admin.classroom')->controller(ClassroomDeskController::class)->middleware('can:manage-delivery-links')->group(function (): void {
                 Route::get('/', 'index')->name('');
                 Route::get('offerings', ClassroomOfferingOptions::class)->middleware('throttle:60,1')->name('.offerings');

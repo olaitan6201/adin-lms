@@ -12,39 +12,12 @@ class CourseDeskAccessTest extends AssessmentCase
 {
     use BuildsCourseRecord;
 
-    public function test_the_course_lookup_serves_the_picker_and_the_authority_floor(): void
-    {
-        $listing = $this->record();
-        $code = $listing->course->code;
-
-        $this->as($this->administrator())->getJson('/admin/course/courses?q='.$code)
-            ->assertOk()
-            ->assertJsonCount(1, 'options')
-            ->assertJsonPath('options.0.value', $listing->course_id)
-            ->assertJsonPath('options.0.label', $code.' · Financial Accounting III')
-            ->assertJsonPath('options.0.description', $code);
-        $lookup = $this->as($this->administrator())->getJson('/admin/course/courses?q='.$code);
-        $this->assertStringContainsString('no-store', (string) $lookup->headers->get('Cache-Control'));
-        $this->assertStringContainsString('private', (string) $lookup->headers->get('Cache-Control'));
-        $this->as($this->administrator())->getJson('/admin/course/courses?q='.urlencode('Financial Accounting III'))
-            ->assertOk()
-            ->assertJsonPath('options.0.value', $listing->course_id);
-        $this->as($this->administrator())->getJson('/admin/course/courses?q='.mb_substr($code, 0, 1))
-            ->assertOk()
-            ->assertJsonCount(0, 'options');
-        $this->as($this->administrator())->getJson('/admin/course/courses')
-            ->assertOk()
-            ->assertJsonCount(0, 'options');
-        $this->as($this->officer)->getJson('/admin/course/courses?q='.$code)->assertForbidden();
-        $this->as($this->member->student->user)->getJson('/admin/course/courses?q='.$code)->assertForbidden();
-    }
-
     public function test_the_desk_writes_nothing_and_delegates_edits_to_the_academic_core(): void
     {
         $listing = $this->offering->curriculumCourse;
         $admin = $this->administrator();
 
-        $this->as($admin)->post('/admin/course', ['title' => 'Renamed'])->assertMethodNotAllowed();
+        $this->as($admin)->post('/admin/course/'.$listing->course_id, ['title' => 'Renamed'])->assertMethodNotAllowed();
 
         $this->as($admin)->get('/admin/academic-core?course='.$listing->course_id)
             ->assertOk()

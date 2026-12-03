@@ -34,7 +34,6 @@ final class AdminNavigation
                 $this->link('Course delivery', 'admin.delivery', 'book', $user->can('manage-delivery-links')),
             ]],
             ['label' => 'Content', 'links' => [
-                $this->link('Course overview', 'admin.course', 'graduation', $user->can('view-admin-content')),
                 $this->link('Upload policy', 'admin.uploads', 'upload', $user->can('view-admin-content')),
                 $this->link('Live classroom', 'admin.classroom', 'video', $user->can('manage-delivery-links')),
             ]],

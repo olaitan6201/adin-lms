@@ -18,10 +18,10 @@ class CourseDeskTest extends AssessmentCase
         $listing = $this->record();
         $this->setupItems(['assignment', 'exam']);
 
-        $this->as($this->marker)->get('/admin/course?course='.$listing->course_id)->assertForbidden();
-        $this->as($this->member->student->user)->get('/admin/course?course='.$listing->course_id)->assertForbidden();
+        $this->as($this->marker)->get('/admin/course/'.$listing->course_id)->assertForbidden();
+        $this->as($this->member->student->user)->get('/admin/course/'.$listing->course_id)->assertForbidden();
 
-        $this->as($this->administrator())->get('/admin/course?course='.$listing->course_id)
+        $this->as($this->administrator())->get('/admin/course/'.$listing->course_id)
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Admin/Course')
@@ -74,8 +74,7 @@ class CourseDeskTest extends AssessmentCase
                 ->where('policy.items.0.component', 'assignment')
                 ->where('policy.items.0.weight', '50%')
                 ->where('policy.items.0.maximum', '10')
-                ->where('routes.page', '/admin/course')
-                ->where('routes.courses', '/admin/course/courses')
+                ->where('topbarTitle', 'Course overview')
                 ->where('routes.content', '/admin/content/'.$this->offering->id)
                 ->where('routes.revision', '/admin/academic-core?course='.$listing->course_id));
     }
@@ -87,7 +86,7 @@ class CourseDeskTest extends AssessmentCase
         LearningMaterial::query()->whereIn('module_id', Module::query()->where('offering_id', $this->offering->id)->pluck('id'))->delete();
         Module::query()->where('offering_id', $this->offering->id)->delete();
 
-        $this->as($this->administrator())->get('/admin/course?course='.$listing->course_id)
+        $this->as($this->administrator())->get('/admin/course/'.$listing->course_id)
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->where('course.offerings.0.label', $listing->course->code.' · Financial Accounting III')
@@ -95,23 +94,14 @@ class CourseDeskTest extends AssessmentCase
                 ->where('policy', null));
     }
 
-    public function test_an_absent_or_unknown_selection_renders_the_empty_state(): void
+    public function test_a_course_outside_the_catalogue_reads_with_documented_empty_sections(): void
     {
-        $this->record();
         $orphan = Course::factory()->create();
 
-        $this->as($this->administrator())->get('/admin/course')->assertOk()
-            ->assertInertia(fn (Assert $page) => $page
-                ->component('Admin/Course')
-                ->where('course', null)
-                ->where('structure', [])
-                ->where('policy', null)
-                ->where('routes.content', null)
-                ->where('routes.revision', null));
-
-        $this->as($this->administrator())->get('/admin/course?course='.$orphan->id)
+        $this->as($this->administrator())->get('/admin/course/'.$orphan->id)
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
+                ->component('Admin/Course')
                 ->where('course.id', $orphan->id)
                 ->where('course.code', $orphan->code)
                 ->whereNull('course.definition')
@@ -123,7 +113,8 @@ class CourseDeskTest extends AssessmentCase
                 ->where('routes.content', null)
                 ->where('routes.revision', null));
 
-        $this->as($this->administrator())->get('/admin/course?course=not-a-uuid')
-            ->assertSessionHasErrors('course');
+        $this->as($this->administrator())->get('/admin/course')->assertNotFound();
+        $this->as($this->administrator())->get('/admin/course/not-a-uuid')->assertNotFound();
+        $this->as($this->administrator())->get('/admin/course/'.str()->uuid7())->assertNotFound();
     }
 }

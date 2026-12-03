@@ -17,7 +17,6 @@ class AdminDeskRoutesTest extends TestCase
     {
         return [
             'delivery' => ['/admin/delivery', 'Admin/Delivery'],
-            'course' => ['/admin/course', 'Admin/Course'],
             'classroom' => ['/admin/classroom', 'Admin/Classroom'],
             'communication' => ['/admin/communication', 'Admin/Communication'],
             'calendar' => ['/admin/calendar', 'Admin/Calendar'],

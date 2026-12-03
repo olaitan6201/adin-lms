@@ -23,17 +23,13 @@ final class CourseDeskPage
     ) {}
 
     /** @return array<string, mixed> */
-    public function read(User $actor, ?Course $course): array
+    public function read(User $actor, Course $course): array
     {
         abort_unless(
             $this->authority->institutionAllows($actor, PermissionCode::CurriculumEdit)
                 || $this->authority->institutionAllows($actor, PermissionCode::OfferingsManage),
             403,
         );
-
-        if ($course === null) {
-            return $this->blank();
-        }
 
         $listings = $this->record->listings($course);
         $offerings = $this->delivery->offerings($listings);
@@ -47,25 +43,12 @@ final class CourseDeskPage
         ];
     }
 
-    /** @return array<string, mixed> */
-    private function blank(): array
-    {
-        return [
-            'course' => null,
-            'structure' => [],
-            'policy' => null,
-            'routes' => ['page' => $this->page(), 'courses' => $this->courses(), 'revision' => null, 'content' => null],
-        ];
-    }
-
-    /** @return array{page: string, courses: string, revision: string|null, content: string|null} */
+    /** @return array{revision: string|null, content: string|null} */
     private function routes(User $actor, ?CurriculumCourse $listing, ?string $offering): array
     {
         $core = $listing !== null && $actor->can('view-academic-core');
 
         return [
-            'page' => $this->page(),
-            'courses' => $this->courses(),
             'revision' => $core ? $this->core(['course' => (string) $listing->course_id]) : null,
             'content' => $offering === null
                 ? null
@@ -77,15 +60,5 @@ final class CourseDeskPage
     private function core(array $query): string
     {
         return route('admin.academic-core', $query, absolute: false);
-    }
-
-    private function page(): string
-    {
-        return route('admin.course', absolute: false);
-    }
-
-    private function courses(): string
-    {
-        return route('admin.course.courses', absolute: false);
     }
 }

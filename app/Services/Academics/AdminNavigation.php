@@ -11,12 +11,18 @@ use Illuminate\Support\Facades\Route;
  * The module tree a privileged administrator sees, mirroring the prototype's
  * seven groups. Each entry is shown only when its destination is authorised,
  * so the rail never offers a link that answers with a 403.
+ *
+ * A picker entry names a record the destination needs. Its href stays the
+ * shared prefix the rail marks active, and the client opens the lookup instead
+ * of visiting straight away.
  */
 final class AdminNavigation
 {
+    private const SENTINEL = '__ID__';
+
     public function __construct(private ScopedAuthority $authority) {}
 
-    /** @return list<array{label: string, links: list<array{label: string, href: string, icon: string}>}> */
+    /** @return list<array{label: string, links: list<array<string, mixed>>}> */
     public function forUser(User $user): array
     {
         if (! $this->authority->canAccessAdminWorkspace($user)) {
@@ -35,13 +41,15 @@ final class AdminNavigation
             ]],
             ['label' => 'Content', 'links' => [
                 $this->link('Upload policy', 'admin.uploads', 'upload', $user->can('view-admin-content')),
-                $this->link('Live classroom', 'admin.classroom', 'video', $user->can('manage-delivery-links')),
+                $this->pickerLink('Content library', 'admin.content', 'layers', 'offering', 'admin.offerings', $user->can('view-admin-content')),
+                $this->pickerLink('Course overview', 'admin.course', 'book', 'course', 'admin.course.options', $user->can('view-admin-content')),
+                $this->pickerLink('Live classroom', 'admin.classroom', 'video', 'offering', 'admin.offerings', $user->can('manage-delivery-links')),
             ]],
             ['label' => 'Assessment', 'links' => [
                 $this->link('Assignments', 'admin.assignments', 'clipboard', $user->can('view-admin-assessments')),
                 $this->link('CBT examinations', 'admin.cbt', 'timer', $user->can('view-admin-assessments')),
                 $this->link('Gradebook', 'admin.gradebook', 'chart', $user->can('view-admin-assessments')),
-                $this->link('Attendance', 'admin.attendance', 'calendar-check', $user->can('view-admin-assessments')),
+                $this->pickerLink('Attendance', 'admin.attendance.register', 'calendar-check', 'session', 'admin.attendance.sessions', $user->can('view-admin-assessments')),
             ]],
             ['label' => 'Engagement', 'links' => [
                 $this->link('Communication', 'admin.communication', 'chat', $user->can('view-admin-communication')),
@@ -66,12 +74,11 @@ final class AdminNavigation
         ), fn (array $group): bool => $group['links'] !== []));
     }
 
-    /** @return list<array{label: string, href: string}> */
+    /** @return list<array<string, mixed>> */
     public function flat(User $user): array
     {
         return collect($this->forUser($user))
             ->flatMap(fn (array $group): array => $group['links'])
-            ->map(fn (array $link): array => ['label' => $link['label'], 'href' => $link['href']])
             ->values()
             ->all();
     }
@@ -84,5 +91,37 @@ final class AdminNavigation
         }
 
         return ['label' => $label, 'href' => route($route, absolute: false), 'icon' => $icon];
+    }
+
+    /**
+     * route() refuses a brace placeholder, so the destination is generated once with a sentinel the
+     * client substitutes with the chosen record uuid.
+     *
+     * @return array{label: string, href: string, icon: string, picker: array{param: string, lookup: string, template: string}}|null
+     */
+    public function pickerLink(
+        string $label,
+        string $route,
+        string $icon,
+        string $param,
+        string $lookupRoute,
+        bool $allowed,
+    ): ?array {
+        if (! $allowed || ! Route::has($route) || ! Route::has($lookupRoute)) {
+            return null;
+        }
+
+        $generated = route($route, [$param => self::SENTINEL], absolute: false);
+
+        return [
+            'label' => $label,
+            'href' => (string) strstr($generated, '/'.self::SENTINEL, true),
+            'icon' => $icon,
+            'picker' => [
+                'param' => $param,
+                'lookup' => route($lookupRoute, absolute: false),
+                'template' => str_replace(self::SENTINEL, '{'.$param.'}', $generated),
+            ],
+        ];
     }
 }

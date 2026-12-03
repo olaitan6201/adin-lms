@@ -16,7 +16,7 @@ class AcademicNavigation
         private AdminNavigation $adminNavigation,
     ) {}
 
-    /** @return list<array{label:string, href:string}> */
+    /** @return list<array<string, mixed>> */
     public function forUser(?User $user): array
     {
         if (! $user || $user->status !== AccountStatus::Active) {
@@ -84,7 +84,14 @@ class AcademicNavigation
                 $this->link('Assignments', 'admin.assignments', $user->can('view-admin-assessments')),
                 $this->link('CBT examinations', 'admin.cbt', $user->can('view-admin-assessments')),
                 $this->link('Gradebook', 'admin.gradebook', $user->can('view-admin-assessments')),
-                $this->link('Attendance', 'admin.attendance', $user->can('view-admin-assessments')),
+                $this->adminNavigation->pickerLink(
+                    'Attendance',
+                    'admin.attendance.register',
+                    'calendar-check',
+                    'session',
+                    'admin.attendance.sessions',
+                    $user->can('view-admin-assessments'),
+                ),
                 $this->link('Calendar', 'insights.calendar', $calendar),
                 $this->link('Quality review', 'quality.index', $institution->contains('compliance.read')),
                 $this->link('People and roles', 'accounts.index', $institution->contains('accounts.manage')),

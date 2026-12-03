@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Curriculum;
 use App\Models\Department;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Collection;
 use Inertia\Testing\AssertableInertia;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\AcademicAccess;
@@ -17,8 +18,8 @@ class AcademicAuthorityTest extends TestCase
     public static function roles(): array
     {
         return [
-            ['institutional_admin', ['Dashboard', 'Academic structure', 'People and roles', 'Curriculum catalogue', 'Course delivery', 'Upload policy', 'Live classroom', 'Communication', 'Calendar', 'Reports and analytics', 'Notification settings'], true],
-            ['super_admin', ['Dashboard', 'Academic structure', 'People and roles', 'Curriculum catalogue', 'Course delivery', 'Upload policy', 'Live classroom', 'Assignments', 'CBT examinations', 'Gradebook', 'Attendance', 'Communication', 'Calendar', 'Reports and analytics', 'QA and compliance', 'Administration', 'Notification settings'], true],
+            ['institutional_admin', ['Dashboard', 'Academic structure', 'People and roles', 'Curriculum catalogue', 'Course delivery', 'Upload policy', 'Content library', 'Course overview', 'Live classroom', 'Communication', 'Calendar', 'Reports and analytics', 'Notification settings'], true],
+            ['super_admin', ['Dashboard', 'Academic structure', 'People and roles', 'Curriculum catalogue', 'Course delivery', 'Upload policy', 'Content library', 'Course overview', 'Live classroom', 'Assignments', 'CBT examinations', 'Gradebook', 'Attendance', 'Communication', 'Calendar', 'Reports and analytics', 'QA and compliance', 'Administration', 'Notification settings'], true],
             ['quality_assurance_officer', ['Curriculum catalogue', 'QA and compliance', 'Notification settings'], false],
             ['dean', ['Organisation', 'Calendar', 'Notification settings'], false],
             ['head_of_department', ['Organisation', 'Calendar', 'Notification settings'], false],
@@ -83,5 +84,51 @@ class AcademicAuthorityTest extends TestCase
         ])->assertMethodNotAllowed();
         $this->post("/academics/curriculum/$version->id/approve")->assertNotFound();
         $this->assertSame('reviewed', $version->refresh()->status->value);
+    }
+
+    public function test_the_rail_opens_a_picker_for_the_record_a_desk_needs(): void
+    {
+        $this->academicUser('super_admin');
+
+        $this->get('/courses')->assertInertia(fn (AssertableInertia $page) => $page->where(
+            'academicLinks',
+            fn ($links): bool => $this->pickered($links, 'Content library', 'offering', '/admin/content', '/admin/content/{offering}', '/admin/offerings')
+                && $this->pickered($links, 'Course overview', 'course', '/admin/course', '/admin/course/{course}', '/admin/course/options')
+                && $this->pickered($links, 'Live classroom', 'offering', '/admin/classroom', '/admin/classroom/{offering}', '/admin/offerings')
+                && $this->pickered($links, 'Attendance', 'session', '/admin/attendance', '/admin/attendance/{session}/register', '/admin/attendance/sessions')
+                && $links->firstWhere('label', 'Upload policy')['href'] === '/admin/uploads'
+                && ! array_key_exists('picker', $links->firstWhere('label', 'Upload policy')),
+        ));
+
+        $this->academicUser('institutional_admin');
+        $this->get('/courses')->assertInertia(fn (AssertableInertia $page) => $page->where(
+            'academicLinks',
+            fn ($links): bool => $this->pickered($links, 'Live classroom', 'offering', '/admin/classroom', '/admin/classroom/{offering}', '/admin/offerings')
+                && $links->firstWhere('label', 'Attendance') === null,
+        ));
+
+        $this->academicUser('examination_officer');
+        $this->get('/courses')->assertInertia(fn (AssertableInertia $page) => $page->where(
+            'academicLinks',
+            fn ($links): bool => $this->pickered($links, 'Attendance', 'session', '/admin/attendance', '/admin/attendance/{session}/register', '/admin/attendance/sessions'),
+        ));
+    }
+
+    /**
+     * @param  Collection<int, array<string, mixed>>  $links
+     */
+    private function pickered(
+        $links,
+        string $label,
+        string $param,
+        string $href,
+        string $template,
+        string $lookup,
+    ): bool {
+        $link = $links->firstWhere('label', $label);
+
+        return $link !== null
+            && $link['href'] === $href
+            && $link['picker'] === ['param' => $param, 'lookup' => $lookup, 'template' => $template];
     }
 }

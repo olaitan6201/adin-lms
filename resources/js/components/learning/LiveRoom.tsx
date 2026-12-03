@@ -20,32 +20,47 @@ export function LiveRoom({ room }: { room: Room | null }) {
                 </div>
                 <div className="grid grid-cols-1 gap-3 p-4 md:grid-cols-3">
                     <div className="min-w-0 md:col-span-2">
-                        <div className="grid-paper flex aspect-video items-center justify-center rounded-lg bg-ink-800 p-4">
-                            <div className="text-center">
-                                <div className="mx-auto flex size-12 items-center justify-center rounded-xl bg-white/10 text-white">
-                                    <StudyIcon name="monitor" className="size-6" />
-                                </div>
-                                <p className="mt-3 text-[13px] font-medium text-white">
-                                    {room ? room.presenter : 'No class is in session right now'}
-                                </p>
-                                <p className="mt-1 text-[11.5px] text-ink-300">
-                                    {room ? 'Video and screen sharing are not connected here.' : 'Scheduled classes and meeting links appear below.'}
-                                </p>
-                                {room?.meetingUrl && (
-                                    <a
-                                        className="btn btn-sm mt-3 border-white/20 bg-white/10 text-white hover:bg-white/15"
-                                        href={room.meetingUrl}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                    >
-                                        Join meeting
-                                    </a>
-                                )}
-                                {room && !room.meetingUrl && (
-                                    <p className="mt-2 text-[11.5px] text-ink-300">No meeting link has been added.</p>
-                                )}
+                        {room?.meeting?.embeddable && room.meeting.embedUrl ? (
+                            <div className="aspect-video overflow-hidden rounded-lg border border-white/10 bg-black">
+                                <iframe
+                                    title={`${room.meeting.label} room for ${room.title}`}
+                                    src={room.meeting.embedUrl}
+                                    className="h-full w-full"
+                                    allow="camera; microphone; fullscreen; display-capture; autoplay; clipboard-write"
+                                    referrerPolicy="strict-origin-when-cross-origin"
+                                    allowFullScreen
+                                />
                             </div>
-                        </div>
+                        ) : (
+                            <div className="grid-paper flex aspect-video items-center justify-center rounded-lg bg-ink-800 p-4">
+                                <div className="text-center">
+                                    <div className="mx-auto flex size-12 items-center justify-center rounded-xl bg-white/10 text-white">
+                                        <StudyIcon name="monitor" className="size-6" />
+                                    </div>
+                                    <p className="mt-3 text-[13px] font-medium text-white">
+                                        {room ? room.presenter : 'No class is in session right now'}
+                                    </p>
+                                    <p className="mt-1 text-[11.5px] text-ink-300">
+                                        {room?.meeting?.joinUrl
+                                            ? 'This meeting opens with its own provider.'
+                                            : 'Scheduled classes and meeting links appear below.'}
+                                    </p>
+                                    {room?.meeting?.joinUrl && (
+                                        <a
+                                            className="btn btn-sm mt-3 border-white/20 bg-white/10 text-white hover:bg-white/15"
+                                            href={room.meeting.joinUrl}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                        >
+                                            Join {room.meeting.label}
+                                        </a>
+                                    )}
+                                    {room && !room.meeting && (
+                                        <p className="mt-2 text-[11.5px] text-ink-300">No meeting link has been added.</p>
+                                    )}
+                                </div>
+                            </div>
+                        )}
                     </div>
                     <div className="flex flex-col gap-3">
                         <div className="learning-room-panel rounded-lg p-3">
@@ -106,7 +121,9 @@ export function LiveRoom({ room }: { room: Room | null }) {
                         <span>Record</span>
                     </button>
                     <span id="classroom-media-help" className="ml-auto text-[11.5px] text-ink-300">
-                        Media controls unavailable: no conferencing provider is connected.
+                        {room?.meeting?.embeddable
+                            ? `Media controls live inside the ${room.meeting.label} room.`
+                            : 'Media controls unavailable: join a provider meeting to take part.'}
                     </span>
                 </div>
             </div>

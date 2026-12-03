@@ -90,8 +90,8 @@ export default function Classroom({ liveClasses, room, archive, save, offeringLo
                 <SessionTable liveClasses={liveClasses} openDetails={openDetails} openSchedule={openSchedule} />
                 <Recordings archive={archive} />
                 <Note tone="sky">
-                    Conferencing is vendor neutral: a class may carry any secure meeting link, and each class keeps
-                    its own attendance register.
+                    Jitsi and Daily rooms play inside this classroom; Google Meet, Zoom and custom links open with
+                    their provider. Each class keeps its own attendance register.
                 </Note>
             </div>
             <SessionDrawer

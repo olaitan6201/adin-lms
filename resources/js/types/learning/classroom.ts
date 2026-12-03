@@ -1,5 +1,15 @@
 export type AnnouncementAudience = 'none' | 'students' | 'guardians';
 export type ClassStatus = 'scheduled' | 'held' | 'cancelled';
+export type MeetingProvider = 'jitsi' | 'daily' | 'meet' | 'zoom' | 'custom';
+
+export type Meeting = {
+    provider: MeetingProvider | null;
+    label: string;
+    embeddable: boolean;
+    embedUrl: string | null;
+    joinUrl: string | null;
+    configured: boolean;
+};
 
 export type Room = {
     id?: string;
@@ -8,6 +18,7 @@ export type Room = {
     presenter: string;
     startsAt?: string;
     meetingUrl?: string | null;
+    meeting?: Meeting | null;
     questionsUrl?: string;
     slide?: string;
     dividendQuestion?: string;
@@ -36,6 +47,7 @@ export type SessionDetails = {
     offering?: string;
     date: string;
     start: string;
+    meetingProvider?: MeetingProvider | null;
     meetingLink: string;
     announcement?: string;
     status?: ClassStatus;
@@ -51,6 +63,7 @@ export type SessionDraft = {
     date: string;
     start: string;
     duration: string;
+    meetingProvider: MeetingProvider | '';
     meetingLink: string;
     announcement: string;
     status?: ClassStatus;

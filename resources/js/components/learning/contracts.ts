@@ -1,3 +1,5 @@
+import type { Meeting } from '@/types/learning/classroom';
+
 export interface Workspace {
     base: string;
     title: string;
@@ -52,6 +54,7 @@ export interface Session {
     ends_at: string;
     status: string;
     meeting_url: string | null;
+    meeting?: Meeting | null;
     recording_material_id: string | null;
     mark: string | null;
 }

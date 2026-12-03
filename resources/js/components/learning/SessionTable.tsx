@@ -44,7 +44,7 @@ export function SessionTable({ liveClasses, openDetails, openSchedule }: {
         <Card
             className="[&_th:last-child]:w-[180px]"
             title="Scheduled classes"
-            subtitle="Meeting links are issued per session; no conferencing vendor is mandated"
+            subtitle="Each session carries its own provider room or link: Jitsi and Daily play here, Meet and Zoom open with their provider"
             actions={
                 <>
                     <Badge tone="sky">{scheduled} scheduled</Badge>

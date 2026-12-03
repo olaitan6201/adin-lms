@@ -23,6 +23,8 @@ export function SessionDefinition({ session, save, close, offeringLookup, persis
         date: session?.details?.date ?? '',
         start: session?.details?.start ?? '',
         duration: session?.duration ?? '60 min',
+        meetingProvider: session?.details?.meetingProvider
+            ?? (session?.details?.meetingLink ? 'custom' : ''),
         meetingLink: session?.details?.meetingLink ?? '',
         clearMeetingLink: false,
         announcement: session?.details?.announcement === 'students' || session?.details?.announcement === 'guardians'
@@ -47,6 +49,7 @@ export function SessionDefinition({ session, save, close, offeringLookup, persis
             ...draft,
             title: draft.title.trim(),
             offering: session ? draft.offering : String(values.get('offering') ?? ''),
+            clearMeetingLink: draft.meetingProvider === '' || (draft.clearMeetingLink ?? false),
         };
         if (candidate.status === 'cancelled' && session?.details?.status !== 'cancelled') {
             confirm({

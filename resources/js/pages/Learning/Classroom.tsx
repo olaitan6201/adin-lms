@@ -105,13 +105,29 @@ export default function Classroom({
                         {new Date(s.starts_at).toLocaleString()} – {new Date(s.ends_at).toLocaleString()} · {s.status}
                     </p>
                     <p>My register: {s.mark || 'Not marked'}</p>
-                    {s.meeting_url && (
+                    {s.meeting?.embeddable && s.meeting.embedUrl ? (
+                        <div className="aspect-video w-full overflow-hidden rounded-lg border border-ink-200">
+                            <iframe
+                                title={`${s.meeting.label} room for ${s.title}`}
+                                src={s.meeting.embedUrl}
+                                className="h-full w-full"
+                                allow="camera; microphone; fullscreen; display-capture; autoplay; clipboard-write"
+                                referrerPolicy="strict-origin-when-cross-origin"
+                                allowFullScreen
+                            />
+                        </div>
+                    ) : s.meeting?.joinUrl ? (
                         <p>
-                            <a className="underline" href={s.meeting_url} rel="noreferrer">
-                                Join class meeting
+                            <a
+                                className="underline"
+                                href={s.meeting.joinUrl}
+                                rel="noreferrer"
+                                target="_blank"
+                            >
+                                Join {s.meeting.label} meeting
                             </a>
                         </p>
-                    )}
+                    ) : null}
                     {s.recording_material_id && (
                         <Link className="underline" href={`${base}#resource-${s.recording_material_id}`}>
                             Recording or alternative

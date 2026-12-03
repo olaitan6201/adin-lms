@@ -21,6 +21,7 @@ export default function AdminClassroom({ sessions, room, archive, store, offerin
             date: draft.date,
             start: draft.start,
             duration: draft.duration,
+            meetingProvider: draft.meetingProvider === '' ? null : draft.meetingProvider,
             meetingLink: draft.meetingLink,
             clearMeetingLink: draft.clearMeetingLink ?? false,
             announcement: draft.announcement,

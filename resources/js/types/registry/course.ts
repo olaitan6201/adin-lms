@@ -82,6 +82,8 @@ export type CourseDeskRoutes = {
     page: string;
     courses: string;
     revision: string | null;
+    /** The content library desk of the course's latest offering, null when it has none. */
+    content: string | null;
 };
 
 export type CourseDeskData = {

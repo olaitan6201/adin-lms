@@ -76,6 +76,7 @@ class CourseDeskTest extends AssessmentCase
                 ->where('policy.items.0.maximum', '10')
                 ->where('routes.page', '/admin/course')
                 ->where('routes.courses', '/admin/course/courses')
+                ->where('routes.content', '/admin/content/'.$this->offering->id)
                 ->where('routes.revision', '/admin/academic-core?course='.$listing->course_id));
     }
 
@@ -105,6 +106,7 @@ class CourseDeskTest extends AssessmentCase
                 ->where('course', null)
                 ->where('structure', [])
                 ->where('policy', null)
+                ->where('routes.content', null)
                 ->where('routes.revision', null));
 
         $this->as($this->administrator())->get('/admin/course?course='.$orphan->id)
@@ -118,6 +120,7 @@ class CourseDeskTest extends AssessmentCase
                 ->where('course.offerings', [])
                 ->where('structure', [])
                 ->where('policy', null)
+                ->where('routes.content', null)
                 ->where('routes.revision', null));
 
         $this->as($this->administrator())->get('/admin/course?course=not-a-uuid')

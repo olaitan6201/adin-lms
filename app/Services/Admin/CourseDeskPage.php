@@ -43,7 +43,7 @@ final class CourseDeskPage
             'course' => $this->record->record($course, $listings, $offerings),
             'structure' => $this->delivery->structure($ids, array_column($offerings, 'label', 'id')),
             'policy' => $this->policy->policy($ids),
-            'routes' => $this->routes($actor, $listings->first()),
+            'routes' => $this->routes($actor, $listings->first(), array_column($offerings, 'id')[0] ?? null),
         ];
     }
 
@@ -54,12 +54,12 @@ final class CourseDeskPage
             'course' => null,
             'structure' => [],
             'policy' => null,
-            'routes' => ['page' => $this->page(), 'courses' => $this->courses(), 'revision' => null],
+            'routes' => ['page' => $this->page(), 'courses' => $this->courses(), 'revision' => null, 'content' => null],
         ];
     }
 
-    /** @return array{page: string, courses: string, revision: string|null} */
-    private function routes(User $actor, ?CurriculumCourse $listing): array
+    /** @return array{page: string, courses: string, revision: string|null, content: string|null} */
+    private function routes(User $actor, ?CurriculumCourse $listing, ?string $offering): array
     {
         $core = $listing !== null && $actor->can('view-academic-core');
 
@@ -67,6 +67,9 @@ final class CourseDeskPage
             'page' => $this->page(),
             'courses' => $this->courses(),
             'revision' => $core ? $this->core(['course' => (string) $listing->course_id]) : null,
+            'content' => $offering === null
+                ? null
+                : route('admin.content', ['offering' => $offering], absolute: false),
         ];
     }
 

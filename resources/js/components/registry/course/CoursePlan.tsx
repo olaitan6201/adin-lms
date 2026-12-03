@@ -1,4 +1,5 @@
 import { Records, cap, status } from '@/components/registry/Records';
+import { Action } from '@/components/ui/controls/Action';
 import { Note } from '@/components/ui/feedback/Note';
 import type { CourseModule, CourseOutcome, CoursePolicy } from '@/types/registry/course';
 
@@ -6,9 +7,10 @@ type CoursePlanProps = {
     outcomes: CourseOutcome[];
     structure: CourseModule[];
     policy: CoursePolicy | null;
+    content: string | null;
 };
 
-export function CoursePlan({ outcomes, structure, policy }: CoursePlanProps) {
+export function CoursePlan({ outcomes, structure, policy, content }: CoursePlanProps) {
     return (
         <>
             <Records
@@ -34,6 +36,15 @@ export function CoursePlan({ outcomes, structure, policy }: CoursePlanProps) {
                 subtitle="The lesson sequence carried by the offerings of this course, drafts included"
                 columns={['Offering', 'Sequence', 'Topic', 'Kind', 'Materials', 'State']}
                 rowKeys={structure.map((module) => module.id)}
+                actions={content !== null && (
+                    <Action
+                        href={content}
+                        icon="document"
+                        size="sm"
+                    >
+                        Open content library
+                    </Action>
+                )}
                 rows={structure.map((module) => [
                     <span key="offering" className="font-mono text-[12px] text-ink-500">
                         {module.offering}

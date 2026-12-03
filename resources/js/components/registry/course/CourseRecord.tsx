@@ -40,10 +40,12 @@ function CourseBody({
     course,
     structure,
     policy,
+    content,
 }: {
     course: CourseRecordData;
     structure: CourseModule[];
     policy: CoursePolicy | null;
+    content: string | null;
 }) {
     const definition = course.definition;
 
@@ -65,6 +67,7 @@ function CourseBody({
                 outcomes={course.outcomes}
                 structure={structure}
                 policy={policy}
+                content={content}
             />
             <CourseDeliveryRecord offerings={course.offerings} />
         </>
@@ -133,6 +136,7 @@ export function CourseRecord({ course, structure, policy, routes }: CourseDeskDa
                     course={course}
                     structure={structure}
                     policy={policy}
+                    content={routes.content}
                 />
             )}
         </main>

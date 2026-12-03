@@ -27,7 +27,7 @@ export function ContentDesk({
     const [tab, setTab] = useState<ContentTab>(() => readContentQuery().tab);
     const [moduleFilter, setModuleFilter] = useState(() => readContentQuery().module);
     const [accessFilter, setAccessFilter] = useState(() => readContentQuery().access);
-    const [query, setQuery] = useState('');
+    const [query, setQuery] = useState(() => readContentQuery().q);
     const dialogs = contentDialogs({ desk, routes, defaults });
     const limitMib = uploads.payload?.sizeLimitMib ?? null;
     const needle = query.trim().toLowerCase();
@@ -40,7 +40,7 @@ export function ContentDesk({
             (accessFilter === '' || resource.state === accessFilter),
     );
 
-    function remember(next: { tab: ContentTab; module: string; access: string }) {
+    function remember(next: { tab: ContentTab; q: string; module: string; access: string }) {
         writeContentQuery(next);
     }
 
@@ -55,35 +55,37 @@ export function ContentDesk({
     function selectTab(index: number) {
         const next = contentTabs[index] ?? 'modules';
         setTab(next);
-        remember({ tab: next, module: moduleFilter, access: accessFilter });
+        remember({ tab: next, q: query, module: moduleFilter, access: accessFilter });
     }
 
     function viewResources(module: ContentModule) {
+        setQuery('');
         setModuleFilter(module.id);
         setAccessFilter('');
         setTab('resources');
-        remember({ tab: 'resources', module: module.id, access: '' });
+        remember({ tab: 'resources', q: '', module: module.id, access: '' });
     }
 
     function chooseQuery(value: string) {
         setQuery(value);
+        remember({ tab, q: value, module: moduleFilter, access: accessFilter });
     }
 
     function chooseModule(value: string) {
         setModuleFilter(value);
-        remember({ tab, module: value, access: accessFilter });
+        remember({ tab, q: query, module: value, access: accessFilter });
     }
 
     function chooseAccess(value: string) {
         setAccessFilter(value);
-        remember({ tab, module: moduleFilter, access: value });
+        remember({ tab, q: query, module: moduleFilter, access: value });
     }
 
     function clearFilters() {
         setQuery('');
         setModuleFilter('');
         setAccessFilter('');
-        remember({ tab, module: '', access: '' });
+        remember({ tab, q: '', module: '', access: '' });
     }
 
     return (

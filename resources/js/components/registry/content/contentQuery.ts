@@ -4,6 +4,7 @@ export type ContentTab = (typeof contentTabs)[number];
 
 export interface ContentQuery {
     tab: ContentTab;
+    q: string;
     module: string;
     access: string;
 }
@@ -23,6 +24,7 @@ export function readContentQuery(): ContentQuery {
 
     return {
         tab: contentTabs.find((tab) => tab === asked) ?? 'modules',
+        q: search.get('q') ?? '',
         module: search.get('module') ?? '',
         access: search.get('access') ?? '',
     };
@@ -37,6 +39,9 @@ export function writeContentQuery(query: ContentQuery): void {
     const search = new URLSearchParams();
     if (query.tab !== 'modules') {
         search.set('tab', query.tab);
+    }
+    if (query.q !== '') {
+        search.set('q', query.q);
     }
     if (query.module !== '') {
         search.set('module', query.module);

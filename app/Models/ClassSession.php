@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\Learning\ClassStatus;
+use App\Enums\Learning\MeetingProvider;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ClassSession extends DomainModel
@@ -13,6 +14,7 @@ class ClassSession extends DomainModel
     {
         return [
             'status' => ClassStatus::class,
+            'meeting_provider' => MeetingProvider::class,
 
             'starts_at' => 'immutable_datetime',
             'ends_at' => 'immutable_datetime',

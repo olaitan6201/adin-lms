@@ -18,7 +18,12 @@ export type LecturerCourseListRow = {
 /** A header destination for the courses screen; null means the action is not offered. */
 export type LecturerCoursesLinks = {
     workload: string | null;
-    request: string | null;
+};
+
+/** The write and lookup endpoints behind the Request allocation dialog. */
+export type LecturerCoursesRoutes = {
+    request: string;
+    offerings: string;
 };
 
 /** One measured teaching-workload figure; unmeasurable rows are omitted by the server. */
@@ -57,6 +62,7 @@ export type LecturerCoursesData = {
     description: string;
     semester: string | null;
     links: LecturerCoursesLinks;
+    routes: LecturerCoursesRoutes;
     counts: { courses: number; students: number };
     courseBadge: string;
     studentBadge: string;

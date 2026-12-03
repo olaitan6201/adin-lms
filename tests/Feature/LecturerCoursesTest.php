@@ -42,10 +42,14 @@ class LecturerCoursesTest extends TestCase
         $data = $this->open($fixture['user']);
 
         $this->assertSame([
-            'description', 'semester', 'links', 'counts', 'courseBadge', 'studentBadge',
+            'description', 'semester', 'links', 'routes', 'counts', 'courseBadge', 'studentBadge',
             'progressBasis', 'courses', 'workload', 'preparation', 'preparationOverflow', 'students',
         ], array_keys($data));
-        $this->assertSame(['workload' => null, 'request' => null], $data['links']);
+        $this->assertSame(['workload' => route('workload.index', [], false)], $data['links']);
+        $this->assertSame([
+            'request' => route('lecturer.allocations.store', [], false),
+            'offerings' => route('lecturer.allocations.offerings', [], false),
+        ], $data['routes']);
         $this->assertSame(['courses' => 4, 'students' => 7], $data['counts']);
         $this->assertSame('4 courses', $data['courseBadge']);
         $this->assertSame('7 students', $data['studentBadge']);

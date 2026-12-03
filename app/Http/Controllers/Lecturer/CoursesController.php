@@ -14,6 +14,7 @@ final class CoursesController extends Controller
     {
         return Inertia::render('Lecturer/Courses', [
             'courses' => $courses->build($request->user()),
+            'flash' => $request->session()->get('status'),
         ]);
     }
 }

@@ -1,21 +1,20 @@
-import { Head } from '@inertiajs/react';
+import { useEffect, useState } from 'react';
+import { Head, router } from '@inertiajs/react';
 import { AllocatedCourses } from '@/components/lecturer/AllocatedCourses';
 import { CoursePreparation } from '@/components/lecturer/CoursePreparation';
+import { RequestAllocationDialog } from '@/components/lecturer/RequestAllocationDialog';
 import { StudentBands } from '@/components/lecturer/StudentBands';
 import { TeachingWorkload } from '@/components/lecturer/TeachingWorkload';
 import { Action } from '@/components/ui/controls/Action';
 import { Note } from '@/components/ui/feedback/Note';
+import { toast, Toaster } from '@/components/ui/feedback/Toaster';
 import { PageHeader } from '@/components/ui/layout/PageHeader';
 import type { LecturerCoursesData, LecturerCoursesLinks } from '@/types/lecturer/courses';
 
 const NOTE_COPY = 'These courses are scoped to allocations made to you by your institution. Marks, feedback and released results are visible to students only after release.';
 
 /** The header offers an action only when the server names a real destination. */
-function headerActions(links: LecturerCoursesLinks) {
-    if (!links.workload && !links.request) {
-        return undefined;
-    }
-
+function headerActions(links: LecturerCoursesLinks, request: () => void) {
     return (
         <>
             {links.workload && (
@@ -23,18 +22,34 @@ function headerActions(links: LecturerCoursesLinks) {
                     Teaching workload
                 </Action>
             )}
-            {links.request && (
-                <Action icon="plus" variant="primary" href={links.request}>
-                    Request allocation
-                </Action>
-            )}
+            <Action icon="plus" variant="primary" onClick={request}>
+                Request allocation
+            </Action>
         </>
     );
 }
 
-export default function Courses({ courses }: { courses: LecturerCoursesData }) {
-    const { description, semester, links, counts, courseBadge, studentBadge, progressBasis } = courses;
+export default function Courses({ courses, flash }: { courses: LecturerCoursesData; flash: string | null }) {
+    const { description, semester, links, routes, counts, courseBadge, studentBadge, progressBasis } = courses;
     const { courses: allocated, workload, preparation, preparationOverflow, students } = courses;
+    const [requesting, setRequesting] = useState(false);
+
+    useEffect(() => {
+        if (!flash) {
+            return;
+        }
+
+        toast(flash);
+        router.replaceProp('flash', null);
+    }, [flash]);
+
+    function openRequest() {
+        setRequesting(true);
+    }
+
+    function closeRequest() {
+        setRequesting(false);
+    }
 
     return (
         <main>
@@ -43,7 +58,7 @@ export default function Courses({ courses }: { courses: LecturerCoursesData }) {
                 eyebrow="Teaching"
                 title="My courses"
                 description={description}
-                actions={headerActions(links)}
+                actions={headerActions(links, openRequest)}
             />
             <div className="space-y-5">
                 <AllocatedCourses
@@ -63,6 +78,15 @@ export default function Courses({ courses }: { courses: LecturerCoursesData }) {
                     {NOTE_COPY}
                 </Note>
             </div>
+            <Toaster />
+            {requesting && (
+                <RequestAllocationDialog
+                    requestUrl={routes.request}
+                    offeringsUrl={routes.offerings}
+                    close={closeRequest}
+                    sent={closeRequest}
+                />
+            )}
         </main>
     );
 }

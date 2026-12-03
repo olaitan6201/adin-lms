@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Lecturer\AllocationRequestController;
 use App\Http\Controllers\Lecturer\ClassroomAttendanceController;
 use App\Http\Controllers\Lecturer\ClassroomController;
 use App\Http\Controllers\Lecturer\ClassroomLookupController;
@@ -51,6 +52,15 @@ Route::middleware(['auth', 'lecturer'])->prefix('lecturer')->name('lecturer.')->
         Route::post('{session?}', [ClassroomController::class, 'store'])
             ->whereUuid('session')
             ->middleware('throttle:30,1')
+            ->name('store');
+    });
+
+    Route::prefix('allocations')->name('allocations.')->group(function (): void {
+        Route::get('offerings', [AllocationRequestController::class, 'options'])
+            ->middleware('throttle:60,1')
+            ->name('offerings');
+        Route::post('requests', [AllocationRequestController::class, 'store'])
+            ->middleware('throttle:10,1')
             ->name('store');
     });
 });

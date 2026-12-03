@@ -27,7 +27,11 @@ final class LecturerCourses
                 ? 'No courses are allocated to you this semester.'
                 : 'Courses allocated to you this semester. Only allocations made to you by your institution appear here.',
             'semester' => $courses['semester'],
-            'links' => ['workload' => null, 'request' => null],
+            'links' => ['workload' => route('workload.index', [], false)],
+            'routes' => [
+                'request' => route('lecturer.allocations.store', [], false),
+                'offerings' => route('lecturer.allocations.offerings', [], false),
+            ],
             'counts' => ['courses' => $count, 'students' => $studentsTotal],
             'courseBadge' => $this->badge($count, 'course'),
             'studentBadge' => $this->badge($studentsTotal, 'student'),

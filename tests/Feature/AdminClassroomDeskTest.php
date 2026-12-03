@@ -36,6 +36,9 @@ final class AdminClassroomDeskTest extends TestCase
             ->where('sessions.0.title', 'Week 3 seminar')
             ->where('sessions.0.state', 'scheduled')
             ->where('sessions.0.details.date', '2026-12-01')
+            ->where('sessions.0.details.offering', 'DEMO-CSC101-2026-1')
+            ->where('sessions.0.details.announcement', 'none')
+            ->where('sessions.0.details.status', 'scheduled')
             ->where('store', '/admin/classroom')
             ->where('offeringLookup', '/admin/classroom/offerings')
             ->has('archive.recordings'));

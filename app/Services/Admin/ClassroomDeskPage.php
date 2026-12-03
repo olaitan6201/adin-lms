@@ -4,24 +4,31 @@ namespace App\Services\Admin;
 
 use App\Enums\EnrolmentStatus;
 use App\Enums\Learning\AttendanceStatus;
+use App\Enums\Learning\ClassAnnouncementAudience;
+use App\Enums\Learning\ClassroomAuditAction;
 use App\Enums\Learning\ClassStatus;
+use App\Http\Resources\Admin\ClassroomSessionResource;
 use App\Models\Attendance;
+use App\Models\AuditLog;
 use App\Models\ClassSession;
 use App\Models\Enrolment;
-use App\Models\MaterialVersion;
 use App\Models\TeachingAllocation;
+use App\Models\User;
 use Carbon\CarbonImmutable;
-use Illuminate\Support\Collection;
 
 final class ClassroomDeskPage
 {
-    /** @return array{sessions: list<array<string, mixed>>, room: array<string, mixed>|null, archive: array{recordings: list<array<string, mixed>>}} */
-    public function read(): array
+    public function __construct(private ClassroomArchive $archive) {}
+
+    /** @return array<string, mixed> */
+    public function read(User $actor): array
     {
         $now = CarbonImmutable::now();
-
+        $readContent = $actor->can('view-admin-content');
+        $writeContent = $actor->can('edit-academic-core');
+        $attendance = $actor->can('view-admin-assessments');
         $sessions = ClassSession::query()
-            ->with(['offering.curriculumCourse.course:id,code', 'recordingMaterial:id,title,module_id', 'recordingMaterial.module:id,title'])
+            ->with(['offering.curriculumCourse.course:id,code', 'recordingMaterial:id,title,module_id', 'recordingMaterial.module:id,title,offering_id'])
             ->addSelect([
                 'attendees' => Attendance::selectRaw('count(*)')
                     ->whereColumn('class_id', 'classes.id')
@@ -30,51 +37,24 @@ final class ClassroomDeskPage
                     ->whereColumn('offering_id', 'classes.offering_id')
                     ->where('status', EnrolmentStatus::Registered->value),
             ])
-            ->orderBy('starts_at')
-            ->get();
-
-        $rows = $sessions->map(fn (ClassSession $session): array => $this->session($session, $now))->values()->all();
-        $live = $sessions->first(
-            fn (ClassSession $session): bool => $session->status !== ClassStatus::Cancelled
-                && $session->starts_at->isPast()
-                && $session->ends_at->isFuture(),
-        );
+            ->orderBy('starts_at')->orderBy('id')->get();
+        $audiences = AuditLog::query()->whereIn('subject_key', $sessions->map(fn (ClassSession $session): string => AuditLog::subject($session)))
+            ->whereIn('action', array_column(ClassroomAuditAction::cases(), 'value'))
+            ->whereNotNull('details->announcement')->orderByDesc('occurred_at')->orderByDesc('id')
+            ->get(['subject_key', 'details'])->unique('subject_key')->mapWithKeys(
+                fn (AuditLog $entry): array => [$entry->subject_key => ClassAnnouncementAudience::from($entry->details['announcement'])],
+            );
+        $live = $sessions->first(fn (ClassSession $session): bool => $session->status === ClassStatus::Scheduled
+            && $session->starts_at->lte($now) && $session->ends_at->gt($now));
 
         return [
-            'sessions' => $rows,
+            'sessions' => $sessions->map(fn (ClassSession $session): array => (new ClassroomSessionResource(
+                $session, $now, $readContent, $writeContent, $attendance,
+                $audiences->get(AuditLog::subject($session), ClassAnnouncementAudience::None),
+            ))->resolve())->values()->all(),
             'room' => $live === null ? null : $this->room($live, $now),
-            'archive' => ['recordings' => $this->recordings($sessions)],
-        ];
-    }
-
-    /** @return array<string, mixed> */
-    private function session(ClassSession $session, CarbonImmutable $now): array
-    {
-        $starts = $session->starts_at->timezone(config('app.timezone'));
-
-        return [
-            'id' => $session->id,
-            'title' => $session->title,
-            'course' => $session->offering?->curriculumCourse?->course?->code ?? (string) $session->offering?->external_offering_id,
-            'starts' => $this->startsLabel($starts, $now),
-            'duration' => $session->starts_at->diffInMinutes($session->ends_at).' min',
-            'mode' => match (true) {
-                $session->meeting_url !== null => 'Conferencing link',
-                $session->recording_material_id !== null => 'Recording available',
-                default => 'In person',
-            },
-            'attendees' => (int) $session->attendees,
-            'capacity' => (int) $session->capacity,
-            'state' => match (true) {
-                $session->status === ClassStatus::Cancelled => 'cancelled',
-                $session->status === ClassStatus::Held || $session->ends_at->isPast() => 'completed',
-                default => 'scheduled',
-            },
-            'details' => [
-                'date' => $starts->format('Y-m-d'),
-                'start' => $starts->format('H:i'),
-                'meetingLink' => (string) $session->meeting_url,
-            ],
+            'archive' => ['recordings' => $this->archive->read($sessions, $readContent, $writeContent)],
+            'attendanceUrl' => $attendance ? route('admin.attendance', absolute: false) : null,
         ];
     }
 
@@ -85,56 +65,18 @@ final class ClassroomDeskPage
             ->where('offering_id', $session->offering_id)
             ->join('lecturers', 'lecturers.id', '=', 'teaching_allocations.lecturer_id')
             ->join('users', 'users.id', '=', 'lecturers.user_id')
-            ->orderBy('users.full_name')
-            ->value('users.full_name');
+            ->orderBy('users.full_name')->value('users.full_name');
 
         return [
+            'id' => $session->id,
             'title' => $session->title,
             'elapsed' => $session->starts_at->diffForHumans($now, true, short: true),
-            'presenter' => $presenter === null ? 'No lecturer is allocated to this session' : "{$presenter} is presenting",
-            'joined' => (string) $session->attendees,
-            'enrolled' => 'of '.$session->capacity.' enrolled joined',
+            'presenter' => $presenter === null ? 'No lecturer is allocated to this session' : 'Allocated lecturer: '.$presenter,
+            'joined' => $session->attendees.' marked present',
+            'enrolled' => 'of '.$session->capacity.' registered learners; not a connected count',
+            'meetingUrl' => $session->meeting_url,
+            'startsAt' => $session->starts_at->toIso8601String(),
+            'questionsUrl' => route('learning.questions.index', ['offering' => $session->offering_id, 'session' => $session->id], absolute: false),
         ];
-    }
-
-    /** @param  Collection<int, ClassSession>  $sessions */
-    private function recordings($sessions): array
-    {
-        return $sessions
-            ->filter(fn (ClassSession $session): bool => $session->recordingMaterial !== null)
-            ->map(function (ClassSession $session): array {
-                $material = $session->recordingMaterial;
-                $version = MaterialVersion::query()
-                    ->where('material_id', $material->id)
-                    ->orderByDesc('revision')
-                    ->first();
-
-                return [
-                    'id' => $material->id,
-                    'title' => $material->title,
-                    'course' => $session->offering?->curriculumCourse?->course?->code ?? (string) $session->offering?->external_offering_id,
-                    'date' => $session->starts_at->timezone(config('app.timezone'))->format('d M Y'),
-                    'length' => '—',
-                    'views' => '—',
-                    'transcript' => $version?->transcript,
-                    'modules' => $material->module === null ? [] : [
-                        ['id' => $material->module->id, 'title' => $material->module->title],
-                    ],
-                ];
-            })
-            ->values()
-            ->all();
-    }
-
-    private function startsLabel(CarbonImmutable $starts, CarbonImmutable $now): string
-    {
-        $label = $starts->format('H:i');
-
-        return match (true) {
-            $starts->isSameDay($now) => "Today, {$label}",
-            $starts->isSameDay($now->addDay()) => "Tomorrow, {$label}",
-            $starts->isSameDay($now->subDay()) => "Yesterday, {$label}",
-            default => $starts->format('d M Y, H:i'),
-        };
     }
 }

@@ -56,7 +56,8 @@ final class ClassroomWorkspace
                     'accepts_marks' => $s->status !== ClassStatus::Cancelled,
                     'status' => $s->status->value,
                     'mark' => $s->mark?->value,
-                    'meeting_url' => $staff || $s->status !== ClassStatus::Cancelled ? $s->meeting_url : null,
+                    'questionsUrl' => route('learning.questions.index', ['offering' => $offering->id, 'session' => $s->id], absolute: false),
+                    'meeting_url' => $s->status !== ClassStatus::Cancelled ? $s->meeting_url : null,
                     'recording_material_id' => $materials->has($s->recording_material_id)
                         ? $s->recording_material_id
                         : null,

@@ -28,6 +28,7 @@ enum NotificationCategory: string
         'result' => self::Results,
         'exam' => self::Examinations,
         'announcement' => self::Announcements,
+        'classroom' => self::Announcements,
         'admin' => self::Announcements,
         'security' => self::Security,
         'session' => self::Security,

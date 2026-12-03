@@ -4,10 +4,15 @@ import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { Textarea } from '@/components/ui/textarea';
 import { useRef, useState, type ChangeEvent } from 'react';
 import { Manuscript } from './Manuscript';
-import type { Choice, Lesson } from './contracts';
+import type { Choice } from './contracts';
+
+type ManuscriptSource = {
+    body: string | null;
+    materials: Array<{ id: string; title: string }>;
+};
 
 type ManuscriptEditorProps = {
-    lesson?: Lesson;
+    lesson?: ManuscriptSource;
     quizzes: Choice[];
 };
 

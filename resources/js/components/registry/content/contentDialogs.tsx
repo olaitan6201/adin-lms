@@ -9,6 +9,7 @@ import type {
 } from '@/types/registry/content';
 import { AccessForm } from './AccessForm';
 import { LessonForm } from './LessonForm';
+import { openManuscript } from './manuscriptDialog';
 import { ResourceForm } from './ResourceForm';
 
 const lessonFields = ['title', 'kind', 'body', 'position', 'published', 'opens_at', 'closes_at'];
@@ -100,5 +101,10 @@ export function contentDialogs({ desk, routes, modules, defaults }: Dialogs) {
         });
     }
 
-    return { openLesson, openResourceAttach, openVersions };
+    return {
+        openLesson,
+        openResourceAttach,
+        openVersions,
+        openManuscript: () => openManuscript(desk, modules),
+    };
 }

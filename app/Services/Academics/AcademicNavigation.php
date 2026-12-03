@@ -53,6 +53,7 @@ class AcademicNavigation
 
         /** @var bool $student */
         $student = $user->student()->exists();
+        $guardian = $permissions->contains(fn ($grant) => $grant->role === 'guardian');
 
         /** @var bool $calendar */
         $calendar = $student || $oversight || $institution->intersect([
@@ -92,7 +93,10 @@ class AcademicNavigation
                 $this->link('Guardian progress', 'guardian.index', $institution->contains('progress.read_approved')),
                 $this->link('Check in to class', 'student.check-in.index', $student),
                 $this->link('Downloads', 'student.downloads', $student),
-                $this->link('Notification settings', 'community.notifications.settings'),
+                $this->link(
+                    'Notification settings',
+                    $guardian ? 'guardian.settings.notifications.index' : 'community.notifications.settings',
+                ),
             ]),
         );
     }

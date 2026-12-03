@@ -117,6 +117,13 @@ export default function Notifications(desk: NotificationDesk) {
                     a channel with no delivery transport configured is shown as unavailable, and choosing one
                     takes effect only once that transport is registered here.
                 </Note>
+                {desk.context === 'guardian' && (
+                    <Note>
+                        Class schedule announcements for students who have approved your access use the
+                        Announcements category. Saving these preferences with Email on for Announcements opts
+                        you in; turn that channel off to opt out.
+                    </Note>
+                )}
                 <CategoryRows
                     categories={desk.categories}
                     draft={form.data.categories}

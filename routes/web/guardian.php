@@ -3,6 +3,7 @@
 use App\Http\Controllers\GuardianPermissionController;
 use App\Http\Controllers\GuardianProgressController;
 use App\Http\Controllers\GuardianStudentOptionsController;
+use App\Http\Controllers\Settings\NotificationSettingsController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('auth')->prefix('guardian')->name('guardian.')->group(function (): void {
@@ -18,4 +19,13 @@ Route::middleware('auth')->prefix('guardian')->name('guardian.')->group(function
     Route::get('permissions/student-options', GuardianStudentOptionsController::class)
         ->middleware('throttle:60,1')
         ->name('permissions.student-options');
+
+    Route::prefix('settings/notifications')->name('settings.notifications.')
+        ->middleware('cache.headers:private;no_store')
+        ->controller(NotificationSettingsController::class)->group(function (): void {
+            Route::get('/', 'index')->name('index');
+            Route::put('/', 'update')->middleware('throttle:20,1')->name('update');
+            Route::post('test', 'test')->middleware('throttle:6,1')->name('test');
+            Route::delete('devices', 'destroyDevices')->middleware('throttle:6,1')->name('devices.destroy');
+        });
 });

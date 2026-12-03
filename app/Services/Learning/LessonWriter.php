@@ -30,8 +30,15 @@ final class LessonWriter
                 'offering_id' => $offering->id,
                 'opens_at' => $request->date('opens_at')?->utc(),
                 'closes_at' => $request->date('closes_at')?->utc(),
-                'kind' => $request->enum('kind', LessonKind::class)->stored($request->boolean('published')),
+                'kind' => $this->kindOf($record)->stored($request->boolean('published')),
             ])->save();
         }, 3);
+    }
+
+    private function kindOf(Module $record): LessonKind
+    {
+        $base = str((string) $record->kind)->after(LessonKind::DRAFT_PREFIX)->toString();
+
+        return LessonKind::tryFrom($base) ?? LessonKind::Chapter;
     }
 }

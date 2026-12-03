@@ -47,7 +47,6 @@ final class ContentDeskWritesTest extends TestCase
 
         $this->post("/admin/content/{$this->empty->id}/lessons", [
             'title' => 'Week one seminar',
-            'kind' => 'topic',
             'published' => true,
             'position' => 1,
         ])->assertRedirect("/admin/content/{$this->empty->id}");
@@ -61,10 +60,9 @@ final class ContentDeskWritesTest extends TestCase
 
         $this->post("/admin/content/{$this->empty->id}/lessons/{$saved->id}", [
             'title' => 'Week one seminar edited',
-            'kind' => 'topic',
             'published' => false,
             'position' => 1,
         ])->assertRedirect("/admin/content/{$this->empty->id}");
-        $this->assertSame('draft:topic', $saved->fresh()->kind);
+        $this->assertSame('draft:chapter', $saved->fresh()->kind);
     }
 }

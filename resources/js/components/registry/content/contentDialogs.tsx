@@ -12,7 +12,7 @@ import { LessonForm } from './LessonForm';
 import { openManuscript } from './manuscriptDialog';
 import { ResourceForm } from './ResourceForm';
 
-const lessonFields = ['title', 'kind', 'body', 'position', 'published', 'opens_at', 'closes_at'];
+const lessonFields = ['title', 'body', 'position', 'published', 'opens_at', 'closes_at'];
 const accessFields = ['download_allowed', 'opens_at', 'closes_at'];
 
 function named(data: FormData, fields: string[]): Record<string, string> {

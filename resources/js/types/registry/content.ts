@@ -77,7 +77,6 @@ export interface ContentCounts {
 
 export interface ContentDefaults {
     position: number;
-    kinds: string[];
 }
 
 export interface ContentRoutes {

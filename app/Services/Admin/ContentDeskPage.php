@@ -2,7 +2,6 @@
 
 namespace App\Services\Admin;
 
-use App\Enums\Learning\LessonKind;
 use App\Enums\OfferingDeliveryMode;
 use App\Models\Offering;
 use App\Models\TeachingAllocation;
@@ -45,7 +44,6 @@ final class ContentDeskPage
             ],
             'defaults' => [
                 'position' => $this->lessons->nextPosition($offering),
-                'kinds' => array_map(fn (LessonKind $kind): string => $kind->value, LessonKind::cases()),
             ],
             'routes' => [
                 'page' => route('admin.content', ['offering' => $offering->id], absolute: false),

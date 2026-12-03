@@ -18,7 +18,6 @@ class ContentDeliveryTest extends LearningTestCase
         $this->get($this->base)->assertRedirect(route('login'));
         $data = [
             'title' => 'Systems',
-            'kind' => 'chapter',
             'body' => 'Discuss two examples.',
             'position' => 2,
             'published' => 0,
@@ -30,11 +29,6 @@ class ContentDeliveryTest extends LearningTestCase
             ->post($this->base.'/lessons', $data)
             ->assertSessionHasNoErrors()
             ->assertRedirect($this->base);
-        $this->post($this->base.'/lessons', [
-            ...$data,
-            'kind' => 'unknown',
-            'position' => 3,
-        ])->assertSessionHasErrors('kind');
 
         $lesson = Module::whereTitle('Systems')->sole();
         $url = $this->base.'/lessons/'.$lesson->id;

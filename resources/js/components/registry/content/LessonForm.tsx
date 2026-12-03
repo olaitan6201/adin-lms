@@ -10,14 +10,10 @@ const availability = [
 export function LessonForm({
     module,
     defaults,
-    initialKind,
 }: {
     module: ContentModule | null;
     defaults: ContentDefaults;
-    initialKind?: string;
 }) {
-    const kinds = defaults.kinds.map((kind) => ({ value: kind, label: kind }));
-
     return (
         <div className="space-y-3">
             <DeskText
@@ -25,12 +21,6 @@ export function LessonForm({
                 label="Topic title"
                 required
                 value={module?.title}
-            />
-            <DeskSelect
-                name="kind"
-                label="Lesson kind"
-                value={module?.kind ?? initialKind}
-                options={kinds}
             />
             <RichTextField
                 name="body"

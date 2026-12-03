@@ -12,6 +12,7 @@ use App\Http\Controllers\Admin\CalendarDeskController;
 use App\Http\Controllers\Admin\CbtDeskController;
 use App\Http\Controllers\Admin\ClassroomDeskController;
 use App\Http\Controllers\Admin\ClassroomOfferingOptions;
+use App\Http\Controllers\Admin\ClassroomRecordingController;
 use App\Http\Controllers\Admin\CommunicationDeskController;
 use App\Http\Controllers\Admin\ContentDeskController;
 use App\Http\Controllers\Admin\ContentUploadController;
@@ -92,6 +93,8 @@ Route::middleware(['auth', 'admin'])->group(function (): void {
             Route::prefix('classroom')->name('admin.classroom')->controller(ClassroomDeskController::class)->middleware('can:manage-delivery-links')->group(function (): void {
                 Route::get('/', 'index')->name('');
                 Route::get('offerings', ClassroomOfferingOptions::class)->middleware('throttle:60,1')->name('.offerings');
+                Route::get('offerings/{offering}/recordings', [ClassroomRecordingController::class, 'index'])->whereUuid('offering')->middleware('throttle:60,1')->name('.recordings');
+                Route::post('recordings/{material}/attach', [ClassroomRecordingController::class, 'store'])->whereUuid('material')->middleware('throttle:30,1')->name('.recordings.attach');
                 Route::post('/{session?}', 'store')->whereUuid('session')->middleware('throttle:30,1')->name('.store');
             });
             Route::prefix('communication')->name('admin.communication')->controller(CommunicationDeskController::class)->middleware('can:view-admin-communication')->group(function (): void {

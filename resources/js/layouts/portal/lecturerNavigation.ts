@@ -4,6 +4,7 @@ import {
     CalendarDays,
     ChartNoAxesCombined,
     LayoutDashboard,
+    Video,
 } from 'lucide-react';
 
 import type { NavigationGroup } from './navigationGroups';
@@ -12,6 +13,7 @@ import type { NavigationGroup } from './navigationGroups';
 export function lecturerNavigationGroups(
     dashboardHref: string,
     coursesHref: string | undefined,
+    classroomHref: string | undefined,
     calendarHref: string | undefined,
     reportsHref: string | undefined,
     notificationHref: string | undefined,
@@ -23,9 +25,14 @@ export function lecturerNavigationGroups(
         },
         {
             label: 'Teaching',
-            links: coursesHref
-                ? [{ label: 'My courses', href: coursesHref, Icon: BookOpen }]
-                : [],
+            links: [
+                ...(coursesHref
+                    ? [{ label: 'My courses', href: coursesHref, Icon: BookOpen }]
+                    : []),
+                ...(classroomHref
+                    ? [{ label: 'Live classroom', href: classroomHref, Icon: Video }]
+                    : []),
+            ],
         },
         {
             label: 'Engagement',

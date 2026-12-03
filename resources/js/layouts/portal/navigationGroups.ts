@@ -96,11 +96,13 @@ export function navigationGroups(
         '/examinations-office',
         '/lecturer/overview',
         '/lecturer/courses',
+        '/lecturer/classroom',
     ]);
     if (signedIn && lecturerHome) {
         return lecturerNavigationGroups(
             lecturerHome,
             supplied('/lecturer/courses'),
+            supplied('/lecturer/classroom'),
             supplied('/calendar'),
             routes.reports,
             supplied('/community/notification-settings'),

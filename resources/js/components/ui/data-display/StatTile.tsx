@@ -7,11 +7,24 @@ type StatProps = {
     delta?: ReactNode;
     deltaLabel?: ReactNode;
     deltaTone?: 'up' | 'down';
+    /** A neutral second figure: measured, not a movement, so it carries no trend glyph. */
+    figure?: ReactNode;
+    figureLabel?: ReactNode;
     icon?: string;
     children?: ReactNode;
 };
 
-export function StatTile({ label, value, delta, deltaLabel, deltaTone, icon, children }: StatProps) {
+export function StatTile({
+    label,
+    value,
+    delta,
+    deltaLabel,
+    deltaTone,
+    figure,
+    figureLabel,
+    icon,
+    children,
+}: StatProps) {
     return (
         <article className="kpi">
             <div>
@@ -35,6 +48,10 @@ export function StatTile({ label, value, delta, deltaLabel, deltaTone, icon, chi
                     </span>
                 )}
                 {deltaLabel && <span className="text-xs text-ink-400">{deltaLabel}</span>}
+                {figure != null && (
+                    <span className="whitespace-nowrap text-xs font-semibold text-ink-800">{figure}</span>
+                )}
+                {figureLabel != null && <span className="text-xs text-ink-400">{figureLabel}</span>}
             </div>
             {children && <div className="mt-3">{children}</div>}
         </article>

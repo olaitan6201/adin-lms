@@ -82,6 +82,8 @@ export function navigationGroups(
     const routes = document.body.dataset;
     const supplied = (path: string) => academicLinks.find(link => link.href === path)?.href;
     const registrarHome = supplied('/admin/placements');
+    const lecturerHome = supplied('/lecturer/overview');
+    const overviewHome = lecturerHome ?? home;
     const academic = academicLinks.filter(link => !(link.href in deskSections));
     const grouped = new Set([
         '/calendar',
@@ -91,12 +93,13 @@ export function navigationGroups(
         '/admin/settings/notifications',
         '/community/notification-settings',
         '/examinations-office',
+        '/lecturer/overview',
     ]);
     const groups = signedIn
         ? [
               {
                   label: 'Overview',
-                  links: home === registrarHome ? [] : [{ label: 'Dashboard', href: home, Icon: LayoutDashboard }],
+                  links: home === registrarHome ? [] : [{ label: 'Dashboard', href: overviewHome, Icon: LayoutDashboard }],
               },
               {
                   label: 'Learning',

@@ -56,6 +56,7 @@ export function Sparkline({ color, values }: Series) {
 export function AreaChart({
     labels,
     periods,
+    pointLabels,
     height,
     label,
     values,
@@ -63,7 +64,8 @@ export function AreaChart({
     unit,
 }: Series & {
     labels: readonly string[];
-    periods: readonly string[];
+    periods?: readonly string[];
+    pointLabels?: readonly string[];
     height: number;
     label: string;
     unit: string;
@@ -128,7 +130,7 @@ export function AreaChart({
                     strokeWidth="1.8"
                 >
                     <title>
-                        {monthName(periods[i])}: {values[i].toLocaleString()} {unit}
+                        {pointLabels?.[i] ?? (periods ? monthName(periods[i]) : labels[i])}: {values[i].toLocaleString()} {unit}
                     </title>
                 </circle>
             ))}

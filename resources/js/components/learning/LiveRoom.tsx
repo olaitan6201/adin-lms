@@ -5,7 +5,7 @@ import { SessionQuestionsButton } from './SessionQuestionsButton';
 
 const roomControl = 'btn btn-sm border-white/10 bg-white/10 text-white disabled:opacity-60';
 
-export function LiveRoom({ room }: { room: Room | null }) {
+export function LiveRoom({ room, openRegister }: { room: Room | null; openRegister?: () => void }) {
     const controls = room?.meeting?.embeddable
         ? `Meeting controls live inside the ${room.meeting.label} room.`
         : room?.meeting
@@ -87,13 +87,19 @@ export function LiveRoom({ room }: { room: Room | null }) {
                         </div>
                     </div>
                 </div>
-                {(room?.questionsUrl || controls) && (
+                {(room?.questionsUrl || openRegister || controls) && (
                     <div className="flex flex-wrap items-center gap-2 border-t border-white/10 px-4 py-2.5">
                         {room?.questionsUrl && (
                             <SessionQuestionsButton url={room.questionsUrl} title={room.title} className={roomControl}>
                                 <StudyIcon name="chat" className="size-4" />
                                 <span>Questions</span>
                             </SessionQuestionsButton>
+                        )}
+                        {openRegister && (
+                            <button type="button" className={roomControl} onClick={openRegister}>
+                                <StudyIcon name="clipboard" className="size-4" />
+                                <span>Register</span>
+                            </button>
                         )}
                         {controls && (
                             <span className="ml-auto text-[11.5px] text-ink-300">{controls}</span>

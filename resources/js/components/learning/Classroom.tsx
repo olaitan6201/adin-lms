@@ -33,6 +33,7 @@ export default function Classroom({ liveClasses, room, archive, save, offeringLo
     const departure = useSessionDepartureGuard(room !== null);
     const { selection, open } = panel;
     const session = selection.kind === 'details' ? liveClasses.find((row) => row.id === selection.sessionId) : undefined;
+    const liveSession = room?.id === undefined ? undefined : liveClasses.find((row) => row.id === room.id);
 
     function openDetails(sessionId: string) {
         setErrors({});
@@ -93,7 +94,10 @@ export default function Classroom({ liveClasses, room, archive, save, offeringLo
                 }
             />
             <div className="space-y-5">
-                <LiveRoom room={room} />
+                <LiveRoom
+                    room={room}
+                    openRegister={liveSession?.attendanceDataUrl ? () => openAttendance(liveSession) : undefined}
+                />
                 <SessionTable liveClasses={liveClasses} openDetails={openDetails} openSchedule={openSchedule} />
                 <Recordings archive={archive} />
                 <Note tone="sky">

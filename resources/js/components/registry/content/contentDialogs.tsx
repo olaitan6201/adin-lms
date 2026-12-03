@@ -36,15 +36,16 @@ type Dialogs = {
 
 /** The content desk editors: each keeps its unsaved inputs in the dialog and posts to its owner's route. */
 export function contentDialogs({ desk, routes, modules, defaults }: Dialogs) {
-    function openLesson(module: ContentModule | null) {
+    function openLesson(module: ContentModule | null, initialKind = 'weekly') {
         const target = module ? module.update : routes.addLesson;
+        const manuscript = module === null && initialKind === 'chapter';
 
         desk.show({
-            title: module ? `Week ${module.order} · ${module.title}` : 'Add module',
+            title: module ? `Week ${module.order} · ${module.title}` : manuscript ? 'Add chapter manuscript' : 'Add module',
             subtitle: module ? `${module.items} learning items · ${module.state}` : `Next week ${defaults.position}`,
-            submit: 'Save module',
-            message: 'Module saved',
-            body: <LessonForm module={module} defaults={defaults} />,
+            submit: manuscript ? 'Save manuscript' : 'Save module',
+            message: manuscript ? 'Chapter manuscript saved' : 'Module saved',
+            body: <LessonForm module={module} defaults={defaults} initialKind={initialKind} />,
             save: (data) => router.post(target, named(data, lessonFields), { preserveScroll: true }),
         });
     }

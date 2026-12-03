@@ -17,6 +17,7 @@ class DatabaseSeeder extends Seeder
         $this->call(AuthoritySeeder::class);
         if (app()->environment('local', 'testing')) {
             $this->call(DemoCampusSeeder::class);
+            $this->call(DemoOutcomeMappingSeeder::class);
             $this->call(DemoStaffAuthoritySeeder::class);
             $this->call(DemoAccountSeeder::class);
             $this->call(DemoTeachingWeekSeeder::class);

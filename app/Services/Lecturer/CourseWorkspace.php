@@ -1,0 +1,105 @@
+<?php
+
+namespace App\Services\Lecturer;
+
+use App\Enums\EnrolmentStatus;
+use App\Enums\OfferingDeliveryMode;
+use App\Models\Offering;
+
+/**
+ * Everything the lecturer course workspace renders for one allocated offering, composed from the
+ * same reads the register and learner surfaces use.
+ */
+final class CourseWorkspace
+{
+    public function __construct(
+        private readonly WorkspaceOverview $overview,
+        private readonly WorkspaceContent $content,
+        private readonly WorkspaceAssignments $assignments,
+        private readonly WorkspaceGradebook $gradebook,
+        private readonly WorkspaceAttendance $attendance,
+    ) {}
+
+    /** @return array<string, mixed> */
+    public function build(Offering $offering): array
+    {
+        $offering->loadMissing(['curriculumCourse.course', 'semester.session']);
+
+        $modules = $this->content->lessons($offering);
+        $resources = $this->content->resources($offering);
+        $assignments = $this->assignments->rows($offering);
+        $learners = $this->learners($offering);
+        $attendance = $this->attendance->build($offering);
+
+        return [
+            'header' => $this->header($offering, $learners, $modules),
+            'counts' => [
+                'content' => count($modules),
+                'resources' => count($resources),
+                'assignments' => count($assignments),
+            ],
+            'overview' => $this->overview->build($offering, $learners, $modules, $resources, $assignments, $attendance['percentage']),
+            'content' => $modules,
+            'resources' => $resources,
+            'assignments' => $assignments,
+            'gradebook' => $this->gradebook->build($offering),
+            'attendance' => $attendance,
+            'discussion' => [
+                'title' => 'Course forum',
+                'copy' => 'Threads, announcements and messages for this course live in the course forum.',
+                'href' => route('community.board', $offering, false),
+            ],
+            'note' => 'Students see only what is published for their course. Draft modules, unpublished assignments and unreleased scores stay invisible to them.',
+        ];
+    }
+
+    private function learners(Offering $offering): int
+    {
+        return $offering->enrolments()->where('status', EnrolmentStatus::Registered->value)->count();
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $modules
+     * @return array{eyebrow: string, title: string, meta: list<string>}
+     */
+    private function header(Offering $offering, int $learners, array $modules): array
+    {
+        $code = $offering->curriculumCourse?->course?->code ?? $offering->external_offering_id ?? 'Course';
+        $term = $this->term($offering);
+        $published = count(array_filter($modules, fn (array $module): bool => $module['published']));
+        $meta = [];
+
+        if ($mode = $this->mode($offering->delivery_mode)) {
+            $meta[] = $mode;
+        }
+
+        $meta[] = $learners.' '.($learners === 1 ? 'student' : 'students');
+        $meta[] = $published.' of '.count($modules).' modules published';
+
+        return [
+            'eyebrow' => $term === null ? $code : $code.' · '.$term,
+            'title' => $offering->curriculumCourse?->title ?? 'Course title pending',
+            'meta' => $meta,
+        ];
+    }
+
+    private function term(Offering $offering): ?string
+    {
+        $semester = $offering->semester;
+        if ($semester?->session === null) {
+            return null;
+        }
+
+        return $semester->session->label.' · Semester '.$semester->position;
+    }
+
+    private function mode(?string $value): ?string
+    {
+        return match ($value) {
+            OfferingDeliveryMode::Online->value => 'Online',
+            OfferingDeliveryMode::Blended->value => 'Blended',
+            OfferingDeliveryMode::FaceToFace->value => 'Face to face',
+            default => null,
+        };
+    }
+}

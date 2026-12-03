@@ -10,11 +10,13 @@ export function ResourceTable({
     limitMib,
     onOpen,
     lead,
+    empty,
 }: {
     resources: ContentResource[];
     limitMib: number | null;
     onOpen: (resource: ContentResource) => void;
     lead?: ReactNode;
+    empty?: ReactNode;
 }) {
     return (
         <Records
@@ -22,6 +24,7 @@ export function ResourceTable({
             title="Resources"
             subtitle="Files, links and embeds attached to the course with their access rule"
             rowKeys={resources.map((resource) => resource.id)}
+            empty={empty}
             actions={
                 limitMib !== null && <Badge tone="slate">{`Upload limit ${limitMib} MiB`}</Badge>
             }

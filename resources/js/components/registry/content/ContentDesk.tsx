@@ -1,14 +1,15 @@
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { Register, useDesk } from '@/components/registry/Desk';
 import { Action } from '@/components/ui/controls/Action';
 import { Note } from '@/components/ui/feedback/Note';
 import type { ContentDeskData, ContentModule } from '@/types/registry/content';
 import { contentDialogs } from './contentDialogs';
+import { contentTabs, readContentQuery, writeContentQuery, type ContentTab } from './contentQuery';
 import { ModuleTable } from './ModuleTable';
+import { ResourceFilters } from './ResourceFilters';
 import { ResourceTable } from './ResourceTable';
 import { ChecklistPanel } from './ChecklistPanel';
-import { MaterialDropzone } from './MaterialDropzone';
-import { UploadAllowListPanel } from './UploadAllowListPanel';
+import { UploadRejectionsPanel } from './UploadRejectionsPanel';
 import type { UploadAllowListState } from './uploadAllowList';
 
 type ContentDeskProps = ContentDeskData & { uploads: UploadAllowListState };
@@ -23,9 +24,22 @@ export function ContentDesk({
     uploads,
 }: ContentDeskProps) {
     const desk = useDesk();
-    const [tab, setTab] = useState(0);
+    const [tab, setTab] = useState<ContentTab>(() => readContentQuery().tab);
+    const [moduleFilter, setModuleFilter] = useState(() => readContentQuery().module);
+    const [accessFilter, setAccessFilter] = useState(() => readContentQuery().access);
     const dialogs = contentDialogs({ desk, routes, defaults });
     const limitMib = uploads.payload?.sizeLimitMib ?? null;
+    const narrowed = moduleFilter !== '' || accessFilter !== '';
+
+    const shown = resources.filter(
+        (resource) =>
+            (moduleFilter === '' || resource.module === moduleFilter) &&
+            (accessFilter === '' || resource.state === accessFilter),
+    );
+
+    function remember(next: { tab: ContentTab; module: string; access: string }) {
+        writeContentQuery(next);
+    }
 
     function addLesson() {
         dialogs.openLesson(null);
@@ -35,15 +49,33 @@ export function ContentDesk({
         dialogs.openResourceAttach(module);
     }
 
-    function resourceTable(lead?: ReactNode) {
-        return (
-            <ResourceTable
-                resources={resources}
-                limitMib={limitMib}
-                onOpen={dialogs.openVersions}
-                lead={lead}
-            />
-        );
+    function selectTab(index: number) {
+        const next = contentTabs[index] ?? 'modules';
+        setTab(next);
+        remember({ tab: next, module: moduleFilter, access: accessFilter });
+    }
+
+    function viewResources(module: ContentModule) {
+        setModuleFilter(module.id);
+        setAccessFilter('');
+        setTab('resources');
+        remember({ tab: 'resources', module: module.id, access: '' });
+    }
+
+    function chooseModule(value: string) {
+        setModuleFilter(value);
+        remember({ tab, module: value, access: accessFilter });
+    }
+
+    function chooseAccess(value: string) {
+        setAccessFilter(value);
+        remember({ tab, module: moduleFilter, access: value });
+    }
+
+    function clearFilters() {
+        setModuleFilter('');
+        setAccessFilter('');
+        remember({ tab, module: '', access: '' });
     }
 
     return (
@@ -51,9 +83,9 @@ export function ContentDesk({
             eyebrow="Content"
             title="Content library"
             description="Weekly modules, chapter manuscripts and the resources attached to them, with versioning and access control."
-            tabs={[['Modules and resources'], ['Resource register'], ['Authoring checklist']]}
-            active={tab}
-            select={setTab}
+            tabs={[['Modules'], ['Resource register'], ['Authoring checklist']]}
+            active={contentTabs.indexOf(tab)}
+            select={selectTab}
             actions={
                 <Action icon="chart" href={routes.report}>
                     Content report
@@ -61,33 +93,39 @@ export function ContentDesk({
             }
             overlay={desk.overlay}
         >
-            {tab === 0 && (
+            {tab === 'modules' && (
+                <ModuleTable
+                    reference={offering.reference}
+                    modules={modules}
+                    onAdd={addLesson}
+                    onEdit={dialogs.openLesson}
+                    onUpload={attachResource}
+                    onManuscript={dialogs.openManuscript}
+                    onViewResources={viewResources}
+                />
+            )}
+            {tab === 'resources' && (
                 <>
-                    <ModuleTable
-                        reference={offering.reference}
-                        modules={modules}
-                        onAdd={addLesson}
-                        onEdit={dialogs.openLesson}
-                        onUpload={attachResource}
-                        onManuscript={dialogs.openManuscript}
+                    <ResourceTable
+                        resources={shown}
+                        limitMib={limitMib}
+                        onOpen={dialogs.openVersions}
+                        empty={narrowed ? 'No resource matches these filters.' : undefined}
+                        lead={
+                            <ResourceFilters
+                                modules={modules}
+                                module={moduleFilter}
+                                access={accessFilter}
+                                onModule={chooseModule}
+                                onAccess={chooseAccess}
+                                onClear={clearFilters}
+                            />
+                        }
                     />
-                    {resourceTable()}
+                    <UploadRejectionsPanel state={uploads} />
                 </>
             )}
-            {tab === 1 && (
-                <>
-                    {resourceTable(
-                        <MaterialDropzone lessons={modules} lessonHref={routes.lessons} state={uploads} />,
-                    )}
-                    <UploadAllowListPanel state={uploads} />
-                </>
-            )}
-            {tab === 2 && (
-                <>
-                    <ChecklistPanel checks={checks} />
-                    <UploadAllowListPanel state={uploads} />
-                </>
-            )}
+            {tab === 'checklist' && <ChecklistPanel checks={checks} />}
             <Note tone="sky">
                 Resource access can be scheduled by week and restricted by delivery mode. Replacing a file keeps the previous
                 version available for audit and for students who downloaded it.

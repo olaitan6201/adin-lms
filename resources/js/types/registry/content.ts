@@ -51,6 +51,7 @@ export interface ContentResource {
     id: string;
     title: string;
     lesson: string;
+    module: string;
     type: string;
     size: string | null;
     updated: string | null;

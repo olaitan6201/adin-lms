@@ -10,6 +10,7 @@ export function ModuleTable({
     onEdit,
     onUpload,
     onManuscript,
+    onViewResources,
 }: {
     reference: string;
     modules: ContentModule[];
@@ -17,12 +18,14 @@ export function ModuleTable({
     onEdit: (module: ContentModule) => void;
     onUpload: (module: ContentModule) => void;
     onManuscript: (module: ContentModule) => void;
+    onViewResources: (module: ContentModule) => void;
 }) {
     const items = modules.reduce((total, module) => total + module.items, 0);
     const subtitle = `${reference} · ${modules.length} ${modules.length === 1 ? 'module' : 'modules'} · ${items} learning ${items === 1 ? 'item' : 'items'}`;
 
     function rowActions(module: ContentModule): ActionItem[] {
         return [
+            { label: 'View resources', icon: 'library', onSelect: () => onViewResources(module) },
             { label: 'Manuscript', icon: 'document', onSelect: () => onManuscript(module) },
             { label: 'Edit', icon: 'edit', onSelect: () => onEdit(module) },
             { label: 'Upload resource', icon: 'upload', onSelect: () => onUpload(module) },

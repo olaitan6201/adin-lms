@@ -8,7 +8,6 @@ import { Table } from '@/components/ui/data-display/Table';
 import { AcceptedTypes, ValidationChecks } from './AllowListCells';
 import { AllowListEditor } from './AllowListEditor';
 import { ALLOW_LIST_HEAD, AllowListFallback } from './AllowListFallback';
-import { UploadRejections } from './UploadRejections';
 import { allowListErrors, saveBody } from './uploadRules';
 import type { DraftGroup, UploadAllowListState } from './uploadAllowList';
 
@@ -99,7 +98,6 @@ export function UploadAllowListPanel({ state }: { state: UploadAllowListState })
                 as a security event. Executable types are never accepted, and one material file stops at{' '}
                 {payload.sizeLimitMib} MiB.
             </p>
-            <UploadRejections rejections={payload.rejections} />
         </Card>
     );
 }

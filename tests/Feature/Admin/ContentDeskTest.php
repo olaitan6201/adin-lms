@@ -68,6 +68,7 @@ final class ContentDeskTest extends TestCase
                 ->where('modules.0.materials', "/admin/content/{$this->offering->id}/{$this->lesson->id}/materials")
                 ->where('resources.0.title', 'First reading')
                 ->where('resources.0.lesson', 'Getting started: Introduction to Computing')
+                ->where('resources.0.module', $this->lesson->id)
                 ->where('resources.0.type', 'Text')
                 ->where('resources.0.version', 'v1')
                 ->where('resources.0.revisions', 1)

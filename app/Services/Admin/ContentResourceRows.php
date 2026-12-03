@@ -29,6 +29,7 @@ final class ContentResourceRows
                 'id' => $material->id,
                 'title' => $material->title,
                 'lesson' => $material->module->title,
+                'module' => $material->module_id,
                 'type' => $this->type($latest),
                 'size' => $latest?->file ? Number::fileSize((int) $latest->file->size_bytes) : null,
                 'updated' => $latest?->created_at->timezone(config('app.timezone'))->format('d M Y'),

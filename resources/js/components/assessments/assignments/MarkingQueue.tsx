@@ -1,7 +1,10 @@
+import type { ChangeEvent } from 'react';
+import { Icon } from '@/components/icons/Icon';
 import { Action } from '@/components/ui/controls/Action';
 import { Badge } from '@/components/ui/data-display/Badge';
 import { Card } from '@/components/ui/layout/Card';
 import { Table } from '@/components/ui/data-display/Table';
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import type { DeskSubmission } from '@/types/assessments/assignments';
 import { RecordName } from '../RecordDetails';
 import { exportSheet } from '@/lib/csv';
@@ -13,15 +16,25 @@ function isMarked(submission: DeskSubmission) {
 export function MarkingQueue({
     rows,
     awaiting,
+    assignments,
     filter = null,
+    changeFilter,
     open,
 }: {
     rows: DeskSubmission[];
     awaiting: number;
+    assignments: readonly { id: string; title: string }[];
     filter?: { id: string; title: string } | null;
+    changeFilter: (next: { id: string; title: string } | null) => void;
     open: (row: DeskSubmission) => void;
 }) {
     const shown = filter === null ? rows : rows.filter((row) => row.assignmentId === filter.id);
+    const titles = new Map(assignments.map((assignment) => [assignment.id, assignment.title]));
+
+    function chooseAssignment(event: ChangeEvent<HTMLSelectElement>) {
+        const chosen = assignments.find((assignment) => assignment.id === event.target.value);
+        changeFilter(chosen ? { id: chosen.id, title: chosen.title } : null);
+    }
 
     function downloadQueue() {
         exportSheet(
@@ -41,8 +54,26 @@ export function MarkingQueue({
             }
             actions={
                 <>
+                    <span className="inline-flex items-center gap-2">
+                        <Icon name="filter" className="h-4 w-4 text-ink-500" />
+                        <NativeSelect
+                            size="sm"
+                            aria-label="Filter by assignment"
+                            value={filter?.id ?? ''}
+                            onChange={chooseAssignment}
+                        >
+                            <NativeSelectOption value="">All assignments</NativeSelectOption>
+                            {assignments.map((assignment) => (
+                                <NativeSelectOption key={assignment.id} value={assignment.id}>
+                                    {assignment.title}
+                                </NativeSelectOption>
+                            ))}
+                        </NativeSelect>
+                    </span>
                     <Badge tone={filter === null ? 'amber' : 'slate'}>
-                        {filter === null ? `${awaiting} awaiting` : `${shown.length} submissions shown`}
+                        {filter === null
+                            ? `${awaiting} awaiting`
+                            : `${shown.length} ${shown.length === 1 ? 'submission' : 'submissions'} shown`}
                     </Badge>
                     <Action
                         icon="sheet"
@@ -55,7 +86,7 @@ export function MarkingQueue({
             }
         >
             <Table
-                columns={['Student', 'Submitted', 'Timing', 'Status', 'Score', '']}
+                columns={['Student', 'Assignment', 'Submitted', 'Timing', 'Status', 'Score', '']}
                 empty={
                     filter === null
                         ? 'No submissions are awaiting marking.'
@@ -64,6 +95,9 @@ export function MarkingQueue({
                 rowKeys={shown.map((script) => script.id)}
                 rows={shown.map((r) => [
                     <RecordName key="student" name={r.student} meta={r.matric} />,
+                    <span key="assignment" className="text-[13px] text-ink-600">
+                        {titles.get(r.assignmentId) ?? 'Not recorded'}
+                    </span>,
                     <span key="submitted" className="text-[13px] text-ink-600">
                         {r.submitted}
                     </span>,

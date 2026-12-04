@@ -96,7 +96,9 @@ export function AssignmentDesk({
                 <MarkingQueue
                     rows={queue}
                     awaiting={awaiting}
+                    assignments={assignments}
                     filter={filter}
+                    changeFilter={setFilter}
                     open={(row) => setMark(row as DeskSubmission)}
                 />
             )}
@@ -120,6 +122,7 @@ export function AssignmentDesk({
                 <AssignmentMarking
                     key={mark.id}
                     row={mark}
+                    assignment={assignments.find((entry) => entry.id === mark.assignmentId)?.title ?? null}
                     close={() => setMark(undefined)}
                 />
             )}

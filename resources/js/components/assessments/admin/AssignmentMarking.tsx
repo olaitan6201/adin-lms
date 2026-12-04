@@ -10,7 +10,15 @@ import { RubricMarking } from '../assignments/RubricMarking';
 import { SubmittedWorkCard } from '../assignments/SubmittedWorkCard';
 import type { DeskSubmission } from '@/types/assessments/assignments';
 
-export function AssignmentMarking({ row, close }: { row: DeskSubmission; close: () => void }) {
+export function AssignmentMarking({
+    row,
+    assignment,
+    close,
+}: {
+    row: DeskSubmission;
+    assignment: string | null;
+    close: () => void;
+}) {
     const { notify } = useWorkspaceOverlays();
     const rubric = row.rubric ?? [];
     const [levels, setLevels] = useState<Record<string, string>>({});
@@ -59,7 +67,11 @@ export function AssignmentMarking({ row, close }: { row: DeskSubmission; close: 
     return (
         <Drawer
             title={row.student}
-            subtitle={`${row.matric} · submitted ${row.submitted}`}
+            subtitle={
+                assignment === null
+                    ? `${row.matric} · submitted ${row.submitted}`
+                    : `${assignment} · ${row.matric} · submitted ${row.submitted}`
+            }
             icon="document"
             monoSubtitle
             close={close}

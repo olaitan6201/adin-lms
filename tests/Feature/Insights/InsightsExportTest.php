@@ -43,6 +43,8 @@ final class InsightsExportTest extends InsightCase
         $this->post(route('learning.revisions.store', [$course, $lesson]), [
             'title' => 'Report reading', 'body' => 'Read this before class.', 'download_allowed' => false,
         ])->assertSessionHasNoErrors()->assertRedirect();
+        $officer = $this->loginAs('officer');
+        $this->artisan('authority:grant', ['user' => $officer->id, 'role' => 'examination_officer', 'scope' => 'institution'])->assertSuccessful();
         $this->post("/courses/$course->id/assessments", ['rounding' => 'half_up',
             'items' => [['kind' => 'manual', 'title' => 'Portfolio', 'weight' => 100, 'maximum' => 10]],
             'boundaries' => [['minimum' => 0, 'grade' => 'RESULT-MERIT']],
@@ -57,8 +59,7 @@ final class InsightsExportTest extends InsightCase
         $this->post("/gradebooks/$item->gradebook_id/compute/$member->id")->assertRedirect();
         $grade = Grade::where('enrolment_id', $member->id)->sole();
         $review = "/grades/$grade->id/review";
-        $officer = $this->loginAs('officer');
-        $this->artisan('authority:grant', ['user' => $officer->id, 'role' => 'examination_officer', 'scope' => 'institution'])->assertSuccessful();
+        $this->loginAs('officer');
         $this->post($review, ['decision' => 'approve', 'reason' => 'Checked'])->assertRedirect();
         $query = '?offering='.$course->id;
         $download = function () use ($query): array {

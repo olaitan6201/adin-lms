@@ -45,7 +45,7 @@ class GradeDeliveryTest extends AssessmentCase
 
     public function test_weight_validation_published_boundary_and_regrade_evidence(): void
     {
-        $this->as($this->marker)->post($this->desk, [
+        $this->as($this->officer)->post($this->desk, [
             'rounding' => 'half_up',
             'items' => [[
                 'kind' => 'manual',

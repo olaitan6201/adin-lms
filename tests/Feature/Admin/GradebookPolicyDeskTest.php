@@ -11,7 +11,7 @@ class GradebookPolicyDeskTest extends AssessmentCase
 {
     public function test_officer_reads_the_editable_configuration_from_the_desk(): void
     {
-        $this->as($this->marker)->post($this->desk, [
+        $this->as($this->officer)->post($this->desk, [
             'rounding' => 'half_up',
             'boundaries' => [['minimum' => '0', 'grade' => 'F'], ['minimum' => '75', 'grade' => 'A']],
             'items' => [$this->essay()],

@@ -21,7 +21,7 @@ trait BuildsAssignmentDesk
 {
     protected function configuredAssignment(): Assignment
     {
-        $this->as($this->marker)->post($this->desk, [
+        $this->as($this->officer)->post($this->desk, [
             'rounding' => 'half_up',
             'boundaries' => [['minimum' => '0', 'grade' => 'F'], ['minimum' => '70', 'grade' => 'A']],
             'items' => [['title' => 'Essay', 'kind' => 'assignment', 'weight' => '100', 'maximum' => '10']],

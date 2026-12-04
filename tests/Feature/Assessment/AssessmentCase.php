@@ -67,11 +67,12 @@ abstract class AssessmentCase extends TestCase
             'weight' => 100 / count($kinds),
             'maximum' => '10',
         ], $kinds);
-        $this->as($this->marker)->post($this->desk, [
+        $this->as($this->officer)->post($this->desk, [
             'rounding' => 'half_up',
             'items' => $items,
             'boundaries' => [['minimum' => '0', 'grade' => 'F'], ['minimum' => '75', 'grade' => 'A']],
         ])->assertSessionHasNoErrors()->assertRedirect();
+        $this->as($this->marker);
         $this->assertSame(count($items), AssessmentItem::count());
     }
 }

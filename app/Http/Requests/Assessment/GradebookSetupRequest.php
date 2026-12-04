@@ -6,6 +6,7 @@ use App\Enums\Assessment\ItemKind;
 use App\Enums\Assessment\RoundingRule;
 use App\Models\Gradebook;
 use App\Models\Offering;
+use App\Policies\AssessmentItemPolicy;
 use App\Services\Assessment\AssessmentPolicy;
 use App\Services\Assessment\ComponentPresets;
 use App\Services\Assessment\GradebookPolicyAccess;
@@ -17,12 +18,17 @@ use Illuminate\Validation\Validator;
 
 class GradebookSetupRequest extends FormRequest
 {
-    public function authorize(GradebookPolicyAccess $access): bool
+    public function authorize(GradebookPolicyAccess $access, AssessmentItemPolicy $items): bool
     {
         $offering = $this->route('offering');
+        if (! $offering instanceof Offering
+            || ! $access->allows($this->user(), $offering, Gradebook::where('offering_id', $offering->id)->first())) {
+            return false;
+        }
 
-        return $offering instanceof Offering
-            && $access->allows($this->user(), $offering, Gradebook::where('offering_id', $offering->id)->first());
+        $user = $this->user();
+
+        return $user !== null && ($items->examOfficer($user) || $this->has('components'));
     }
 
     public function rules(): array

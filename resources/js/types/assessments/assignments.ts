@@ -97,6 +97,11 @@ export interface DeskAssignment extends Assignment {
 }
 
 export interface DeskSubmission extends Submission {
+    attempt: number;
+    attempts: number;
+    receipt: boolean;
+    fileId: string | null;
+    download: string | null;
     maximum: number;
     rubric: RubricCriterion[];
     mark: string;

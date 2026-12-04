@@ -49,7 +49,7 @@ export function OverviewTab({
                     ) : (
                         <ul className="divide-y divide-ink-100">
                             {attention.map((item) => (
-                                <AttentionRow key={`${item.tab}-${item.title}`} item={item} onOpen={onOpenTab} />
+                                <AttentionRow key={item.title} item={item} onOpen={onOpenTab} />
                             ))}
                         </ul>
                     )}

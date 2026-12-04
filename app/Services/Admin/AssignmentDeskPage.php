@@ -5,40 +5,56 @@ namespace App\Services\Admin;
 use App\Enums\Assessment\AssessmentWindow;
 use App\Http\Requests\Assessment\AssessmentUpload;
 use App\Models\Assignment;
+use App\Models\Offering;
+use App\Models\SubmissionVersion;
 use App\Services\Assessment\DeskFiles;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
 /**
- * Admin assignment desk reads: every configured assignment with its submission and marking standing.
+ * Assignment desk reads: every configured assignment with its submission and marking standing.
+ * Passing an offering narrows the read to that course and emits the lecturer URLs; without one the
+ * read stays institution-wide and emits the admin URLs.
  */
 final class AssignmentDeskPage
 {
     public function __construct(private AssignmentMarkingQueue $marking) {}
 
     /** @return array<string, mixed> */
-    public function read(): array
+    public function read(?Offering $offering = null): array
     {
-        $assignments = $this->assignments();
-        $queue = $this->marking->build($assignments);
+        $assignments = $this->assignments($offering);
+        $queue = $this->marking->build($assignments, $this->markUrl($offering));
 
         return [
             'assignments' => $assignments
-                ->map(fn (Assignment $assignment): array => $this->row($assignment, $queue['stats'][$assignment->id]))
+                ->map(fn (Assignment $assignment): array => $this->row($assignment, $queue['stats'][$assignment->id], $offering))
                 ->all(),
             'queue' => $queue['rows'],
             'awaiting' => count($queue['rows']),
             'defaults' => $this->defaults($assignments->last()),
             'formats' => AssessmentUpload::FORMATS,
-            'itemLookup' => route('admin.assignments.items', absolute: false),
-            'store' => route('admin.assignments.store', absolute: false),
+            'itemLookup' => $offering === null
+                ? route('admin.assignments.items', absolute: false)
+                : route('lecturer.courses.assignments.items', ['offering' => $offering->id], absolute: false),
+            'store' => $offering === null
+                ? route('admin.assignments.store', absolute: false)
+                : route('lecturer.courses.assignments.store', ['offering' => $offering->id], absolute: false),
         ];
     }
 
     /** @return Collection<int, Assignment> */
-    private function assignments(): Collection
+    private function assignments(?Offering $offering): Collection
     {
         return Assignment::query()
+            ->when(
+                $offering !== null,
+                fn (Builder $query) => $query->whereHas(
+                    'item.gradebook',
+                    fn (Builder $gradebook) => $gradebook->where('offering_id', $offering->id),
+                ),
+            )
             ->with([
                 'item.gradebook.offering:id,external_offering_id,curriculum_course_id',
                 'item.gradebook.offering.curriculumCourse:id,title,course_id',
@@ -49,11 +65,24 @@ final class AssignmentDeskPage
             ->get();
     }
 
+    private function markUrl(?Offering $offering): ?\Closure
+    {
+        if ($offering === null) {
+            return null;
+        }
+
+        return fn (SubmissionVersion $version): string => route(
+            'lecturer.courses.assignments.mark',
+            ['offering' => $offering->id, 'version' => $version->id],
+            absolute: false,
+        );
+    }
+
     /**
      * @param  array{submissions: int, late: int, marked: int, total: int}  $standing
      * @return array<string, mixed>
      */
-    private function row(Assignment $assignment, array $standing): array
+    private function row(Assignment $assignment, array $standing, ?Offering $scope): array
     {
         $item = $assignment->item;
         $offering = $item->gradebook->offering;
@@ -85,7 +114,13 @@ final class AssignmentDeskPage
             'allowLate' => (bool) ($assignment->late_policy['allow'] ?? false),
             'maximum' => (float) $item->maximum_score,
             'rubric' => $item->rubric['criteria'] ?? [],
-            'update' => route('admin.assignments.update', ['assignment' => $assignment->id], absolute: false),
+            'update' => $scope === null
+                ? route('admin.assignments.update', ['assignment' => $assignment->id], absolute: false)
+                : route(
+                    'lecturer.courses.assignments.update',
+                    ['offering' => $scope->id, 'assignment' => $assignment->id],
+                    absolute: false,
+                ),
         ];
     }
 

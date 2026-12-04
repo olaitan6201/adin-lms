@@ -4,6 +4,8 @@ use App\Http\Controllers\Lecturer\AllocationRequestController;
 use App\Http\Controllers\Lecturer\ClassroomAttendanceController;
 use App\Http\Controllers\Lecturer\ClassroomController;
 use App\Http\Controllers\Lecturer\ClassroomLookupController;
+use App\Http\Controllers\Lecturer\CourseAssignmentsController;
+use App\Http\Controllers\Lecturer\CourseAssignmentsPickerController;
 use App\Http\Controllers\Lecturer\CourseContentController;
 use App\Http\Controllers\Lecturer\CourseRosterController;
 use App\Http\Controllers\Lecturer\CoursesController;
@@ -26,6 +28,35 @@ Route::middleware(['auth', 'lecturer'])->prefix('lecturer')->name('lecturer.')->
         ->whereUuid('offering')
         ->middleware('cache.headers:private;no_store')
         ->name('courses.roster');
+    Route::get('assignments', CourseAssignmentsPickerController::class)
+        ->middleware('cache.headers:private;no_store')
+        ->name('assignments.pick');
+
+    Route::prefix('courses/{offering}/assignments')
+        ->name('courses.assignments.')
+        ->controller(CourseAssignmentsController::class)
+        ->group(function (): void {
+            Route::get('/', 'index')
+                ->whereUuid('offering')
+                ->middleware('cache.headers:private;no_store')
+                ->name('index');
+            Route::get('items', 'items')
+                ->whereUuid('offering')
+                ->middleware('throttle:60,1')
+                ->name('items');
+            Route::post('/', 'store')
+                ->whereUuid('offering')
+                ->middleware('throttle:30,1')
+                ->name('store');
+            Route::match(['put', 'patch'], '{assignment}', 'update')
+                ->whereUuid(['offering', 'assignment'])
+                ->middleware('throttle:30,1')
+                ->name('update');
+            Route::post('marks/{version}', 'mark')
+                ->whereUuid(['offering', 'version'])
+                ->middleware('throttle:30,1')
+                ->name('mark');
+        });
 
     Route::prefix('courses/{offering}')->name('courses.')->controller(CourseContentController::class)->group(function (): void {
         Route::get('lessons/{lesson}', 'lesson')

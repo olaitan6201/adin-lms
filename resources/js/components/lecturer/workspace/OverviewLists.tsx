@@ -1,7 +1,7 @@
 import { Icon } from '@/components/icons/Icon';
 import { Progress } from '@/components/registry/RecordMeasures';
 import { Action } from '@/components/ui/controls/Action';
-import type { WorkspaceOverview, WorkspaceTabId } from '@/types/lecturer/workspace';
+import type { WorkspaceAttention, WorkspaceOverview, WorkspaceTabId } from '@/types/lecturer/workspace';
 
 const TONE_CLASSES = { amber: 'text-amber-600', rose: 'text-rose-600' } as const;
 
@@ -38,7 +38,7 @@ export function AttentionRow({
     item,
     onOpen,
 }: {
-    item: WorkspaceOverview['attention'][number];
+    item: WorkspaceAttention;
     onOpen: (tab: WorkspaceTabId) => void;
 }) {
     return (
@@ -50,9 +50,15 @@ export function AttentionRow({
                 <span className="block text-[13.5px] font-medium text-ink-800">{item.title}</span>
                 <span className="mt-0.5 block text-xs text-ink-500">{item.meta}</span>
             </span>
-            <Action size="sm" onClick={() => onOpen(item.tab)}>
-                Open
-            </Action>
+            {'href' in item ? (
+                <Action size="sm" href={item.href}>
+                    Open
+                </Action>
+            ) : (
+                <Action size="sm" onClick={() => onOpen(item.tab)}>
+                    Open
+                </Action>
+            )}
         </li>
     );
 }

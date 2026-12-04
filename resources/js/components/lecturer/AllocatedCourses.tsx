@@ -39,10 +39,6 @@ function modeCell(mode: string | null): ReactNode {
 }
 
 function actionCell(row: LecturerCourseListRow): ReactNode {
-    if (row.openHref === null && row.classroomHref === null) {
-        return null;
-    }
-
     return (
         <div className="flex justify-end gap-1.5">
             {row.classroomHref !== null && (
@@ -55,6 +51,9 @@ function actionCell(row: LecturerCourseListRow): ReactNode {
                     Workspace
                 </Action>
             )}
+            <Action size="sm" href={row.assignmentsHref} aria-label={`Open assignments for ${row.code}`}>
+                Assignments
+            </Action>
         </div>
     );
 }

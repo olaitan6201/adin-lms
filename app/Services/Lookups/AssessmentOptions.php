@@ -17,9 +17,9 @@ final class AssessmentOptions
     /**
      * @return list<array{value: string, label: string, description: string|null}>
      */
-    public function assignmentItems(string $query): array
+    public function assignmentItems(string $query, ?string $offeringId = null): array
     {
-        return $this->deskItems(ItemKind::Assignment, 'assignments', $query);
+        return $this->deskItems(ItemKind::Assignment, 'assignments', $query, $offeringId);
     }
 
     /**
@@ -79,12 +79,21 @@ final class AssessmentOptions
     }
 
     /**
+     * Naming an offering narrows the desk lookup to the items whose gradebook belongs to that course.
+     *
      * @return list<array{value: string, label: string, description: string|null}>
      */
-    private function deskItems(ItemKind $kind, string $settingsTable, string $query): array
+    private function deskItems(ItemKind $kind, string $settingsTable, string $query, ?string $offeringId = null): array
     {
         return AssessmentItem::query()
             ->where('kind', $kind->value)
+            ->when(
+                $offeringId !== null,
+                fn (Builder $builder) => $builder->whereHas(
+                    'gradebook',
+                    fn (Builder $gradebook) => $gradebook->where('offering_id', $offeringId),
+                ),
+            )
             ->whereNotExists(fn ($builder) => $builder->selectRaw('1')
                 ->from($settingsTable)
                 ->whereColumn($settingsTable.'.item_id', 'assessment_items.id'))

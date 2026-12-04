@@ -68,6 +68,8 @@ export type LecturerGradebookWeight = {
     kind: string;
     weight: string;
     maximum: string;
+    /** How many component items this row aggregates; absent on a single item. */
+    members?: number;
     criteria: LecturerGradebookCriterion[];
 };
 
@@ -91,9 +93,23 @@ export type LecturerGradebookCapabilities = {
     publish: boolean;
 };
 
+export type LecturerGradebookComponentPreset = {
+    key: string;
+    title: string;
+    weight: string;
+};
+
+/** The five components a lecturer enables, with the officer-owned scale they would be marked on. */
+export type LecturerGradebookSetup = {
+    components: LecturerGradebookComponentPreset[];
+    boundaries: LecturerGradebookBoundary[];
+};
+
 export type LecturerGradebookRoutes = {
     publish: string;
     import: string;
+    /** Activation endpoint while no gradebook exists; null once one is recorded. */
+    activate: string | null;
 };
 
 export type LecturerGradebookData = {
@@ -102,6 +118,7 @@ export type LecturerGradebookData = {
     policy: LecturerGradebookPolicy | null;
     history: GradebookHistoryEntry[];
     release: GradebookRelease | null;
+    setup: LecturerGradebookSetup | null;
     capabilities: LecturerGradebookCapabilities;
     routes: LecturerGradebookRoutes;
     /** Course workspace that opened this desk. */

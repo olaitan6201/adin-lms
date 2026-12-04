@@ -28,7 +28,11 @@ final class LecturerGradebookSheet
      */
     public function build(?Offering $offering, ?Gradebook $book, array $read, bool $canMark): array
     {
-        $columns = array_map(fn (array $column): array => $this->column($column, $canMark), $read['columns']);
+        $shorts = $this->labels->shorts(array_column($read['columns'], 'title'));
+        $columns = [];
+        foreach ($read['columns'] as $index => $column) {
+            $columns[] = $this->column($column, $shorts[$index], $canMark);
+        }
 
         return [
             'subtitle' => $offering === null ? '' : $this->labels->subtitle($offering, $read['columns']),
@@ -40,14 +44,14 @@ final class LecturerGradebookSheet
     }
 
     /** @param  array<string, string>  $column */
-    private function column(array $column, bool $canMark): array
+    private function column(array $column, string $short, bool $canMark): array
     {
         $direct = ItemKind::from($column['kind'])->acceptsDirectScores();
 
         return [
             'id' => $column['id'],
             'title' => $column['title'],
-            'short' => $this->labels->short($column['title']),
+            'short' => $short,
             'maximum' => $column['maximum'],
             'direct' => $direct,
             'score' => $direct && $canMark

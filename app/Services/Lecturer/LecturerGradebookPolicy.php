@@ -2,19 +2,25 @@
 
 namespace App\Services\Lecturer;
 
+use App\Models\AssessmentComponent;
 use App\Models\Gradebook;
 use App\Models\GradeBoundary;
 use App\Services\Admin\GradebookRows;
 use App\Services\Assessment\DeskPoints;
-use Brick\Math\BigDecimal;
+use Illuminate\Support\Collection;
 
 /**
  * The weights, grade boundaries and rubric of the policy version the sheet is marked under. The
  * lecturer reads the same records the examination officer configured; nothing here is editable.
+ * Items grouped under a lecturer-configured component read as one row holding the component's
+ * percentage, with the number of items it aggregates.
  */
 final class LecturerGradebookPolicy
 {
-    public function __construct(private readonly GradebookRows $rows) {}
+    public function __construct(
+        private readonly GradebookRows $rows,
+        private readonly GradeBandDisplay $display,
+    ) {}
 
     /** @return array<string, mixed> */
     public function build(Gradebook $book): array
@@ -25,30 +31,58 @@ final class LecturerGradebookPolicy
             'version' => $book->policy ? 'v'.$book->policy->version : 'No policy attached',
             'rounding' => $book->policy?->rounding_rule->value ?? '—',
             'total' => $weights['total'],
-            'weights' => $weights['weights'],
+            'weights' => $this->grouped($book, $weights['weights']),
             'boundaries' => $this->boundaries($book),
         ];
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $weights
+     * @return list<array<string, mixed>>
+     */
+    private function grouped(Gradebook $book, array $weights): array
+    {
+        $components = AssessmentComponent::where('gradebook_id', $book->id)->orderBy('position')->get();
+        if ($components->isEmpty()) {
+            return $weights;
+        }
+
+        $rows = Collection::make($weights);
+        $grouped = $components->map(function (AssessmentComponent $component) use ($rows): ?array {
+            $members = $rows->where('component', $component->id)->values();
+            if ($members->isEmpty()) {
+                return null;
+            }
+
+            $maxima = $members->pluck('maximum')->unique()->values();
+
+            return [
+                'item' => $component->title,
+                'kind' => (string) $members->first()['kind'],
+                'weight' => DeskPoints::show((string) $component->weight_percent).'%',
+                'maximum' => $maxima->count() === 1 ? (string) $maxima->first() : $maxima->first().'-'.$maxima->last(),
+                'members' => $members->count(),
+                'criteria' => $members->flatMap(fn (array $member): array => $member['criteria'])->values()->all(),
+            ];
+        })->filter()->values();
+
+        $standalone = $rows->whereNull('component')->values();
+
+        return [...$grouped->all(), ...$standalone->all()];
     }
 
     /** @return list<array{grade: string, range: string, points: string}> */
     private function boundaries(Gradebook $book): array
     {
-        $boundaries = GradeBoundary::where('policy_id', $book->policy_id)
+        $bands = GradeBoundary::where('policy_id', $book->policy_id)
             ->orderByDesc('minimum_percent')
             ->get(['grade', 'minimum_percent'])
-            ->values();
-
-        return $boundaries->map(function (GradeBoundary $boundary, int $index) use ($boundaries): array {
-            $top = $index === 0
-                ? '100'
-                : DeskPoints::show((string) BigDecimal::of((string) $boundaries[$index - 1]->minimum_percent)->minus(1));
-
-            return [
+            ->map(fn (GradeBoundary $boundary): array => [
                 'grade' => $boundary->grade,
-                'range' => DeskPoints::show((string) $boundary->minimum_percent).' - '.$top,
-                // The band's position on this policy's own scale, highest band first, as the prototype columns it.
-                'points' => (string) ($boundaries->count() - 1 - $index),
-            ];
-        })->all();
+                'minimum' => (string) $boundary->minimum_percent,
+            ])
+            ->all();
+
+        return $this->display->rows($bands);
     }
 }

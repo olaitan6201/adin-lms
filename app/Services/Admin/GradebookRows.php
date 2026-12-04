@@ -80,6 +80,8 @@ final class GradebookRows
         return [
             'total' => DeskPoints::show(number_format($sum, 8, '.', '')).'%',
             'weights' => $items->map(fn (AssessmentItem $item): array => [
+                'id' => (string) $item->id,
+                'component' => $item->component_id,
                 'item' => $item->title,
                 'kind' => $item->kind->value,
                 'weight' => DeskPoints::show((string) $item->weight_percent).'%',

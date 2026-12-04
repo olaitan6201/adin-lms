@@ -19,6 +19,28 @@ final class LecturerSheetLabels
         return $word->length() > 6 ? $word->substr(0, 6).'.' : (string) $word;
     }
 
+    /**
+     * Short headings for the whole sheet, numbered where several items share one word — five
+     * assignments read Assign. 1 to Assign. 5 instead of five identical columns.
+     *
+     * @param  list<string>  $titles
+     * @return list<string>
+     */
+    public function shorts(array $titles): array
+    {
+        $shorts = array_map(fn (string $title): string => $this->short($title), $titles);
+        $counts = array_count_values($shorts);
+        $seen = [];
+        foreach ($shorts as $index => $short) {
+            if ($counts[$short] > 1) {
+                $seen[$short] = ($seen[$short] ?? 0) + 1;
+                $shorts[$index] = $short.' '.$seen[$short];
+            }
+        }
+
+        return $shorts;
+    }
+
     /** @param list<array<string, string>> $columns */
     public function subtitle(Offering $offering, array $columns): string
     {

@@ -24,6 +24,7 @@ final class LecturerGradebook
         private readonly GradebookRelease $release,
         private readonly LecturerGradebookSheet $sheet,
         private readonly LecturerGradebookPolicy $policy,
+        private readonly LecturerGradebookSetup $setup,
         private readonly AssessmentItemPolicy $access,
     ) {}
 
@@ -40,6 +41,7 @@ final class LecturerGradebook
             'policy' => $book === null ? null : $this->policy->build($book),
             'history' => $book === null ? [] : $this->history->for($book),
             'release' => $book === null ? null : $this->release->panel($book),
+            'setup' => $book === null && $canMark ? $this->setup->build() : null,
             'capabilities' => [
                 'mark' => $canMark,
                 'publish' => $this->access->examOfficer($user),
@@ -47,6 +49,9 @@ final class LecturerGradebook
             'routes' => [
                 'publish' => route('lecturer.gradebook.publish', ['offering' => $offering->id], absolute: false),
                 'import' => route('lecturer.gradebook.import', ['offering' => $offering->id], absolute: false),
+                'activate' => $book === null && $canMark
+                    ? route('assessment.activate', ['offering' => $offering->id], absolute: false)
+                    : null,
             ],
         ];
     }

@@ -22,6 +22,7 @@ export type GradeBandRow = {
 type Props = {
     boundaries: GradeBoundaryRow[];
     bands: GradeBandRow[];
+    version: number | null;
     endpoint: string;
     receipt: string | null;
 };
@@ -45,7 +46,7 @@ function boundaryErrors(errors: Record<string, string>): string[] {
 }
 
 /** Reads the officer's scale and edits it; the committed bands are what a new gradebook receives. */
-export function GradeBoundariesPanel({ boundaries, bands, endpoint, receipt }: Props) {
+export function GradeBoundariesPanel({ boundaries, bands, version, endpoint, receipt }: Props) {
     const page = usePage();
     const [drafts, setDrafts] = useState<PolicyBoundary[] | null>(null);
     const [saving, setSaving] = useState(false);
@@ -98,17 +99,20 @@ export function GradeBoundariesPanel({ boundaries, bands, endpoint, receipt }: P
             title="A–F grade boundaries"
             subtitle={SUBTITLE}
             actions={
-                drafts === null ? (
-                    <Action
-                        aria-expanded={false}
-                        icon="settings"
-                        size="sm"
-                        variant="outline"
-                        onClick={edit}
-                    >
-                        Edit boundaries
-                    </Action>
-                ) : null
+                <>
+                    {version !== null && <Badge>Version {version}</Badge>}
+                    {drafts === null && (
+                        <Action
+                            aria-expanded={false}
+                            icon="settings"
+                            size="sm"
+                            variant="outline"
+                            onClick={edit}
+                        >
+                            Edit boundaries
+                        </Action>
+                    )}
+                </>
             }
         >
             {receipt !== null && (
@@ -159,8 +163,8 @@ export function GradeBoundariesPanel({ boundaries, bands, endpoint, receipt }: P
                 </div>
             )}
             <p className="mt-4 text-[12px] leading-relaxed text-ink-500">
-                Every boundary is a percentage cutoff; the scale must start at zero. A saved scale applies to
-                gradebooks activated afterwards, while existing gradebooks keep the policy they were set with.
+                Every boundary is a percentage cutoff; the scale must start at zero. Saving creates a new
+                version; gradebooks keep the version they were activated with.
             </p>
         </Card>
     );

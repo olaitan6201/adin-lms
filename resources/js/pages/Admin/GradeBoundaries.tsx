@@ -9,11 +9,12 @@ import { PageHeader } from '@/components/ui/layout/PageHeader';
 type Props = {
     boundaries: GradeBoundaryRow[];
     bands: GradeBandRow[];
+    version: number | null;
     endpoint: string;
     receipt: string | null;
 };
 
-export default function GradeBoundaries({ boundaries, bands, endpoint, receipt }: Props) {
+export default function GradeBoundaries({ boundaries, bands, version, endpoint, receipt }: Props) {
     return (
         <>
             <Head title="Grade boundaries" />
@@ -26,6 +27,7 @@ export default function GradeBoundaries({ boundaries, bands, endpoint, receipt }
                 <GradeBoundariesPanel
                     boundaries={boundaries}
                     bands={bands}
+                    version={version}
                     endpoint={endpoint}
                     receipt={receipt}
                 />

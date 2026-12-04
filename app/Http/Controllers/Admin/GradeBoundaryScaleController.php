@@ -11,17 +11,18 @@ use Inertia\Response;
 
 /**
  * Serves and saves the institution grade boundaries every new gradebook activation applies. The
- * page carries the current band rows for reading and the raw minimums for the editor.
+ * page carries the active version's band rows for reading and the raw minimums for the editor.
  */
 final class GradeBoundaryScaleController
 {
     public function page(GradeBoundaryScale $scale, GradeBandDisplay $display): Response
     {
-        $boundaries = $scale->current();
+        $snapshot = $scale->snapshot();
 
         return Inertia::render('Admin/GradeBoundaries', [
-            'boundaries' => $boundaries,
-            'bands' => $display->rows($boundaries),
+            'boundaries' => $snapshot['boundaries'],
+            'bands' => $display->rows($snapshot['boundaries']),
+            'version' => $snapshot['version'],
             'endpoint' => route('admin.grade-boundaries', absolute: false),
             'receipt' => session('grade_scale_receipt'),
         ]);
@@ -29,8 +30,9 @@ final class GradeBoundaryScaleController
 
     public function save(GradeBoundaryScaleRequest $request, GradeBoundaryScale $scale): RedirectResponse
     {
-        $scale->save($request->user(), $request->boundaries());
+        $version = $scale->save($request->user(), $request->boundaries());
 
-        return to_route('admin.grade-boundaries')->with('grade_scale_receipt', 'Grade boundaries saved.');
+        return to_route('admin.grade-boundaries')
+            ->with('grade_scale_receipt', 'Grade boundaries saved as version '.$version->version.'.');
     }
 }

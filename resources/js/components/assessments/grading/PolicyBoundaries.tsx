@@ -6,9 +6,11 @@ import { emptyBoundary, type PolicyDefinition } from './policyDefaults';
 export function PolicyBoundaries({
     boundaries,
     change,
+    showPoints = false,
 }: {
     boundaries: PolicyDefinition['boundaries'];
     change: (boundaries: PolicyDefinition['boundaries']) => void;
+    showPoints?: boolean;
 }) {
     function updateBoundary(index: number, patch: Partial<PolicyDefinition['boundaries'][number]>) {
         change(boundaries.map((boundary, i) => (i === index ? { ...boundary, ...patch } : boundary)));
@@ -46,6 +48,21 @@ export function PolicyBoundaries({
                             onChange={(event) => updateBoundary(index, { grade: event.target.value })}
                         />
                     </Label>
+                    {showPoints && (
+                        <Label className="grid min-w-0 gap-2 leading-normal">
+                            Grade points
+                            <ValidatedInput
+                                required
+                                type="number"
+                                min="0"
+                                max="100"
+                                step="any"
+                                name={`boundaries[${index}][points]`}
+                                value={boundary.points ?? ''}
+                                onChange={(event) => updateBoundary(index, { points: event.target.value })}
+                            />
+                        </Label>
+                    )}
                     {boundaries.length > 1 && (
                         <Button
                             variant="outline"

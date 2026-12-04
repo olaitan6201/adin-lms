@@ -4,6 +4,7 @@ export type PolicyBoundary = {
     clientKey?: string;
     minimum: string;
     grade: string;
+    points?: string;
 };
 
 export type PolicyDefinition = {
@@ -28,6 +29,7 @@ export const emptyBoundary = (): PolicyBoundary => ({
     clientKey: crypto.randomUUID(),
     minimum: '',
     grade: '',
+    points: '',
 });
 
 export const withClientKeys = <Row extends { clientKey?: string }>(rows: Row[]): Row[] =>

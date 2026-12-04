@@ -116,6 +116,7 @@ class AcademicNavigation
                 $this->link('Assignments', 'admin.assignments', $user->can('view-admin-assessments')),
                 $this->link('CBT examinations', 'admin.cbt', $user->can('view-admin-assessments')),
                 $this->link('Gradebook', 'admin.gradebook', $user->can('view-admin-assessments')),
+                $this->link('Grade boundaries', 'admin.grade-boundaries', $user->can('view-admin-assessments')),
                 $this->adminNavigation->pickerLink(
                     'Attendance',
                     'admin.attendance.register',

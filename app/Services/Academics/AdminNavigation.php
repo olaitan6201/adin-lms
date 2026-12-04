@@ -49,6 +49,7 @@ final class AdminNavigation
                 $this->link('Assignments', 'admin.assignments', 'clipboard', $user->can('view-admin-assessments')),
                 $this->link('CBT examinations', 'admin.cbt', 'timer', $user->can('view-admin-assessments')),
                 $this->link('Gradebook', 'admin.gradebook', 'chart', $user->can('view-admin-assessments')),
+                $this->link('Grade boundaries', 'admin.grade-boundaries', 'scale', $user->can('view-admin-assessments')),
                 $this->pickerLink('Attendance', 'admin.attendance.register', 'calendar-check', 'session', 'admin.attendance.sessions', $user->can('view-admin-assessments')),
             ]],
             ['label' => 'Engagement', 'links' => [

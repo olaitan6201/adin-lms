@@ -23,6 +23,7 @@ use App\Http\Controllers\Admin\CurriculumDeskController;
 use App\Http\Controllers\Admin\DeliveryDeskController;
 use App\Http\Controllers\Admin\DeliveryLinksController;
 use App\Http\Controllers\Admin\GradebookDeskController;
+use App\Http\Controllers\Admin\GradeBoundaryScaleController;
 use App\Http\Controllers\Admin\OfferingOptions;
 use App\Http\Controllers\Admin\OverviewController;
 use App\Http\Controllers\Admin\PlacementDeskController;
@@ -187,5 +188,9 @@ Route::prefix('admin')->middleware(['auth', 'cache.headers:private;no_store', 'c
         Route::get('/', 'index')->name('');
         Route::get('offerings', 'offerings')->middleware('throttle:60,1')->name('.offerings');
         Route::post('publish', 'publish')->middleware('throttle:20,1')->name('.publish');
+    });
+    Route::prefix('grade-boundaries')->name('admin.grade-boundaries')->controller(GradeBoundaryScaleController::class)->group(function (): void {
+        Route::get('/', 'page')->name('');
+        Route::put('/', 'save')->middleware('throttle:20,1')->name('.save');
     });
 });

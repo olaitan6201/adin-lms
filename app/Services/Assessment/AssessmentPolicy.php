@@ -14,10 +14,11 @@ final class AssessmentPolicy
 
     public const MAX_LEVELS = 20;
 
-    public static function normalize(array $data): array
+    /** @param list<array{minimum: string, grade: string}>|null $institutionBoundaries */
+    public static function normalize(array $data, ?array $institutionBoundaries = null): array
     {
         if (($data['components'] ?? []) !== []) {
-            return self::normalizeComponents($data);
+            return self::normalizeComponents($data, $institutionBoundaries ?? ComponentPresets::boundaries());
         }
 
         $rounding = RoundingRule::tryFrom((string) ($data['rounding'] ?? ''));
@@ -57,9 +58,12 @@ final class AssessmentPolicy
      * The lecturer's component setup: each enabled component holds one percentage, and its member
      * items receive shares of that percentage in proportion to their maxima. The shares are exact at
      * eight decimal places so the item total still equals 100 and a learner's total reads
-     * (sum of points / sum of maxima) × component weight for equal maxima.
+     * (sum of points / sum of maxima) × component weight for equal maxima. The A–F bands are the
+     * institution scale the examination officer configured.
+     *
+     * @param  list<array{minimum: string, grade: string}>  $institutionBoundaries
      */
-    private static function normalizeComponents(array $data): array
+    private static function normalizeComponents(array $data, array $institutionBoundaries): array
     {
         if (($data['items'] ?? []) !== []) {
             throw ValidationException::withMessages(['components' => 'Configure components or items, not both.']);
@@ -67,7 +71,7 @@ final class AssessmentPolicy
 
         return [
             'rounding' => RoundingRule::HalfUp,
-            'boundaries' => self::boundaries(ComponentPresets::boundaries()),
+            'boundaries' => self::boundaries($institutionBoundaries),
         ] + ComponentWeights::normalize($data['components'] ?? []);
     }
 
@@ -131,7 +135,7 @@ final class AssessmentPolicy
         return ['guide' => $guide, 'criteria' => $normalized];
     }
 
-    /** @return list<array{minimum:string,grade:string}> */
+    /** @param list<array{minimum:string,grade:string,points?:string|null}> $rows */
     private static function boundaries(array $rows): array
     {
         $boundaries = [];
@@ -139,7 +143,12 @@ final class AssessmentPolicy
         foreach ($rows as $row) {
             $minimum = BigDecimal::of((string) $row['minimum']);
             $coversZero = $coversZero || $minimum->isZero();
-            $boundaries[] = ['minimum' => (string) $minimum, 'grade' => (string) $row['grade']];
+            $points = $row['points'] ?? null;
+            $boundaries[] = [
+                'minimum' => (string) $minimum,
+                'grade' => (string) $row['grade'],
+                'points' => $points === null || $points === '' ? null : (string) BigDecimal::of((string) $points),
+            ];
         }
 
         if ($boundaries === [] || ! $coversZero) {

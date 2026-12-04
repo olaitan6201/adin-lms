@@ -6,8 +6,9 @@ use App\Enums\Assessment\ItemKind;
 
 /**
  * The five assessment components a lecturer may enable when configuring a gradebook, in the
- * prototype's order, with the institution's default weight for each and the default A–F scale.
- * The scale itself stays the examination officer's: this only seeds the first policy version.
+ * prototype's order, with the institution's default weight for each and its initial A–F scale.
+ * The scale itself stays the examination officer's: this is the fallback until the institution
+ * scale is saved under the assessment settings.
  */
 final class ComponentPresets
 {
@@ -44,16 +45,16 @@ final class ComponentPresets
         return null;
     }
 
-    /** @return list<array{minimum: string, grade: string}> */
+    /** @return list<array{minimum: string, grade: string, points: string}> */
     public static function boundaries(): array
     {
         return [
-            ['minimum' => '70', 'grade' => 'A'],
-            ['minimum' => '60', 'grade' => 'B'],
-            ['minimum' => '50', 'grade' => 'C'],
-            ['minimum' => '45', 'grade' => 'D'],
-            ['minimum' => '40', 'grade' => 'E'],
-            ['minimum' => '0', 'grade' => 'F'],
+            ['minimum' => '70', 'grade' => 'A', 'points' => '5'],
+            ['minimum' => '60', 'grade' => 'B', 'points' => '4'],
+            ['minimum' => '50', 'grade' => 'C', 'points' => '3'],
+            ['minimum' => '45', 'grade' => 'D', 'points' => '2'],
+            ['minimum' => '40', 'grade' => 'E', 'points' => '1'],
+            ['minimum' => '0', 'grade' => 'F', 'points' => '0'],
         ];
     }
 }

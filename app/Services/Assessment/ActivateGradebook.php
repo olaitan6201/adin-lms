@@ -24,6 +24,7 @@ class ActivateGradebook
     public function __construct(
         private GradebookPolicyAccess $access,
         private ScoreLedger $ledger,
+        private GradeBoundaryScale $scale,
     ) {}
 
     public function run(Offering $offering, array $data, ?User $actor = null): void
@@ -33,7 +34,7 @@ class ActivateGradebook
             $offering = Offering::lockForUpdate()->findOrFail($offering->id);
             $book = Gradebook::where('offering_id', $offering->id)->lockForUpdate()->first();
             $this->access->assertAllows($actor, $offering, $book);
-            $policy = AssessmentPolicy::normalize($data);
+            $policy = AssessmentPolicy::normalize($data, $this->scale->current());
             if ($book === null) {
                 $this->activate($offering, $policy, $actor);
             } else {
@@ -123,6 +124,7 @@ class ActivateGradebook
                 'policy_id' => $policy->id,
                 'minimum_percent' => $boundary['minimum'],
                 'grade' => $boundary['grade'],
+                'points' => $boundary['points'] ?? null,
             ]);
         }
 

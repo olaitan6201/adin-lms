@@ -76,10 +76,11 @@ final class LecturerGradebookPolicy
     {
         $bands = GradeBoundary::where('policy_id', $book->policy_id)
             ->orderByDesc('minimum_percent')
-            ->get(['grade', 'minimum_percent'])
+            ->get(['grade', 'minimum_percent', 'points'])
             ->map(fn (GradeBoundary $boundary): array => [
                 'grade' => $boundary->grade,
                 'minimum' => (string) $boundary->minimum_percent,
+                'points' => $boundary->points === null ? null : (string) $boundary->points,
             ])
             ->all();
 

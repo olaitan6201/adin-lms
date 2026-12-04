@@ -3,6 +3,7 @@
 namespace App\Services\Lecturer;
 
 use App\Services\Assessment\ComponentPresets;
+use App\Services\Assessment\GradeBoundaryScale;
 
 /**
  * The starting point of a lecturer's gradebook configuration: the five components the prototype
@@ -11,7 +12,10 @@ use App\Services\Assessment\ComponentPresets;
  */
 final class LecturerGradebookSetup
 {
-    public function __construct(private readonly GradeBandDisplay $display) {}
+    public function __construct(
+        private readonly GradeBandDisplay $display,
+        private readonly GradeBoundaryScale $scale,
+    ) {}
 
     /** @return array<string, mixed> */
     public function build(): array
@@ -22,7 +26,7 @@ final class LecturerGradebookSetup
                 'title' => $component['title'],
                 'weight' => $component['weight'],
             ], ComponentPresets::all()),
-            'boundaries' => $this->display->rows(ComponentPresets::boundaries()),
+            'boundaries' => $this->display->rows($this->scale->current()),
         ];
     }
 }

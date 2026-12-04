@@ -112,7 +112,7 @@ export function GradebookSetupPanel({ setup, activate }: Props) {
                     </p>
                 )}
                 <p className="mt-4 text-[11.5px] text-ink-400">
-                    Rounding half up · the A–F scale is read from the examination officer&apos;s policy
+                    Rounding half up · the A–F boundaries below are applied when the gradebook is set
                 </p>
             </Card>
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -142,7 +142,7 @@ export function GradebookSetupPanel({ setup, activate }: Props) {
             {confirming && (
                 <ConfirmDialog
                     title="Set gradebook?"
-                    message="Saving locks the component percentages and assignment titles for this course. They cannot be changed later; any correction goes through the examination officer's approved version."
+                    message="Saving locks the component percentages and assignment titles for this course. They cannot be changed later."
                     confirmLabel={processing ? 'Saving…' : 'Set gradebook'}
                     onConfirm={save}
                     close={() => {

@@ -76,11 +76,13 @@ class AssignmentController
             return $row;
         });
 
+        $rubricVisible = $marker || $assignment->show_rubric_before_submission || $rows->isNotEmpty();
+
         return Inertia::render('Assessments/Assignment', [
             'assignment' => $assignment->only('id', 'instructions', 'group_work', 'opens_at', 'due_at', 'closes_at',
                 'accepted_formats', 'max_bytes', 'editable', 'late_policy'),
             'title' => $item->title,
-            'rubric' => $item->rubric,
+            'rubric' => $rubricVisible ? $item->rubric : null,
             'marker' => $marker,
             'pending' => $pending,
             'rows' => $rows,

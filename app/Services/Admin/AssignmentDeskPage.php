@@ -116,6 +116,10 @@ final class AssignmentDeskPage
             'groupWork' => $assignment->group_work,
             'allowLate' => (bool) ($assignment->late_policy['allow'] ?? false),
             'latePenalty' => $assignment->latePenaltyPercent(),
+            'issueReceipt' => (bool) $assignment->issue_receipt,
+            'returnMarkedScript' => (bool) $assignment->return_marked_script,
+            'allowCommentThread' => (bool) $assignment->allow_comment_thread,
+            'showRubricBeforeSubmission' => (bool) $assignment->show_rubric_before_submission,
             'maximum' => (float) $item->maximum_score,
             'rubric' => $item->rubric['criteria'] ?? [],
             'update' => $scope === null
@@ -145,6 +149,10 @@ final class AssignmentDeskPage
             'groupWork' => (bool) ($last?->group_work ?? false),
             'allowLate' => (bool) ($last?->late_policy['allow'] ?? false),
             'latePenalty' => $last !== null && $last->latePenaltyPercent() > 0 ? $last->latePenaltyPercent() : 10,
+            'issueReceipt' => (bool) ($last?->issue_receipt ?? true),
+            'returnMarkedScript' => (bool) ($last?->return_marked_script ?? true),
+            'allowCommentThread' => (bool) ($last?->allow_comment_thread ?? true),
+            'showRubricBeforeSubmission' => (bool) ($last?->show_rubric_before_submission ?? false),
             'opensAt' => $this->instant(CarbonImmutable::now()),
             'closesAt' => $this->instant(CarbonImmutable::now()->addDays(7)),
         ];

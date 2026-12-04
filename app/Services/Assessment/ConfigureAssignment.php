@@ -35,6 +35,10 @@ class ConfigureAssignment
                 'accepted_formats' => $data['formats'],
                 'editable' => (bool) ($data['editable'] ?? false),
                 'group_work' => (bool) ($data['group_work'] ?? false),
+                'issue_receipt' => (bool) ($data['issue_receipt'] ?? true),
+                'return_marked_script' => (bool) ($data['return_marked_script'] ?? true),
+                'allow_comment_thread' => (bool) ($data['allow_comment_thread'] ?? true),
+                'show_rubric_before_submission' => (bool) ($data['show_rubric_before_submission'] ?? false),
                 'late_policy' => [
                     'allow' => (bool) ($data['allow_late'] ?? false),
                     'penalty_percent' => (bool) ($data['allow_late'] ?? false) ? (int) $data['late_penalty'] : 0,

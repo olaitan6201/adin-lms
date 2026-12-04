@@ -93,6 +93,10 @@ export interface DeskAssignment extends Assignment {
     allowLate: boolean;
     /** Percent of the item maximum deducted from late work; zero when late work is refused. */
     latePenalty: number;
+    issueReceipt: boolean;
+    returnMarkedScript: boolean;
+    allowCommentThread: boolean;
+    showRubricBeforeSubmission: boolean;
     maximum: number;
     rubric: RubricCriterion[];
     update: string;
@@ -120,6 +124,10 @@ export interface AssignmentDefaults {
     groupWork: boolean;
     allowLate: boolean;
     latePenalty: number;
+    issueReceipt: boolean;
+    returnMarkedScript: boolean;
+    allowCommentThread: boolean;
+    showRubricBeforeSubmission: boolean;
     opensAt: string;
     closesAt: string;
 }

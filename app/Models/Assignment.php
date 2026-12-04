@@ -19,6 +19,10 @@ class Assignment extends DomainModel
             'late_policy' => 'array',
             'editable' => 'boolean',
             'group_work' => 'boolean',
+            'issue_receipt' => 'boolean',
+            'return_marked_script' => 'boolean',
+            'allow_comment_thread' => 'boolean',
+            'show_rubric_before_submission' => 'boolean',
         ];
     }
 

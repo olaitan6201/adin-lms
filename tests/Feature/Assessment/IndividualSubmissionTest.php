@@ -36,6 +36,41 @@ class IndividualSubmissionTest extends AssessmentCase
             ->has('rows', 1)->where('rows.0.body', 'Submitted later')->has('pending', 0));
     }
 
+    public function test_a_learner_receives_no_receipt_when_the_assignment_does_not_issue_one(): void
+    {
+        $this->setupItems(['assignment']);
+        $item = AssessmentItem::sole();
+        $this->post("/assessment-items/$item->id/assignment", [
+            'instructions' => 'Explain your method', 'opens_at' => now()->subHour(), 'due_at' => now()->addHour(),
+            'closes_at' => now()->addDay(), 'formats' => ['txt'], 'max_bytes' => 128, 'issue_receipt' => 0,
+        ])->assertSessionHasNoErrors();
+        $url = '/assignments/'.Assignment::sole()->id;
+
+        $this->as($this->member->student->user)->post($url, ['body' => 'No receipt'])->assertRedirect();
+        $this->assertNull(SubmissionVersion::sole()->receipt);
+        $this->as($this->member->student->user)->get($url)->assertInertia(fn (Page $page) => $page
+            ->has('rows', 1)->where('rows.0.receipt', null));
+    }
+
+    public function test_learners_see_the_rubric_after_submitting_when_it_is_hidden_before(): void
+    {
+        $this->setupItems(['assignment']);
+        $item = AssessmentItem::sole();
+        $item->forceFill(['rubric' => ['guide' => 'Use evidence', 'criteria' => []]])->save();
+        $this->post("/assessment-items/$item->id/assignment", [
+            'instructions' => 'Explain your method', 'opens_at' => now()->subHour(), 'due_at' => now()->addHour(),
+            'closes_at' => now()->addDay(), 'formats' => ['txt'], 'max_bytes' => 128,
+            'show_rubric_before_submission' => 0,
+        ])->assertSessionHasNoErrors();
+        $url = '/assignments/'.Assignment::sole()->id;
+
+        $this->as($this->member->student->user)->get($url)
+            ->assertInertia(fn (Page $page) => $page->where('rubric', null));
+        $this->as($this->member->student->user)->post($url, ['body' => 'First attempt'])->assertRedirect();
+        $this->as($this->member->student->user)->get($url)
+            ->assertInertia(fn (Page $page) => $page->where('rubric.guide', 'Use evidence'));
+    }
+
     public function test_learner_downloads_stop_at_references_and_their_own_scripts(): void
     {
         Storage::fake('academic');

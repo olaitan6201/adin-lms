@@ -55,7 +55,18 @@ final class NativeAssessmentRules
 
     private function assignment(mixed $row, array &$entries): void
     {
-        NativeRules::fields($row, ['instructions', 'max_bytes', 'accepted_formats', 'editable', 'group_work', 'late_policy', 'opens_at', 'due_at', 'closes_at', 'references']);
+        $flags = ['issue_receipt', 'return_marked_script', 'allow_comment_thread', 'show_rubric_before_submission'];
+        $keys = ['instructions', 'max_bytes', 'accepted_formats', 'editable', 'group_work', 'late_policy',
+            ...$flags, 'opens_at', 'due_at', 'closes_at', 'references'];
+        NativeRules::check(
+            is_array($row)
+            && ! array_diff(array_keys($row), $keys)
+            && ! array_diff(array_diff($keys, $flags), array_keys($row)),
+        );
+        foreach ($flags as $flag) {
+            NativeRules::check(! array_key_exists($flag, $row) || is_bool($row[$flag]));
+        }
+
         NativeRules::string($row['instructions'], 30000);
         NativeRules::rows($row['accepted_formats'], 20, 1);
         foreach ($row['accepted_formats'] as $format) {

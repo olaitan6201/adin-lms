@@ -79,7 +79,7 @@ class SubmissionIntake
             $version = SubmissionVersion::forceCreate([
                 'submission_id' => $submission->id,
                 'revision' => $revision,
-                'receipt' => (string) Str::uuid7(),
+                'receipt' => $assignment->issue_receipt ? (string) Str::uuid7() : null,
                 'submitted_at' => now(),
                 'submitted_by' => $user->id,
                 'body' => $body,

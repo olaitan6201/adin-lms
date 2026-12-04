@@ -9,6 +9,7 @@ import { Drawer } from '../Drawer';
 import { Field } from '../Fields';
 import { AcceptanceChecks } from './AcceptanceChecks';
 import { DrawerSection } from './DrawerSection';
+import { FeedbackChecks } from './FeedbackChecks';
 import { FileSizeField } from './FileSizeField';
 import { SubmissionWindow } from './SubmissionWindow';
 import type { ReferenceOption } from '@/components/forms/referenceOptions';
@@ -45,6 +46,10 @@ export function AssignmentForm({ row, store, itemLookup, defaults, formats, clos
               groupWork: defaults.groupWork,
               allowLate: defaults.allowLate,
               latePenalty: defaults.latePenalty,
+              issueReceipt: defaults.issueReceipt,
+              returnMarkedScript: defaults.returnMarkedScript,
+              allowCommentThread: defaults.allowCommentThread,
+              showRubricBeforeSubmission: defaults.showRubricBeforeSubmission,
           }
         : {
               title: row.title,
@@ -58,6 +63,10 @@ export function AssignmentForm({ row, store, itemLookup, defaults, formats, clos
               groupWork: row.groupWork,
               allowLate: row.allowLate,
               latePenalty: row.latePenalty,
+              issueReceipt: row.issueReceipt,
+              returnMarkedScript: row.returnMarkedScript,
+              allowCommentThread: row.allowCommentThread,
+              showRubricBeforeSubmission: row.showRubricBeforeSubmission,
           };
 
     return (
@@ -127,6 +136,14 @@ export function AssignmentForm({ row, store, itemLookup, defaults, formats, clos
                                 allowLate={values.allowLate}
                                 groupWork={values.groupWork}
                                 editable={values.editable}
+                            />
+                        </DrawerSection>
+                        <DrawerSection title="Feedback and return">
+                            <FeedbackChecks
+                                issueReceipt={values.issueReceipt}
+                                returnMarkedScript={values.returnMarkedScript}
+                                allowCommentThread={values.allowCommentThread}
+                                showRubricBeforeSubmission={values.showRubricBeforeSubmission}
                             />
                         </DrawerSection>
                         <Note amber>

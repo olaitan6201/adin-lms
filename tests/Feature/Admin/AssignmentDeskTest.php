@@ -134,6 +134,44 @@ class AssignmentDeskTest extends AssessmentCase
                 ->where('queue.0.latePenalty', 10));
     }
 
+    public function test_feedback_and_return_settings_are_stored_and_read_back(): void
+    {
+        $this->as($this->marker)->post($this->desk, [
+            'rounding' => 'half_up',
+            'boundaries' => [['minimum' => '0', 'grade' => 'F'], ['minimum' => '70', 'grade' => 'A']],
+            'items' => [['title' => 'Essay', 'kind' => 'assignment', 'weight' => '100', 'maximum' => '10']],
+        ])->assertSessionHasNoErrors();
+        $item = AssessmentItem::firstOrFail();
+        $this->as($this->marker)->post("/assessment-items/{$item->id}/assignment", [
+            'instructions' => 'Answer the question.',
+            'opens_at' => now()->subHour(),
+            'due_at' => now()->addHour(),
+            'closes_at' => now()->addDay(),
+            'formats' => ['txt'],
+            'max_bytes' => 1000,
+            'issue_receipt' => 0,
+            'return_marked_script' => 0,
+            'allow_comment_thread' => 1,
+            'show_rubric_before_submission' => 1,
+        ])->assertSessionHasNoErrors();
+        $assignment = Assignment::firstOrFail();
+
+        $this->assertFalse($assignment->issue_receipt);
+        $this->assertFalse($assignment->return_marked_script);
+        $this->assertTrue($assignment->allow_comment_thread);
+        $this->assertTrue($assignment->show_rubric_before_submission);
+        $this->as($this->officer)->get('/admin/assignments')
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('assignments.0.issueReceipt', false)
+                ->where('assignments.0.returnMarkedScript', false)
+                ->where('assignments.0.allowCommentThread', true)
+                ->where('assignments.0.showRubricBeforeSubmission', true)
+                ->where('defaults.issueReceipt', false)
+                ->where('defaults.returnMarkedScript', false)
+                ->where('defaults.allowCommentThread', true)
+                ->where('defaults.showRubricBeforeSubmission', true));
+    }
+
     public function test_officer_configures_an_unassigned_item_once(): void
     {
         $this->configuredAssignment();

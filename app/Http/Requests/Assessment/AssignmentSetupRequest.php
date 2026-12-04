@@ -26,6 +26,10 @@ class AssignmentSetupRequest extends FormRequest
             'editable' => 'nullable|boolean',
             'group_work' => 'nullable|boolean',
             'allow_late' => 'nullable|boolean',
+            'issue_receipt' => 'nullable|boolean',
+            'return_marked_script' => 'nullable|boolean',
+            'allow_comment_thread' => 'nullable|boolean',
+            'show_rubric_before_submission' => 'nullable|boolean',
             'late_penalty' => [
                 'nullable',
                 'integer',

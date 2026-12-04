@@ -26,9 +26,11 @@ export function SubmissionHistory({
                         Revision {r.revision} · {r.late ? 'Late' : 'On time'}
                     </h3>
                     {marker && <p>Recipients: {r.recipients.join(', ')}</p>}
-                    <p>
-                        Receipt: <code>{r.receipt}</code>
-                    </p>
+                    {r.receipt && (
+                        <p>
+                            Receipt: <code>{r.receipt}</code>
+                        </p>
+                    )}
                     <p className="whitespace-pre-wrap">{r.body}</p>
                     {r.files.map((id) => (
                         <AssignmentDownload key={id} url={url} id={id}>

@@ -4,12 +4,17 @@ import { Card } from '@/components/ui/layout/Card';
 import { NativeSelect } from '@/components/ui/native-select';
 import type { AssignmentDefaults } from '@/types/assessments/assignments';
 
-const RETURNS = [
-    { label: 'Issue a submission receipt on upload', checked: true },
-    { label: 'Return the marked script with annotations', checked: true },
-    { label: 'Allow a written comment thread on each submission', checked: true },
-    { label: 'Allow the student to see the rubric before submitting', checked: false },
-];
+function returnValues(defaults: AssignmentDefaults): { label: string; checked: boolean }[] {
+    return [
+        { label: 'Issue a submission receipt on upload', checked: defaults.issueReceipt },
+        { label: 'Return the marked script with annotations', checked: defaults.returnMarkedScript },
+        { label: 'Allow a written comment thread on each submission', checked: defaults.allowCommentThread },
+        {
+            label: 'Allow the student to see the rubric before submitting',
+            checked: defaults.showRubricBeforeSubmission,
+        },
+    ];
+}
 
 function trimmed(value: number): string {
     return String(Number(value.toFixed(2)));
@@ -78,7 +83,7 @@ export function RulesAndFeedback({ defaults }: { defaults: AssignmentDefaults })
                 subtitle="How marked work reaches the student"
             >
                 <div className="space-y-3">
-                    {RETURNS.map((item, index) => {
+                    {returnValues(defaults).map((item, index) => {
                         const id = `${prefix}-return-${index}`;
 
                         return (

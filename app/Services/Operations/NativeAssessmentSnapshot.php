@@ -85,7 +85,8 @@ final class NativeAssessmentSnapshot
         }
 
         return [
-            ...$assignment->only('instructions', 'max_bytes', 'accepted_formats', 'editable', 'group_work', 'late_policy'),
+            ...$assignment->only('instructions', 'max_bytes', 'accepted_formats', 'editable', 'group_work', 'late_policy',
+                'issue_receipt', 'return_marked_script', 'allow_comment_thread', 'show_rubric_before_submission'),
             'opens_at' => $assignment->opens_at->utc()->format('Y-m-d\TH:i:s\Z'), 'due_at' => $assignment->due_at->utc()->format('Y-m-d\TH:i:s\Z'),
             'closes_at' => $assignment->closes_at->utc()->format('Y-m-d\TH:i:s\Z'), 'references' => $references,
         ];

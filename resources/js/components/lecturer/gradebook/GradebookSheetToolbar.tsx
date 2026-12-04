@@ -4,6 +4,7 @@ import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import type { LecturerGradebookStage } from '@/types/lecturer/gradebook';
 
 const STAGES: { value: LecturerGradebookStage; label: string }[] = [
+    { value: 'awaiting', label: 'Awaiting result' },
     { value: 'entered', label: 'Entered' },
     { value: 'moderation', label: 'In moderation' },
     { value: 'approved', label: 'Approved' },

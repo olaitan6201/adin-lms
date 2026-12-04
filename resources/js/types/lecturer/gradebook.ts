@@ -1,7 +1,7 @@
 import type { GradebookHistoryEntry, GradebookRelease } from '@/types/assessments/gradebookDesk';
 
 /** The prototype's four score-sheet states, mapped from App\Enums\Assessment\ResultState. */
-export type LecturerGradebookStage = 'entered' | 'moderation' | 'approved' | 'published';
+export type LecturerGradebookStage = 'awaiting' | 'entered' | 'moderation' | 'approved' | 'published';
 
 export type LecturerGradebookStageTone = 'emerald' | 'sky' | 'amber' | 'slate';
 

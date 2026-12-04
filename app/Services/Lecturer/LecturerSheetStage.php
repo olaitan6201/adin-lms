@@ -20,10 +20,11 @@ final class LecturerSheetStage
     }
 
     /** @param array<string, int> $counts @return array<string, int> */
-    public function counts(array $counts): array
+    public function counts(array $counts, int $awaiting = 0): array
     {
         return [
-            'entered' => $counts['uncomputed'] ?? 0,
+            'awaiting' => $awaiting,
+            'entered' => max(($counts['uncomputed'] ?? 0) - $awaiting, 0),
             'moderation' => ($counts['computed'] ?? 0) + ($counts['correction_requested'] ?? 0),
             'approved' => $counts['approved'] ?? 0,
             'published' => $counts['published'] ?? 0,

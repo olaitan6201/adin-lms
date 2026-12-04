@@ -112,7 +112,7 @@ class LecturerGradebookActionsTest extends TestCase
         $this->assertSame(1, Grade::where('enrolment_id', $fixture['learners']['published']->id)->count());
 
         $sheet = $this->openGradebook($fixture['user'], $fixture['offering']->id)['sheet'];
-        $this->assertSame(['entered' => 1, 'moderation' => 2, 'approved' => 1, 'published' => 1], $sheet['counts']);
+        $this->assertSame(['awaiting' => 1, 'entered' => 0, 'moderation' => 2, 'approved' => 1, 'published' => 1], $sheet['counts']);
     }
 
     public function test_computing_the_result_moves_the_learner_into_moderation(): void
@@ -127,7 +127,7 @@ class LecturerGradebookActionsTest extends TestCase
         $this->assertSame('pending', $grade->moderation_status->value);
 
         $sheet = $this->openGradebook($fixture['user'], $fixture['offering']->id)['sheet'];
-        $this->assertSame(['entered' => 0, 'moderation' => 2, 'approved' => 1, 'published' => 1], $sheet['counts']);
+        $this->assertSame(['awaiting' => 0, 'entered' => 0, 'moderation' => 2, 'approved' => 1, 'published' => 1], $sheet['counts']);
     }
 
     public function test_an_examination_officer_lecturer_publishes_the_approved_sheet(): void

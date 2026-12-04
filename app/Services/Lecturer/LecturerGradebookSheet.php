@@ -34,12 +34,15 @@ final class LecturerGradebookSheet
             $columns[] = $this->column($column, $shorts[$index], $canMark, $offering);
         }
 
+        $rows = array_map(fn (array $row): array => $this->row($row, $book, $columns), $read['rows']);
+        $awaiting = count(array_filter($rows, fn (array $row): bool => $row['stage'] === 'awaiting'));
+
         return [
             'subtitle' => $offering === null ? '' : $this->labels->subtitle($offering, $read['columns']),
             'headings' => $this->csv->headings($read['columns']),
             'columns' => $columns,
-            'rows' => array_map(fn (array $row): array => $this->row($row, $book, $columns), $read['rows']),
-            'counts' => $this->stages->counts($read['counts']),
+            'rows' => $rows,
+            'counts' => $this->stages->counts($read['counts'], $awaiting),
         ];
     }
 
@@ -79,7 +82,7 @@ final class LecturerGradebookSheet
             'marks' => $marks,
             'total' => $row['total'] === null ? null : rtrim($row['total'], '%'),
             'grade' => $row['grade'],
-            'stage' => $stage['key'],
+            'stage' => $awaiting ? 'awaiting' : $stage['key'],
             'stageLabel' => $awaiting ? 'Awaiting result' : $stage['label'],
             'stageTone' => $stage['tone'],
             'evidence' => $row['evidence'],

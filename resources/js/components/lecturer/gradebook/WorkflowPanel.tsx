@@ -8,6 +8,7 @@ type Props = {
 };
 
 const STAGES: { stage: LecturerGradebookStage; label: string; hint: string; dot: string }[] = [
+    { stage: 'awaiting', label: 'Awaiting result', hint: 'Marks not fully entered yet', dot: 'bg-ink-200' },
     { stage: 'entered', label: 'Entered', hint: 'Scores recorded by the lecturer', dot: 'bg-ink-300' },
     { stage: 'moderation', label: 'In moderation', hint: 'Second marker reviewing', dot: 'bg-amber-500' },
     { stage: 'approved', label: 'Approved', hint: 'Signed off by the officer', dot: 'bg-sky-500' },
@@ -37,7 +38,7 @@ export function WorkflowPanel({ counts, active, choose }: Props) {
                 title="Result workflow"
                 subtitle="A score becomes a released result only after moderation and approval"
             >
-                <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
                     {STAGES.map(({ stage, label, hint, dot }) => {
                         const selected = active === stage;
 

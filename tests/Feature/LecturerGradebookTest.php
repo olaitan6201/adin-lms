@@ -76,7 +76,7 @@ class LecturerGradebookTest extends TestCase
         $this->assertSame([null, '67.5', '78', '81'], array_column($sheet['rows'], 'total'));
         $this->assertSame([null, 'B', 'A', 'A'], array_column($sheet['rows'], 'grade'));
         $this->assertSame(['slate', 'amber', 'sky', 'emerald'], array_column($sheet['rows'], 'stageTone'));
-        $this->assertSame(['entered' => 1, 'moderation' => 1, 'approved' => 1, 'published' => 1], $sheet['counts']);
+        $this->assertSame(['awaiting' => 0, 'entered' => 1, 'moderation' => 1, 'approved' => 1, 'published' => 1], $sheet['counts']);
     }
 
     public function test_cells_and_endpoints_are_only_offered_where_the_domain_accepts_them(): void
@@ -107,8 +107,8 @@ class LecturerGradebookTest extends TestCase
         $sheet = $this->openGradebook($fixture['user'], $fixture['offering']->id)['sheet'];
         $row = collect($sheet['rows'])->firstWhere('matric', 'ACC/005');
 
-        $this->assertSame('entered', $row['stage']);
+        $this->assertSame('awaiting', $row['stage']);
         $this->assertSame('Awaiting result', $row['stageLabel']);
-        $this->assertSame(['entered' => 2, 'moderation' => 1, 'approved' => 1, 'published' => 1], $sheet['counts']);
+        $this->assertSame(['awaiting' => 1, 'entered' => 1, 'moderation' => 1, 'approved' => 1, 'published' => 1], $sheet['counts']);
     }
 }

@@ -35,6 +35,10 @@ trait BuildsLecturerRecords
         OfferingDeliveryMode $mode,
         OfferingStatus $status = OfferingStatus::Draft,
     ): Offering {
+        $approval = $status === OfferingStatus::Published
+            ? ['section' => 'A', 'approved_by' => User::factory()->create()->id, 'approved_at' => now()]
+            : [];
+
         return Offering::factory()->create([
             'semester_id' => $term->id,
             'delivery_mode' => $mode->value,
@@ -43,7 +47,7 @@ trait BuildsLecturerRecords
                 'course_id' => Course::factory()->create(['code' => $code])->id,
                 'title' => $title,
             ])->id,
-        ]);
+        ] + $approval);
     }
 
     private function allocate(User $user, Lecturer $lecturer, Offering $offering): void

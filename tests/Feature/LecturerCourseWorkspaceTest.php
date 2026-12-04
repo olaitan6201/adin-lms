@@ -115,7 +115,7 @@ class LecturerCourseWorkspaceTest extends TestCase
             'Delivery mode' => 'Online',
             'Offering status' => 'Published',
             'Term' => '2026/2027',
-            'Section' => 'Not set',
+            'Section' => 'A',
             'Enrolled students' => '4',
         ], array_column($overview['details'], 'value', 'label'));
         $this->assertSame(route('community.board', $fixture['offering'], false), $workspace['discussion']['href']);

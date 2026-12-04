@@ -2,29 +2,7 @@ import { useId } from 'react';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Card } from '@/components/ui/layout/Card';
 import { NativeSelect } from '@/components/ui/native-select';
-
-const RULES = [
-    {
-        label: 'Accepted formats',
-        options: ['PDF, DOCX, XLSX, images', 'PDF only'],
-    },
-    {
-        label: 'Maximum file size',
-        options: ['25 MB', '10 MB', '50 MB'],
-    },
-    {
-        label: 'Late submission policy',
-        options: ['Not accepted after closing'],
-    },
-    {
-        label: 'Revision after submission',
-        options: ['Allowed until the closing date', 'Not allowed'],
-    },
-    {
-        label: 'Individual or group',
-        options: ['Individual', 'Group'],
-    },
-];
+import type { AssignmentDefaults } from '@/types/assessments/assignments';
 
 const RETURNS = [
     { label: 'Issue a submission receipt on upload', checked: true },
@@ -33,7 +11,46 @@ const RETURNS = [
     { label: 'Allow the student to see the rubric before submitting', checked: false },
 ];
 
-export function RulesAndFeedback({ latePenalty }: { latePenalty: number }) {
+function trimmed(value: number): string {
+    return String(Number(value.toFixed(2)));
+}
+
+function sizeLabel(bytes: number): string {
+    if (bytes >= 1048576) {
+        return `${trimmed(bytes / 1048576)} MB`;
+    }
+
+    return `${trimmed(bytes / 1024)} KB`;
+}
+
+function ruleValues(defaults: AssignmentDefaults): { label: string; value: string }[] {
+    return [
+        {
+            label: 'Accepted formats',
+            value: defaults.formats.map((format) => format.toUpperCase()).join(', '),
+        },
+        {
+            label: 'Maximum file size',
+            value: sizeLabel(defaults.maxBytes),
+        },
+        {
+            label: 'Late submission policy',
+            value: defaults.latePenalty > 0
+                ? `Accepted, marked with a ${defaults.latePenalty}% penalty`
+                : 'Not accepted after closing',
+        },
+        {
+            label: 'Revision after submission',
+            value: defaults.editable ? 'Allowed until the closing date' : 'Not allowed',
+        },
+        {
+            label: 'Individual or group',
+            value: defaults.groupWork ? 'Group' : 'Individual',
+        },
+    ];
+}
+
+export function RulesAndFeedback({ defaults }: { defaults: AssignmentDefaults }) {
     const prefix = useId();
 
     return (
@@ -43,27 +60,17 @@ export function RulesAndFeedback({ latePenalty }: { latePenalty: number }) {
                 subtitle="Applied per assignment unless the lecturer overrides them"
             >
                 <div className="space-y-3">
-                    {RULES.map((rule) => {
-                        const options = rule.label === 'Late submission policy' && latePenalty > 0
-                            ? [`Accepted, marked with a ${latePenalty}% penalty`, ...rule.options]
-                            : rule.options;
-
-                        return (
-                            <label
-                                key={rule.label}
-                                className="grid min-w-0 gap-2 text-[13px] text-ink-600"
-                            >
-                                {rule.label}
-                                <NativeSelect className="w-full" defaultValue={options[0]}>
-                                    {options.map((option) => (
-                                        <option key={option} value={option}>
-                                            {option}
-                                        </option>
-                                    ))}
-                                </NativeSelect>
-                            </label>
-                        );
-                    })}
+                    {ruleValues(defaults).map((rule) => (
+                        <label
+                            key={rule.label}
+                            className="grid min-w-0 gap-2 text-[13px] text-ink-600"
+                        >
+                            {rule.label}
+                            <NativeSelect className="w-full" defaultValue={rule.value}>
+                                <option value={rule.value}>{rule.value}</option>
+                            </NativeSelect>
+                        </label>
+                    ))}
                 </div>
             </Card>
             <Card

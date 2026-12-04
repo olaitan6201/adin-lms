@@ -104,7 +104,7 @@ export function AssignmentDesk({
                     open={(row) => setMark(row as DeskSubmission)}
                 />
             )}
-            {tab === 2 && <RulesAndFeedback latePenalty={defaults.latePenalty} />}
+            {tab === 2 && <RulesAndFeedback defaults={defaults} />}
             <Note>
                 A submission receipt is issued on upload and every score change is retained with the reason and
                 the author.

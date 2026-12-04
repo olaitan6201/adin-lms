@@ -70,6 +70,7 @@ final class LecturerGradebookSheet
         $stage = $this->stages->stage($row['state']);
         $marks = $this->marks($row['marks'], $columns, $stage['key'] === 'entered');
         $complete = $marks !== [] && collect($marks)->every(fn (array $mark): bool => $mark['value'] !== '');
+        $awaiting = $stage['key'] === 'entered' && ! $complete;
 
         return [
             'id' => $row['id'],
@@ -79,7 +80,7 @@ final class LecturerGradebookSheet
             'total' => $row['total'] === null ? null : rtrim($row['total'], '%'),
             'grade' => $row['grade'],
             'stage' => $stage['key'],
-            'stageLabel' => $stage['label'],
+            'stageLabel' => $awaiting ? 'Awaiting result' : $stage['label'],
             'stageTone' => $stage['tone'],
             'evidence' => $row['evidence'],
             'compute' => $this->computeUrl($book, $row['id'], $stage['key'], $complete, $columns),

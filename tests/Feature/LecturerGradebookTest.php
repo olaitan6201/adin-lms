@@ -97,4 +97,18 @@ class LecturerGradebookTest extends TestCase
             $this->assertSame([false, false, false, false, false], array_column($locked['marks'], 'editable'));
         }
     }
+
+    public function test_a_learner_without_every_mark_is_awaiting_a_result(): void
+    {
+        $fixture = $this->gradebookFixture();
+        $partial = $this->gradebookLearner($fixture['offering'], 'Bola Ade', 'ACC/005');
+        $this->gradebookMark($fixture['items']['participation'], $partial, '5', $fixture['user'], 'Partial register.');
+
+        $sheet = $this->openGradebook($fixture['user'], $fixture['offering']->id)['sheet'];
+        $row = collect($sheet['rows'])->firstWhere('matric', 'ACC/005');
+
+        $this->assertSame('entered', $row['stage']);
+        $this->assertSame('Awaiting result', $row['stageLabel']);
+        $this->assertSame(['entered' => 2, 'moderation' => 1, 'approved' => 1, 'published' => 1], $sheet['counts']);
+    }
 }

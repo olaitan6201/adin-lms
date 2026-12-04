@@ -48,7 +48,9 @@ export function AssignmentBrief({
             ) : null}
             <p>
                 {a.editable ? 'Revisions accepted.' : 'One submission only.'}{' '}
-                {a.late_policy.allow ? 'Late work accepted until close.' : 'No late submissions.'}
+                {a.late_policy.allow
+                    ? `Late work accepted until close${a.late_policy.penalty_percent ? `, marked with a ${a.late_policy.penalty_percent}% penalty` : ''}.`
+                    : 'No late submissions.'}
             </p>
         </section>
     );

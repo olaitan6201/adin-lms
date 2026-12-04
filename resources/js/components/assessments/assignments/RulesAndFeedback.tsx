@@ -14,7 +14,7 @@ const RULES = [
     },
     {
         label: 'Late submission policy',
-        options: ['Accepted, marked with a 10% penalty', 'Not accepted after closing'],
+        options: ['Not accepted after closing'],
     },
     {
         label: 'Revision after submission',
@@ -33,7 +33,7 @@ const RETURNS = [
     { label: 'Allow the student to see the rubric before submitting', checked: false },
 ];
 
-export function RulesAndFeedback() {
+export function RulesAndFeedback({ latePenalty }: { latePenalty: number }) {
     const prefix = useId();
 
     return (
@@ -43,21 +43,27 @@ export function RulesAndFeedback() {
                 subtitle="Applied per assignment unless the lecturer overrides them"
             >
                 <div className="space-y-3">
-                    {RULES.map((rule) => (
-                        <label
-                            key={rule.label}
-                            className="grid min-w-0 gap-2 text-[13px] text-ink-600"
-                        >
-                            {rule.label}
-                            <NativeSelect className="w-full" defaultValue={rule.options[0]}>
-                                {rule.options.map((option) => (
-                                    <option key={option} value={option}>
-                                        {option}
-                                    </option>
-                                ))}
-                            </NativeSelect>
-                        </label>
-                    ))}
+                    {RULES.map((rule) => {
+                        const options = rule.label === 'Late submission policy' && latePenalty > 0
+                            ? [`Accepted, marked with a ${latePenalty}% penalty`, ...rule.options]
+                            : rule.options;
+
+                        return (
+                            <label
+                                key={rule.label}
+                                className="grid min-w-0 gap-2 text-[13px] text-ink-600"
+                            >
+                                {rule.label}
+                                <NativeSelect className="w-full" defaultValue={options[0]}>
+                                    {options.map((option) => (
+                                        <option key={option} value={option}>
+                                            {option}
+                                        </option>
+                                    ))}
+                                </NativeSelect>
+                            </label>
+                        );
+                    })}
                 </div>
             </Card>
             <Card

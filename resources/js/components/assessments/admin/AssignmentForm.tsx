@@ -44,6 +44,7 @@ export function AssignmentForm({ row, store, itemLookup, defaults, formats, clos
               editable: defaults.editable,
               groupWork: defaults.groupWork,
               allowLate: defaults.allowLate,
+              latePenalty: defaults.latePenalty,
           }
         : {
               title: row.title,
@@ -56,6 +57,7 @@ export function AssignmentForm({ row, store, itemLookup, defaults, formats, clos
               editable: row.editable,
               groupWork: row.groupWork,
               allowLate: row.allowLate,
+              latePenalty: row.latePenalty,
           };
 
     return (
@@ -120,6 +122,7 @@ export function AssignmentForm({ row, store, itemLookup, defaults, formats, clos
                             />
                         </DrawerSection>
                         <DrawerSection title="Acceptance">
+                            <input type="hidden" name="late_penalty" value={values.latePenalty} />
                             <AcceptanceChecks
                                 allowLate={values.allowLate}
                                 groupWork={values.groupWork}

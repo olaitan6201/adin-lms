@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/data-display/Badge';
 import { Card } from '@/components/ui/layout/Card';
+import { Note } from '@/components/ui/feedback/Note';
 import { FormFeedback } from '@/components/forms/FormFeedback';
 import { useWorkspaceOverlays } from '@/layouts/workspace/WorkspaceOverlays';
 import { Drawer } from '../Drawer';
@@ -92,12 +93,23 @@ export function AssignmentMarking({
                     {row.receipt && <Badge tone="slate">Receipt issued</Badge>}
                     {marked && <Badge tone="emerald">Marked</Badge>}
                 </div>
+                {!marked && row.late && row.latePenalty > 0 && (
+                    <Note amber>
+                        This version arrived late. The saved mark is reduced by {row.latePenalty}% of the item
+                        maximum.
+                    </Note>
+                )}
                 <SubmittedWorkCard row={row} />
                 {marked ? (
                     <Card title="Mark saved" subtitle="Final — a saved mark cannot be edited">
                         <p className="tnum text-[15px] font-semibold">
                             {row.score ?? '—'} of {row.maximum}
                         </p>
+                        {row.late && row.latePenalty > 0 && (
+                            <p className="mt-1 text-[12px] text-amber-700">
+                                Late penalty applied: {row.latePenalty}% of the maximum deducted.
+                            </p>
+                        )}
                         <p className="mt-2 whitespace-pre-wrap text-[13px] text-ink-600">
                             {row.feedback || 'No written feedback was recorded.'}
                         </p>

@@ -35,6 +35,7 @@ class AssignmentDeskTest extends AssessmentCase
                 ->where('queue.0.attempt', 1)
                 ->where('queue.0.attempts', 1)
                 ->where('queue.0.receipt', true)
+                ->where('queue.0.body', 'My answer.')
                 ->where('queue.0.fileId', null)
                 ->where('queue.0.download', null)
                 ->where('queue.0.maximum', 10)

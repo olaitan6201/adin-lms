@@ -100,6 +100,8 @@ export interface DeskSubmission extends Submission {
     attempt: number;
     attempts: number;
     receipt: boolean;
+    /** The typed answer stored with the version, shown beside any attached script. */
+    body: string | null;
     fileId: string | null;
     download: string | null;
     maximum: number;

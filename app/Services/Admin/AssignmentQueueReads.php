@@ -29,7 +29,7 @@ final class AssignmentQueueReads
             ->get(['id', 'assignment_id', 'enrolment_id']);
         $versions = SubmissionVersion::query()
             ->whereIn('submission_id', $submissions->pluck('id'))
-            ->get(['id', 'submission_id', 'revision', 'submitted_at', 'receipt'])
+            ->get(['id', 'submission_id', 'revision', 'submitted_at', 'receipt', 'body'])
             ->sortByDesc('revision');
         $latest = $versions->unique('submission_id')->keyBy('id');
         $scores = AssessmentScore::query()

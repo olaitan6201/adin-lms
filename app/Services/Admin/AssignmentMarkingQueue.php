@@ -81,6 +81,7 @@ final class AssignmentMarkingQueue
             'status' => $isLate ? 'submitted late' : 'awaiting marking',
             'late' => $isLate,
             'score' => null,
+            'body' => $version->body,
             'file' => $file?->filename,
             'size' => $file === null ? null : DeskFiles::size((int) $file->size_bytes),
             'fileId' => $file?->id,

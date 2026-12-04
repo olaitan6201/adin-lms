@@ -23,7 +23,9 @@ export function AssignmentList({
             subtitle="Instructions, attachments, opening and closing dates, late rules and group work"
             actions={
                 <>
-                    <Badge>{rows.length} assignments</Badge>
+                    <Badge>
+                        {rows.length} {rows.length === 1 ? 'assignment' : 'assignments'}
+                    </Badge>
                     <Action
                         size="sm"
                         variant="primary"

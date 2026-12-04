@@ -78,6 +78,11 @@ class AcademicNavigation
                     $isLecturer,
                 ),
                 $this->adminNavigation->pickerLink(
+                    'Assignments and marking', 'lecturer.courses.assignments.index',
+                    'clipboard', 'offering', 'lecturer.classroom.offerings',
+                    $isLecturer, 'lecturer.assignments.pick',
+                ),
+                $this->adminNavigation->pickerLink(
                     'Attendance',
                     'lecturer.attendance.show',
                     'calendar-check',

@@ -95,7 +95,8 @@ final class AdminNavigation
 
     /**
      * route() refuses a brace placeholder, so the destination is generated once with a sentinel the
-     * client substitutes with the chosen record uuid.
+     * client substitutes with the chosen record uuid. A destination whose derived prefix is already a
+     * rail entry names $hrefRoute instead, so the rail opens that page directly.
      *
      * @return array{label: string, href: string, icon: string, picker: array{param: string, lookup: string, template: string}}|null
      */
@@ -106,8 +107,13 @@ final class AdminNavigation
         string $param,
         string $lookupRoute,
         bool $allowed,
+        ?string $hrefRoute = null,
     ): ?array {
         if (! $allowed || ! Route::has($route) || ! Route::has($lookupRoute)) {
+            return null;
+        }
+
+        if ($hrefRoute !== null && ! Route::has($hrefRoute)) {
             return null;
         }
 
@@ -115,7 +121,9 @@ final class AdminNavigation
 
         return [
             'label' => $label,
-            'href' => (string) strstr($generated, '/'.self::SENTINEL, true),
+            'href' => $hrefRoute !== null
+                ? route($hrefRoute, absolute: false)
+                : (string) strstr($generated, '/'.self::SENTINEL, true),
             'icon' => $icon,
             'picker' => [
                 'param' => $param,

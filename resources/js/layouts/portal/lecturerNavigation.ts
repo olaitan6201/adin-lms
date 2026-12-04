@@ -4,6 +4,7 @@ import {
     CalendarCheck,
     CalendarDays,
     ChartNoAxesCombined,
+    ClipboardList,
     LayoutDashboard,
     Video,
 } from 'lucide-react';
@@ -19,6 +20,7 @@ type PickerDestination = {
 export function lecturerNavigationGroups(
     dashboardHref: string,
     coursesHref: string | undefined,
+    assignments: PickerDestination | undefined,
     classroom: PickerDestination | undefined,
     attendance: PickerDestination | undefined,
     gradebook: PickerDestination | undefined,
@@ -45,6 +47,9 @@ export function lecturerNavigationGroups(
         {
             label: 'Assessment',
             links: [
+                ...(assignments
+                    ? [{ label: 'Assignments and marking', href: assignments.href, picker: assignments.picker, Icon: ClipboardList }]
+                    : []),
                 ...(attendance
                     ? [{ label: 'Attendance', href: attendance.href, picker: attendance.picker, Icon: CalendarCheck }]
                     : []),

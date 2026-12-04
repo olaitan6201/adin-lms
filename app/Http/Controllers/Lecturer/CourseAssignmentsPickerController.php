@@ -7,8 +7,8 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * The self-open entry for the lecturer assignment desk: the rail has no assignment entry, so a lecturer
- * who reaches the desk without a course chooses the allocated offering to open.
+ * The direct entry for the lecturer assignment desk: the rail opens the desk here, and a lecturer who
+ * reaches it without a course chooses the allocated offering to open.
  */
 final class CourseAssignmentsPickerController extends Controller
 {

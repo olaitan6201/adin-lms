@@ -32,8 +32,7 @@ export function FileSizeField({ maxBytes, error }: { maxBytes: number; error?: s
     const amount = Number(size.amount);
     const requested = Number.isFinite(amount) ? Math.round(amount * UNITS[size.unit]) : 0;
     const bytes = Math.min(Math.max(requested, 0), LIMIT_BYTES);
-    const capped = requested > LIMIT_BYTES;
-    const describedBy = [`${id}-hint`, `${id}-stored`, error ? `${id}-error` : null].filter(Boolean).join(' ');
+    const describedBy = [`${id}-hint`, error ? `${id}-error` : null].filter(Boolean).join(' ');
 
     function changeAmount(value: string) {
         setSize((current) => ({ ...current, amount: value }));
@@ -72,9 +71,6 @@ export function FileSizeField({ maxBytes, error }: { maxBytes: number; error?: s
             </div>
             <p className="text-sm text-ink-500" id={`${id}-hint`}>
                 Up to 20 MB.
-            </p>
-            <p className="text-sm text-ink-500" id={`${id}-stored`}>
-                Saves {bytes.toLocaleString()} bytes{capped ? ', capped at the 20 MB limit' : ''}.
             </p>
             <input type="hidden" name="max_bytes" value={bytes} />
             <FieldError id={`${id}-error`} role={undefined}>

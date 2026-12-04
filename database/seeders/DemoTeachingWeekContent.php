@@ -10,6 +10,7 @@ use App\Models\Assignment;
 use App\Models\ClassSession;
 use App\Models\Enrolment;
 use App\Models\Grade;
+use App\Models\GradeBoundary;
 use App\Models\GradingPolicy;
 use App\Models\Offering;
 use App\Models\Submission;
@@ -108,18 +109,27 @@ final class DemoTeachingWeekContent
 
     private function grade(Enrolment $enrolment, GradingPolicy $policy, User $approver, int $revision, int $percent, Carbon $published): void
     {
-        Grade::firstOrCreate([
+        Grade::updateOrCreate([
             'enrolment_id' => $enrolment->id,
             'revision' => $revision,
         ], [
             'policy_id' => $policy->id,
             'total_percent' => sprintf('%d.00000000', $percent),
-            'grade' => 'Recorded',
+            'grade' => $this->gradeLabel($policy, $percent),
             'moderation_status' => ModerationStatus::Approved->value,
             'approved_by' => $approver->id,
             'approved_at' => $published,
             'published_at' => $published,
         ]);
+    }
+
+    private function gradeLabel(GradingPolicy $policy, int $percent): string
+    {
+        return (string) GradeBoundary::query()
+            ->where('policy_id', $policy->id)
+            ->where('minimum_percent', '<=', $percent)
+            ->orderByDesc('minimum_percent')
+            ->value('grade');
     }
 
     private function classes(Offering $course): void

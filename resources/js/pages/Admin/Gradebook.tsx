@@ -136,7 +136,7 @@ export default function AdminGradebook({
                             download={sheet.download}
                         />
                     )}
-                    {tab === 1 && <GradebookPolicy policy={policy} />}
+                    {tab === 1 && <GradebookPolicy policy={policy} activate={routes.activate} />}
                     {tab === 2 && (
                         <GradebookStanding counts={counts} active={sheet.stage} choose={showStage} />
                     )}

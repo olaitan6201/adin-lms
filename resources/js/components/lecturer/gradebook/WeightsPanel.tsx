@@ -1,11 +1,10 @@
 import { Action } from '@/components/ui/controls/Action';
 import { Badge } from '@/components/ui/data-display/Badge';
-import { toast } from '@/components/ui/feedback/Toaster';
 import { Card } from '@/components/ui/layout/Card';
 import { gradebookKindLabels } from '@/types/assessments/gradebookDesk';
 import type { LecturerGradebookPolicy } from '@/types/lecturer/gradebook';
 
-const SUBTITLE = 'Configured by an authorised officer; the example weights are not mandated defaults. Continuous assessment is split into assignments and quizzes (20) and participation (10)';
+const SUBTITLE = 'Configured by an authorised officer; weights, boundaries and rubric are read from the approved policy version.';
 
 const DIRECT_KINDS = new Set(['manual', 'attendance', 'continuous']);
 
@@ -33,10 +32,6 @@ export function WeightsPanel({ policy }: { policy: LecturerGradebookPolicy }) {
         weight.criteria.map((criterion) => ({ ...criterion, item: weight.item })),
     );
 
-    function savePolicy() {
-        toast('The grading policy is configured by an examination officer.', 'amber');
-    }
-
     return (
         <div className="grid gap-5">
             <Card
@@ -49,7 +44,7 @@ export function WeightsPanel({ policy }: { policy: LecturerGradebookPolicy }) {
                             icon="save"
                             variant="primary"
                             size="sm"
-                            onClick={savePolicy}
+                            disabled
                         >
                             Save policy
                         </Action>
@@ -76,9 +71,7 @@ export function WeightsPanel({ policy }: { policy: LecturerGradebookPolicy }) {
                                     defaultValue={weightValue(weight.weight)}
                                     className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-ink-100 accent-brand-600"
                                     aria-label={`${weight.item} weight`}
-                                    onChange={() => {
-                                        toast('Weights are set by an examination officer.', 'amber');
-                                    }}
+                                    disabled
                                 />
                             </div>
                             <p className="mt-2 text-[11.5px] text-ink-400">

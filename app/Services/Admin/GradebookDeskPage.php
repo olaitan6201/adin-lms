@@ -2,6 +2,7 @@
 
 namespace App\Services\Admin;
 
+use App\Models\AssessmentItem;
 use App\Models\Gradebook;
 use App\Models\GradeBoundary;
 use App\Services\Assessment\DeskPoints;
@@ -79,6 +80,54 @@ final class GradebookDeskPage
                 ->map(fn (GradeBoundary $boundary): array => [
                     'grade' => $boundary->grade,
                     'minimum' => DeskPoints::show((string) $boundary->minimum_percent).'%',
+                ])
+                ->all(),
+            'configuration' => $this->configuration($book),
+        ];
+    }
+
+    /**
+     * The editable definition the officer's policy editor loads, in the shape the amend endpoint
+     * accepts: raw boundary minimums and each item's weight, ceiling and rubric.
+     *
+     * @return array{id: string, rounding: string, boundaries: list<array{minimum: string, grade: string}>, items: list<array<string, mixed>>}
+     */
+    private function configuration(Gradebook $book): array
+    {
+        return [
+            'id' => (string) $book->policy_id,
+            'rounding' => $book->policy?->rounding_rule->value ?? '',
+            'boundaries' => GradeBoundary::where('policy_id', $book->policy_id)
+                ->orderByDesc('minimum_percent')
+                ->get(['grade', 'minimum_percent'])
+                ->map(fn (GradeBoundary $boundary): array => [
+                    'minimum' => DeskPoints::show((string) $boundary->minimum_percent),
+                    'grade' => $boundary->grade,
+                ])
+                ->all(),
+            'items' => AssessmentItem::where('gradebook_id', $book->id)
+                ->orderBy('id')
+                ->get()
+                ->map(fn (AssessmentItem $item): array => [
+                    'id' => $item->id,
+                    'title' => $item->title,
+                    'kind' => $item->kind->value,
+                    'weight' => DeskPoints::show((string) $item->weight_percent),
+                    'maximum' => DeskPoints::show((string) $item->maximum_score),
+                    'rubric' => (string) ($item->rubric['guide'] ?? ''),
+                    'criteria' => collect($item->rubric['criteria'] ?? [])
+                        ->map(fn (array $criterion): array => [
+                            'title' => $criterion['title'],
+                            'description' => (string) ($criterion['description'] ?? ''),
+                            'levels' => collect($criterion['levels'] ?? [])
+                                ->map(fn (array $level): array => [
+                                    'label' => $level['label'],
+                                    'points' => DeskPoints::show((string) $level['points']),
+                                    'description' => (string) ($level['description'] ?? ''),
+                                ])
+                                ->all(),
+                        ])
+                        ->all(),
                 ])
                 ->all(),
         ];

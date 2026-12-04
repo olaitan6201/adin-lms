@@ -23,6 +23,7 @@ final class GradebookDeskController
         $props = $page->read($book);
         $props['release'] = $book === null ? null : $release->panel($book);
         $props['routes']['publish'] = route('admin.gradebook.publish', absolute: false);
+        $props['routes']['activate'] = $book === null ? null : route('assessment.activate', ['offering' => $book->offering_id], absolute: false);
         $props['flash'] = $request->session()->get('status');
 
         return Inertia::render('Admin/Gradebook', $props);

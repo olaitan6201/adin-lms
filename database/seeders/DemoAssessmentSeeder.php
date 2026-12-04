@@ -40,9 +40,10 @@ final class DemoAssessmentSeeder extends Seeder
             ->whereIn('o.external_offering_id', ['PROTO-ACC301-2026-1', 'PROTO-ACC302-2026-1'])
             ->get(['o.id', 'c.course_id as course', 'o.external_offering_id'])
             ->keyBy('external_offering_id');
+        // Relative windows keep both prototype examinations upcoming whenever the demo runs.
         $papers = [
-            ['PROTO-ACC301-2026-1', 'ACC301 mid-term', '2026-12-02 09:00:00'],
-            ['PROTO-ACC302-2026-1', 'ACC302 final', '2026-12-09 09:00:00'],
+            ['PROTO-ACC301-2026-1', 'ACC301 mid-term', now('UTC')->addDays(2)->setTime(9, 0)->toDateTimeString()],
+            ['PROTO-ACC302-2026-1', 'ACC302 final', now('UTC')->addDays(9)->setTime(9, 0)->toDateTimeString()],
         ];
         $created = [];
 

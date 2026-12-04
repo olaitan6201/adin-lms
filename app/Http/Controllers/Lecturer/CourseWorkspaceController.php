@@ -13,7 +13,7 @@ use Inertia\Response;
 
 final class CourseWorkspaceController extends Controller
 {
-    private const TABS = ['overview', 'content', 'resources', 'gradebook', 'attendance', 'discussions'];
+    private const TABS = ['overview', 'content', 'resources', 'discussions'];
 
     public function __construct(
         private readonly InsightScope $scope,

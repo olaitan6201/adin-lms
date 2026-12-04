@@ -103,7 +103,7 @@ final class WorkspaceOverview
                 'tone' => 'rose',
                 'title' => $below.' '.($below === 1 ? 'student is' : 'students are').' below 60% attendance',
                 'meta' => 'Counted across the held sessions of this course.',
-                'tab' => 'attendance',
+                'href' => route('lecturer.attendance.show', $offering, false),
             ];
         }
 

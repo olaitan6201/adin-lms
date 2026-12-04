@@ -12,6 +12,8 @@ export type WorkspaceLinks = {
     preview: string;
     roster: string;
     assignments: string;
+    gradebook: string;
+    attendance: string;
     addLesson: string;
 };
 
@@ -23,8 +25,6 @@ export type WorkspaceTabId =
     | 'overview'
     | 'content'
     | 'resources'
-    | 'gradebook'
-    | 'attendance'
     | 'discussions';
 
 export type WorkspaceAttention =

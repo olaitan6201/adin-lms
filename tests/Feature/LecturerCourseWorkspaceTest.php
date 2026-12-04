@@ -54,6 +54,28 @@ class LecturerCourseWorkspaceTest extends TestCase
         $this->assertSame(['content' => 2, 'resources' => 1], $workspace['counts']);
     }
 
+    public function test_only_the_surviving_tabs_are_accepted_and_removed_ones_fall_back(): void
+    {
+        $fixture = $this->workspaceFixture();
+        $url = '/lecturer/courses/'.$fixture['offering']->id;
+
+        foreach (['gradebook', 'attendance'] as $removed) {
+            $this->withSession(['security.mfa_user' => $fixture['user']->id])
+                ->actingAs($fixture['user']->fresh())
+                ->get($url.'?tab='.$removed)
+                ->assertOk()
+                ->assertInertia(fn (AssertableInertia $inertia) => $inertia
+                    ->component('Lecturer/CourseWorkspace')
+                    ->where('tab', null));
+        }
+
+        $this->withSession(['security.mfa_user' => $fixture['user']->id])
+            ->actingAs($fixture['user']->fresh())
+            ->get($url.'?tab=content')
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $inertia) => $inertia->where('tab', 'content'));
+    }
+
     public function test_content_resources_and_assignments_carry_the_live_records(): void
     {
         $fixture = $this->workspaceFixture();
@@ -84,6 +106,14 @@ class LecturerCourseWorkspaceTest extends TestCase
             route('lecturer.courses.assignments.index', $fixture['offering'], false),
             $workspace['links']['assignments'],
         );
+        $this->assertSame(
+            route('lecturer.gradebook.show', $fixture['offering'], false),
+            $workspace['links']['gradebook'],
+        );
+        $this->assertSame(
+            route('lecturer.attendance.show', $fixture['offering'], false),
+            $workspace['links']['attendance'],
+        );
         $this->assertSame(3, $workspace['defaults']['position']);
     }
 
@@ -106,6 +136,11 @@ class LecturerCourseWorkspaceTest extends TestCase
         );
         $this->assertArrayNotHasKey('tab', $overview['attention'][1]);
         $this->assertSame('2 students are below 60% attendance', $overview['attention'][2]['title']);
+        $this->assertSame(
+            route('lecturer.attendance.show', $fixture['offering'], false),
+            $overview['attention'][2]['href'],
+        );
+        $this->assertArrayNotHasKey('tab', $overview['attention'][2]);
         $this->assertSame(4, $overview['students']['total']);
         $this->assertCount(4, $overview['students']['rows']);
         $completed = array_column($overview['students']['rows'], 'completion');

@@ -37,6 +37,8 @@ final class CourseWorkspace
                 'preview' => route('learning.index', $offering, false).'?preview=1',
                 'roster' => route('lecturer.courses.roster', $offering, false),
                 'assignments' => route('lecturer.courses.assignments.index', $offering, false),
+                'gradebook' => route('lecturer.gradebook.show', $offering, false),
+                'attendance' => route('lecturer.attendance.show', $offering, false),
                 'addLesson' => route('lecturer.courses.lessons.save', $offering, false),
             ],
             'defaults' => [

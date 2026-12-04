@@ -1,11 +1,9 @@
 import { Head } from '@inertiajs/react';
 import { useState } from 'react';
 import { useDesk } from '@/components/registry/DeskPanel';
-import { AttendanceTab } from '@/components/lecturer/workspace/AttendanceTab';
 import { ContentTab } from '@/components/lecturer/workspace/ContentTab';
 import { contentActions } from '@/components/lecturer/workspace/contentActions';
 import { DiscussionsTab } from '@/components/lecturer/workspace/DiscussionsTab';
-import { GradebookTab } from '@/components/lecturer/workspace/GradebookTab';
 import { OverviewTab } from '@/components/lecturer/workspace/OverviewTab';
 import { ResourcesTab } from '@/components/lecturer/workspace/ResourcesTab';
 import { Action } from '@/components/ui/controls/Action';
@@ -29,8 +27,6 @@ export default function CourseWorkspace({
         overview,
         content,
         resources,
-        gradebook,
-        attendance,
         discussion,
         note,
     } = workspace;
@@ -58,6 +54,12 @@ export default function CourseWorkspace({
                         </Action>
                         <Action icon="clipboard" href={links.assignments}>
                             Assignments
+                        </Action>
+                        <Action icon="chart" href={links.gradebook}>
+                            Gradebook
+                        </Action>
+                        <Action icon="calendarCheck" href={links.attendance}>
+                            Attendance
                         </Action>
                         <Action icon="plus" variant="primary" onClick={actions.add}>
                             Add content
@@ -108,12 +110,10 @@ export default function CourseWorkspace({
                             ),
                         },
                         {
-                            id: 'gradebook',
-                            label: 'Gradebook',
-                            content: <GradebookTab gradebook={gradebook} />,
+                            id: 'discussions',
+                            label: 'Discussions',
+                            content: <DiscussionsTab discussion={discussion} />,
                         },
-                        { id: 'attendance', label: 'Attendance', content: <AttendanceTab attendance={attendance} /> },
-                        { id: 'discussions', label: 'Discussions', content: <DiscussionsTab discussion={discussion} /> },
                     ]}
                 />
                 <Note tone="sky" role="note">

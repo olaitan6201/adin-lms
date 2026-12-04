@@ -4,7 +4,7 @@ import { Card } from '@/components/ui/layout/Card';
 import { gradebookKindLabels } from '@/types/assessments/gradebookDesk';
 import type { LecturerGradebookPolicy } from '@/types/lecturer/gradebook';
 
-const SUBTITLE = 'Configured by an authorised officer; weights, boundaries and rubric are read from the approved policy version.';
+const SUBTITLE = 'Weights, boundaries and rubric are read from the approved policy version.';
 
 const DIRECT_KINDS = new Set(['manual', 'attendance', 'continuous']);
 

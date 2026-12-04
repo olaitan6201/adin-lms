@@ -15,6 +15,18 @@ class LecturerGradebookAuthorityTest extends AssessmentCase
         $this->assertSame(0, GradingPolicy::count());
     }
 
+    public function test_an_empty_component_key_cannot_unlock_the_officer_scale(): void
+    {
+        foreach ([null, '', []] as $components) {
+            $this->as($this->marker)
+                ->post($this->desk, $this->flatPolicy() + ['components' => $components])
+                ->assertForbidden();
+        }
+
+        $this->assertSame(0, Gradebook::count());
+        $this->assertSame(0, GradingPolicy::count());
+    }
+
     public function test_an_examination_officer_may_still_submit_the_scale(): void
     {
         $this->as($this->officer)->post($this->desk, $this->flatPolicy())->assertSessionHasNoErrors()->assertRedirect();

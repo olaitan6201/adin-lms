@@ -27,8 +27,10 @@ class GradebookSetupRequest extends FormRequest
         }
 
         $user = $this->user();
+        $components = $this->input('components');
 
-        return $user !== null && ($items->examOfficer($user) || $this->has('components'));
+        return $user !== null
+            && ($items->examOfficer($user) || (is_array($components) && $components !== []));
     }
 
     public function rules(): array

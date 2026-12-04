@@ -104,9 +104,9 @@ final class AssignmentDeskPage
                 'Opens' => $this->stamp($assignment->opens_at),
                 'Closes' => $this->stamp($assignment->closes_at),
             ],
-            'opensAt' => $this->input($assignment->opens_at),
-            'dueAt' => $this->input($assignment->due_at),
-            'closesAt' => $this->input($assignment->closes_at),
+            'opensAt' => $this->instant($assignment->opens_at),
+            'dueAt' => $this->instant($assignment->due_at),
+            'closesAt' => $this->instant($assignment->closes_at),
             'formats' => $assignment->accepted_formats,
             'maxBytes' => (int) $assignment->max_bytes,
             'editable' => $assignment->editable,
@@ -140,8 +140,8 @@ final class AssignmentDeskPage
             'editable' => (bool) ($last?->editable ?? false),
             'groupWork' => (bool) ($last?->group_work ?? false),
             'allowLate' => (bool) ($last?->late_policy['allow'] ?? false),
-            'opensAt' => $this->input(CarbonImmutable::now()),
-            'closesAt' => $this->input(CarbonImmutable::now()->addDays(7)),
+            'opensAt' => $this->instant(CarbonImmutable::now()),
+            'closesAt' => $this->instant(CarbonImmutable::now()->addDays(7)),
         ];
     }
 
@@ -155,8 +155,9 @@ final class AssignmentDeskPage
         return $at->timezone(config('app.timezone'))->format('d M Y H:i');
     }
 
-    private function input(CarbonImmutable $at): string
+    /** The wire carries an offset so the browser can shift the instant into the editor's timezone. */
+    private function instant(CarbonImmutable $at): string
     {
-        return $at->format('Y-m-d\TH:i');
+        return $at->utc()->toIso8601String();
     }
 }

@@ -1,30 +1,44 @@
 import { useId, useState, type KeyboardEvent } from 'react';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { Icon } from '@/components/icons/Icon';
 import { SearchIcon } from '@/components/icons/SearchIcon';
+import { MultiSelectChips } from './MultiSelectChips';
 import { ReferenceOptionList } from './ReferenceOptionList';
+import { filterReferenceChoices, referenceLookupMessage } from './referenceOptions';
 import type { ReferenceOption } from './referenceOptions';
-import { referenceLookupMessage } from './referenceOptions';
 import { useReferenceOptions } from './useReferenceOptions';
 import { useReferenceResults } from './useReferenceResults';
 
 type Props = {
-    href: string;
     label: string;
     hint?: string;
     error?: string;
+    /** Server-backed lookup; omit it when the page already carries the whole allow-list. */
+    href?: string;
+    /** A fixed allow-list filtered in the browser, so a short list never waits on the server. */
+    choices?: ReferenceOption[];
     /** Records the server already holds for this field, so the chips start filled. */
     initial?: ReferenceOption[];
     /** Reports the chosen records so the owning form can post their ids and name them in its header. */
     onChange?: (chosen: ReferenceOption[]) => void;
+    /** Repeat this name once per chosen record so the owning form posts the collection. */
+    name?: string;
 };
 
 /**
- * A server-backed picker for a field that holds several records. Results are chosen, never typed, and
- * each chosen record leaves a removable chip; the chosen records are reported to the owner.
+ * A picker for a field that holds several records. Results are chosen, never typed, and each
+ * chosen record leaves a removable chip; the owner receives the records or their posted values.
  */
-export function SearchableMultiSelect({ href, label, hint, error, initial = [], onChange }: Props) {
+export function SearchableMultiSelect({
+    label,
+    hint,
+    error,
+    href,
+    choices,
+    initial = [],
+    onChange,
+    name,
+}: Props) {
     const id = useId();
     const listId = `${id}-listbox`;
     const statusId = `${id}-status`;
@@ -32,12 +46,15 @@ export function SearchableMultiSelect({ href, label, hint, error, initial = [], 
     const [query, setQuery] = useState('');
     const [open, setOpen] = useState(false);
     const [active, setActive] = useState(0);
-    const { options, status, tooShort } = useReferenceOptions(href, query);
+    const lookup = useReferenceOptions(href ?? '', query);
+    const local = choices !== undefined;
+    const options = choices === undefined ? lookup.options : filterReferenceChoices(choices, query);
+    const tooShort = local ? false : lookup.tooShort;
     const values = selected.map((option) => option.value);
     const listVisible = open && !tooShort && options.length > 0;
     const { watchAnchor, results } = useReferenceResults(listVisible);
     const activeIndex = options.length > 0 ? Math.min(active, options.length - 1) : -1;
-    const message = referenceLookupMessage(status, tooShort, options.length, query);
+    const message = local ? null : referenceLookupMessage(lookup.status, tooShort, options.length, query);
     const describedBy = [hint && `${id}-hint`, error && `${id}-error`, message && statusId]
         .filter(Boolean)
         .join(' ');
@@ -101,24 +118,16 @@ export function SearchableMultiSelect({ href, label, hint, error, initial = [], 
                     {hint}
                 </p>
             )}
-            <ul className="flex flex-wrap gap-2" aria-label={`${label} chosen`} hidden={selected.length === 0}>
-                {selected.map((option) => (
-                    <li
+            <MultiSelectChips label={label} selected={selected} drop={drop} />
+            {name !== undefined &&
+                selected.map((option) => (
+                    <input
                         key={option.value}
-                        className="flex items-center gap-1 rounded-full bg-ink-100 py-1 pr-1 pl-3 text-[13px] text-ink-800"
-                    >
-                        <span className="break-words">{option.label}</span>
-                        <button
-                            className="btn btn-ghost btn-sm size-7 shrink-0 p-0"
-                            type="button"
-                            aria-label={`Remove ${option.label}`}
-                            onClick={() => drop(option.value)}
-                        >
-                            <Icon name="close" className="size-3.5" />
-                        </button>
-                    </li>
+                        type="hidden"
+                        name={name}
+                        value={option.value}
+                    />
                 ))}
-            </ul>
             <div ref={watchAnchor} className="relative" onBlur={() => setOpen(false)}>
                 <SearchIcon
                     aria-hidden="true"
@@ -139,9 +148,14 @@ export function SearchableMultiSelect({ href, label, hint, error, initial = [], 
                     }
                     aria-invalid={error ? true : undefined}
                     aria-describedby={describedBy || undefined}
+                    onFocus={() => {
+                        if (local) {
+                            setOpen(true);
+                        }
+                    }}
                     onChange={(event) => {
                         setQuery(event.target.value);
-                        setOpen(event.target.value.trim() !== '');
+                        setOpen(local || event.target.value.trim() !== '');
                         setActive(0);
                     }}
                     onKeyDown={handleKeyDown}

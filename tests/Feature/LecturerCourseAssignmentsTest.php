@@ -6,6 +6,7 @@ use App\Models\AssessmentItem;
 use App\Models\Lecturer;
 use App\Models\Offering;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Feature\Assessment\AssessmentCase;
 use Tests\Support\BuildsAssignmentDesk;
@@ -37,6 +38,11 @@ class LecturerCourseAssignmentsTest extends AssessmentCase
                 ->has('assignments', 1)
                 ->where('assignments.0.id', $assignment->id)
                 ->where('assignments.0.update', $this->updateUrl($assignment->id))
+                ->where('assignments.0.opensAt', $assignment->opens_at->toIso8601String())
+                ->where('assignments.0.dueAt', $assignment->due_at->toIso8601String())
+                ->where('assignments.0.closesAt', $assignment->closes_at->toIso8601String())
+                ->where('defaults.opensAt', fn (mixed $value): bool => $this->isInstant($value))
+                ->where('defaults.closesAt', fn (mixed $value): bool => $this->isInstant($value))
                 ->has('queue', 1)
                 ->where('queue.0.id', $version->id)
                 ->where('queue.0.mark', $this->markUrl($version->id))
@@ -91,6 +97,13 @@ class LecturerCourseAssignmentsTest extends AssessmentCase
     private function scopedDesk(): string
     {
         return $this->deskUrl($this->offering);
+    }
+
+    private function isInstant(mixed $value): bool
+    {
+        return is_string($value)
+            && preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+00:00$/', $value) === 1
+            && CarbonImmutable::parse($value)->toIso8601String() === $value;
     }
 
     private function deskUrl(Offering $offering): string

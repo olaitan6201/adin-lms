@@ -1,14 +1,17 @@
 import { Form } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Label } from '@/components/ui/label';
-import { NativeSelectOption } from '@/components/ui/native-select';
 import { FormFeedback } from '@/components/forms/FormFeedback';
+import { SearchableMultiSelect } from '@/components/forms/SearchableMultiSelect';
 import { SearchableSelect } from '@/components/forms/SearchableSelect';
+import { RichTextField } from '@/components/ui/controls/RichTextField';
+import { Note } from '@/components/ui/feedback/Note';
 import { Drawer } from '../Drawer';
 import { Field } from '../Fields';
-import { ValidatedSelect, ValidatedTextarea } from '../ValidatedFields';
-import { Note } from '@/components/ui/feedback/Note';
+import { AcceptanceChecks } from './AcceptanceChecks';
+import { DrawerSection } from './DrawerSection';
+import { FileSizeField } from './FileSizeField';
+import { SubmissionWindow } from './SubmissionWindow';
+import type { ReferenceOption } from '@/components/forms/referenceOptions';
 import type {
     AssignmentDefaults,
     DeskAssignment,
@@ -23,6 +26,10 @@ type Props = {
     close: () => void;
 };
 
+function toFormatOption(format: string): ReferenceOption {
+    return { value: format, label: format, description: null };
+}
+
 export function AssignmentForm({ row, store, itemLookup, defaults, formats, close }: Props) {
     const isNew = row === 'new';
     const values = isNew
@@ -32,7 +39,7 @@ export function AssignmentForm({ row, store, itemLookup, defaults, formats, clos
               opensAt: defaults.opensAt,
               dueAt: defaults.closesAt,
               closesAt: defaults.closesAt,
-              maxBytes: String(defaults.maxBytes),
+              maxBytes: defaults.maxBytes,
               formats: defaults.formats,
               editable: defaults.editable,
               groupWork: defaults.groupWork,
@@ -44,7 +51,7 @@ export function AssignmentForm({ row, store, itemLookup, defaults, formats, clos
               opensAt: row.opensAt,
               dueAt: row.dueAt,
               closesAt: row.closesAt,
-              maxBytes: String(row.maxBytes),
+              maxBytes: row.maxBytes,
               formats: row.formats,
               editable: row.editable,
               groupWork: row.groupWork,
@@ -55,6 +62,8 @@ export function AssignmentForm({ row, store, itemLookup, defaults, formats, clos
         <Drawer
             title={isNew ? 'New assignment' : values.title}
             subtitle={isNew ? 'Settings apply to one unassigned gradebook item' : row.course}
+            icon="clipboard"
+            monoSubtitle
             close={close}
         >
             <Form
@@ -66,80 +75,25 @@ export function AssignmentForm({ row, store, itemLookup, defaults, formats, clos
             >
                 {({ processing, errors }) => (
                     <FormFeedback errors={errors}>
-                        {isNew && (
-                            <SearchableSelect
-                                href={itemLookup}
-                                name="item"
-                                label="Assessment item"
-                                hint="Only assignment items without settings are listed."
-                                required
-                                error={errors.item}
-                            />
-                        )}
-                        <Field label="Title" name="title" value={values.title} />
-                        <Label className="grid min-w-0 gap-2 leading-normal">
-                            Instructions
-                            <ValidatedTextarea
-                                name="instructions"
-                                defaultValue={values.instructions}
-                                required
-                            />
-                        </Label>
-                        <fieldset className="grid min-w-0 gap-4 rounded-lg border p-4">
-                            <legend className="px-1 text-base font-semibold">Submission window</legend>
-                            <div className="grid gap-3 md:grid-cols-3">
-                                <Field
-                                    label="Opens (server time)"
-                                    name="opens_at"
-                                    type="datetime-local"
-                                    value={values.opensAt}
+                        <div className="grid gap-3">
+                            {isNew && (
+                                <SearchableSelect
+                                    href={itemLookup}
+                                    name="item"
+                                    label="Assessment item"
+                                    hint="Only assignment items without settings are listed."
+                                    required
+                                    error={errors.item}
                                 />
-                                <Field
-                                    label="Due (server time)"
-                                    name="due_at"
-                                    type="datetime-local"
-                                    value={values.dueAt}
-                                />
-                                <Field
-                                    label="Closes (server time)"
-                                    name="closes_at"
-                                    type="datetime-local"
-                                    value={values.closesAt}
-                                />
-                            </div>
-                        </fieldset>
-                        <Field
-                            label="Maximum file size in bytes"
-                            name="max_bytes"
-                            type="number"
-                            value={values.maxBytes}
+                            )}
+                            <Field label="Title" name="title" value={values.title} />
+                        </div>
+                        <RichTextField
+                            name="instructions"
+                            label="Instructions"
+                            value={values.instructions}
+                            hint="Shown to learners on the assignment page. Stored as markdown."
                         />
-                        <Label className="grid min-w-0 gap-2 leading-normal">
-                            Accepted formats
-                            <ValidatedSelect
-                                className="h-auto min-h-32 w-full"
-                                multiple
-                                name="formats[]"
-                                defaultValue={values.formats}
-                                required
-                            >
-                                {formats.map((format) => (
-                                    <NativeSelectOption key={format}>{format}</NativeSelectOption>
-                                ))}
-                            </ValidatedSelect>
-                        </Label>
-                        <Label className="flex items-center gap-3 leading-normal">
-                            <Checkbox name="allow_late" value="1" defaultChecked={values.allowLate} />
-                            Allow late submissions until close
-                        </Label>
-                        <Label className="flex items-center gap-3 leading-normal">
-                            <Checkbox name="group_work" value="1" defaultChecked={values.groupWork} />
-                            Group work
-                        </Label>
-                        <Label className="flex items-center gap-3 leading-normal">
-                            <Checkbox name="editable" value="1" defaultChecked={values.editable} />
-                            Accept revisions
-                        </Label>
                         {isNew && (
                             <Field
                                 name="reference"
@@ -148,11 +102,35 @@ export function AssignmentForm({ row, store, itemLookup, defaults, formats, clos
                                 optional
                             />
                         )}
+                        <SubmissionWindow
+                            opensAt={values.opensAt}
+                            dueAt={values.dueAt}
+                            closesAt={values.closesAt}
+                            errors={errors}
+                        />
+                        <DrawerSection title="Submission limits">
+                            <FileSizeField maxBytes={values.maxBytes} error={errors.max_bytes} />
+                            <SearchableMultiSelect
+                                name="formats[]"
+                                label="Accepted formats"
+                                hint="The file types a learner may upload."
+                                choices={formats.map(toFormatOption)}
+                                initial={values.formats.map(toFormatOption)}
+                                error={errors.formats ?? errors['formats.0']}
+                            />
+                        </DrawerSection>
+                        <DrawerSection title="Acceptance">
+                            <AcceptanceChecks
+                                allowLate={values.allowLate}
+                                groupWork={values.groupWork}
+                                editable={values.editable}
+                            />
+                        </DrawerSection>
                         <Note amber>
-                            Title, window and accepted-format changes are recorded against this assignment with
-                            their author and time.
+                            Title, window and accepted-format changes are recorded against this assignment
+                            with their author and time.
                         </Note>
-                        <div className="flex justify-end gap-2">
+                        <div className="flex justify-end gap-2 border-t border-ink-100 pt-4">
                             <Button type="button" variant="outline" onClick={close}>
                                 Cancel
                             </Button>

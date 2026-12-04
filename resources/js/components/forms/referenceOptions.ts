@@ -18,6 +18,19 @@ export type ReferenceOption = {
 
 export type ReferenceOptionStatus = 'idle' | 'loading' | 'ready' | 'error';
 
+/** A fixed allow-list the page already carries is filtered here instead of looked up. */
+export function filterReferenceChoices(choices: ReferenceOption[], query: string): ReferenceOption[] {
+    const term = query.trim().toLowerCase();
+    if (term === '') {
+        return choices;
+    }
+
+    return choices.filter(
+        (choice) =>
+            choice.label.toLowerCase().includes(term) || choice.value.toLowerCase().includes(term),
+    );
+}
+
 export function referenceLookupMessage(
     status: ReferenceOptionStatus,
     tooShort: boolean,

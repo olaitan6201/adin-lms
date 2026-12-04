@@ -19,7 +19,7 @@ export function useReferenceOptions(href: string, query: string): {
     const [result, setResult] = useState<LookupResult>({ term: '', options: [], status: 'idle' });
 
     useEffect(() => {
-        if (term.length < minimumQuery) {
+        if (href === '' || term.length < minimumQuery) {
             return;
         }
 

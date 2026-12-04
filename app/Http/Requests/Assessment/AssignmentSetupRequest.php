@@ -2,11 +2,16 @@
 
 namespace App\Http\Requests\Assessment;
 
+use Carbon\CarbonImmutable;
+use Carbon\Exceptions\InvalidFormatException;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class AssignmentSetupRequest extends FormRequest
 {
+    /** @var list<string> */
+    private const TIMESTAMPS = ['opens_at', 'due_at', 'closes_at'];
+
     public function rules(): array
     {
         return [
@@ -22,5 +27,34 @@ class AssignmentSetupRequest extends FormRequest
             'group_work' => 'nullable|boolean',
             'allow_late' => 'nullable|boolean',
         ];
+    }
+
+    /**
+     * The browser submits instants in the editor's local offset. Rewriting them as application-timezone
+     * wall times keeps the ordered rules and the stored column on one clock, while plain wall times
+     * that already belong to the application timezone pass through unchanged.
+     */
+    protected function prepareForValidation(): void
+    {
+        $timezone = (string) config('app.timezone');
+        $normalised = [];
+
+        foreach (self::TIMESTAMPS as $field) {
+            $value = $this->input($field);
+
+            if (! is_string($value) || trim($value) === '') {
+                continue;
+            }
+
+            try {
+                $instant = CarbonImmutable::parse($value, $timezone);
+            } catch (InvalidFormatException) {
+                continue;
+            }
+
+            $normalised[$field] = $instant->setTimezone($timezone)->format('Y-m-d H:i:s');
+        }
+
+        $this->merge($normalised);
     }
 }

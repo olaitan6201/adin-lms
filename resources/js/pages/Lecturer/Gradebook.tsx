@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { Head, router } from '@inertiajs/react';
 import { GradebookHistory } from '@/components/assessments/admin/GradebookHistory';
 import { Sections } from '@/components/assessments/Sections';
-import { GradebookCoursePicker } from '@/components/lecturer/gradebook/GradebookCoursePicker';
 import { GradebookPublish } from '@/components/lecturer/gradebook/GradebookPublish';
 import { GradebookSheet } from '@/components/lecturer/gradebook/GradebookSheet';
 import { WeightsPanel } from '@/components/lecturer/gradebook/WeightsPanel';
@@ -76,31 +75,25 @@ export default function LecturerGradebookPage({
                         <Action
                             icon="sheet"
                             onClick={downloadAll}
-                            disabled={course === null || sheet.rows.length === 0}
+                            disabled={sheet.rows.length === 0}
                         >
                             Result sheet
                         </Action>
                         <GradebookPublish
-                            offering={course?.id ?? null}
+                            offering={course.id}
                             publish={publish}
                             release={release}
                         />
                     </>
                 }
             />
-            {course === null && (
-                <GradebookCoursePicker
-                    page={routes.page}
-                    lookup={routes.offerings}
-                />
-            )}
-            {course !== null && policy === null && (
+            {policy === null && (
                 <Note>
                     No gradebook has been set up for this course. The score sheet appears once the assessment
                     items and grading policy are recorded.
                 </Note>
             )}
-            {course !== null && policy !== null && (
+            {policy !== null && (
                 <>
                     <Sections labels={TABS} active={tab} change={setTab} />
                     {tab === 0 && (

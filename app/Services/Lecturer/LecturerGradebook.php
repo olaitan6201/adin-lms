@@ -28,31 +28,25 @@ final class LecturerGradebook
     ) {}
 
     /** @return array<string, mixed> */
-    public function build(User $user, ?Offering $offering): array
+    public function build(User $user, Offering $offering): array
     {
-        $book = $offering === null ? null : $this->book($offering);
-        $canMark = $offering !== null && $this->access->teaches($user, $offering);
+        $book = $this->book($offering);
+        $canMark = $this->access->teaches($user, $offering);
         $read = $book === null ? $this->rows->blank() : $this->rows->for($book);
 
         return [
-            'course' => $offering === null ? null : $this->course($offering),
+            'course' => $this->course($offering),
             'sheet' => $this->sheet->build($offering, $book, $read, $canMark),
             'policy' => $book === null ? null : $this->policy->build($book),
             'history' => $book === null ? [] : $this->history->for($book),
             'release' => $book === null ? null : $this->release->panel($book),
             'capabilities' => [
                 'mark' => $canMark,
-                'publish' => $offering !== null && $this->access->examOfficer($user),
+                'publish' => $this->access->examOfficer($user),
             ],
             'routes' => [
-                'page' => route('lecturer.gradebook.index', absolute: false),
-                'offerings' => route('lecturer.gradebook.offerings', absolute: false),
-                'publish' => $offering === null
-                    ? null
-                    : route('lecturer.gradebook.publish', ['offering' => $offering->id], absolute: false),
-                'import' => $offering === null
-                    ? null
-                    : route('lecturer.gradebook.import', ['offering' => $offering->id], absolute: false),
+                'publish' => route('lecturer.gradebook.publish', ['offering' => $offering->id], absolute: false),
+                'import' => route('lecturer.gradebook.import', ['offering' => $offering->id], absolute: false),
             ],
         ];
     }

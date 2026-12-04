@@ -31,22 +31,14 @@ class LecturerGradebookTest extends TestCase
             ->assertForbidden();
     }
 
-    public function test_the_landing_page_asks_for_an_offering_before_reading_a_sheet(): void
+    public function test_the_bare_gradebook_path_returns_to_the_course_list(): void
     {
         $fixture = $this->gradebookFixture();
-        $data = $this->openGradebook($fixture['user']);
 
-        $this->assertNull($data['course']);
-        $this->assertSame([], $data['sheet']['columns']);
-        $this->assertSame([], $data['sheet']['rows']);
-        $this->assertSame(['entered' => 0, 'moderation' => 0, 'approved' => 0, 'published' => 0], $data['sheet']['counts']);
-        $this->assertNull($data['policy']);
-        $this->assertSame([], $data['history']);
-        $this->assertNull($data['release']);
-        $this->assertSame(['mark' => false, 'publish' => false], $data['capabilities']);
-        $this->assertNull($data['routes']['publish']);
-        $this->assertSame('/lecturer/gradebook/offerings', $data['routes']['offerings']);
-        $this->assertNull($data['workspace']);
+        $this->withSession(['security.mfa_user' => $fixture['user']->id])
+            ->actingAs($fixture['user']->fresh())
+            ->get('/lecturer/gradebook')
+            ->assertRedirect('/lecturer/courses');
     }
 
     public function test_the_desk_opens_only_the_lecturers_own_offering(): void

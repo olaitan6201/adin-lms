@@ -18,15 +18,6 @@ use Inertia\Response;
 
 final class GradebookController extends Controller
 {
-    public function index(Request $request, LecturerGradebook $gradebook): Response
-    {
-        return Inertia::render('Lecturer/Gradebook', [
-            ...$gradebook->build($request->user(), null),
-            'workspace' => null,
-            'flash' => $request->session()->get('status'),
-        ]);
-    }
-
     public function show(Request $request, Offering $offering, LecturerGradebook $gradebook): Response
     {
         $this->authoriseAllocation($request, $offering);

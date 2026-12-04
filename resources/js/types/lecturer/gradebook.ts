@@ -92,21 +92,19 @@ export type LecturerGradebookCapabilities = {
 };
 
 export type LecturerGradebookRoutes = {
-    page: string;
-    offerings: string;
-    publish: string | null;
-    import: string | null;
+    publish: string;
+    import: string;
 };
 
 export type LecturerGradebookData = {
-    course: LecturerGradebookCourse | null;
+    course: LecturerGradebookCourse;
     sheet: LecturerGradebookSheet;
     policy: LecturerGradebookPolicy | null;
     history: GradebookHistoryEntry[];
     release: GradebookRelease | null;
     capabilities: LecturerGradebookCapabilities;
     routes: LecturerGradebookRoutes;
-    /** Course workspace for the open offering; null on the offering picker. */
+    /** Course workspace that opened this desk. */
     workspace: string | null;
     flash: string | null;
 };

@@ -119,12 +119,11 @@ trait BuildsLecturerGradebook
     }
 
     /** @return array<string, mixed> */
-    private function openGradebook(User $user, ?string $offering = null): array
+    private function openGradebook(User $user, string $offering): array
     {
-        $path = $offering === null ? '/lecturer/gradebook' : '/lecturer/gradebook/'.$offering;
         $page = $this->withSession(['security.mfa_user' => $user->id])
             ->actingAs($user->fresh())
-            ->get($path);
+            ->get('/lecturer/gradebook/'.$offering);
         $page->assertOk();
 
         return $page->inertiaProps();

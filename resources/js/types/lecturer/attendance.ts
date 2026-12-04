@@ -48,9 +48,7 @@ export type AttendanceDesk = {
 };
 
 export type LecturerAttendancePage = {
-    desk: AttendanceDesk | null;
-    lookup: string;
-    template: string;
-    /** Course workspace for the open offering; null on the offering picker. */
+    desk: AttendanceDesk;
+    /** Course workspace that opened this desk. */
     workspace: string | null;
 };

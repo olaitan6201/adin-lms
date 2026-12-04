@@ -9,7 +9,6 @@ use App\Http\Controllers\Lecturer\ClassroomAttendanceController;
 use App\Http\Controllers\Lecturer\ClassroomController;
 use App\Http\Controllers\Lecturer\ClassroomLookupController;
 use App\Http\Controllers\Lecturer\CourseAssignmentsController;
-use App\Http\Controllers\Lecturer\CourseAssignmentsPickerController;
 use App\Http\Controllers\Lecturer\CourseContentController;
 use App\Http\Controllers\Lecturer\CourseRosterController;
 use App\Http\Controllers\Lecturer\CoursesController;
@@ -34,7 +33,8 @@ Route::middleware(['auth', 'lecturer'])->prefix('lecturer')->name('lecturer.')->
         ->whereUuid('offering')
         ->middleware('cache.headers:private;no_store')
         ->name('courses.roster');
-    Route::get('assignments', CourseAssignmentsPickerController::class)
+    // The assignment desk opens from a course, never from a bare landing.
+    Route::redirect('assignments', '/lecturer/courses')
         ->middleware('cache.headers:private;no_store')
         ->name('assignments.pick');
 
@@ -122,7 +122,8 @@ Route::middleware(['auth', 'lecturer'])->prefix('lecturer')->name('lecturer.')->
     });
 
     Route::prefix('attendance')->name('attendance.')->group(function (): void {
-        Route::get('/', [AttendanceController::class, 'index'])
+        // Attendance opens from a course, never from a bare landing.
+        Route::redirect('/', '/lecturer/courses')
             ->middleware('cache.headers:private;no_store')
             ->name('index');
         Route::get('offerings', AttendanceLookupController::class)
@@ -153,7 +154,8 @@ Route::middleware(['auth', 'lecturer'])->prefix('lecturer')->name('lecturer.')->
     });
 
     Route::prefix('gradebook')->name('gradebook.')->group(function (): void {
-        Route::get('/', [GradebookController::class, 'index'])
+        // The gradebook opens from a course, never from a bare landing.
+        Route::redirect('/', '/lecturer/courses')
             ->middleware('cache.headers:private;no_store')
             ->name('index');
         Route::get('offerings', [GradebookLookupController::class, 'offerings'])

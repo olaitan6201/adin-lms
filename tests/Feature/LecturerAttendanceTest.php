@@ -32,20 +32,14 @@ final class LecturerAttendanceTest extends TestCase
             ->assertForbidden();
     }
 
-    public function test_the_bare_path_is_the_self_open_landing_with_its_picker(): void
+    public function test_the_bare_attendance_path_returns_to_the_course_list(): void
     {
         $fixture = $this->classroomFixture();
 
         $this->withSession(['security.mfa_user' => $fixture['user']->id])
             ->actingAs($fixture['user']->fresh())
             ->get('/lecturer/attendance')
-            ->assertOk()
-            ->assertInertia(fn (AssertableInertia $page) => $page
-                ->component('Lecturer/Attendance')
-                ->where('desk', null)
-                ->where('lookup', '/lecturer/attendance/offerings')
-                ->where('workspace', null)
-                ->where('template', '/lecturer/attendance/{offering}'));
+            ->assertRedirect('/lecturer/courses');
     }
 
     public function test_the_desk_lists_only_the_offerings_registers_with_their_marks(): void

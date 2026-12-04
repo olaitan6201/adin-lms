@@ -83,14 +83,10 @@ class LecturerCourseAssignmentsTest extends AssessmentCase
             ->assertJsonCount(0, 'options');
     }
 
-    public function test_the_self_open_picker_links_the_scoped_desk(): void
+    public function test_the_bare_assignment_path_returns_to_the_course_list(): void
     {
         $this->as($this->marker)->get('/lecturer/assignments')
-            ->assertOk()
-            ->assertInertia(fn (Assert $inertia) => $inertia
-                ->component('Lecturer/CourseAssignmentsPicker')
-                ->where('lookup', route('lecturer.classroom.offerings', [], false))
-                ->where('template', '/lecturer/courses/OFFERING/assignments'));
+            ->assertRedirect('/lecturer/courses');
 
         $this->actingAs(User::factory()->create())->get('/lecturer/assignments')->assertForbidden();
     }

@@ -32,6 +32,8 @@ class AssignmentDeskTest extends AssessmentCase
                 ->where('assignments.0.state', 'open')
                 ->has('queue', 1)
                 ->where('queue.0.id', $version->id)
+                ->where('queue.0.status', 'awaiting marking')
+                ->where('queue.0.score', null)
                 ->where('queue.0.attempt', 1)
                 ->where('queue.0.attempts', 1)
                 ->where('queue.0.receipt', true)
@@ -55,7 +57,7 @@ class AssignmentDeskTest extends AssessmentCase
             ->assertJsonPath('options.0.label', 'Essay');
     }
 
-    public function test_officer_marks_a_submission_and_it_leaves_the_queue(): void
+    public function test_officer_marks_a_submission_and_it_stays_in_the_queue_as_marked(): void
     {
         $assignment = $this->configuredAssignment();
         $version = $this->submit($assignment);
@@ -65,6 +67,7 @@ class AssignmentDeskTest extends AssessmentCase
         $this->as($this->officer)->post("/admin/assignments/versions/{$version->id}/mark", [
             'points' => '8.5',
             'reason' => 'Marked against the guide',
+            'feedback' => 'Good structure',
             'release' => 1,
         ])->assertSessionHasNoErrors()->assertRedirect('/admin/assignments');
 
@@ -80,7 +83,14 @@ class AssignmentDeskTest extends AssessmentCase
         ]);
         $this->assertNotNull(AssessmentScore::firstOrFail()->released_at);
         $this->as($this->officer)->get('/admin/assignments')
-            ->assertInertia(fn (Assert $page) => $page->where('assignments.0.marked', 1)->has('queue', 0));
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('assignments.0.marked', 1)
+                ->where('assignments.0.submissions', 1)
+                ->where('awaiting', 0)
+                ->has('queue', 1)
+                ->where('queue.0.status', 'marked')
+                ->where('queue.0.score', 8.5)
+                ->where('queue.0.feedback', 'Good structure'));
     }
 
     public function test_officer_configures_an_unassigned_item_once(): void

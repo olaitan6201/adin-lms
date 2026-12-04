@@ -5,6 +5,24 @@ import { Table } from '@/components/ui/data-display/Table';
 import type { Assignment } from '@/types/assessments/assignments';
 import { RecordName, Status } from '../RecordDetails';
 
+function MarkedProgress({ marked, submitted }: { marked: number; submitted: number }) {
+    const percent = submitted === 0 ? 0 : Math.min(100, Math.round((100 * marked) / submitted));
+
+    return (
+        <div className="flex w-32 items-center gap-2">
+            <div className="prog-track">
+                <div
+                    className={`prog-fill ${percent === 100 ? 'bg-brand-500' : 'bg-amber-500'}`}
+                    style={{ width: `${percent}%` }}
+                />
+            </div>
+            <span className="tnum whitespace-nowrap text-[11px] font-medium text-ink-600">
+                {`${marked}/${submitted} (${percent}%)`}
+            </span>
+        </div>
+    );
+}
+
 export function AssignmentList({
     rows,
     edit,
@@ -52,17 +70,11 @@ export function AssignmentList({
                     >
                         {r.late}
                     </span>,
-                    <div key="marked" className="flex w-28 items-center gap-2">
-                        <div className="prog-track">
-                            <div
-                                className={`prog-fill ${r.marked === r.total ? 'bg-brand-500' : 'bg-amber-500'}`}
-                                style={{ width: `${(100 * r.marked) / (r.total || 1)}%` }}
-                            />
-                        </div>
-                        <span className="tnum text-[11px] font-medium text-ink-600">
-                            {Math.round((100 * r.marked) / (r.total || 1))}%
-                        </span>
-                    </div>,
+                    <MarkedProgress
+                        key="marked"
+                        marked={r.marked}
+                        submitted={sampleSubmissionCounts?.[r.id] ?? r.submissions}
+                    />,
                     <div key="actions" className="flex justify-end gap-1.5">
                         <Action size="sm" onClick={() => edit(r)}>
                             Edit

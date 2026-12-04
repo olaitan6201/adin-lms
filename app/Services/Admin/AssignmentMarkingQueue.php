@@ -24,19 +24,23 @@ final class AssignmentMarkingQueue
      *
      * @param  Collection<int, Assignment>  $assignments
      * @param  (Closure(SubmissionVersion): string)|null  $markUrl
-     * @return array{rows: list<array<string, mixed>>, stats: array<string, array<string, int>>}
+     * @return array{rows: list<array<string, mixed>>, awaiting: int, stats: array<string, array<string, int>>}
      */
     public function build(Collection $assignments, ?Closure $markUrl = null): array
     {
         $context = $this->reads->for($assignments);
+        $rows = $this->rows($assignments, $context, $markUrl);
 
         return [
-            'rows' => $this->rows($assignments, $context, $markUrl),
+            'rows' => $rows,
+            'awaiting' => collect($rows)->where('status', 'awaiting marking')->count(),
             'stats' => $this->stats($assignments, $context),
         ];
     }
 
     /**
+     * Every latest version stays on the desk; a saved mark changes its status instead of removing it.
+     *
      * @param  Collection<int, Assignment>  $assignments
      * @param  array<string, mixed>  $context
      * @param  (Closure(SubmissionVersion): string)|null  $markUrl
@@ -48,7 +52,7 @@ final class AssignmentMarkingQueue
 
         foreach ($context['versionsOf'] as $version) {
             $assignment = $assignments->firstWhere('id', $context['assignmentsOf']->get($version->id));
-            if ($assignment === null || $context['scoredVersions']->has($version->id)) {
+            if ($assignment === null) {
                 continue;
             }
 
@@ -67,6 +71,9 @@ final class AssignmentMarkingQueue
             ->filter();
         $file = $context['files']->get($version->id, collect())->first()?->file;
         $isLate = $version->submitted_at->gt($assignment->due_at);
+        $scored = $context['scoredVersions']->has($version->id);
+        $scores = $scored ? $context['versionScores']->get($version->id, collect()) : collect();
+        $points = $scores->first()?->points;
 
         return [
             'id' => $version->id,
@@ -78,9 +85,10 @@ final class AssignmentMarkingQueue
             'attempt' => (int) $version->revision,
             'attempts' => (int) $context['attempts']->get($version->submission_id, 1),
             'receipt' => $version->receipt !== null,
-            'status' => $isLate ? 'submitted late' : 'awaiting marking',
+            'status' => $scored ? 'marked' : 'awaiting marking',
             'late' => $isLate,
-            'score' => null,
+            'score' => $points === null ? null : (float) $points,
+            'feedback' => $scores->pluck('feedback')->filter()->first(),
             'body' => $version->body,
             'file' => $file?->filename,
             'size' => $file === null ? null : DeskFiles::size((int) $file->size_bytes),
@@ -116,7 +124,7 @@ final class AssignmentMarkingQueue
             $stats[$assignment->id] = [
                 'submissions' => $submissions->count(),
                 'late' => $versions->filter(fn (SubmissionVersion $version): bool => $version->submitted_at->gt($assignment->due_at))->count(),
-                'marked' => (int) $context['marked']->get($assignment->item_id)?->count(),
+                'marked' => $versions->filter(fn (SubmissionVersion $version): bool => $context['scoredVersions']->has($version->id))->count(),
                 'total' => (int) ($context['totals'][$assignment->item->gradebook->offering_id] ?? 0),
             ];
         }

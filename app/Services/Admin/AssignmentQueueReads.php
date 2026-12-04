@@ -35,7 +35,7 @@ final class AssignmentQueueReads
         $scores = AssessmentScore::query()
             ->whereIn('item_id', $assignments->pluck('item_id'))
             ->whereNotNull('submission_version_id')
-            ->get(['item_id', 'enrolment_id', 'submission_version_id']);
+            ->get(['item_id', 'enrolment_id', 'submission_version_id', 'points', 'feedback', 'revision']);
 
         return [
             'submissions' => $submissions->groupBy('assignment_id'),
@@ -47,7 +47,10 @@ final class AssignmentQueueReads
             'recipients' => $this->recipients($latest->keys()),
             'files' => $this->files($latest->keys()),
             'scoredVersions' => $scores->pluck('submission_version_id')->flip(),
-            'marked' => $scores->groupBy('item_id')->map(fn (Collection $rows): Collection => $rows->pluck('enrolment_id')->unique()),
+            'versionScores' => $scores
+                ->sortByDesc('revision')
+                ->unique(fn (AssessmentScore $score): string => $score->submission_version_id.'|'.$score->enrolment_id)
+                ->groupBy('submission_version_id'),
             'totals' => $this->totals($assignments),
         ];
     }

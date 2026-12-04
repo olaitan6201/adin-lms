@@ -23,7 +23,7 @@ export interface Submission {
     status: string;
     late: boolean;
     score: number | null;
-    feedback?: string;
+    feedback?: string | null;
     marks?: number[];
     file?: string;
     size?: string;

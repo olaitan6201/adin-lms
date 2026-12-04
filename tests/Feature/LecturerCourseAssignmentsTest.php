@@ -45,6 +45,7 @@ class LecturerCourseAssignmentsTest extends AssessmentCase
                 ->where('defaults.closesAt', fn (mixed $value): bool => $this->isInstant($value))
                 ->has('queue', 1)
                 ->where('queue.0.id', $version->id)
+                ->where('queue.0.status', 'awaiting marking')
                 ->where('queue.0.mark', $this->markUrl($version->id))
                 ->where('queue.0.attempt', 1)
                 ->where('queue.0.attempts', 1)

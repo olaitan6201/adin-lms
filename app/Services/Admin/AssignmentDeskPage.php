@@ -32,7 +32,7 @@ final class AssignmentDeskPage
                 ->map(fn (Assignment $assignment): array => $this->row($assignment, $queue['stats'][$assignment->id], $offering))
                 ->all(),
             'queue' => $queue['rows'],
-            'awaiting' => count($queue['rows']),
+            'awaiting' => $queue['awaiting'],
             'defaults' => $this->defaults($assignments->last()),
             'formats' => AssessmentUpload::FORMATS,
             'itemLookup' => $offering === null

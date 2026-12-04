@@ -6,6 +6,7 @@ use App\Enums\Assessment\ItemKind;
 use App\Http\Requests\Assessment\AssignmentSetupRequest;
 use App\Http\Requests\Assessment\GradebookSetupRequest;
 use App\Models\AssessmentItem;
+use App\Models\Gradebook;
 use App\Models\Offering;
 use App\Services\Assessment\ActivateGradebook;
 use App\Services\Assessment\ConfigureAssignment;
@@ -19,9 +20,12 @@ class AssessmentSetupController
         Offering $offering,
         ActivateGradebook $action,
     ): RedirectResponse {
+        $booked = Gradebook::query()->where('offering_id', $offering->id)->exists();
         $action->run($offering, $request->validated());
 
-        return back();
+        return $booked
+            ? back()
+            : back()->with('status', 'Gradebook set. Its components and percentages are now locked for this course.');
     }
 
     public function assignment(

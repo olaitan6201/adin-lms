@@ -38,6 +38,7 @@ export default function LecturerGradebookPage({
     const [stage, setStage] = useState<LecturerGradebookStage | ''>('');
     const [term, setTerm] = useState('');
     const visible = sheet.rows.filter((row) => matchesStage(row, stage) && matchesTerm(row, term));
+    const canSave = sheet.rows.some((row) => row.compute !== null);
 
     useEffect(() => {
         if (!flash) {
@@ -102,7 +103,7 @@ export default function LecturerGradebookPage({
                             changeTerm={setTerm}
                             download={downloadVisible}
                             importUrl={routes.import}
-                            publish={<GradebookSave save={routes.save} compact />}
+                            publish={canSave ? <GradebookSave save={routes.save} compact /> : null}
                         />
                     )}
                     {tab === 1 && <WeightsPanel policy={policy} />}

@@ -77,7 +77,7 @@ test('assignment opens, accepts a revision, and returns the lecturer’s mark', 
         await learner.reload();
         await expect(learner.getByRole('button', { name: 'Submit revision' })).toHaveCount(0);
         await expect(learner.getByText('Clear, achievable steps.')).toBeVisible();
-        await expect(learner.getByText(/Mark: 8.*Returned/)).toBeVisible();
+        await expect(learner.getByText(/Mark: 8/)).toHaveCount(0);
         await learner.screenshot({ path: join(run, `${project}-returned.png`), fullPage: true });
     } finally {
         await learner.close();

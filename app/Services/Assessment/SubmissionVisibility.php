@@ -57,10 +57,12 @@ class SubmissionVisibility
         }
 
         $versions = $this->versions($assignment, $marker, $learner)->select('id');
-        $scripts = SubmissionFile::whereIn('version_id', $versions)->where('file_id', $file->id);
 
-        return $scripts->exists() || $this->scores($marker, $learner)
-            ->whereIn('submission_version_id', $versions)
+        if (SubmissionFile::whereIn('version_id', $versions)->where('file_id', $file->id)->exists()) {
+            return true;
+        }
+
+        return $marker && AssessmentScore::whereIn('submission_version_id', $versions)
             ->where('marked_file_id', $file->id)
             ->exists();
     }

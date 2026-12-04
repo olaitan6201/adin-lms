@@ -5,6 +5,7 @@ namespace App\Services\Assessment;
 use App\Enums\Assessment\AssessmentEvent;
 use App\Models\AssessmentCriterionFeedback;
 use App\Models\AssessmentItem;
+use App\Models\AssessmentScore;
 use App\Models\SubmissionRecipient;
 use App\Models\SubmissionVersion;
 use App\Models\User;
@@ -26,6 +27,11 @@ class RecordSubmissionMark
     {
         DB::transaction(function () use ($actor, $data, $script, $version): void {
             $version = SubmissionVersion::lockForUpdate()->findOrFail($version->id);
+            abort_if(
+                AssessmentScore::where('submission_version_id', $version->id)->exists(),
+                409,
+                'This submission is already marked and cannot be edited.',
+            );
             $item = AssessmentItem::lockForUpdate()->findOrFail($version->submission->assignment->item_id);
             $recipients = SubmissionRecipient::where('version_id', $version->id)
                 ->orderBy('enrolment_id')->pluck('enrolment_id');

@@ -24,17 +24,17 @@ final class StudentDashboardReleaseTest extends InsightCase
         $score = ['item_id' => $item, 'enrolment_id' => $published->enrolment_id, 'submission_version_id' => $version->id,
             'changed_at' => now(), 'reason' => 'Returned assignment'];
         $this->record('assessment_scores', $score + ['revision' => 1, 'points' => 8, 'feedback' => 'Clear explanation', 'released_at' => now()]);
-        $this->record('assessment_scores', $score + ['revision' => 2, 'points' => 9, 'feedback' => 'Private correction']);
+        $this->record('assessment_scores', $score + ['revision' => 2, 'points' => 9, 'feedback' => 'Clearer explanation']);
         $rows = collect($this->data('/dashboard')['releases']);
         $this->assertCount(2, $rows);
         $sheet = $rows->firstWhere('download', true);
         $this->assertSame(route('assessment.sheet', $published, false), $sheet['href']);
         $this->get($sheet['href'])->assertOk()->assertJsonPath('grade', 'PASS');
         $feedback = $rows->firstWhere('download', false);
-        $this->assertSame('Returned mark: 8 points', $feedback['detail']);
+        $this->assertSame('Feedback on your submission', $feedback['detail']);
         $assignment = $this->data(strtok($feedback['href'], '#'));
-        $this->assertSame('Clear explanation', $assignment['rows'][0]['scores'][0]['feedback']);
-        $this->assertCount(1, $assignment['rows'][0]['scores']);
+        $this->assertSame('Clearer explanation', $assignment['rows'][0]['feedback']);
+        $this->assertCount(0, $assignment['rows'][0]['scores']);
         $officer = $this->loginAs('officer');
         app(ChangeRoleGrant::class)->apply($officer->id, 'examination_officer', 'institution', false);
         $revision = Grade::forceCreate(['policy_id' => $published->policy_id, 'enrolment_id' => $published->enrolment_id,

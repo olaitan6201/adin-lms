@@ -10,6 +10,7 @@ use App\Models\StudyGroup;
 use App\Models\SubmissionFile;
 use App\Models\SubmissionVersion;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Page;
 
@@ -70,10 +71,15 @@ class AssignmentDeliveryTest extends AssessmentCase
         $this->as($this->marker)->post($marks, $data)->assertRedirect();
         $this->as($this->member->student->user)
             ->get($url)
+            ->assertSee('Private feedback')
+            ->assertDontSee('7.25')
             ->assertInertia(fn (Page $p) => $p->has('rows', 2)
-                ->where('rows.0.late', true)->has('rows.0.scores', 0)->has('rows.1.scores', 0));
-        $this->as($this->marker)->post($marks, $data + ['release' => 1])->assertRedirect();
-        $this->as($this->member->student->user)->get($url)->assertSee('Private feedback');
+                ->where('rows.0.late', true)
+                ->has('rows.0.scores', 0)
+                ->has('rows.1.scores', 0)
+                ->where('rows', fn (Collection $rows): bool => $rows->pluck('feedback')->filter()->values()->all() === ['Private feedback']));
+        $this->as($this->marker)->post($marks, $data + ['release' => 1])->assertConflict();
+        $this->assertDatabaseCount('assessment_scores', 1);
         $this->as($other->student->user)->get($url)->assertDontSee('Private feedback');
         $this->travel(2)->hours();
         $this->postJson($url, [

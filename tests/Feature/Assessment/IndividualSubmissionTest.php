@@ -35,7 +35,7 @@ class IndividualSubmissionTest extends AssessmentCase
             ->has('rows', 1)->where('rows.0.body', 'Submitted later')->has('pending', 0));
     }
 
-    public function test_reference_and_marked_downloads_require_current_access_and_release(): void
+    public function test_learner_downloads_stop_at_references_and_their_own_scripts(): void
     {
         Storage::fake('academic');
         $this->setupItems(['assignment']);
@@ -60,20 +60,19 @@ class IndividualSubmissionTest extends AssessmentCase
         $this->post($url, ['body' => 'Override first attempt'])->assertConflict();
         $version = SubmissionVersion::firstOrFail();
         $mark = "/submission-versions/$version->id/marks";
-        $data = ['points' => '10', 'reason' => 'Marked script'];
-        $this->as($this->marker)->post(
-            $mark,
-            $data + ['script' => UploadedFile::fake()->createWithContent('private.txt', 'Draft comments')],
-        )->assertRedirect();
-        $draft = AssessmentScore::firstOrFail()->marked_file_id;
-        $this->as($this->member->student->user)->get("$url/files/$draft")->assertNotFound();
-        $this->as($this->marker)->post($mark, $data + [
+        $this->as($this->marker)->post($mark, [
+            'points' => '10',
+            'reason' => 'Marked script',
             'release' => 1,
-            'script' => UploadedFile::fake()->createWithContent('returned.txt', 'Final comments'),
+            'script' => UploadedFile::fake()->createWithContent('private.txt', 'Marker comments'),
         ])->assertRedirect();
-        $returned = AssessmentScore::where('revision', 2)->firstOrFail()->marked_file_id;
-        $this->as($this->member->student->user)->get("$url/files/$returned")->assertDownload('returned.txt');
+        $marked = AssessmentScore::firstOrFail()->marked_file_id;
+        $this->as($this->member->student->user)->get("$url/files/$marked")->assertNotFound();
+        $this->as($this->marker)->get("$url/files/$marked")->assertDownload('private.txt');
+        $this->as($this->marker)->post($mark, ['points' => '9', 'reason' => 'Correction'])
+            ->assertConflict();
+        $this->assertDatabaseCount('assessment_scores', 1);
         $this->member->forceFill(['status' => 'withdrawn'])->save();
-        $this->get("$url/files/$returned")->assertNotFound();
+        $this->as($this->member->student->user)->get("$url/files/$marked")->assertNotFound();
     }
 }

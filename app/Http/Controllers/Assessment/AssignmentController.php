@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Assessment;
 use App\Enums\EnrolmentStatus;
 use App\Http\Requests\Assessment\SubmissionMarkRequest;
 use App\Http\Requests\Assessment\SubmissionRequest;
+use App\Models\AssessmentScore;
 use App\Models\Assignment;
 use App\Models\AssignmentReference;
 use App\Models\Enrolment;
@@ -45,28 +46,34 @@ class AssignmentController
             ->pluck('student.matric_number') : [];
 
         $rows = $versions->latest('submitted_at')->get()->map(function ($version) use ($assignment, $learner, $marker) {
-            $scores = $this->visibility->scores($marker, $learner?->id)
-                ->where('submission_version_id', $version->id)
-                ->latest('revision')
-                ->get([
-                    'id',
-                    'points',
-                    'feedback',
-                    'marked_file_id',
-                    'revision',
-                    'released_at',
-                ]);
-            $this->visibility->criterionFeedback($scores);
-
-            return $version->only('id', 'revision', 'receipt', 'body') + [
+            $row = $version->only('id', 'revision', 'receipt', 'body') + [
                 'late' => $version->submitted_at->gt($assignment->due_at),
-                'scores' => $scores,
+                'feedback' => $marker ? null : $this->feedback($version, $learner?->id),
+                'scores' => [],
                 'recipients' => $marker ? SubmissionRecipient::where('version_id', $version->id)
                     ->with('enrolment.student:id,matric_number')
                     ->get()
                     ->pluck('enrolment.student.matric_number') : [],
                 'files' => SubmissionFile::where('version_id', $version->id)->pluck('file_id'),
             ];
+
+            if ($marker) {
+                $scores = $this->visibility->scores(true, $learner?->id)
+                    ->where('submission_version_id', $version->id)
+                    ->latest('revision')
+                    ->get([
+                        'id',
+                        'points',
+                        'feedback',
+                        'marked_file_id',
+                        'revision',
+                        'released_at',
+                    ]);
+                $this->visibility->criterionFeedback($scores);
+                $row['scores'] = $scores;
+            }
+
+            return $row;
         });
 
         return Inertia::render('Assessments/Assignment', [
@@ -83,6 +90,18 @@ class AssignmentController
                 ->get()
                 ->pluck('group') : [],
         ]);
+    }
+
+    private function feedback(SubmissionVersion $version, ?string $learner): ?string
+    {
+        if ($learner === null) {
+            return null;
+        }
+
+        return AssessmentScore::where('submission_version_id', $version->id)
+            ->where('enrolment_id', $learner)
+            ->latest('revision')
+            ->value('feedback');
     }
 
     public function submit(

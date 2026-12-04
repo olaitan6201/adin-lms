@@ -35,10 +35,16 @@ export function SubmissionHistory({
                             Download submission
                         </AssignmentDownload>
                     ))}
+                    {!marker && r.feedback && (
+                        <div className="space-y-1 border-l-2 pl-3">
+                            <h4 className="font-semibold">Feedback</h4>
+                            <p className="whitespace-pre-wrap">{r.feedback}</p>
+                        </div>
+                    )}
                     {r.scores.map((s) => (
                         <div key={s.id} className="space-y-2 border-l-2 pl-3">
                             Mark: {s.points} · Score revision {s.revision} ·{' '}
-                            {s.released_at ? 'Returned' : 'Private draft'}
+                            {s.released_at ? 'Returned' : 'Saved'}
                             {s.feedback && <p>{s.feedback}</p>}
                             {s.marked_file_id && (
                                 <AssignmentDownload key={s.marked_file_id} url={url} id={s.marked_file_id}>
@@ -48,7 +54,9 @@ export function SubmissionHistory({
                             <CriterionFeedback scores={s.criteria} />
                         </div>
                     ))}
-                    {marker && <SubmissionMarkForm version={r.id} rubric={rubric} />}
+                    {marker && !r.scores.length && (
+                        <SubmissionMarkForm version={r.id} rubric={rubric} />
+                    )}
                 </article>
             ))}
         </section>

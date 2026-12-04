@@ -11,7 +11,7 @@ use LogicException;
 
 class AssignmentRubricMarkingTest extends ScoredAssignmentCase
 {
-    public function test_scored_marks_derive_points_and_append_immutable_criterion_feedback(): void
+    public function test_scored_marks_derive_points_and_lock_the_first_save(): void
     {
         Storage::fake('academic');
         ['version' => $version, 'rubric' => $rubric] = $this->scoredAssignment();
@@ -71,11 +71,9 @@ class AssignmentRubricMarkingTest extends ScoredAssignmentCase
         $this->as($this->marker)->post($url, [
             'reason' => 'Regrade after review',
             'selections' => $this->selections($rubric, evidence: 2),
-        ])->assertSessionHasNoErrors()->assertRedirect();
-        $revised = AssessmentScore::where('revision', 2)->firstOrFail();
-        $this->assertTrue(BigDecimal::of((string) $revised->points)->isEqualTo('10'));
-        $this->assertDatabaseCount('assessment_scores', 2);
-        $this->assertDatabaseCount('assessment_criterion_feedback', 4);
+        ])->assertConflict();
+        $this->assertDatabaseCount('assessment_scores', 1);
+        $this->assertDatabaseCount('assessment_criterion_feedback', 2);
         $this->assertSame($snapshot, AssessmentCriterionFeedback::where('score_id', $score->id)
             ->orderBy('position')->get()->toArray());
     }

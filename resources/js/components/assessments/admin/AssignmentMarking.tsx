@@ -21,6 +21,7 @@ export function AssignmentMarking({
 }) {
     const { notify } = useWorkspaceOverlays();
     const rubric = row.rubric ?? [];
+    const marked = row.status === 'marked';
     const [levels, setLevels] = useState<Record<string, string>>({});
     const [points, setPoints] = useState('');
     const [feedback, setFeedback] = useState('');
@@ -34,7 +35,7 @@ export function AssignmentMarking({
         }));
     }
 
-    function save(release: boolean) {
+    function save() {
         const selections = rubric.map((criterion) => ({
             criterion: criterion.id,
             level: levels[criterion.id] ?? '',
@@ -45,15 +46,14 @@ export function AssignmentMarking({
             {
                 ...(rubric.length ? { selections } : { points }),
                 feedback,
-                release: release ? 1 : 0,
-                reason: release ? 'Mark returned to student.' : 'Draft mark saved.',
+                reason: 'Mark saved.',
             },
             {
                 preserveScroll: true,
                 onStart: () => setBusy(true),
                 onFinish: () => setBusy(false),
                 onSuccess: () => {
-                    notify('Mark recorded.');
+                    notify('Mark saved.');
                     close();
                 },
                 onError: (failures) => {
@@ -76,19 +76,11 @@ export function AssignmentMarking({
             monoSubtitle
             close={close}
             footer={
-                <>
-                    <Button
-                        type="button"
-                        variant="outline"
-                        disabled={busy}
-                        onClick={() => save(false)}
-                    >
-                        Save draft
+                marked ? undefined : (
+                    <Button type="button" disabled={busy} onClick={save}>
+                        Save
                     </Button>
-                    <Button type="button" disabled={busy} onClick={() => save(true)}>
-                        Return to student
-                    </Button>
-                </>
+                )
             }
         >
             <FormFeedback errors={errors}>
@@ -98,25 +90,39 @@ export function AssignmentMarking({
                         Attempt {row.attempt} of {row.attempts}
                     </Badge>
                     {row.receipt && <Badge tone="slate">Receipt issued</Badge>}
+                    {marked && <Badge tone="emerald">Marked</Badge>}
                 </div>
                 <SubmittedWorkCard row={row} />
-                <Card title="Rubric" subtitle="Weighted criteria applied to this submission">
-                    <RubricMarking
-                        row={row}
-                        levels={levels}
-                        points={points}
-                        choose={choose}
-                        setPoints={setPoints}
-                    />
-                </Card>
-                <Card title="Written feedback">
-                    <textarea
-                        className="input h-28 w-full resize-none"
-                        placeholder="Written feedback returned to the student"
-                        value={feedback}
-                        onChange={(event) => setFeedback(event.target.value)}
-                    />
-                </Card>
+                {marked ? (
+                    <Card title="Mark saved" subtitle="Final — a saved mark cannot be edited">
+                        <p className="tnum text-[15px] font-semibold">
+                            {row.score ?? '—'} of {row.maximum}
+                        </p>
+                        <p className="mt-2 whitespace-pre-wrap text-[13px] text-ink-600">
+                            {row.feedback || 'No written feedback was recorded.'}
+                        </p>
+                    </Card>
+                ) : (
+                    <>
+                        <Card title="Rubric" subtitle="Weighted criteria applied to this submission">
+                            <RubricMarking
+                                row={row}
+                                levels={levels}
+                                points={points}
+                                choose={choose}
+                                setPoints={setPoints}
+                            />
+                        </Card>
+                        <Card title="Written feedback">
+                            <textarea
+                                className="input h-28 w-full resize-none"
+                                placeholder="Written feedback returned to the student"
+                                value={feedback}
+                                onChange={(event) => setFeedback(event.target.value)}
+                            />
+                        </Card>
+                    </>
+                )}
             </FormFeedback>
         </Drawer>
     );

@@ -8,6 +8,7 @@ export type SubmissionRow = {
     receipt: string;
     late: boolean;
     files: string[];
+    feedback: string | null;
     scores: {
         id: string;
         points: string;

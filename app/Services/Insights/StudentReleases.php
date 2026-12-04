@@ -5,7 +5,6 @@ namespace App\Services\Insights;
 use App\Enums\EnrolmentStatus;
 use App\Models\Grade;
 use App\Models\User;
-use App\Services\Assessment\DeskPoints;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -37,13 +36,14 @@ final class StudentReleases
             ->join('submission_versions as v', fn ($j) => $j->on('v.submission_id', '=', 'sub.id')->on('v.id', '=', 'sc.submission_version_id'))
             ->join('submission_recipients as r', fn ($j) => $j->on('r.version_id', '=', 'v.id')->on('r.enrolment_id', '=', 'e.id'))
             ->where('sc.released_at', '<=', now())
+            ->whereNotNull('sc.feedback')
             ->whereNotExists(fn ($q) => $q->from('assessment_scores as newer')->whereColumn('newer.item_id', 'sc.item_id')
                 ->whereColumn('newer.enrolment_id', 'e.id')->whereColumn('newer.revision', '>', 'sc.revision')->where('newer.released_at', '<=', now()))
-            ->select('a.id', 'v.id as version', 'i.title', 'sc.released_at', 'sc.points', 'o.external_offering_id')
+            ->select('a.id', 'v.id as version', 'i.title', 'sc.released_at', 'o.external_offering_id')
             ->orderByDesc('sc.released_at')->orderBy('sc.id')->limit(6)->get()
             ->map(fn ($r) => [
                 'title' => $r->title, 'context' => $r->external_offering_id,
-                'detail' => 'Returned mark: '.DeskPoints::show((string) $r->points).' points',
+                'detail' => 'Feedback on your submission',
                 'at' => Carbon::parse($r->released_at)->utc()->toIso8601String(), 'download' => false,
                 'href' => route('assignments.show', $r->id, false).'#submission-'.$r->version,
             ]);

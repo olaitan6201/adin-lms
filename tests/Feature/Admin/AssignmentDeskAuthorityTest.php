@@ -39,7 +39,7 @@ class AssignmentDeskAuthorityTest extends AssessmentCase
         $this->assertDatabaseMissing('assessment_scores', ['submission_version_id' => $version->id]);
     }
 
-    public function test_an_officer_remark_keeps_the_lecturer_revision_and_audits_it_as_moderation(): void
+    public function test_a_saved_mark_is_final_not_even_an_officer_may_revise_it(): void
     {
         $assignment = $this->configuredAssignment();
         $version = $this->submit($assignment);
@@ -57,28 +57,12 @@ class AssignmentDeskAuthorityTest extends AssessmentCase
             'points' => '8.5',
             'reason' => 'Revised after the learner correction request',
             'release' => 1,
-        ])->assertRedirect('/admin/assignments');
-
-        $revisions = AssessmentScore::orderBy('revision')->get();
-        $this->assertSame([1, 2], $revisions->pluck('revision')->all());
-        $this->assertSame([6.0, 8.5], $revisions->map(fn (AssessmentScore $score): float => (float) $score->points)->all());
-        $this->assertSame(
-            [$this->marker->id, $this->officer->id],
-            $revisions->pluck('changed_by')->all(),
-            'An officer re-mark must add a revision, not overwrite the marker.',
-        );
+        ])->assertConflict();
 
         $recorded = AuditLog::where('action', 'score.recorded')->sole();
-        $moderated = AuditLog::where('action', 'score.moderated')->sole();
-        $this->assertSame('assessment_scores:'.$revisions[0]->id, $recorded->subject_key);
         $this->assertSame($this->marker->id, $recorded->actor_id);
-        $this->assertSame('assessment_scores:'.$revisions[1]->id, $moderated->subject_key);
-        $this->assertSame($this->officer->id, $moderated->actor_id);
-        $this->assertSame('Revised after the learner correction request', $moderated->details['reason']);
-        $this->assertSame(6.0, (float) $moderated->details['previous_points']);
-        $this->assertSame(1, $moderated->details['supersedes']);
-        $this->assertSame($this->member->id, $moderated->details['learner_id']);
-        $this->assertArrayNotHasKey('previous_points', $recorded->details);
+        $this->assertSame(6.0, (float) AssessmentScore::sole()->points);
+        $this->assertDatabaseMissing('audit_logs', ['action' => 'score.moderated']);
     }
 
     public function test_a_teaching_marker_is_audited_as_recording_rather_than_moderating(): void

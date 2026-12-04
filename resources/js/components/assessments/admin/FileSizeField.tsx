@@ -33,6 +33,9 @@ export function FileSizeField({ maxBytes, error }: { maxBytes: number; error?: s
     const requested = Number.isFinite(amount) ? Math.round(amount * UNITS[size.unit]) : 0;
     const bytes = Math.min(Math.max(requested, 0), LIMIT_BYTES);
     const describedBy = [`${id}-hint`, error ? `${id}-error` : null].filter(Boolean).join(' ');
+    const borderClass = error
+        ? 'border-destructive focus-within:ring-destructive/20'
+        : 'border-input focus-within:border-ring focus-within:ring-ring/50';
 
     function changeAmount(value: string) {
         setSize((current) => ({ ...current, amount: value }));
@@ -47,21 +50,25 @@ export function FileSizeField({ maxBytes, error }: { maxBytes: number; error?: s
             <FieldLabel htmlFor={id} data-required="true">
                 Maximum file size
             </FieldLabel>
-            <div className="flex items-center gap-2">
+            <div
+                className={`flex h-9 w-full items-center rounded-md border bg-transparent pl-1 shadow-xs transition-[color,box-shadow] focus-within:ring-[3px] ${borderClass}`}
+            >
                 <Input
                     id={id}
                     type="number"
                     min="0"
                     step="any"
                     inputMode="decimal"
-                    className="flex-1"
+                    className="h-full flex-1 rounded-none border-0 bg-transparent shadow-none focus-visible:ring-0"
                     value={size.amount}
                     aria-invalid={error ? true : undefined}
                     aria-describedby={describedBy}
                     onChange={(event) => changeAmount(event.target.value)}
                 />
+                <span aria-hidden="true" className="h-5 w-px bg-ink-100" />
                 <NativeSelect
                     aria-label="File size unit"
+                    className="h-full rounded-none border-0 bg-transparent shadow-none focus-visible:ring-0 dark:bg-transparent"
                     value={size.unit}
                     onChange={(event) => changeUnit(event.target.value)}
                 >

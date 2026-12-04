@@ -2,8 +2,6 @@ import { useId, useState } from 'react';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 
-const TIME_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
-
 function twoDigits(value: number): string {
     return String(value).padStart(2, '0');
 }
@@ -69,8 +67,8 @@ type Props = {
 };
 
 /**
- * The submission window in the reader's own timezone. The visible inputs stay local state and the
- * form posts ISO instants, so the institution's stored times never depend on the browser's clock.
+ * The submission window on the reader's own clock. The visible inputs stay local state and the
+ * form posts ISO instants, which the server converts to its own timezone when saving.
  */
 export function SubmissionWindow({ opensAt, dueAt, closesAt, errors }: Props) {
     const id = useId();
@@ -104,9 +102,6 @@ export function SubmissionWindow({ opensAt, dueAt, closesAt, errors }: Props) {
                     change={setCloses}
                 />
             </div>
-            <p className="text-sm text-ink-500">
-                Entered in your browser timezone ({TIME_ZONE}); stored in the institution timezone.
-            </p>
             <input type="hidden" name="opens_at" value={postedInstant(opens)} />
             <input type="hidden" name="due_at" value={postedInstant(due)} />
             <input type="hidden" name="closes_at" value={postedInstant(closes)} />

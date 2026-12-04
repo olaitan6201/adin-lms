@@ -115,6 +115,7 @@ final class AssignmentDeskPage
             'editable' => $assignment->editable,
             'groupWork' => $assignment->group_work,
             'allowLate' => (bool) ($assignment->late_policy['allow'] ?? false),
+            'latePenalty' => $assignment->latePenaltyPercent(),
             'maximum' => (float) $item->maximum_score,
             'rubric' => $item->rubric['criteria'] ?? [],
             'update' => $scope === null
@@ -143,6 +144,7 @@ final class AssignmentDeskPage
             'editable' => (bool) ($last?->editable ?? false),
             'groupWork' => (bool) ($last?->group_work ?? false),
             'allowLate' => (bool) ($last?->late_policy['allow'] ?? false),
+            'latePenalty' => $last !== null && $last->latePenaltyPercent() > 0 ? $last->latePenaltyPercent() : 10,
             'opensAt' => $this->instant(CarbonImmutable::now()),
             'closesAt' => $this->instant(CarbonImmutable::now()->addDays(7)),
         ];

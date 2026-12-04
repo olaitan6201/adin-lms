@@ -22,6 +22,18 @@ class Assignment extends DomainModel
         ];
     }
 
+    /** The penalty that applies to work accepted after the due date, or zero when it is refused. */
+    public function latePenaltyPercent(): int
+    {
+        $policy = $this->late_policy ?? [];
+
+        if (! ($policy['allow'] ?? false)) {
+            return 0;
+        }
+
+        return max(0, min(100, (int) ($policy['penalty_percent'] ?? 0)));
+    }
+
     public function item(): BelongsTo
     {
         return $this->belongsTo(AssessmentItem::class, 'item_id');

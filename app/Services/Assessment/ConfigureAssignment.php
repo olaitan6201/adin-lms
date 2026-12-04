@@ -35,7 +35,10 @@ class ConfigureAssignment
                 'accepted_formats' => $data['formats'],
                 'editable' => (bool) ($data['editable'] ?? false),
                 'group_work' => (bool) ($data['group_work'] ?? false),
-                'late_policy' => ['allow' => (bool) ($data['allow_late'] ?? false)],
+                'late_policy' => [
+                    'allow' => (bool) ($data['allow_late'] ?? false),
+                    'penalty_percent' => (bool) ($data['allow_late'] ?? false) ? (int) $data['late_penalty'] : 0,
+                ],
             ]);
             if ($reference) {
                 AssignmentReference::forceCreate([

@@ -87,6 +87,7 @@ final class AssignmentMarkingQueue
             'receipt' => $version->receipt !== null,
             'status' => $scored ? 'marked' : 'awaiting marking',
             'late' => $isLate,
+            'latePenalty' => $isLate ? $assignment->latePenaltyPercent() : 0,
             'score' => $points === null ? null : (float) $points,
             'feedback' => $scores->pluck('feedback')->filter()->first(),
             'body' => $version->body,

@@ -26,6 +26,12 @@ class AssignmentSetupRequest extends FormRequest
             'editable' => 'nullable|boolean',
             'group_work' => 'nullable|boolean',
             'allow_late' => 'nullable|boolean',
+            'late_penalty' => [
+                'nullable',
+                'integer',
+                'between:0,100',
+                Rule::requiredIf(fn (): bool => $this->boolean('allow_late')),
+            ],
         ];
     }
 

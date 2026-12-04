@@ -21,6 +21,7 @@ class IndividualSubmissionTest extends AssessmentCase
         $this->post("/assessment-items/$item->id/assignment", [
             'instructions' => 'Explain your method', 'opens_at' => now()->subDay(), 'due_at' => now()->addHour(),
             'closes_at' => now()->addDay(), 'formats' => ['txt'], 'max_bytes' => 128, 'allow_late' => 1,
+            'late_penalty' => 10,
         ])->assertSessionHasNoErrors();
         $late = Enrolment::factory()->create(['offering_id' => $this->offering->id]);
         $pending = Enrolment::factory()->create(['offering_id' => $this->offering->id]);

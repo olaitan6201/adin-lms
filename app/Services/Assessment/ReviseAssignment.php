@@ -34,7 +34,10 @@ final class ReviseAssignment
                 'accepted_formats' => $data['formats'],
                 'editable' => (bool) ($data['editable'] ?? false),
                 'group_work' => (bool) ($data['group_work'] ?? false),
-                'late_policy' => ['allow' => (bool) ($data['allow_late'] ?? false)],
+                'late_policy' => [
+                    'allow' => (bool) ($data['allow_late'] ?? false),
+                    'penalty_percent' => (bool) ($data['allow_late'] ?? false) ? (int) $data['late_penalty'] : 0,
+                ],
             ])->save();
             $this->ledger->audit(AssessmentEvent::AssignmentRevised, $locked, $actor->id, [
                 'before' => $before,

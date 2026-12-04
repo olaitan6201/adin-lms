@@ -98,6 +98,7 @@ class AssignmentDeskAuthorityTest extends AssessmentCase
             'formats' => ['txt'],
             'max_bytes' => 2048,
             'allow_late' => 1,
+            'late_penalty' => 10,
         ])->assertSessionHasNoErrors()->assertRedirect('/admin/assignments');
         $this->assertDatabaseHas('audit_logs', ['action' => 'assignment.configured', 'actor_id' => $this->officer->id]);
 

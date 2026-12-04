@@ -62,8 +62,13 @@ final class NativeAssessmentRules
             NativeRules::check(in_array($format, AssessmentUpload::FORMATS, true));
         }
 
-        NativeRules::fields($row['late_policy'], ['allow']);
-        NativeRules::check(is_bool($row['editable']) && is_bool($row['group_work']) && is_bool($row['late_policy']['allow']));
+        $late = $row['late_policy'];
+        NativeRules::check(is_array($late) && ! array_diff(array_keys($late), ['allow', 'penalty_percent']));
+        NativeRules::check(is_bool($row['editable']) && is_bool($row['group_work']) && is_bool($late['allow'] ?? null));
+        NativeRules::check(
+            ! isset($late['penalty_percent'])
+            || (is_int($late['penalty_percent']) && $late['penalty_percent'] >= 0 && $late['penalty_percent'] <= 100),
+        );
         NativeRules::check(is_int($row['max_bytes']) && $row['max_bytes'] >= 1 && $row['max_bytes'] <= 20971520);
         foreach (['opens_at', 'due_at', 'closes_at'] as $key) {
             NativeRules::stamp($row[$key]);

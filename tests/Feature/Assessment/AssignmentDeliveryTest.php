@@ -30,6 +30,7 @@ class AssignmentDeliveryTest extends AssessmentCase
             'max_bytes' => 1000,
             'group_work' => 1,
             'allow_late' => 1,
+            'late_penalty' => 10,
             'editable' => 1,
         ])->assertSessionHasNoErrors();
         $assignment = Assignment::firstOrFail();

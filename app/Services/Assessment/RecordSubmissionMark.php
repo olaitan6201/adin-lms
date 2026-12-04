@@ -11,6 +11,7 @@ use App\Models\SubmissionVersion;
 use App\Models\User;
 use App\Policies\AssessmentItemPolicy;
 use Brick\Math\BigDecimal;
+use Brick\Math\RoundingMode;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 
@@ -39,18 +40,26 @@ class RecordSubmissionMark
             $scored = $this->rubric->score($item->rubric, $data['selections'] ?? []);
             $points = $scored['feedback'] === [] ? (string) $data['points'] : $scored['points'];
             $this->assertPoints($item, $points);
+            $penalty = $version->submitted_at->gt($version->submission->assignment->due_at)
+                ? $version->submission->assignment->latePenaltyPercent()
+                : 0;
+            $recorded = $penalty === 0 ? $points : $this->penalised($item, $points, $penalty);
+            $audit = $penalty === 0 ? [] : [
+                'late_penalty_percent' => $penalty,
+                'points_before_penalty' => DeskPoints::show($points),
+            ];
             $marked = $script === null ? null : $this->files->store($script)->id;
             $releasedAt = ($data['release'] ?? false) ? now() : null;
             $event = $this->access->mark($actor, $item)
                 ? AssessmentEvent::ScoreRecorded
                 : AssessmentEvent::ScoreModerated;
             foreach ($recipients as $enrolment) {
-                $score = $this->ledger->append($item, $enrolment, $points, $data['reason'], $actor->id, [
+                $score = $this->ledger->append($item, $enrolment, $recorded, $data['reason'], $actor->id, [
                     'submission_version_id' => $version->id,
                     'marked_file_id' => $marked,
                     'feedback' => $data['feedback'] ?? null,
                     'released_at' => $releasedAt,
-                ], $event);
+                ], $event, $audit);
                 foreach ($scored['feedback'] as $feedback) {
                     AssessmentCriterionFeedback::forceCreate(['score_id' => $score->id] + $feedback);
                 }
@@ -66,5 +75,15 @@ class RecordSubmissionMark
             422,
             'Points outside item range.',
         );
+    }
+
+    private function penalised(AssessmentItem $item, string $points, int $percent): string
+    {
+        $deduction = BigDecimal::of((string) $item->maximum_score)
+            ->multipliedBy($percent)
+            ->dividedBy(100, 8, RoundingMode::HalfUp);
+        $recorded = BigDecimal::of($points)->minus($deduction);
+
+        return $recorded->isNegative() ? '0' : (string) $recorded->toScale(2, RoundingMode::HalfUp);
     }
 }

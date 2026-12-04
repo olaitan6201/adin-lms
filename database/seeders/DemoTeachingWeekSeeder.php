@@ -86,7 +86,7 @@ final class DemoTeachingWeekSeeder extends Seeder
             'due_at' => now()->addDays(2),
             'closes_at' => now()->addDays(3),
             'accepted_formats' => ['txt', 'pdf'],
-            'late_policy' => ['allow' => true],
+            'late_policy' => ['allow' => true, 'penalty_percent' => 10],
             'max_bytes' => 1048576,
             'editable' => true,
             'group_work' => false,

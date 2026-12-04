@@ -21,6 +21,7 @@ class ScoreLedger
         ?string $actor,
         array $evidence = [],
         AssessmentEvent $event = AssessmentEvent::ScoreRecorded,
+        array $audit = [],
     ): AssessmentScore {
         Enrolment::where('offering_id', $item->gradebook->offering_id)->lockForUpdate()->findOrFail($enrolment);
         abort_if(
@@ -53,7 +54,7 @@ class ScoreLedger
             $details['supersedes'] = $previous->revision;
             $details['previous_points'] = DeskPoints::show((string) $previous->points);
         }
-        $this->audit($event, $score, $actor, $details);
+        $this->audit($event, $score, $actor, [...$details, ...$audit]);
 
         return $score;
     }

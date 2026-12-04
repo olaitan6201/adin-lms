@@ -1,10 +1,11 @@
-import { useId, useState } from 'react';
+import { useId, useState, type FocusEvent, type KeyboardEvent } from 'react';
+import { ChevronDown } from 'lucide-react';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 
 const LIMIT_BYTES = 20971520;
 const UNITS = { KB: 1024, MB: 1048576 } as const;
+const UNIT_KEYS = ['KB', 'MB'] as const;
 type Unit = keyof typeof UNITS;
 type Size = { amount: string; unit: Unit };
 
@@ -25,10 +26,12 @@ function startingSize(bytes: number): Size {
     return { amount: String(Number((bytes / UNITS.KB).toFixed(2))), unit: 'KB' };
 }
 
-/** An amount with a KB/MB suffix, said as one line and posted as the clamped byte count. */
+/** A suffixed size input: the amount and its KB/MB unit are one bordered control. */
 export function FileSizeField({ maxBytes, error }: { maxBytes: number; error?: string }) {
     const id = useId();
+    const listId = `${id}-unit`;
     const [size, setSize] = useState<Size>(() => startingSize(maxBytes));
+    const [open, setOpen] = useState(false);
     const amount = Number(size.amount);
     const requested = Number.isFinite(amount) ? Math.round(amount * UNITS[size.unit]) : 0;
     const bytes = Math.min(Math.max(requested, 0), LIMIT_BYTES);
@@ -41,8 +44,25 @@ export function FileSizeField({ maxBytes, error }: { maxBytes: number; error?: s
         setSize((current) => ({ ...current, amount: value }));
     }
 
-    function changeUnit(value: string) {
-        setSize((current) => ({ ...current, unit: value === 'KB' ? 'KB' : 'MB' }));
+    function chooseUnit(unit: Unit) {
+        setSize((current) => ({ ...current, unit }));
+        setOpen(false);
+    }
+
+    function toggleUnitMenu() {
+        setOpen((current) => !current);
+    }
+
+    function dismissIfFocusLeft(event: FocusEvent<HTMLDivElement>) {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+            setOpen(false);
+        }
+    }
+
+    function closeOnEscape(event: KeyboardEvent<HTMLDivElement>) {
+        if (event.key === 'Escape') {
+            setOpen(false);
+        }
     }
 
     return (
@@ -51,7 +71,7 @@ export function FileSizeField({ maxBytes, error }: { maxBytes: number; error?: s
                 Maximum file size
             </FieldLabel>
             <div
-                className={`flex h-9 w-full items-center rounded-md border bg-transparent pl-1 shadow-xs transition-[color,box-shadow] focus-within:ring-[3px] ${borderClass}`}
+                className={`flex h-9 w-full items-center rounded-md border bg-transparent shadow-xs transition-[color,box-shadow] focus-within:ring-[3px] ${borderClass}`}
             >
                 <Input
                     id={id}
@@ -59,22 +79,52 @@ export function FileSizeField({ maxBytes, error }: { maxBytes: number; error?: s
                     min="0"
                     step="any"
                     inputMode="decimal"
-                    className="h-full flex-1 rounded-none border-0 bg-transparent shadow-none focus-visible:ring-0"
+                    className="h-full flex-1 rounded-none border-0 bg-transparent pl-3 shadow-none focus-visible:ring-0"
                     value={size.amount}
                     aria-invalid={error ? true : undefined}
                     aria-describedby={describedBy}
                     onChange={(event) => changeAmount(event.target.value)}
                 />
-                <span aria-hidden="true" className="h-5 w-px bg-ink-100" />
-                <NativeSelect
-                    aria-label="File size unit"
-                    className="h-full rounded-none border-0 bg-transparent shadow-none focus-visible:ring-0 dark:bg-transparent"
-                    value={size.unit}
-                    onChange={(event) => changeUnit(event.target.value)}
+                <div
+                    className="relative h-full border-l border-ink-100"
+                    onBlur={dismissIfFocusLeft}
+                    onKeyDown={closeOnEscape}
                 >
-                    <NativeSelectOption value="KB">KB</NativeSelectOption>
-                    <NativeSelectOption value="MB">MB</NativeSelectOption>
-                </NativeSelect>
+                    <button
+                        type="button"
+                        className="flex h-full items-center gap-1 rounded-r-md bg-transparent px-3 text-sm font-medium text-ink-700 hover:bg-ink-50 focus-visible:bg-ink-50 focus-visible:outline-none"
+                        aria-haspopup="listbox"
+                        aria-expanded={open}
+                        aria-controls={listId}
+                        aria-label="File size unit"
+                        onClick={toggleUnitMenu}
+                    >
+                        {size.unit}
+                        <ChevronDown aria-hidden="true" size={14} className="text-ink-500" />
+                    </button>
+                    {open && (
+                        <ul
+                            id={listId}
+                            role="listbox"
+                            aria-label="File size unit"
+                            className="absolute top-full right-0 z-20 mt-1 w-24 overflow-hidden rounded-md border border-ink-100 bg-white py-1 shadow-lg"
+                        >
+                            {UNIT_KEYS.map((unit) => (
+                                <li key={unit}>
+                                    <button
+                                        type="button"
+                                        role="option"
+                                        aria-selected={unit === size.unit}
+                                        className="flex w-full items-center px-3 py-1.5 text-left text-sm text-ink-700 hover:bg-ink-50"
+                                        onClick={() => chooseUnit(unit)}
+                                    >
+                                        {unit}
+                                    </button>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </div>
             </div>
             <p className="text-sm text-ink-500" id={`${id}-hint`}>
                 Up to 20 MB.

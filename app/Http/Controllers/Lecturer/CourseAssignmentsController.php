@@ -40,7 +40,10 @@ final class CourseAssignmentsController extends Controller
     {
         $this->authorise($request, $offering);
 
-        return Inertia::render('Lecturer/CourseAssignments', $this->page->read($offering));
+        return Inertia::render('Lecturer/CourseAssignments', [
+            ...$this->page->read($offering),
+            'workspace' => route('lecturer.courses.show', $offering, false),
+        ]);
     }
 
     public function items(Request $request, Offering $offering): JsonResponse

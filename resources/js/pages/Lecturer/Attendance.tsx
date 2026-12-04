@@ -8,6 +8,7 @@ import { RegisterDrawer } from '@/components/lecturer/attendance/RegisterDrawer'
 import { StudentHistory } from '@/components/lecturer/attendance/StudentHistory';
 import { Action } from '@/components/ui/controls/Action';
 import { PageHeader } from '@/components/ui/layout/PageHeader';
+import { BackLink } from '@/components/ui/navigation/BackLink';
 import { Tabs } from '@/components/ui/navigation/Tabs';
 import type {
     AttendanceRegisterRow,
@@ -16,7 +17,7 @@ import type {
 
 const description = 'Take a register for your classes and keep an eye on students whose attendance is slipping.';
 
-export default function LecturerAttendance({ desk, lookup, template }: LecturerAttendancePage) {
+export default function LecturerAttendance({ desk, lookup, template, workspace }: LecturerAttendancePage) {
     const [tab, setTab] = useState('sessions');
     const [open, setOpen] = useState<AttendanceRegisterRow | null>(null);
     const target = desk === null || desk.openSessionId === null
@@ -34,6 +35,7 @@ export default function LecturerAttendance({ desk, lookup, template }: LecturerA
     return (
         <main className="assessment-view space-y-5">
             <Head title="Attendance" />
+            {workspace && <BackLink href={workspace}>Workspace</BackLink>}
             <PageHeader
                 eyebrow="Attendance"
                 title="Attendance"

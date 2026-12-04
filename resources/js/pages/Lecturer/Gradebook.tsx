@@ -13,6 +13,7 @@ import { Action } from '@/components/ui/controls/Action';
 import { Note } from '@/components/ui/feedback/Note';
 import { toast } from '@/components/ui/feedback/Toaster';
 import { PageHeader } from '@/components/ui/layout/PageHeader';
+import { BackLink } from '@/components/ui/navigation/BackLink';
 import type {
     LecturerGradebookData,
     LecturerGradebookStage,
@@ -31,6 +32,7 @@ export default function LecturerGradebookPage({
     release,
     capabilities,
     routes,
+    workspace,
     flash,
 }: LecturerGradebookData) {
     const [tab, setTab] = useState(0);
@@ -64,6 +66,7 @@ export default function LecturerGradebookPage({
     return (
         <main className="assessment-view space-y-5">
             <Head title="Gradebook" />
+            {workspace && <BackLink href={workspace}>Workspace</BackLink>}
             <PageHeader
                 eyebrow="Results"
                 title="Gradebook"

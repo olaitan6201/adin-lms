@@ -21,7 +21,10 @@ final class AttendanceController extends Controller
     {
         abort_unless(app(LearningPolicy::class)->allocated($request->user()->id, $offering), 403);
 
-        return $this->page($attendance->build($offering));
+        return $this->page(
+            $attendance->build($offering),
+            route('lecturer.courses.show', $offering, false),
+        );
     }
 
     /**
@@ -30,11 +33,12 @@ final class AttendanceController extends Controller
      *
      * @param  array<string, mixed>|null  $desk
      */
-    private function page(?array $desk): Response
+    private function page(?array $desk, ?string $workspace = null): Response
     {
         return Inertia::render('Lecturer/Attendance', [
             'desk' => $desk,
             'lookup' => route('lecturer.attendance.offerings', absolute: false),
+            'workspace' => $workspace,
             'template' => str_replace(
                 '__ID__',
                 '{offering}',

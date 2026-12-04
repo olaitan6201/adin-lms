@@ -125,4 +125,6 @@ export interface AssignmentDeskData {
     formats: string[];
     itemLookup: string;
     store: string;
+    /** Course workspace for this offering; null on desks that are not offering-scoped. */
+    workspace?: string | null;
 }

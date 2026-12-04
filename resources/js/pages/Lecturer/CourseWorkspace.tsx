@@ -1,7 +1,6 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head } from '@inertiajs/react';
 import { useState } from 'react';
 import { useDesk } from '@/components/registry/DeskPanel';
-import { Icon } from '@/components/icons/Icon';
 import { ContentTab } from '@/components/lecturer/workspace/ContentTab';
 import { contentActions } from '@/components/lecturer/workspace/contentActions';
 import { DiscussionsTab } from '@/components/lecturer/workspace/DiscussionsTab';
@@ -11,6 +10,7 @@ import { Action } from '@/components/ui/controls/Action';
 import { ActionMenu, type ActionItem } from '@/components/ui/controls/ActionMenu';
 import { Note } from '@/components/ui/feedback/Note';
 import { PageHeader } from '@/components/ui/layout/PageHeader';
+import { BackLink } from '@/components/ui/navigation/BackLink';
 import { Tabs } from '@/components/ui/navigation/Tabs';
 import type { LecturerWorkspaceData, WorkspaceTabId } from '@/types/lecturer/workspace';
 
@@ -51,13 +51,7 @@ export default function CourseWorkspace({
     return (
         <main>
             <Head title={header.title} />
-            <Link
-                href={links.courses}
-                className="mb-2 inline-flex items-center gap-1 text-[13px] font-medium text-ink-500 transition-colors hover:text-ink-800"
-            >
-                <Icon name="chevronLeft" className="size-4" />
-                My courses
-            </Link>
+            <BackLink href={links.courses}>My courses</BackLink>
             <PageHeader
                 eyebrow={header.eyebrow}
                 title={header.title}

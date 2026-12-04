@@ -44,6 +44,7 @@ final class LecturerAttendanceTest extends TestCase
                 ->component('Lecturer/Attendance')
                 ->where('desk', null)
                 ->where('lookup', '/lecturer/attendance/offerings')
+                ->where('workspace', null)
                 ->where('template', '/lecturer/attendance/{offering}'));
     }
 
@@ -138,6 +139,9 @@ final class LecturerAttendanceTest extends TestCase
             ->actingAs($fixture['user']->fresh())
             ->get('/lecturer/attendance/'.$fixture['offering']->id);
         $page->assertOk();
+        $page->assertInertia(fn (AssertableInertia $inertia) => $inertia
+            ->component('Lecturer/Attendance')
+            ->where('workspace', '/lecturer/courses/'.$fixture['offering']->id));
 
         return $page->inertiaProps('desk');
     }

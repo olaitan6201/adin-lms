@@ -22,6 +22,7 @@ final class GradebookController extends Controller
     {
         return Inertia::render('Lecturer/Gradebook', [
             ...$gradebook->build($request->user(), null),
+            'workspace' => null,
             'flash' => $request->session()->get('status'),
         ]);
     }
@@ -32,6 +33,7 @@ final class GradebookController extends Controller
 
         return Inertia::render('Lecturer/Gradebook', [
             ...$gradebook->build($request->user(), $offering),
+            'workspace' => route('lecturer.courses.show', $offering, false),
             'flash' => $request->session()->get('status'),
         ]);
     }

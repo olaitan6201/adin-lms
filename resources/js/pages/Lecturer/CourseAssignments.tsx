@@ -1,9 +1,11 @@
 import { AssignmentDesk } from '@/components/assessments/assignments/AssignmentDesk';
+import { BackLink } from '@/components/ui/navigation/BackLink';
 import type { AssignmentDeskData } from '@/types/assessments/assignments';
 
-export default function CourseAssignments(props: AssignmentDeskData) {
+export default function CourseAssignments({ workspace, ...props }: AssignmentDeskData) {
     return (
         <main className="assessment-view space-y-5">
+            {workspace && <BackLink href={workspace}>Workspace</BackLink>}
             <AssignmentDesk
                 {...props}
                 title="Assignments and marking"

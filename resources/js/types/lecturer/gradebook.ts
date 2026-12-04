@@ -106,5 +106,7 @@ export type LecturerGradebookData = {
     release: GradebookRelease | null;
     capabilities: LecturerGradebookCapabilities;
     routes: LecturerGradebookRoutes;
+    /** Course workspace for the open offering; null on the offering picker. */
+    workspace: string | null;
     flash: string | null;
 };

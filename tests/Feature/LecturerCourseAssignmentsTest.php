@@ -51,7 +51,8 @@ class LecturerCourseAssignmentsTest extends AssessmentCase
                 ->where('queue.0.receipt', true)
                 ->where('queue.0.download', null)
                 ->where('itemLookup', $this->itemsUrl())
-                ->where('store', $this->scopedDesk()));
+                ->where('store', $this->scopedDesk())
+                ->where('workspace', '/lecturer/courses/'.$this->offering->id));
     }
 
     public function test_an_unallocated_lecturer_cannot_read_or_write_the_scoped_desk(): void

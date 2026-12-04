@@ -46,6 +46,7 @@ class LecturerGradebookTest extends TestCase
         $this->assertSame(['mark' => false, 'publish' => false], $data['capabilities']);
         $this->assertNull($data['routes']['publish']);
         $this->assertSame('/lecturer/gradebook/offerings', $data['routes']['offerings']);
+        $this->assertNull($data['workspace']);
     }
 
     public function test_the_desk_opens_only_the_lecturers_own_offering(): void
@@ -64,6 +65,7 @@ class LecturerGradebookTest extends TestCase
         $data = $this->openGradebook($fixture['user'], $fixture['offering']->id);
         $sheet = $data['sheet'];
 
+        $this->assertSame('/lecturer/courses/'.$fixture['offering']->id, $data['workspace']);
         $this->assertSame('ACC302', $data['course']['code']);
         $this->assertSame('ACC302 · Financial Accounting', $data['course']['label']);
         $this->assertSame('2026/2027', $data['course']['session']);

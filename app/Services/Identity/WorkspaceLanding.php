@@ -35,10 +35,16 @@ final class WorkspaceLanding
             return 'admin.placements.index';
         }
 
-        return $this->authority->institutionAllows($user, PermissionCode::RosterRead)
-            && $this->authority->canAccessAdminWorkspace($user)
-            ? 'admin.overview'
-            : 'insights.dashboard';
+        if ($this->authority->institutionAllows($user, PermissionCode::RosterRead)
+            && $this->authority->canAccessAdminWorkspace($user)) {
+            return 'admin.overview';
+        }
+
+        if ($user->lecturer !== null) {
+            return 'lecturer.overview';
+        }
+
+        return 'insights.dashboard';
     }
 
     private function isAdminDestination(string $url): bool

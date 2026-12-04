@@ -25,6 +25,14 @@ class LecturerOverviewTest extends TestCase
         $this->get('/lecturer/overview')->assertRedirect(route('login'));
     }
 
+    public function test_password_sign_in_lands_the_lecturer_on_their_overview(): void
+    {
+        $fixture = $this->overviewFixture();
+
+        $this->post('/login', ['email' => $fixture['user']->email, 'password' => 'password'])
+            ->assertRedirect(route('lecturer.overview'));
+    }
+
     public function test_account_without_lecturer_profile_is_forbidden(): void
     {
         $this->actingAs(User::factory()->create())->get('/lecturer/overview')->assertForbidden();

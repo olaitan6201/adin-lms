@@ -3,6 +3,7 @@ import { Head, router } from '@inertiajs/react';
 import { GradebookHistory } from '@/components/assessments/admin/GradebookHistory';
 import { Sections } from '@/components/assessments/Sections';
 import { GradebookPublish } from '@/components/lecturer/gradebook/GradebookPublish';
+import { GradebookSetupPanel } from '@/components/lecturer/gradebook/GradebookSetupPanel';
 import { GradebookSheet } from '@/components/lecturer/gradebook/GradebookSheet';
 import { WeightsPanel } from '@/components/lecturer/gradebook/WeightsPanel';
 import { WorkflowPanel } from '@/components/lecturer/gradebook/WorkflowPanel';
@@ -10,7 +11,7 @@ import { downloadScoreSheet } from '@/components/lecturer/gradebook/downloadScor
 import { matchesStage, matchesTerm } from '@/components/lecturer/gradebook/sheetFilters';
 import { Action } from '@/components/ui/controls/Action';
 import { Note } from '@/components/ui/feedback/Note';
-import { toast } from '@/components/ui/feedback/Toaster';
+import { toast, Toaster } from '@/components/ui/feedback/Toaster';
 import { PageHeader } from '@/components/ui/layout/PageHeader';
 import { BackLink } from '@/components/ui/navigation/BackLink';
 import type {
@@ -29,6 +30,7 @@ export default function LecturerGradebookPage({
     policy,
     history,
     release,
+    setup,
     capabilities,
     routes,
     workspace,
@@ -89,9 +91,13 @@ export default function LecturerGradebookPage({
             />
             {policy === null && (
                 <Note>
-                    No gradebook has been set up for this course. The score sheet appears once the assessment
-                    items and grading policy are recorded.
+                    {setup === null
+                        ? 'No gradebook has been set up for this course. The score sheet appears once the assessment items and grading policy are recorded.'
+                        : 'No gradebook has been set up for this course yet. Enable the components assessed in this course and set their percentages below; saving locks them for the course.'}
                 </Note>
+            )}
+            {policy === null && setup !== null && routes.activate !== null && (
+                <GradebookSetupPanel setup={setup} activate={routes.activate} />
             )}
             {policy !== null && (
                 <>
@@ -126,6 +132,7 @@ export default function LecturerGradebookPage({
                 </>
             )}
             <Note amber>{NOTE}</Note>
+            <Toaster />
         </main>
     );
 }

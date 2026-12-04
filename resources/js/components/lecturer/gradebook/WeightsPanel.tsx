@@ -75,7 +75,7 @@ export function WeightsPanel({ policy }: { policy: LecturerGradebookPolicy }) {
                                 />
                             </div>
                             <p className="mt-2 text-[11.5px] text-ink-400">
-                                {`Maximum ${weight.maximum} · ${marking(weight.kind)}`}
+                                {`Maximum ${weight.maximum} · ${weight.members && weight.members > 1 ? `${weight.members} items · ` : ''}${marking(weight.kind)}`}
                             </p>
                         </div>
                     ))}

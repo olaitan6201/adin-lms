@@ -7,6 +7,7 @@ use App\Enums\Assessment\RoundingRule;
 use App\Models\Gradebook;
 use App\Models\Offering;
 use App\Services\Assessment\AssessmentPolicy;
+use App\Services\Assessment\ComponentPresets;
 use App\Services\Assessment\GradebookPolicyAccess;
 use Illuminate\Contracts\Validation\Validator as ValidatorContract;
 use Illuminate\Foundation\Http\FormRequest;
@@ -27,11 +28,11 @@ class GradebookSetupRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'rounding' => ['required', Rule::enum(RoundingRule::class)->except(RoundingRule::None)],
-            'boundaries' => 'required|array|min:1|max:40',
+            'rounding' => ['required_without:components', Rule::enum(RoundingRule::class)->except(RoundingRule::None)],
+            'boundaries' => 'required_without:components|array|min:1|max:40',
             'boundaries.*.minimum' => 'required|decimal:0,8|between:0,100|distinct',
             'boundaries.*.grade' => 'required|string|max:30',
-            'items' => 'required|array|min:1|max:100',
+            'items' => 'required_without:components|array|min:1|max:100',
             'items.*.id' => ['nullable', 'uuid'],
             'items.*.title' => 'required|string|max:191',
             'items.*.kind' => ['required', Rule::enum(ItemKind::class)],
@@ -45,6 +46,12 @@ class GradebookSetupRequest extends FormRequest
             'items.*.criteria.*.levels.*.label' => 'required|string|max:100',
             'items.*.criteria.*.levels.*.points' => 'required|decimal:0,8|between:0,1000000',
             'items.*.criteria.*.levels.*.description' => 'nullable|string|max:5000',
+            'components' => 'nullable|array|min:1|max:5',
+            'components.*.key' => ['required', 'string', Rule::in(ComponentPresets::keys()), 'distinct'],
+            'components.*.weight' => 'required|decimal:0,8|between:0,100',
+            'components.*.items' => 'required|array|min:1|max:100',
+            'components.*.items.*.title' => 'required|string|max:191|distinct',
+            'components.*.items.*.maximum' => 'required|decimal:0,8|gt:0|max:1000000',
             'reason' => 'nullable|string|max:2000',
         ];
     }

@@ -3,6 +3,7 @@
 namespace App\Services\Assessment;
 
 use App\Enums\Assessment\AssessmentEvent;
+use App\Models\AssessmentComponent;
 use App\Models\AssessmentItem;
 use App\Models\AssessmentScore;
 use App\Models\Examination;
@@ -49,8 +50,9 @@ class ActivateGradebook
 
         $policy = $this->createPolicy($offering, $data, null, $actor, 'Offering '.$offering->id);
         $book = Gradebook::forceCreate(['offering_id' => $offering->id, 'policy_id' => $policy->id]);
+        $components = $this->createComponents($book, $data['components'] ?? []);
         foreach ($data['items'] as $position => $row) {
-            $item = $this->createItem($book, $row);
+            $item = $this->createItem($book, $row, $components[$row['component']['title'] ?? ''] ?? null);
             $this->snapshot($policy, $item, $row, $position);
         }
 
@@ -88,7 +90,6 @@ class ActivateGradebook
 
             $this->snapshot($policy, $item, $row, $position);
         }
-
         $book->forceFill(['policy_id' => $policy->id])->save();
         $this->ledger->audit(AssessmentEvent::PolicyAmended, $book, $actor->id, [
             'previous_policy_id' => $previous->id,
@@ -128,9 +129,31 @@ class ActivateGradebook
         return $policy;
     }
 
-    private function createItem(Gradebook $book, array $row): AssessmentItem
+    /**
+     * @param  list<array{title: string, weight: string}>  $components
+     * @return array<string, string> component title to id
+     */
+    private function createComponents(Gradebook $book, array $components): array
     {
-        return AssessmentItem::forceCreate(['gradebook_id' => $book->id] + $this->attributes($row));
+        $created = [];
+        foreach ($components as $position => $row) {
+            $component = AssessmentComponent::forceCreate([
+                'gradebook_id' => $book->id,
+                'title' => $row['title'],
+                'weight_percent' => $row['weight'],
+                'position' => $position,
+            ]);
+            $created[$row['title']] = $component->id;
+        }
+
+        return $created;
+    }
+
+    private function createItem(Gradebook $book, array $row, ?string $componentId = null): AssessmentItem
+    {
+        return AssessmentItem::forceCreate(
+            ['gradebook_id' => $book->id, 'component_id' => $componentId] + $this->attributes($row),
+        );
     }
 
     private function attributes(array $row): array
@@ -147,6 +170,13 @@ class ActivateGradebook
     private function assertCompatible(AssessmentItem $item, array $row): void
     {
         $changesMaximum = ! BigDecimal::of((string) $item->maximum_score)->isEqualTo($row['maximum_score']);
+        if ($item->component_id !== null
+            && ($changesMaximum || ! BigDecimal::of((string) $item->weight_percent)->isEqualTo($row['weight_percent']))) {
+            throw ValidationException::withMessages([
+                'items' => 'A component item keeps the weight and maximum recorded when the gradebook was activated.',
+            ]);
+        }
+
         $hasScores = AssessmentScore::where('item_id', $item->id)->exists();
         $exam = Examination::where('item_id', $item->id)->first();
         $hasSlotMaxima = $exam !== null && ExamSlot::where('exam_id', $exam->id)->exists();

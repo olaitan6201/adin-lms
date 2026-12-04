@@ -32,4 +32,9 @@ class AssessmentItem extends DomainModel
     {
         return $this->belongsTo(Module::class, 'module_id');
     }
+
+    public function component(): BelongsTo
+    {
+        return $this->belongsTo(AssessmentComponent::class, 'component_id');
+    }
 }

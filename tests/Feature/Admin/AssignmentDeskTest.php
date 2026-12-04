@@ -32,6 +32,11 @@ class AssignmentDeskTest extends AssessmentCase
                 ->where('assignments.0.state', 'open')
                 ->has('queue', 1)
                 ->where('queue.0.id', $version->id)
+                ->where('queue.0.attempt', 1)
+                ->where('queue.0.attempts', 1)
+                ->where('queue.0.receipt', true)
+                ->where('queue.0.fileId', null)
+                ->where('queue.0.download', null)
                 ->where('queue.0.maximum', 10)
                 ->where('awaiting', 1)
                 ->where('defaults.formats', ['txt']));

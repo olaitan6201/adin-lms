@@ -51,6 +51,7 @@ class LecturerCourseAssignmentsTest extends AssessmentCase
                 ->where('queue.0.receipt', true)
                 ->where('queue.0.download', null)
                 ->where('itemLookup', $this->itemsUrl())
+                ->where('filterLookup', $this->optionsUrl())
                 ->where('store', $this->scopedDesk())
                 ->where('workspace', '/lecturer/courses/'.$this->offering->id));
     }
@@ -83,6 +84,31 @@ class LecturerCourseAssignmentsTest extends AssessmentCase
             ->assertJsonCount(0, 'options');
     }
 
+    public function test_the_queue_filter_lookup_is_scoped_to_the_route_offering(): void
+    {
+        $assignment = $this->configuredAssignment();
+        $foreign = $this->foreignOffering();
+        $this->as($this->officer)->post('/admin/assignments', [
+            'item' => $foreign->item->id,
+            'title' => 'Field report',
+            'instructions' => 'Record the readings.',
+            'opens_at' => now()->subHour(),
+            'due_at' => now()->addDay(),
+            'closes_at' => now()->addDays(2),
+            'formats' => ['txt'],
+            'max_bytes' => 2048,
+        ])->assertSessionHasNoErrors();
+
+        $this->as($this->marker)->getJson($this->optionsUrl().'?q=Ess')
+            ->assertOk()
+            ->assertJsonCount(1, 'options')
+            ->assertJsonPath('options.0.value', $assignment->id);
+
+        $this->as($this->marker)->getJson($this->optionsUrl().'?q=Field')
+            ->assertOk()
+            ->assertJsonCount(0, 'options');
+    }
+
     public function test_the_bare_assignment_path_returns_to_the_course_list(): void
     {
         $this->as($this->marker)->get('/lecturer/assignments')
@@ -111,6 +137,11 @@ class LecturerCourseAssignmentsTest extends AssessmentCase
     private function itemsUrl(): string
     {
         return $this->scopedDesk().'/items';
+    }
+
+    private function optionsUrl(): string
+    {
+        return $this->scopedDesk().'/options';
     }
 
     private function updateUrl(string $assignment): string

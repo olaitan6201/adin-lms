@@ -38,6 +38,9 @@ final class AssignmentDeskPage
             'itemLookup' => $offering === null
                 ? route('admin.assignments.items', absolute: false)
                 : route('lecturer.courses.assignments.items', ['offering' => $offering->id], absolute: false),
+            'filterLookup' => $offering === null
+                ? route('admin.assignments.options', absolute: false)
+                : route('lecturer.courses.assignments.options', ['offering' => $offering->id], absolute: false),
             'store' => $offering === null
                 ? route('admin.assignments.store', absolute: false)
                 : route('lecturer.courses.assignments.store', ['offering' => $offering->id], absolute: false),

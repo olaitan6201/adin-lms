@@ -167,6 +167,7 @@ Route::prefix('admin')->middleware(['auth', 'cache.headers:private;no_store', 'c
     Route::prefix('assignments')->name('admin.assignments')->controller(AssignmentDeskController::class)->group(function (): void {
         Route::get('/', 'index')->name('');
         Route::get('items', 'items')->middleware('throttle:60,1')->name('.items');
+        Route::get('options', 'options')->middleware('throttle:60,1')->name('.options');
         Route::post('/', 'store')->middleware('throttle:30,1')->name('.store');
         Route::put('{assignment}', 'update')->whereUuid('assignment')->middleware('throttle:30,1')->name('.update');
         Route::post('versions/{version}/mark', 'mark')->whereUuid('version')->middleware('throttle:60,1')->name('.mark');

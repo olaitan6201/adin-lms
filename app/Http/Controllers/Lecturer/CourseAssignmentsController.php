@@ -59,6 +59,19 @@ final class CourseAssignmentsController extends Controller
             ->header('Cache-Control', 'private, no-store');
     }
 
+    public function options(Request $request, Offering $offering): JsonResponse
+    {
+        $this->authorise($request, $offering);
+        $request->validate(['q' => ['nullable', 'string', 'max:191']]);
+        $query = trim((string) $request->input('q', ''));
+
+        return response()
+            ->json([
+                'options' => mb_strlen($query) < 2 ? [] : $this->options->assignmentChoices($query, $offering->id),
+            ])
+            ->header('Cache-Control', 'private, no-store');
+    }
+
     public function store(
         StoreCourseAssignmentRequest $request,
         Offering $offering,

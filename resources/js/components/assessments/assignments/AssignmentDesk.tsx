@@ -28,6 +28,7 @@ export function AssignmentDesk({
     defaults,
     formats,
     itemLookup,
+    filterLookup,
     store,
     title,
     description,
@@ -97,6 +98,7 @@ export function AssignmentDesk({
                     rows={queue}
                     awaiting={awaiting}
                     assignments={assignments}
+                    filterLookup={filterLookup}
                     filter={filter}
                     changeFilter={setFilter}
                     open={(row) => setMark(row as DeskSubmission)}

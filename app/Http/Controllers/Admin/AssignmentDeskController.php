@@ -37,6 +37,16 @@ final class AssignmentDeskController
             ->header('Cache-Control', 'private, no-store');
     }
 
+    public function options(Request $request, AssessmentOptions $options): JsonResponse
+    {
+        $request->validate(['q' => ['nullable', 'string', 'max:191']]);
+        $query = trim((string) $request->input('q', ''));
+
+        return response()
+            ->json(['options' => mb_strlen($query) < 2 ? [] : $options->assignmentChoices($query)])
+            ->header('Cache-Control', 'private, no-store');
+    }
+
     public function store(
         StoreAssignmentDeskRequest $request,
         AssessmentItemPolicy $access,

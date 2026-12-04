@@ -50,6 +50,10 @@ Route::middleware(['auth', 'lecturer'])->prefix('lecturer')->name('lecturer.')->
                 ->whereUuid('offering')
                 ->middleware('throttle:60,1')
                 ->name('items');
+            Route::get('options', 'options')
+                ->whereUuid('offering')
+                ->middleware('throttle:60,1')
+                ->name('options');
             Route::post('/', 'store')
                 ->whereUuid('offering')
                 ->middleware('throttle:30,1')

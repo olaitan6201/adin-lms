@@ -1,10 +1,9 @@
-import type { ChangeEvent } from 'react';
-import { Icon } from '@/components/icons/Icon';
+import { SearchableSelect } from '@/components/forms/SearchableSelect';
+import type { ReferenceOption } from '@/components/forms/referenceOptions';
 import { Action } from '@/components/ui/controls/Action';
 import { Badge } from '@/components/ui/data-display/Badge';
 import { Card } from '@/components/ui/layout/Card';
 import { Table } from '@/components/ui/data-display/Table';
-import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import type { DeskSubmission } from '@/types/assessments/assignments';
 import { RecordName } from '../RecordDetails';
 import { exportSheet } from '@/lib/csv';
@@ -17,6 +16,7 @@ export function MarkingQueue({
     rows,
     awaiting,
     assignments,
+    filterLookup,
     filter = null,
     changeFilter,
     open,
@@ -24,6 +24,7 @@ export function MarkingQueue({
     rows: DeskSubmission[];
     awaiting: number;
     assignments: readonly { id: string; title: string }[];
+    filterLookup: string;
     filter?: { id: string; title: string } | null;
     changeFilter: (next: { id: string; title: string } | null) => void;
     open: (row: DeskSubmission) => void;
@@ -31,9 +32,8 @@ export function MarkingQueue({
     const shown = filter === null ? rows : rows.filter((row) => row.assignmentId === filter.id);
     const titles = new Map(assignments.map((assignment) => [assignment.id, assignment.title]));
 
-    function chooseAssignment(event: ChangeEvent<HTMLSelectElement>) {
-        const chosen = assignments.find((assignment) => assignment.id === event.target.value);
-        changeFilter(chosen ? { id: chosen.id, title: chosen.title } : null);
+    function chooseAssignment(option: ReferenceOption | null) {
+        changeFilter(option === null ? null : { id: option.value, title: option.label });
     }
 
     function downloadQueue() {
@@ -54,22 +54,17 @@ export function MarkingQueue({
             }
             actions={
                 <>
-                    <span className="inline-flex items-center gap-2">
-                        <Icon name="filter" className="h-4 w-4 text-ink-500" />
-                        <NativeSelect
-                            size="sm"
-                            aria-label="Filter by assignment"
-                            value={filter?.id ?? ''}
-                            onChange={chooseAssignment}
-                        >
-                            <NativeSelectOption value="">All assignments</NativeSelectOption>
-                            {assignments.map((assignment) => (
-                                <NativeSelectOption key={assignment.id} value={assignment.id}>
-                                    {assignment.title}
-                                </NativeSelectOption>
-                            ))}
-                        </NativeSelect>
-                    </span>
+                    <div className="w-60">
+                        <SearchableSelect
+                            href={filterLookup}
+                            name="assignment"
+                            label="Filter by assignment"
+                            hint="Clear the box to show every assignment."
+                            initialValue={filter?.id}
+                            initialLabel={filter?.title}
+                            onSelect={chooseAssignment}
+                        />
+                    </div>
                     <Badge tone={filter === null ? 'amber' : 'slate'}>
                         {filter === null
                             ? `${awaiting} awaiting`

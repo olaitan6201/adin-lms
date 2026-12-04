@@ -4,6 +4,7 @@ namespace App\Services\Lookups;
 
 use App\Enums\Assessment\ItemKind;
 use App\Models\AssessmentItem;
+use App\Models\Assignment;
 use App\Models\Gradebook;
 use App\Models\Offering;
 use Illuminate\Database\Eloquent\Builder;
@@ -20,6 +21,49 @@ final class AssessmentOptions
     public function assignmentItems(string $query, ?string $offeringId = null): array
     {
         return $this->deskItems(ItemKind::Assignment, 'assignments', $query, $offeringId);
+    }
+
+    /**
+     * The configured assignments a marking queue can be narrowed to. Naming an offering keeps the
+     * choice inside that course; without one the institution-wide desk searches every assignment.
+     *
+     * @return list<array{value: string, label: string, description: string|null}>
+     */
+    public function assignmentChoices(string $query, ?string $offeringId = null): array
+    {
+        return Assignment::query()
+            ->when(
+                $offeringId !== null,
+                fn (Builder $builder) => $builder->whereHas(
+                    'item.gradebook',
+                    fn (Builder $gradebook) => $gradebook->where('offering_id', $offeringId),
+                ),
+            )
+            ->where(function (Builder $builder) use ($query): void {
+                $builder->whereHas('item', fn (Builder $item) => LikeSearch::contains($item, 'title', $query));
+                $builder->orWhereHas(
+                    'item.gradebook.offering.curriculumCourse.course',
+                    fn (Builder $course) => LikeSearch::contains($course, 'code', $query),
+                );
+            })
+            ->with([
+                'item:id,title',
+                'item.gradebook.offering:id,external_offering_id,curriculum_course_id',
+                'item.gradebook.offering.curriculumCourse:id,title,course_id',
+                'item.gradebook.offering.curriculumCourse.course:id,code',
+            ])
+            ->orderBy('due_at')
+            ->limit(20)
+            ->get()
+            ->map(fn (Assignment $assignment): array => [
+                'value' => $assignment->id,
+                'label' => $assignment->item?->title ?? 'Assignment',
+                'description' => collect([
+                    $assignment->item?->gradebook?->offering?->curriculumCourse?->course?->code,
+                    $assignment->due_at?->timezone(config('app.timezone'))->format('d M, H:i'),
+                ])->filter()->implode(' · ') ?: null,
+            ])
+            ->all();
     }
 
     /**

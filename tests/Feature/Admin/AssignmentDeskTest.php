@@ -39,7 +39,19 @@ class AssignmentDeskTest extends AssessmentCase
                 ->where('queue.0.download', null)
                 ->where('queue.0.maximum', 10)
                 ->where('awaiting', 1)
+                ->where('filterLookup', '/admin/assignments/options')
                 ->where('defaults.formats', ['txt']));
+    }
+
+    public function test_the_officer_queue_filter_lookup_searches_every_assignment(): void
+    {
+        $assignment = $this->configuredAssignment();
+
+        $this->as($this->officer)->getJson('/admin/assignments/options?q=Ess')
+            ->assertOk()
+            ->assertJsonCount(1, 'options')
+            ->assertJsonPath('options.0.value', $assignment->id)
+            ->assertJsonPath('options.0.label', 'Essay');
     }
 
     public function test_officer_marks_a_submission_and_it_leaves_the_queue(): void

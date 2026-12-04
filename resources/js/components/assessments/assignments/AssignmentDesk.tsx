@@ -88,7 +88,7 @@ export function AssignmentDesk({
             {tab === 0 && (
                 <AssignmentList
                     rows={assignments}
-                    edit={(row) => setForm(row as DeskAssignment)}
+                    edit={(row) => setForm(row as DeskAssignment | 'new')}
                     openMarking={(row) => openMarking(row as DeskAssignment)}
                 />
             )}

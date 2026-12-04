@@ -36,6 +36,7 @@ final class CourseWorkspace
             'links' => [
                 'preview' => route('learning.index', $offering, false).'?preview=1',
                 'roster' => route('lecturer.courses.roster', $offering, false),
+                'assignments' => route('lecturer.courses.assignments.index', $offering, false),
                 'addLesson' => route('lecturer.courses.lessons.save', $offering, false),
             ],
             'defaults' => [
@@ -44,12 +45,10 @@ final class CourseWorkspace
             'counts' => [
                 'content' => count($modules),
                 'resources' => count($resources),
-                'assignments' => count($assignments),
             ],
             'overview' => $this->overview->build($offering, $learners, $modules, $resources, $assignments, $attendance['percentage']),
             'content' => $modules,
             'resources' => $resources,
-            'assignments' => $assignments,
             'gradebook' => $this->gradebook->build($offering),
             'attendance' => $attendance,
             'discussion' => [

@@ -37,7 +37,10 @@ final class LecturerCourses
             'studentBadge' => $this->badge($studentsTotal, 'student'),
             'progressBasis' => 'Learner progress is the share of registered students marked complete for the course.',
             'courses' => array_map(
-                fn (array $row): array => $row + ['classroomHref' => route('lecturer.classroom', $row['id'], false)],
+                fn (array $row): array => $row + [
+                    'classroomHref' => route('lecturer.classroom', $row['id'], false),
+                    'assignmentsHref' => route('lecturer.courses.assignments.index', $row['id'], false),
+                ],
                 $courses['rows'],
             ),
             'workload' => $this->workload->build($courses['ids'], $studentsTotal),

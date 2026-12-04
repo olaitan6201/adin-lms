@@ -46,12 +46,12 @@ class LecturerCourseWorkspaceTest extends TestCase
 
         $this->assertSame([
             'header', 'links', 'defaults', 'counts', 'overview', 'content', 'resources',
-            'assignments', 'gradebook', 'attendance', 'discussion', 'note',
+            'gradebook', 'attendance', 'discussion', 'note',
         ], array_keys($workspace));
         $this->assertSame('CRS101 · 2026/2027 · Semester 1', $workspace['header']['eyebrow']);
         $this->assertSame('Algorithmic Thinking', $workspace['header']['title']);
         $this->assertSame(['Online', '4 students', '1 of 2 modules published'], $workspace['header']['meta']);
-        $this->assertSame(['content' => 2, 'resources' => 1, 'assignments' => 1], $workspace['counts']);
+        $this->assertSame(['content' => 2, 'resources' => 1], $workspace['counts']);
     }
 
     public function test_content_resources_and_assignments_carry_the_live_records(): void
@@ -80,14 +80,11 @@ class LecturerCourseWorkspaceTest extends TestCase
             route('learning.index', ['offering' => $fixture['offering']->id], false).'?preview=1',
             $workspace['links']['preview'],
         );
+        $this->assertSame(
+            route('lecturer.courses.assignments.index', $fixture['offering'], false),
+            $workspace['links']['assignments'],
+        );
         $this->assertSame(3, $workspace['defaults']['position']);
-
-        $assignment = $workspace['assignments'][0];
-        $this->assertSame('Algorithms portfolio', $assignment['title']);
-        $this->assertSame(3, $assignment['submitted']);
-        $this->assertSame(4, $assignment['total']);
-        $this->assertSame('closed', $assignment['state']);
-        $this->assertStringContainsString('/assignments/', $assignment['href']);
     }
 
     public function test_overview_reports_progress_attention_roster_and_the_forum_destination(): void
@@ -103,6 +100,11 @@ class LecturerCourseWorkspaceTest extends TestCase
         $this->assertSame(['alert', 'clipboard', 'users'], array_column($overview['attention'], 'icon'));
         $this->assertSame('1 module is still in draft', $overview['attention'][0]['title']);
         $this->assertSame('2 submissions are waiting for a score', $overview['attention'][1]['title']);
+        $this->assertSame(
+            route('lecturer.courses.assignments.index', $fixture['offering'], false),
+            $overview['attention'][1]['href'],
+        );
+        $this->assertArrayNotHasKey('tab', $overview['attention'][1]);
         $this->assertSame('2 students are below 60% attendance', $overview['attention'][2]['title']);
         $this->assertSame(4, $overview['students']['total']);
         $this->assertCount(4, $overview['students']['rows']);

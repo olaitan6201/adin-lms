@@ -1,7 +1,6 @@
 import { Head } from '@inertiajs/react';
 import { useState } from 'react';
 import { useDesk } from '@/components/registry/DeskPanel';
-import { AssignmentsTab } from '@/components/lecturer/workspace/AssignmentsTab';
 import { AttendanceTab } from '@/components/lecturer/workspace/AttendanceTab';
 import { ContentTab } from '@/components/lecturer/workspace/ContentTab';
 import { contentActions } from '@/components/lecturer/workspace/contentActions';
@@ -30,7 +29,6 @@ export default function CourseWorkspace({
         overview,
         content,
         resources,
-        assignments,
         gradebook,
         attendance,
         discussion,
@@ -57,6 +55,9 @@ export default function CourseWorkspace({
                     <>
                         <Action icon="eye" href={links.preview}>
                             Preview as student
+                        </Action>
+                        <Action icon="clipboard" href={links.assignments}>
+                            Assignments
                         </Action>
                         <Action icon="plus" variant="primary" onClick={actions.add}>
                             Add content
@@ -107,12 +108,10 @@ export default function CourseWorkspace({
                             ),
                         },
                         {
-                            id: 'assignments',
-                            label: 'Assignments',
-                            count: counts.assignments,
-                            content: <AssignmentsTab rows={assignments} />,
+                            id: 'gradebook',
+                            label: 'Gradebook',
+                            content: <GradebookTab gradebook={gradebook} />,
                         },
-                        { id: 'gradebook', label: 'Gradebook', content: <GradebookTab gradebook={gradebook} /> },
                         { id: 'attendance', label: 'Attendance', content: <AttendanceTab attendance={attendance} /> },
                         { id: 'discussions', label: 'Discussions', content: <DiscussionsTab discussion={discussion} /> },
                     ]}

@@ -14,6 +14,7 @@ export type LecturerCourseListRow = {
     completion: number | null;
     openHref: string | null;
     classroomHref: string | null;
+    assignmentsHref: string;
 };
 
 /** A header destination for the courses screen; null means the action is not offered. */

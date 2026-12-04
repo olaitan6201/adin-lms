@@ -93,7 +93,7 @@ final class WorkspaceOverview
                 'tone' => 'amber',
                 'title' => $awaiting.' '.($awaiting === 1 ? 'submission is' : 'submissions are').' waiting for a score',
                 'meta' => 'Open the assignment to mark the queue.',
-                'tab' => 'assignments',
+                'href' => route('lecturer.courses.assignments.index', $offering, false),
             ];
         }
 

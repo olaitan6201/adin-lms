@@ -11,6 +11,7 @@ export type WorkspaceHeader = {
 export type WorkspaceLinks = {
     preview: string;
     roster: string;
+    assignments: string;
     addLesson: string;
 };
 
@@ -22,15 +23,18 @@ export type WorkspaceTabId =
     | 'overview'
     | 'content'
     | 'resources'
-    | 'assignments'
     | 'gradebook'
     | 'attendance'
     | 'discussions';
 
+export type WorkspaceAttention =
+    | { icon: string; tone: 'amber' | 'rose'; title: string; meta: string; tab: WorkspaceTabId }
+    | { icon: string; tone: 'amber' | 'rose'; title: string; meta: string; href: string };
+
 export type WorkspaceOverview = {
     tiles: { label: string; value: string }[];
     progress: { label: string; value: number | null }[];
-    attention: { icon: string; tone: 'amber' | 'rose'; title: string; meta: string; tab: WorkspaceTabId }[];
+    attention: WorkspaceAttention[];
     details: { label: string; value: string }[];
     students: { total: number; rows: { id: string; name: string; completion: number | null }[] };
 };
@@ -78,17 +82,6 @@ export type WorkspaceResourceRow = {
     detail: string;
 };
 
-export type WorkspaceAssignmentRow = {
-    id: string;
-    title: string;
-    submitted: number;
-    total: number;
-    state: 'open' | 'scheduled' | 'closed';
-    stateLabel: string;
-    due: string | null;
-    href: string;
-};
-
 export type WorkspaceGradebook = {
     columns: { title: string; short: string; maximum: string }[];
     rows: {
@@ -121,11 +114,10 @@ export type LecturerWorkspaceData = {
     header: WorkspaceHeader;
     links: WorkspaceLinks;
     defaults: WorkspaceContentDefaults;
-    counts: { content: number; resources: number; assignments: number };
+    counts: { content: number; resources: number };
     overview: WorkspaceOverview;
     content: WorkspaceModuleRow[];
     resources: WorkspaceResourceRow[];
-    assignments: WorkspaceAssignmentRow[];
     gradebook: WorkspaceGradebook | null;
     attendance: WorkspaceAttendance;
     discussion: { title: string; copy: string; href: string };

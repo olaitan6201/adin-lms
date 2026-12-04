@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Section } from '@/components/overview/AdminOverviewSection';
 import { Progress } from '@/components/registry/RecordMeasures';
-import { Action } from '@/components/ui/controls/Action';
+import { ActionMenu, type ActionItem } from '@/components/ui/controls/ActionMenu';
 import { Badge } from '@/components/ui/data-display/Badge';
 import { Table } from '@/components/ui/data-display/Table';
 import { EmptyState } from '@/components/ui/feedback/EmptyState';
@@ -38,24 +38,37 @@ function modeCell(mode: string | null): ReactNode {
     return <Badge tone="slate">{mode}</Badge>;
 }
 
+/** One record's entry points behind a single Actions button, so the row stays readable. */
+function rowActions(row: LecturerCourseListRow): ActionItem[] {
+    const items: ActionItem[] = [];
+
+    if (row.classroomHref !== null) {
+        items.push({
+            label: 'Live classroom',
+            icon: 'video',
+            href: row.classroomHref,
+        });
+    }
+
+    if (row.openHref !== null) {
+        items.push({
+            label: 'Workspace',
+            icon: 'dashboard',
+            href: row.openHref,
+        });
+    }
+
+    items.push({
+        label: 'Assignments',
+        icon: 'clipboard',
+        href: row.assignmentsHref,
+    });
+
+    return items;
+}
+
 function actionCell(row: LecturerCourseListRow): ReactNode {
-    return (
-        <div className="flex justify-end gap-1.5">
-            {row.classroomHref !== null && (
-                <Action size="sm" href={row.classroomHref} aria-label={`Open live classroom for ${row.code}`}>
-                    Live classroom
-                </Action>
-            )}
-            {row.openHref !== null && (
-                <Action size="sm" href={row.openHref} aria-label={`Open workspace for ${row.code}`}>
-                    Workspace
-                </Action>
-            )}
-            <Action size="sm" href={row.assignmentsHref} aria-label={`Open assignments for ${row.code}`}>
-                Assignments
-            </Action>
-        </div>
-    );
+    return <ActionMenu items={rowActions(row)} />;
 }
 
 function courseCells(rows: readonly LecturerCourseListRow[], openable: boolean): ReactNode[][] {

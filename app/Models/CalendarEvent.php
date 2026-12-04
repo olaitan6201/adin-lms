@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\CalendarEventKind;
+use Database\Factories\CalendarEventFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -14,7 +15,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class CalendarEvent extends DomainModel
 {
-    /** @use HasFactory<\Database\Factories\CalendarEventFactory> */
+    /** @use HasFactory<CalendarEventFactory> */
     use HasFactory;
 
     protected $fillable = ['title', 'kind', 'starts_at', 'reference', 'recorded_by'];

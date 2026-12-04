@@ -146,7 +146,6 @@ final class DeliveryChecks
         return $source->groupBy($group)->selectRaw("count(*) as aggregate, {$group} as grouped_id")->pluck('aggregate', 'grouped_id');
     }
 
-    /** @return QueryBuilder */
     private function materials(bool $openable = false): QueryBuilder
     {
         $materials = DB::table('learning_materials as source')->join('modules as module', 'module.id', '=', 'source.module_id');

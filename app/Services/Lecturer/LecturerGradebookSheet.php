@@ -31,7 +31,7 @@ final class LecturerGradebookSheet
         $shorts = $this->labels->shorts(array_column($read['columns'], 'title'));
         $columns = [];
         foreach ($read['columns'] as $index => $column) {
-            $columns[] = $this->column($column, $shorts[$index], $canMark);
+            $columns[] = $this->column($column, $shorts[$index], $canMark, $offering);
         }
 
         return [
@@ -44,7 +44,7 @@ final class LecturerGradebookSheet
     }
 
     /** @param  array<string, string>  $column */
-    private function column(array $column, string $short, bool $canMark): array
+    private function column(array $column, string $short, bool $canMark, ?Offering $offering): array
     {
         $direct = ItemKind::from($column['kind'])->acceptsDirectScores();
 
@@ -54,8 +54,8 @@ final class LecturerGradebookSheet
             'short' => $short,
             'maximum' => $column['maximum'],
             'direct' => $direct,
-            'score' => $direct && $canMark
-                ? route('assessment.score.record', ['item' => $column['id']], absolute: false)
+            'score' => $direct && $canMark && $offering !== null
+                ? route('lecturer.gradebook.score', ['offering' => $offering->id, 'item' => $column['id']], absolute: false)
                 : null,
         ];
     }
@@ -68,7 +68,7 @@ final class LecturerGradebookSheet
     private function row(array $row, ?Gradebook $book, array $columns): array
     {
         $stage = $this->stages->stage($row['state']);
-        $marks = $this->marks($row['marks'], $columns);
+        $marks = $this->marks($row['marks'], $columns, $stage['key'] === 'entered');
         $complete = $marks !== [] && collect($marks)->every(fn (array $mark): bool => $mark['value'] !== '');
 
         return [
@@ -91,16 +91,16 @@ final class LecturerGradebookSheet
      * @param  list<array<string, mixed>>  $columns
      * @return list<array<string, mixed>>
      */
-    private function marks(array $marks, array $columns): array
+    private function marks(array $marks, array $columns, bool $editable): array
     {
-        return array_map(function (array $column, int $index) use ($marks): array {
+        return array_map(function (array $column, int $index) use ($marks, $editable): array {
             $points = $marks[$index] ?? self::ABSENT;
 
             return [
                 'item' => $column['id'],
                 'points' => $points,
                 'value' => $points === self::ABSENT ? '' : $points,
-                'editable' => $column['score'] !== null,
+                'editable' => $editable && $column['score'] !== null,
             ];
         }, $columns, array_keys($columns));
     }
@@ -109,7 +109,7 @@ final class LecturerGradebookSheet
     private function computeUrl(?Gradebook $book, string $enrolment, string $stage, bool $complete, array $columns): ?string
     {
         $markable = collect($columns)->contains(fn (array $column): bool => $column['score'] !== null);
-        $open = in_array($stage, ['entered', 'moderation'], true);
+        $open = $stage === 'entered';
 
         if ($book === null || ! $markable || ! $complete || ! $open) {
             return null;

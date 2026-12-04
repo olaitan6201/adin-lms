@@ -169,6 +169,14 @@ Route::middleware(['auth', 'lecturer'])->prefix('lecturer')->name('lecturer.')->
             ->whereUuid('offering')
             ->middleware('cache.headers:private;no_store')
             ->name('show');
+        Route::post('{offering}/items/{item}/score', [GradebookController::class, 'score'])
+            ->whereUuid(['offering', 'item'])
+            ->middleware('throttle:60,1')
+            ->name('score');
+        Route::post('{offering}/save', [GradebookController::class, 'save'])
+            ->whereUuid('offering')
+            ->middleware('throttle:10,1')
+            ->name('save');
         Route::post('{offering}/publish', [GradebookController::class, 'publish'])
             ->whereUuid('offering')
             ->middleware('throttle:10,1')

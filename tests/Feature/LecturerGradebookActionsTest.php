@@ -61,11 +61,58 @@ class LecturerGradebookActionsTest extends TestCase
         $fixture = $this->gradebookFixture();
 
         $this->actingAsLecturer($fixture['user'])
-            ->post('/assessment-items/'.$fixture['items']['assignment']->id.'/score', [
+            ->post('/lecturer/gradebook/'.$fixture['offering']->id.'/items/'.$fixture['items']['assignment']->id.'/score', [
                 'enrolment' => $fixture['learners']['entered']->id,
                 'points' => '9',
                 'reason' => 'Bypassing the submission.',
             ])->assertStatus(422);
+    }
+
+    public function test_a_lecturer_cannot_change_a_result_that_left_the_entered_stage(): void
+    {
+        $fixture = $this->gradebookFixture();
+        $url = '/lecturer/gradebook/'.$fixture['offering']->id.'/items/'.$fixture['items']['participation']->id.'/score';
+
+        foreach (['moderation', 'approved', 'published'] as $key) {
+            $this->actingAsLecturer($fixture['user'])->post($url, [
+                'enrolment' => $fixture['learners'][$key]->id,
+                'points' => '9',
+                'reason' => 'Late recount.',
+            ])->assertStatus(409);
+        }
+
+        $this->assertSame(0, AssessmentScore::where('item_id', $fixture['items']['participation']->id)
+            ->where('enrolment_id', $fixture['learners']['moderation']->id)
+            ->count());
+        $this->assertSame(2, AssessmentScore::where('item_id', $fixture['items']['participation']->id)
+            ->where('enrolment_id', $fixture['learners']['approved']->id)
+            ->count());
+        $this->assertSame(0, AssessmentScore::where('item_id', $fixture['items']['participation']->id)
+            ->where('enrolment_id', $fixture['learners']['published']->id)
+            ->count());
+    }
+
+    public function test_saving_the_sheet_moves_complete_entries_into_moderation(): void
+    {
+        $fixture = $this->gradebookFixture();
+        $partial = $this->gradebookLearner($fixture['offering'], 'Bola Ade', 'ACC/005');
+        $this->gradebookMark($fixture['items']['participation'], $partial, '5', $fixture['user'], 'Partial register.');
+
+        $this->actingAsLecturer($fixture['user'])
+            ->post('/lecturer/gradebook/'.$fixture['offering']->id.'/save')
+            ->assertRedirect(route('lecturer.gradebook.show', ['offering' => $fixture['offering']->id]))
+            ->assertSessionHas('status', 'Saved the score sheet. 1 result is now in moderation.');
+
+        $grade = Grade::where('enrolment_id', $fixture['learners']['entered']->id)->sole();
+        $this->assertSame(1, $grade->revision);
+        $this->assertSame('pending', $grade->moderation_status->value);
+        $this->assertSame(0, Grade::where('enrolment_id', $partial->id)->count());
+        $this->assertSame(1, Grade::where('enrolment_id', $fixture['learners']['moderation']->id)->count());
+        $this->assertSame(1, Grade::where('enrolment_id', $fixture['learners']['approved']->id)->count());
+        $this->assertSame(1, Grade::where('enrolment_id', $fixture['learners']['published']->id)->count());
+
+        $sheet = $this->openGradebook($fixture['user'], $fixture['offering']->id)['sheet'];
+        $this->assertSame(['entered' => 1, 'moderation' => 2, 'approved' => 1, 'published' => 1], $sheet['counts']);
     }
 
     public function test_computing_the_result_moves_the_learner_into_moderation(): void

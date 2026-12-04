@@ -47,7 +47,7 @@ final class LecturerGradebook
                 'publish' => $this->access->examOfficer($user),
             ],
             'routes' => [
-                'publish' => route('lecturer.gradebook.publish', ['offering' => $offering->id], absolute: false),
+                'save' => route('lecturer.gradebook.save', ['offering' => $offering->id], absolute: false),
                 'import' => route('lecturer.gradebook.import', ['offering' => $offering->id], absolute: false),
                 'activate' => $book === null && $canMark
                     ? route('assessment.activate', ['offering' => $offering->id], absolute: false)

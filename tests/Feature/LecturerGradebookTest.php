@@ -86,11 +86,15 @@ class LecturerGradebookTest extends TestCase
         $rows = $data['sheet']['rows'];
         $itemId = $fixture['items']['participation']->id;
 
-        $this->assertSame('/assessment-items/'.$itemId.'/score', $data['sheet']['columns'][1]['score']);
+        $this->assertSame('/lecturer/gradebook/'.$fixture['offering']->id.'/items/'.$itemId.'/score', $data['sheet']['columns'][1]['score']);
         $this->assertNull($data['sheet']['columns'][0]['score']);
         $this->assertSame('/gradebooks/'.$fixture['book']->id.'/compute/'.$fixture['learners']['entered']->id, $rows[0]['compute']);
         $this->assertNull($rows[1]['compute']);
         $this->assertNull($rows[2]['compute']);
         $this->assertNull($rows[3]['compute']);
+        $this->assertSame([false, true, true, true, false], array_column($rows[0]['marks'], 'editable'));
+        foreach ([$rows[1], $rows[2], $rows[3]] as $locked) {
+            $this->assertSame([false, false, false, false, false], array_column($locked['marks'], 'editable'));
+        }
     }
 }

@@ -15,8 +15,6 @@ final class LecturerScoreSheetChanges
 {
     private const ABSENT = '—';
 
-    private const CLOSED = ['approved', 'published'];
-
     public function __construct(private readonly LecturerScoreSheetCell $cell) {}
 
     /**
@@ -87,8 +85,8 @@ final class LecturerScoreSheetChanges
                 continue;
             }
 
-            if (in_array($learner['state'], self::CLOSED, true)) {
-                $this->fail($line, "{$learner['student']}'s result is already {$learner['state']}; a correction needs an approved version.");
+            if ($learner['state'] !== null) {
+                $this->fail($line, $this->locked($learner['student'], (string) $learner['state']));
             }
 
             $item = $items->get($column['id']);
@@ -101,6 +99,15 @@ final class LecturerScoreSheetChanges
         }
 
         return $changes;
+    }
+
+    private function locked(string $student, string $state): string
+    {
+        if (in_array($state, ['computed', 'correction_requested'], true)) {
+            return "{$student}'s result is already in moderation; the score sheet is locked until it is approved.";
+        }
+
+        return "{$student}'s result is already {$state}; a correction needs an approved version.";
     }
 
     /** @param list<string> $row @param list<array<string, string>> $columns */

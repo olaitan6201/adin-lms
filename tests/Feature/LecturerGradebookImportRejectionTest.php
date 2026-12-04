@@ -79,20 +79,24 @@ class LecturerGradebookImportRejectionTest extends TestCase
         $this->assertSame($before, AssessmentScore::count());
     }
 
-    public function test_an_approved_or_published_result_cannot_take_a_new_mark(): void
+    public function test_a_result_that_left_the_entered_stage_cannot_take_a_new_mark(): void
     {
         $fixture = $this->gradebookFixture();
         $sheet = $this->openGradebook($fixture['user'], $fixture['offering']->id)['sheet'];
         $rows = $this->exportedRows($sheet);
         $before = AssessmentScore::count();
+        $moderation = $rows;
+        $moderation[1][3] = '9';
         $approved = $rows;
         $approved[2][3] = '9';
         $published = $rows;
         $published[3][3] = '5';
 
+        $moderationMessage = $this->refused($fixture['user'], $fixture['offering']->id, $sheet['headings'], $moderation);
         $approvedMessage = $this->refused($fixture['user'], $fixture['offering']->id, $sheet['headings'], $approved);
         $publishedMessage = $this->refused($fixture['user'], $fixture['offering']->id, $sheet['headings'], $published);
 
+        $this->assertStringContainsString("Segun Adeyemi's result is already in moderation", $moderationMessage);
         $this->assertStringContainsString("Halima Bello's result is already approved", $approvedMessage);
         $this->assertStringContainsString("Emeka Obi's result is already published", $publishedMessage);
         $this->assertSame($before, AssessmentScore::count());

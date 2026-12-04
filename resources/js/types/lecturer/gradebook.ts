@@ -106,7 +106,7 @@ export type LecturerGradebookSetup = {
 };
 
 export type LecturerGradebookRoutes = {
-    publish: string;
+    save: string;
     import: string;
     /** Activation endpoint while no gradebook exists; null once one is recorded. */
     activate: string | null;

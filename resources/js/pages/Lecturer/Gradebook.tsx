@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Head, router } from '@inertiajs/react';
 import { GradebookHistory } from '@/components/assessments/admin/GradebookHistory';
 import { Sections } from '@/components/assessments/Sections';
-import { GradebookPublish } from '@/components/lecturer/gradebook/GradebookPublish';
+import { GradebookSave } from '@/components/lecturer/gradebook/GradebookSave';
 import { GradebookSetupPanel } from '@/components/lecturer/gradebook/GradebookSetupPanel';
 import { GradebookSheet } from '@/components/lecturer/gradebook/GradebookSheet';
 import { WeightsPanel } from '@/components/lecturer/gradebook/WeightsPanel';
@@ -29,9 +29,7 @@ export default function LecturerGradebookPage({
     sheet,
     policy,
     history,
-    release,
     setup,
-    capabilities,
     routes,
     workspace,
     flash,
@@ -40,7 +38,6 @@ export default function LecturerGradebookPage({
     const [stage, setStage] = useState<LecturerGradebookStage | ''>('');
     const [term, setTerm] = useState('');
     const visible = sheet.rows.filter((row) => matchesStage(row, stage) && matchesTerm(row, term));
-    const publish = capabilities.publish ? routes.publish : null;
 
     useEffect(() => {
         if (!flash) {
@@ -73,20 +70,13 @@ export default function LecturerGradebookPage({
                 title="Gradebook"
                 description={DESCRIPTION}
                 actions={
-                    <>
-                        <Action
-                            icon="sheet"
-                            onClick={downloadAll}
-                            disabled={sheet.rows.length === 0}
-                        >
-                            Result sheet
-                        </Action>
-                        <GradebookPublish
-                            offering={course.id}
-                            publish={publish}
-                            release={release}
-                        />
-                    </>
+                    <Action
+                        icon="sheet"
+                        onClick={downloadAll}
+                        disabled={sheet.rows.length === 0}
+                    >
+                        Result sheet
+                    </Action>
                 }
             />
             {policy === null && (
@@ -112,14 +102,7 @@ export default function LecturerGradebookPage({
                             changeTerm={setTerm}
                             download={downloadVisible}
                             importUrl={routes.import}
-                            publish={
-                                <GradebookPublish
-                                    offering={course.id}
-                                    publish={publish}
-                                    release={release}
-                                    compact
-                                />
-                            }
+                            publish={<GradebookSave save={routes.save} compact />}
                         />
                     )}
                     {tab === 1 && <WeightsPanel policy={policy} />}

@@ -99,6 +99,10 @@ class LecturerCourseWorkspaceTest extends TestCase
             $workspace['content'][0]['edit'],
         );
         $this->assertSame(
+            route('lecturer.courses', [], false),
+            $workspace['links']['courses'],
+        );
+        $this->assertSame(
             route('learning.index', ['offering' => $fixture['offering']->id], false).'?preview=1',
             $workspace['links']['preview'],
         );

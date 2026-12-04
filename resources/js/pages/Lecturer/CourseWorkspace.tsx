@@ -1,12 +1,14 @@
-import { Head } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import { useState } from 'react';
 import { useDesk } from '@/components/registry/DeskPanel';
+import { Icon } from '@/components/icons/Icon';
 import { ContentTab } from '@/components/lecturer/workspace/ContentTab';
 import { contentActions } from '@/components/lecturer/workspace/contentActions';
 import { DiscussionsTab } from '@/components/lecturer/workspace/DiscussionsTab';
 import { OverviewTab } from '@/components/lecturer/workspace/OverviewTab';
 import { ResourcesTab } from '@/components/lecturer/workspace/ResourcesTab';
 import { Action } from '@/components/ui/controls/Action';
+import { ActionMenu, type ActionItem } from '@/components/ui/controls/ActionMenu';
 import { Note } from '@/components/ui/feedback/Note';
 import { PageHeader } from '@/components/ui/layout/PageHeader';
 import { Tabs } from '@/components/ui/navigation/Tabs';
@@ -34,6 +36,12 @@ export default function CourseWorkspace({
     const [syncedTab, setSyncedTab] = useState<WorkspaceTabId | null>(tab);
     const desk = useDesk();
     const actions = contentActions(desk, links, defaults, content);
+    const destinations: ActionItem[] = [
+        { label: 'Preview as student', icon: 'eye', href: links.preview },
+        { label: 'Assignments', icon: 'clipboard', href: links.assignments },
+        { label: 'Gradebook', icon: 'chart', href: links.gradebook },
+        { label: 'Attendance', icon: 'calendarCheck', href: links.attendance },
+    ];
 
     if (tab !== syncedTab) {
         setSyncedTab(tab);
@@ -43,24 +51,20 @@ export default function CourseWorkspace({
     return (
         <main>
             <Head title={header.title} />
+            <Link
+                href={links.courses}
+                className="mb-2 inline-flex items-center gap-1 text-[13px] font-medium text-ink-500 transition-colors hover:text-ink-800"
+            >
+                <Icon name="chevronLeft" className="size-4" />
+                My courses
+            </Link>
             <PageHeader
                 eyebrow={header.eyebrow}
                 title={header.title}
                 description={header.meta.join(' · ')}
                 actions={
                     <>
-                        <Action icon="eye" href={links.preview}>
-                            Preview as student
-                        </Action>
-                        <Action icon="clipboard" href={links.assignments}>
-                            Assignments
-                        </Action>
-                        <Action icon="chart" href={links.gradebook}>
-                            Gradebook
-                        </Action>
-                        <Action icon="calendarCheck" href={links.attendance}>
-                            Attendance
-                        </Action>
+                        <ActionMenu items={destinations} />
                         <Action icon="plus" variant="primary" onClick={actions.add}>
                             Add content
                         </Action>

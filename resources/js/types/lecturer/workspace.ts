@@ -9,6 +9,7 @@ export type WorkspaceHeader = {
 };
 
 export type WorkspaceLinks = {
+    courses: string;
     preview: string;
     roster: string;
     assignments: string;

@@ -34,6 +34,7 @@ final class CourseWorkspace
         return [
             'header' => $this->header($offering, $learners, $modules),
             'links' => [
+                'courses' => route('lecturer.courses', [], false),
                 'preview' => route('learning.index', $offering, false).'?preview=1',
                 'roster' => route('lecturer.courses.roster', $offering, false),
                 'assignments' => route('lecturer.courses.assignments.index', $offering, false),

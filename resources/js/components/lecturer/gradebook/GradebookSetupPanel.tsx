@@ -142,7 +142,7 @@ export function GradebookSetupPanel({ setup, activate }: Props) {
             {confirming && (
                 <ConfirmDialog
                     title="Set gradebook?"
-                    message="Saving locks the component percentages and assignment titles for this course. They cannot be changed later."
+                    message="Saving locks the component percentages and assignment titles for this course. You will not be able to change them later."
                     confirmLabel={processing ? 'Saving…' : 'Set gradebook'}
                     onConfirm={save}
                     close={() => {

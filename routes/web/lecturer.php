@@ -1,6 +1,10 @@
 <?php
 
 use App\Http\Controllers\Lecturer\AllocationRequestController;
+use App\Http\Controllers\Lecturer\AttendanceController;
+use App\Http\Controllers\Lecturer\AttendanceLookupController;
+use App\Http\Controllers\Lecturer\AttendanceRegisterController;
+use App\Http\Controllers\Lecturer\AttendanceReportController;
 use App\Http\Controllers\Lecturer\ClassroomAttendanceController;
 use App\Http\Controllers\Lecturer\ClassroomController;
 use App\Http\Controllers\Lecturer\ClassroomLookupController;
@@ -113,6 +117,37 @@ Route::middleware(['auth', 'lecturer'])->prefix('lecturer')->name('lecturer.')->
             ->whereUuid(['offering', 'session'])
             ->middleware('throttle:30,1')
             ->name('store');
+    });
+
+    Route::prefix('attendance')->name('attendance.')->group(function (): void {
+        Route::get('/', [AttendanceController::class, 'index'])
+            ->middleware('cache.headers:private;no_store')
+            ->name('index');
+        Route::get('offerings', AttendanceLookupController::class)
+            ->middleware('throttle:60,1')
+            ->name('offerings');
+        Route::get('{offering}', [AttendanceController::class, 'show'])
+            ->whereUuid('offering')
+            ->middleware('cache.headers:private;no_store')
+            ->name('show');
+        Route::get('{offering}/report', AttendanceReportController::class)
+            ->whereUuid('offering')
+            ->middleware('throttle:10,1')
+            ->name('report');
+        Route::prefix('sessions/{session}')->name('register.')->controller(AttendanceRegisterController::class)->group(function (): void {
+            Route::get('data', 'data')
+                ->whereUuid('session')
+                ->middleware('throttle:60,1')
+                ->name('data');
+            Route::post('/', 'store')
+                ->whereUuid('session')
+                ->middleware('throttle:30,1')
+                ->name('store');
+            Route::post('code', 'code')
+                ->whereUuid('session')
+                ->middleware('throttle:30,1')
+                ->name('code');
+        });
     });
 
     Route::prefix('allocations')->name('allocations.')->group(function (): void {

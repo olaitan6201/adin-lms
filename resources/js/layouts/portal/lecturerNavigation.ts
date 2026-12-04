@@ -1,6 +1,7 @@
 import {
     Bell,
     BookOpen,
+    CalendarCheck,
     CalendarDays,
     ChartNoAxesCombined,
     LayoutDashboard,
@@ -19,6 +20,7 @@ export function lecturerNavigationGroups(
     dashboardHref: string,
     coursesHref: string | undefined,
     classroom: ClassroomDestination | undefined,
+    attendance: ClassroomDestination | undefined,
     calendarHref: string | undefined,
     reportsHref: string | undefined,
     notificationHref: string | undefined,
@@ -38,6 +40,12 @@ export function lecturerNavigationGroups(
                     ? [{ label: 'Live classroom', href: classroom.href, picker: classroom.picker, Icon: Video }]
                     : []),
             ],
+        },
+        {
+            label: 'Assessment',
+            links: attendance
+                ? [{ label: 'Attendance', href: attendance.href, picker: attendance.picker, Icon: CalendarCheck }]
+                : [],
         },
         {
             label: 'Engagement',

@@ -97,12 +97,14 @@ export function navigationGroups(
         '/lecturer/overview',
         '/lecturer/courses',
         '/lecturer/classroom',
+        '/lecturer/attendance',
     ]);
     if (signedIn && lecturerHome) {
         return lecturerNavigationGroups(
             lecturerHome,
             supplied('/lecturer/courses'),
             academicLinks.find(link => link.href === '/lecturer/classroom'),
+            academicLinks.find(link => link.href === '/lecturer/attendance'),
             supplied('/calendar'),
             routes.reports,
             supplied('/community/notification-settings'),

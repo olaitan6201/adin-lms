@@ -98,6 +98,7 @@ export function navigationGroups(
         '/lecturer/courses',
         '/lecturer/classroom',
         '/lecturer/attendance',
+        '/lecturer/gradebook',
     ]);
     if (signedIn && lecturerHome) {
         return lecturerNavigationGroups(
@@ -105,6 +106,7 @@ export function navigationGroups(
             supplied('/lecturer/courses'),
             academicLinks.find(link => link.href === '/lecturer/classroom'),
             academicLinks.find(link => link.href === '/lecturer/attendance'),
+            academicLinks.find(link => link.href === '/lecturer/gradebook'),
             supplied('/calendar'),
             routes.reports,
             supplied('/community/notification-settings'),

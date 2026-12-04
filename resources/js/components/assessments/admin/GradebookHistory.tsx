@@ -3,11 +3,17 @@ import { Card } from '@/components/ui/layout/Card';
 import { RecordName } from '@/components/assessments/RecordDetails';
 import type { GradebookHistoryEntry } from '@/types/assessments/gradebookDesk';
 
-export function GradebookHistory({ entries }: { entries: GradebookHistoryEntry[] }) {
+export function GradebookHistory({
+    entries,
+    subtitle = 'The latest score revisions, each with the value it replaced, its reason and its author',
+}: {
+    entries: GradebookHistoryEntry[];
+    subtitle?: string;
+}) {
     return (
         <Card
             title="Score and result history"
-            subtitle="The latest score revisions, each with the value it replaced, its reason and its author"
+            subtitle={subtitle}
             bodyClassName="p-0"
         >
             <Table

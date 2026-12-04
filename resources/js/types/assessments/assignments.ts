@@ -91,6 +91,8 @@ export interface DeskAssignment extends Assignment {
     editable: boolean;
     groupWork: boolean;
     allowLate: boolean;
+    /** Percent of the item maximum deducted from late work; zero when late work is refused. */
+    latePenalty: number;
     maximum: number;
     rubric: RubricCriterion[];
     update: string;
@@ -100,6 +102,8 @@ export interface DeskSubmission extends Submission {
     attempt: number;
     attempts: number;
     receipt: boolean;
+    /** Percent of the item maximum deducted because this version arrived late; zero when on time. */
+    latePenalty: number;
     /** The typed answer stored with the version, shown beside any attached script. */
     body: string | null;
     fileId: string | null;
@@ -115,6 +119,7 @@ export interface AssignmentDefaults {
     editable: boolean;
     groupWork: boolean;
     allowLate: boolean;
+    latePenalty: number;
     opensAt: string;
     closesAt: string;
 }

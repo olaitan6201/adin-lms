@@ -29,5 +29,5 @@ export type AssignmentDetail = {
     accepted_formats: string[];
     max_bytes: number;
     editable: boolean;
-    late_policy: { allow: boolean };
+    late_policy: { allow: boolean; penalty_percent?: number };
 };

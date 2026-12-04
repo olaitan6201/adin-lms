@@ -95,6 +95,7 @@ export type LecturerGradebookRoutes = {
     page: string;
     offerings: string;
     publish: string | null;
+    import: string | null;
 };
 
 export type LecturerGradebookData = {

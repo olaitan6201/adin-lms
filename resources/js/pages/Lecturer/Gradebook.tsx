@@ -109,6 +109,7 @@ export default function LecturerGradebookPage({
                             changeStage={setStage}
                             changeTerm={setTerm}
                             download={downloadVisible}
+                            importUrl={routes.import}
                             publish={
                                 <GradebookPublish
                                     offering={course.id}

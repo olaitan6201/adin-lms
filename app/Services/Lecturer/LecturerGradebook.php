@@ -50,6 +50,9 @@ final class LecturerGradebook
                 'publish' => $offering === null
                     ? null
                     : route('lecturer.gradebook.publish', ['offering' => $offering->id], absolute: false),
+                'import' => $offering === null
+                    ? null
+                    : route('lecturer.gradebook.import', ['offering' => $offering->id], absolute: false),
             ],
         ];
     }

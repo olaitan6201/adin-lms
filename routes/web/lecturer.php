@@ -101,6 +101,10 @@ Route::middleware(['auth', 'lecturer'])->prefix('lecturer')->name('lecturer.')->
             ->whereUuid('offering')
             ->middleware('throttle:10,1')
             ->name('publish');
+        Route::post('{offering}/import', [GradebookController::class, 'import'])
+            ->whereUuid('offering')
+            ->middleware('throttle:10,1')
+            ->name('import');
     });
 
     Route::prefix('allocations')->name('allocations.')->group(function (): void {

@@ -3,12 +3,14 @@
 namespace App\Http\Controllers\Lecturer;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Lecturer\ImportGradebookSheetRequest;
 use App\Http\Requests\Lecturer\ReleaseGradebookRequest;
 use App\Models\Gradebook;
 use App\Models\Offering;
 use App\Policies\LearningPolicy;
 use App\Services\Assessment\PublishGradebookResults;
 use App\Services\Lecturer\LecturerGradebook;
+use App\Services\Lecturer\LecturerScoreSheetImport;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -32,6 +34,21 @@ final class GradebookController extends Controller
             ...$gradebook->build($request->user(), $offering),
             'flash' => $request->session()->get('status'),
         ]);
+    }
+
+    public function import(
+        ImportGradebookSheetRequest $request,
+        Offering $offering,
+        LecturerScoreSheetImport $importer,
+    ): RedirectResponse {
+        $this->authoriseAllocation($request, $offering);
+        $count = $importer->run($request->sheetFile(), $offering, $request->user());
+        $marks = $count === 1 ? 'mark' : 'marks';
+        $message = $count === 0
+            ? 'The score sheet had no new marks to import.'
+            : "Imported {$count} {$marks} from the score sheet.";
+
+        return to_route('lecturer.gradebook.show', ['offering' => $offering->id])->with('status', $message);
     }
 
     public function publish(

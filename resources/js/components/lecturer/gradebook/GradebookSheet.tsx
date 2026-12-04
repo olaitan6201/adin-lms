@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { GradebookImport } from '@/components/lecturer/gradebook/GradebookImport';
 import { sheetCells } from '@/components/lecturer/gradebook/GradebookSheetCells';
 import { GradebookSheetToolbar } from '@/components/lecturer/gradebook/GradebookSheetToolbar';
 import { Action } from '@/components/ui/controls/Action';
@@ -19,12 +20,13 @@ type Props = {
     changeStage: (stage: LecturerGradebookStage | '') => void;
     changeTerm: (term: string) => void;
     download: () => void;
+    importUrl: string | null;
     publish: ReactNode;
 };
 
 /**
- * The prototype's score sheet card: second marker, download and publish, the state filter and
- * student finder, and one column per assessment item with its ceiling.
+ * The prototype's score sheet card: second marker, download, the sheet upload and publish, the
+ * state filter and student finder, and one column per assessment item with its ceiling.
  */
 export function GradebookSheet({
     sheet,
@@ -34,6 +36,7 @@ export function GradebookSheet({
     changeStage,
     changeTerm,
     download,
+    importUrl,
     publish,
 }: Props) {
     function secondMarker() {
@@ -60,6 +63,7 @@ export function GradebookSheet({
                     <Action size="sm" icon="sheet" onClick={download}>
                         Download sheet
                     </Action>
+                    <GradebookImport url={importUrl} />
                     {publish}
                 </>
             }

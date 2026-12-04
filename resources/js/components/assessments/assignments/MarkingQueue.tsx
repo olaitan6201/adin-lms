@@ -54,17 +54,6 @@ export function MarkingQueue({
             }
             actions={
                 <>
-                    <div className="w-60">
-                        <SearchableSelect
-                            href={filterLookup}
-                            name="assignment"
-                            label="Filter by assignment"
-                            hint="Clear the box to show every assignment."
-                            initialValue={filter?.id}
-                            initialLabel={filter?.title}
-                            onSelect={chooseAssignment}
-                        />
-                    </div>
                     <Badge tone={filter === null ? 'amber' : 'slate'}>
                         {filter === null
                             ? `${awaiting} awaiting`
@@ -80,6 +69,17 @@ export function MarkingQueue({
                 </>
             }
         >
+            <div className="mb-4">
+                <SearchableSelect
+                    compact
+                    href={filterLookup}
+                    name="assignment"
+                    label="Filter by assignment"
+                    initialValue={filter?.id}
+                    initialLabel={filter?.title}
+                    onSelect={chooseAssignment}
+                />
+            </div>
             <Table
                 columns={['Student', 'Assignment', 'Submitted', 'Timing', 'Status', 'Score', '']}
                 empty={

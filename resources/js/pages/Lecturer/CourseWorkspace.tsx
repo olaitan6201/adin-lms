@@ -90,7 +90,7 @@ export default function CourseWorkspace({
                                 <ContentTab
                                     rows={content}
                                     onAdd={actions.add}
-                                    onChapter={actions.chapter}
+                                    onManuscript={actions.manuscript}
                                     onEdit={actions.edit}
                                 />
                             ),

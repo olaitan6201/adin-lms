@@ -1,7 +1,5 @@
 import type { Desk } from '@/components/registry/Desk';
 import { contentDialogs } from '@/components/registry/content/contentDialogs';
-import { Action } from '@/components/ui/controls/Action';
-import { EmptyState } from '@/components/ui/feedback/EmptyState';
 import type { ContentModule } from '@/types/registry/content';
 import type {
     WorkspaceContentDefaults,
@@ -54,44 +52,10 @@ export function contentActions(
         }
     }
 
-    function chooseChapter() {
-        desk.show({
-            title: 'Write chapter',
-            subtitle: 'Pick the module whose manuscript you want to edit',
-            body:
-                modules.length === 0 ? (
-                    <EmptyState
-                        icon="document"
-                        title="No modules yet"
-                        description="Add a module before writing its chapter manuscript."
-                    />
-                ) : (
-                    <ul className="divide-y divide-ink-100">
-                        {modules.map((row) => (
-                            <li key={row.id} className="flex items-center justify-between gap-3 py-3">
-                                <span className="min-w-0 truncate text-[13px] text-ink-700">
-                                    {`Week ${row.order} · ${row.title}`}
-                                </span>
-                                <Action
-                                    size="sm"
-                                    onClick={() => {
-                                        desk.close();
-                                        void openChapter(row);
-                                    }}
-                                >
-                                    Open manuscript
-                                </Action>
-                            </li>
-                        ))}
-                    </ul>
-                ),
-        });
-    }
-
     return {
         add: () => dialogs.openLesson(null),
         edit,
-        chapter: chooseChapter,
+        manuscript: (row: WorkspaceModuleRow) => void openChapter(row),
         upload: () => dialogs.openResourceAttach(null, modules),
         manage: (row: WorkspaceResourceRow) => void dialogs.openVersions(row),
     };

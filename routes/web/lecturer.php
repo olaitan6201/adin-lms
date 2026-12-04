@@ -8,6 +8,8 @@ use App\Http\Controllers\Lecturer\CourseContentController;
 use App\Http\Controllers\Lecturer\CourseRosterController;
 use App\Http\Controllers\Lecturer\CoursesController;
 use App\Http\Controllers\Lecturer\CourseWorkspaceController;
+use App\Http\Controllers\Lecturer\GradebookController;
+use App\Http\Controllers\Lecturer\GradebookLookupController;
 use App\Http\Controllers\Lecturer\OverviewController;
 use Illuminate\Support\Facades\Route;
 
@@ -82,6 +84,23 @@ Route::middleware(['auth', 'lecturer'])->prefix('lecturer')->name('lecturer.')->
             ->whereUuid(['offering', 'session'])
             ->middleware('throttle:30,1')
             ->name('store');
+    });
+
+    Route::prefix('gradebook')->name('gradebook.')->group(function (): void {
+        Route::get('/', [GradebookController::class, 'index'])
+            ->middleware('cache.headers:private;no_store')
+            ->name('index');
+        Route::get('offerings', [GradebookLookupController::class, 'offerings'])
+            ->middleware('throttle:60,1')
+            ->name('offerings');
+        Route::get('{offering}', [GradebookController::class, 'show'])
+            ->whereUuid('offering')
+            ->middleware('cache.headers:private;no_store')
+            ->name('show');
+        Route::post('{offering}/publish', [GradebookController::class, 'publish'])
+            ->whereUuid('offering')
+            ->middleware('throttle:10,1')
+            ->name('publish');
     });
 
     Route::prefix('allocations')->name('allocations.')->group(function (): void {

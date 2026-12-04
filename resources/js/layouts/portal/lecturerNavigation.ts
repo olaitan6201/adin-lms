@@ -9,7 +9,7 @@ import {
 
 import type { NavigationGroup } from './navigationGroups';
 
-type ClassroomDestination = {
+type PickerDestination = {
     href: string;
     picker?: NavigationGroup['links'][number]['picker'];
 };
@@ -18,7 +18,8 @@ type ClassroomDestination = {
 export function lecturerNavigationGroups(
     dashboardHref: string,
     coursesHref: string | undefined,
-    classroom: ClassroomDestination | undefined,
+    classroom: PickerDestination | undefined,
+    gradebook: PickerDestination | undefined,
     calendarHref: string | undefined,
     reportsHref: string | undefined,
     notificationHref: string | undefined,
@@ -38,6 +39,12 @@ export function lecturerNavigationGroups(
                     ? [{ label: 'Live classroom', href: classroom.href, picker: classroom.picker, Icon: Video }]
                     : []),
             ],
+        },
+        {
+            label: 'Assessment',
+            links: gradebook
+                ? [{ label: 'Gradebook', href: gradebook.href, picker: gradebook.picker, Icon: ChartNoAxesCombined }]
+                : [],
         },
         {
             label: 'Engagement',

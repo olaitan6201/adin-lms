@@ -56,9 +56,11 @@ final class GradebookRows
 
         return [
             'columns' => $items->map(fn (AssessmentItem $item): array => [
+                'id' => (string) $item->id,
                 'title' => $item->title,
                 'short' => $this->shorten($item->title),
                 'maximum' => DeskPoints::show((string) $item->maximum_score),
+                'kind' => $item->kind->value,
             ])->all(),
             'rows' => $rows,
             'counts' => $this->counts($results, $released, count($rows)),

@@ -77,6 +77,14 @@ class AcademicNavigation
                     'lecturer.classroom.offerings',
                     $isLecturer,
                 ),
+                $this->adminNavigation->pickerLink(
+                    'Gradebook',
+                    'lecturer.gradebook.show',
+                    'chart',
+                    'offering',
+                    'lecturer.gradebook.offerings',
+                    $isLecturer,
+                ),
                 $institution->contains('examinations.manage')
                     ? ['label' => 'Examinations office', 'href' => route('assessment.office', [], false)]
                     : null,

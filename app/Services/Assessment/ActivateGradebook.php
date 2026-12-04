@@ -34,7 +34,8 @@ class ActivateGradebook
             $offering = Offering::lockForUpdate()->findOrFail($offering->id);
             $book = Gradebook::where('offering_id', $offering->id)->lockForUpdate()->first();
             $this->access->assertAllows($actor, $offering, $book);
-            $policy = AssessmentPolicy::normalize($data, $this->scale->current());
+            $scale = $this->scale->snapshot();
+            $policy = AssessmentPolicy::normalize($data, $scale['boundaries'], $scale['version']);
             if ($book === null) {
                 $this->activate($offering, $policy, $actor);
             } else {
@@ -112,6 +113,7 @@ class ActivateGradebook
         $policy = GradingPolicy::forceCreate([
             'name' => $name,
             'version' => $version,
+            'grade_scale_version' => $data['grade_scale_version'] ?? null,
             'rounding_rule' => $data['rounding']->value,
             'offering_id' => $offering->id,
             'supersedes_id' => $previous?->id,

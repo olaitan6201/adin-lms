@@ -14,11 +14,15 @@ final class AssessmentPolicy
 
     public const MAX_LEVELS = 20;
 
-    /** @param list<array{minimum: string, grade: string}>|null $institutionBoundaries */
-    public static function normalize(array $data, ?array $institutionBoundaries = null): array
+    /** @param list<array{minimum: string, grade: string, points?: string|null}>|null $institutionBoundaries */
+    public static function normalize(array $data, ?array $institutionBoundaries = null, ?int $institutionVersion = null): array
     {
         if (($data['components'] ?? []) !== []) {
-            return self::normalizeComponents($data, $institutionBoundaries ?? ComponentPresets::boundaries());
+            return self::normalizeComponents(
+                $data,
+                $institutionBoundaries ?? ComponentPresets::boundaries(),
+                $institutionVersion,
+            );
         }
 
         $rounding = RoundingRule::tryFrom((string) ($data['rounding'] ?? ''));
@@ -61,9 +65,9 @@ final class AssessmentPolicy
      * (sum of points / sum of maxima) × component weight for equal maxima. The A–F bands are the
      * institution scale the examination officer configured.
      *
-     * @param  list<array{minimum: string, grade: string}>  $institutionBoundaries
+     * @param  list<array{minimum: string, grade: string, points?: string|null}>  $institutionBoundaries
      */
-    private static function normalizeComponents(array $data, array $institutionBoundaries): array
+    private static function normalizeComponents(array $data, array $institutionBoundaries, ?int $institutionVersion): array
     {
         if (($data['items'] ?? []) !== []) {
             throw ValidationException::withMessages(['components' => 'Configure components or items, not both.']);
@@ -72,6 +76,7 @@ final class AssessmentPolicy
         return [
             'rounding' => RoundingRule::HalfUp,
             'boundaries' => self::boundaries($institutionBoundaries),
+            'grade_scale_version' => $institutionVersion,
         ] + ComponentWeights::normalize($data['components'] ?? []);
     }
 

@@ -4,7 +4,7 @@ namespace App\Services\Assessment;
 
 use App\Enums\Assessment\GradeScaleAction;
 use App\Models\AuditLog;
-use App\Models\SystemConfiguration;
+use App\Models\GradeScaleVersion;
 use App\Models\User;
 use Brick\Math\BigDecimal;
 use Brick\Math\Exception\NumberFormatException;
@@ -12,51 +12,64 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * The institution's A–F grade boundaries, configured once by the examination officer. Every
- * gradebook activation applies this scale, and the lecturer's setup preview reads it here; the
- * per-course amendments on the gradebook desk stay the officer's as well.
+ * The institution's A–F grade boundaries, configured by the examination officer. Every save is a
+ * new immutable version; a gradebook activation snapshots the active version onto its policy, so
+ * editing the scale never rewrites results that were already released.
  */
 final class GradeBoundaryScale
 {
-    public const KEY = 'assessment.grade_boundaries';
+    public const AUDIT_SUBJECT = 'assessment.grade_boundaries';
 
     public const MAX_ROWS = 40;
 
     /** @return list<array{minimum: string, grade: string, points: string}> */
     public function current(): array
     {
-        $stored = SystemConfiguration::query()->where('key', self::KEY)->first()?->value;
-        $rows = is_array($stored) ? ($stored['boundaries'] ?? null) : null;
+        return $this->snapshot()['boundaries'];
+    }
 
-        if (! is_array($rows) || $rows === []) {
-            return ComponentPresets::boundaries();
+    /** @return array{version: ?int, boundaries: list<array{minimum: string, grade: string, points: string}>} */
+    public function snapshot(): array
+    {
+        $active = GradeScaleVersion::query()->orderByDesc('version')->first();
+        if ($active === null) {
+            return ['version' => null, 'boundaries' => ComponentPresets::boundaries()];
         }
 
         try {
-            return $this->normalise($rows);
+            return ['version' => (int) $active->version, 'boundaries' => $this->normalise($active->boundaries)];
         } catch (ValidationException|NumberFormatException) {
-            return ComponentPresets::boundaries();
+            return ['version' => (int) $active->version, 'boundaries' => ComponentPresets::boundaries()];
         }
     }
 
     /** @param list<array{minimum: string, grade: string, points?: string|null}> $rows */
-    public function save(User $actor, array $rows): void
+    public function save(User $actor, array $rows): GradeScaleVersion
     {
         $boundaries = $this->normalise($rows);
 
-        DB::transaction(function () use ($actor, $boundaries): void {
+        return DB::transaction(function () use ($actor, $boundaries): GradeScaleVersion {
             $before = $this->current();
-            SystemConfiguration::unguarded(fn () => SystemConfiguration::updateOrCreate(
-                ['key' => self::KEY],
-                ['value' => ['boundaries' => $boundaries], 'updated_by' => $actor->id],
-            ));
+            $previous = GradeScaleVersion::query()->lockForUpdate()->orderByDesc('version')->first();
+
+            $record = GradeScaleVersion::forceCreate([
+                'version' => 1 + (int) $previous?->version,
+                'boundaries' => $boundaries,
+                'created_by' => $actor->id,
+                'supersedes_id' => $previous?->id,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
             AuditLog::forceCreate([
                 'actor_id' => $actor->id,
-                'subject_key' => self::KEY,
+                'subject_key' => self::AUDIT_SUBJECT,
                 'action' => GradeScaleAction::Saved->value,
                 'occurred_at' => now(),
-                'details' => ['before' => $before, 'after' => $boundaries],
+                'details' => ['before' => $before, 'version' => (int) $record->version, 'after' => $boundaries],
             ]);
+
+            return $record;
         }, 3);
     }
 

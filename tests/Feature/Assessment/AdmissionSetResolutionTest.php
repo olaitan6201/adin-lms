@@ -19,7 +19,7 @@ final class AdmissionSetResolutionTest extends AssessmentCase
         $later = $this->admissionSet('2027', '2027 intake');
         $original = $this->placeInSet($this->member, $this->set, $this->officer);
         $this->placeInSet($this->member, $later, $this->officer, 2, $original->effective_on->subMonthNoOverflow()->toDateString());
-        app(GradeBoundaryScale::class)->save($this->officer, $later, [
+        app(GradeBoundaryScale::class)->saveSet($this->officer, $this->sessionOf($later), [
             ['minimum' => '0', 'grade' => 'F', 'points' => '0'],
             ['minimum' => '80', 'grade' => 'A', 'points' => '5'],
         ]);
@@ -60,7 +60,7 @@ final class AdmissionSetResolutionTest extends AssessmentCase
     public function test_the_lecturer_policy_lists_each_sets_bands(): void
     {
         $scale = app(GradeBoundaryScale::class);
-        $saved = $scale->save($this->officer, $this->set, [
+        $saved = $scale->saveSet($this->officer, $this->sessionOf($this->set), [
             ['minimum' => '0', 'grade' => 'F', 'points' => '0'],
             ['minimum' => '75', 'grade' => 'A', 'points' => '5'],
         ]);

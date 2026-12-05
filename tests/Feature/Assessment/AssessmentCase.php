@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Assessment;
 
+use App\Models\AcademicSession;
 use App\Models\AssessmentItem;
 use App\Models\CurriculumCourse;
 use App\Models\Enrolment;
@@ -27,6 +28,8 @@ abstract class AssessmentCase extends TestCase
     protected Enrolment $member;
 
     protected EntryCohort $set;
+
+    protected AcademicSession $session;
 
     protected User $marker;
 
@@ -59,8 +62,9 @@ abstract class AssessmentCase extends TestCase
             'scope' => 'institution',
         ])->assertSuccessful();
         $this->set = $this->admissionSet('2026', '2026 intake');
-        $this->placeInSet($this->member, $this->set, $this->officer);
-        app(GradeBoundaryScale::class)->save($this->officer, $this->set, ComponentPresets::boundaries());
+        $this->session = AcademicSession::factory()->create(['label' => '2026 intake']);
+        $this->placeInSet($this->member, $this->set, $this->officer, 1, null, $this->session);
+        app(GradeBoundaryScale::class)->saveSet($this->officer, $this->session, ComponentPresets::boundaries());
         $this->desk = "/courses/{$this->offering->id}/assessments";
     }
 

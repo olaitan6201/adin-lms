@@ -27,9 +27,10 @@ final class LecturerGradebookSetup
         $blockers = [];
         $sets = [];
         foreach ($roster['sets'] as $set) {
-            $snapshot = $this->scale->snapshot($set);
+            $session = $roster['sessions'][$set->id] ?? null;
+            $snapshot = $this->scale->effective($set, $session);
             if ($snapshot['version'] === null) {
-                $blockers[] = 'Save grade boundaries for '.$set->label.' before setting the gradebook.';
+                $blockers[] = 'Save grade boundaries for '.($session?->label ?? $set->label).' before setting the gradebook.';
             }
 
             $sets[] = [

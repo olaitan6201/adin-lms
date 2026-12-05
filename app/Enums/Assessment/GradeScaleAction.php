@@ -8,4 +8,6 @@ namespace App\Enums\Assessment;
 enum GradeScaleAction: string
 {
     case Saved = 'assessment.grade_scale.saved';
+
+    case Removed = 'assessment.grade_scale.removed';
 }

@@ -7,20 +7,23 @@ import { Note } from '@/components/ui/feedback/Note';
 import type { GradeBoundaryRow } from '@/components/assessments/admin/GradeBoundariesPanel';
 
 type Props = {
-    set: string;
+    session: string;
+    cohort: string | null;
     boundaries: GradeBoundaryRow[];
     endpoint: string;
     done: () => void;
 };
 
+const FIELDS = new Set(['boundaries', 'session', 'cohort', 'action']);
+
 function boundaryErrors(errors: Record<string, string>): string[] {
     return Object.entries(errors)
-        .filter(([key]) => key.startsWith('boundaries') || key === 'set')
+        .filter(([key]) => FIELDS.has(key.split('.')[0]))
         .map(([, message]) => message);
 }
 
-/** Drafts the selected set's scale and saves it as a new version. */
-export function GradeBoundaryEditor({ set, boundaries, endpoint, done }: Props) {
+/** Drafts a set's scale, or one cohort's override, and saves it as a new version. */
+export function GradeBoundaryEditor({ session, cohort, boundaries, endpoint, done }: Props) {
     const page = usePage();
     const [drafts, setDrafts] = useState<PolicyBoundary[]>(() =>
         boundaries.map((row) => ({
@@ -42,7 +45,8 @@ export function GradeBoundaryEditor({ set, boundaries, endpoint, done }: Props) 
         router.put(
             endpoint,
             {
-                set,
+                session,
+                ...(cohort === null ? {} : { cohort }),
                 boundaries: drafts.map((row) => ({
                     minimum: row.minimum,
                     grade: row.grade,
@@ -81,9 +85,13 @@ export function GradeBoundaryEditor({ set, boundaries, endpoint, done }: Props) 
                     disabled={saving}
                     onClick={save}
                 >
-                    {saving ? 'Saving…' : 'Save boundaries'}
+                    {saving ? 'Saving…' : cohort === null ? 'Save set boundaries' : 'Save cohort override'}
                 </Action>
-                <Action variant="ghost" disabled={saving} onClick={done}>
+                <Action
+                    variant="ghost"
+                    disabled={saving}
+                    onClick={done}
+                >
                     Cancel
                 </Action>
             </div>

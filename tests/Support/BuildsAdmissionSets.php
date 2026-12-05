@@ -2,6 +2,7 @@
 
 namespace Tests\Support;
 
+use App\Models\AcademicSession;
 use App\Models\CurriculumAdoptionDecision;
 use App\Models\Enrolment;
 use App\Models\EntryCohort;
@@ -18,10 +19,14 @@ trait BuildsAdmissionSets
         return EntryCohort::factory()->create(['code' => $code, 'label' => $label]);
     }
 
-    protected function placeInSet(Enrolment $enrolment, EntryCohort $set, User $actor, int $number = 1, ?string $effectiveOn = null): PlacementUpdate
+    protected function placeInSet(Enrolment $enrolment, EntryCohort $set, User $actor, int $number = 1, ?string $effectiveOn = null, ?AcademicSession $session = null): PlacementUpdate
     {
-        $decision = CurriculumAdoptionDecision::factory()->create([
+        $decision = $session === null
+            ? CurriculumAdoptionDecision::query()->where('entry_cohort_id', $set->id)->first()
+            : null;
+        $decision ??= CurriculumAdoptionDecision::factory()->create([
             'entry_cohort_id' => $set->id,
+            'academic_session_id' => $session?->id ?? AcademicSession::factory(),
             'approved_by' => $actor->id,
         ]);
         $registration = OfficialRegistration::firstOrCreate(
@@ -31,7 +36,10 @@ trait BuildsAdmissionSets
                 'registration_key' => hash('sha256', 'test:'.$enrolment->student_id),
             ],
         );
-        $level = ProgrammeLevel::factory()->for($decision->academicPathway->programme, 'programme')->create();
+        $level = ProgrammeLevel::firstOrCreate(
+            ['academic_programme_id' => $decision->academicPathway->programme->id, 'code' => '100'],
+            ['label' => 'Year one', 'position' => 1],
+        );
         $update = PlacementUpdate::firstOrCreate(
             ['official_registration_id' => $registration->id, 'update_number' => $number],
             [
@@ -55,5 +63,14 @@ trait BuildsAdmissionSets
         }
 
         return $update;
+    }
+
+    protected function sessionOf(EntryCohort $set): AcademicSession
+    {
+        return AcademicSession::findOrFail(
+            CurriculumAdoptionDecision::query()
+                ->where('entry_cohort_id', $set->id)
+                ->value('academic_session_id'),
+        );
     }
 }

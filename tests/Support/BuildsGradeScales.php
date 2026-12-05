@@ -9,10 +9,10 @@ use Illuminate\Support\Collection;
 trait BuildsGradeScales
 {
     /** @param list<array{minimum: string, grade: string, points: string}> $boundaries */
-    protected function saveScale(string $set, array $boundaries): void
+    protected function saveScale(string $session, array $boundaries): void
     {
         $this->as($this->officer)
-            ->put('/admin/grade-boundaries', ['set' => $set, 'boundaries' => $boundaries])
+            ->put('/admin/grade-boundaries', ['session' => $session, 'boundaries' => $boundaries])
             ->assertSessionHasNoErrors()
             ->assertRedirect();
     }

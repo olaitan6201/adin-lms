@@ -18,7 +18,7 @@ final class GradeBoundaryScaleActivationTest extends AssessmentCase
 
     public function test_a_new_gradebook_applies_the_saved_scale_version(): void
     {
-        $this->saveScale($this->set->id, [
+        $this->saveScale($this->session->id, [
             ['minimum' => '0', 'grade' => 'F', 'points' => '0'],
             ['minimum' => '55', 'grade' => 'C', 'points' => '3'],
             ['minimum' => '75', 'grade' => 'A', 'points' => '5'],
@@ -35,7 +35,7 @@ final class GradeBoundaryScaleActivationTest extends AssessmentCase
 
     public function test_the_setup_preview_reads_each_admission_sets_saved_scale(): void
     {
-        $this->saveScale($this->set->id, [
+        $this->saveScale($this->session->id, [
             ['minimum' => '0', 'grade' => 'F', 'points' => '0'],
             ['minimum' => '75', 'grade' => 'A', 'points' => '5'],
         ]);
@@ -59,7 +59,7 @@ final class GradeBoundaryScaleActivationTest extends AssessmentCase
         $second = $this->admissionSet('2025', '2025 intake');
         $other = Enrolment::factory()->create(['offering_id' => $this->offering->id]);
         $this->placeInSet($other, $second, $this->officer);
-        $this->saveScale($second->id, [
+        $this->saveScale($this->sessionOf($second)->id, [
             ['minimum' => '0', 'grade' => 'F', 'points' => '0'],
             ['minimum' => '60', 'grade' => 'B', 'points' => '4'],
         ]);
@@ -91,7 +91,7 @@ final class GradeBoundaryScaleActivationTest extends AssessmentCase
         $this->placeInSet($other, $second, $this->officer);
 
         $this->as($this->marker)->post($this->desk, $this->components())
-            ->assertSessionHasErrors(['set' => 'Save grade boundaries for '.$second->label.' before setting the gradebook.']);
+            ->assertSessionHasErrors(['set' => 'Save grade boundaries for '.$this->sessionOf($second)->label.' before setting the gradebook.']);
 
         $this->assertSame(0, Gradebook::count());
     }
@@ -102,7 +102,7 @@ final class GradeBoundaryScaleActivationTest extends AssessmentCase
         $book = Gradebook::firstOrFail();
         $before = $this->storedBands($book->policy_id);
 
-        $this->saveScale($this->set->id, [
+        $this->saveScale($this->session->id, [
             ['minimum' => '0', 'grade' => 'F', 'points' => '0'],
             ['minimum' => '75', 'grade' => 'A', 'points' => '5'],
         ]);
@@ -118,7 +118,7 @@ final class GradeBoundaryScaleActivationTest extends AssessmentCase
 
     public function test_a_later_scale_version_keeps_the_version_the_gradebook_applied(): void
     {
-        $this->saveScale($this->set->id, [
+        $this->saveScale($this->session->id, [
             ['minimum' => '0', 'grade' => 'F', 'points' => '0'],
             ['minimum' => '75', 'grade' => 'A', 'points' => '5'],
         ]);
@@ -126,7 +126,7 @@ final class GradeBoundaryScaleActivationTest extends AssessmentCase
         $this->as($this->marker)->post($this->desk, $this->components())->assertSessionHasNoErrors();
         $book = Gradebook::firstOrFail();
 
-        $this->saveScale($this->set->id, [
+        $this->saveScale($this->session->id, [
             ['minimum' => '0', 'grade' => 'F', 'points' => '0'],
             ['minimum' => '80', 'grade' => 'A', 'points' => '4'],
         ]);

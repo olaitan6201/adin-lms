@@ -2,13 +2,16 @@
 
 namespace App\Services\Assessment;
 
+use App\Models\AcademicSession;
+use App\Models\EntryCohort;
 use App\Models\Offering;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 
 /**
- * The A–F scale of every admission set present in an offering's roster, resolved the way a
- * gradebook activation pins it. A roster without sets returns null and keeps the legacy scale.
+ * The A–F scale every admission set present in an offering's roster pins on activation. A cohort's
+ * own override wins; otherwise the scale saved for the academic session it was admitted into. A
+ * roster without sets returns null and keeps the legacy scale.
  */
 final class GradebookSetScales
 {
@@ -39,9 +42,9 @@ final class GradebookSetScales
         $scales = [];
         $missing = [];
         foreach ($roster['sets'] as $set) {
-            $snapshot = $this->scale->snapshot($set);
+            $snapshot = $this->scale->effective($set, $roster['sessions'][$set->id] ?? null);
             if ($snapshot['version'] === null) {
-                $missing[] = $set->label;
+                $missing[$this->label($set, $roster['sessions'][$set->id] ?? null)] = true;
 
                 continue;
             }
@@ -51,7 +54,7 @@ final class GradebookSetScales
 
         if ($missing !== []) {
             throw ValidationException::withMessages([
-                'set' => 'Save grade boundaries for '.Collection::make($missing)->join(', ', ' and ').' before setting the gradebook.',
+                'set' => 'Save grade boundaries for '.Collection::make(array_keys($missing))->join(', ', ' and ').' before setting the gradebook.',
             ]);
         }
 
@@ -73,12 +76,17 @@ final class GradebookSetScales
 
         $scales = [];
         foreach ($roster['sets'] as $set) {
-            $snapshot = $this->scale->snapshot($set);
+            $snapshot = $this->scale->effective($set, $roster['sessions'][$set->id] ?? null);
             $scales[$set->id] = $snapshot['version'] === null
                 ? ['version' => 1, 'boundaries' => ComponentPresets::boundaries()]
                 : $snapshot;
         }
 
         return $scales;
+    }
+
+    private function label(EntryCohort $cohort, ?AcademicSession $session): string
+    {
+        return $session?->label ?? $cohort->label;
     }
 }

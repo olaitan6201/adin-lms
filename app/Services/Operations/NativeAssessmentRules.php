@@ -5,7 +5,7 @@ namespace App\Services\Operations;
 use App\Enums\Assessment\ItemKind;
 use App\Enums\Assessment\RoundingRule;
 use App\Http\Requests\Assessment\AssessmentUpload;
-use App\Services\Assessment\GradeBoundaryScale;
+use App\Services\Assessment\GradeBoundaryRows;
 use Brick\Math\BigDecimal;
 use Illuminate\Support\Str;
 
@@ -46,8 +46,8 @@ final class NativeAssessmentRules
             NativeRules::check(! isset($bounds[$key]));
             $bounds[$key] = true;
             $perSet[$boundary['set'] ?? ''] = ($perSet[$boundary['set'] ?? ''] ?? 0) + 1;
-            NativeRules::check($perSet[$boundary['set'] ?? ''] <= GradeBoundaryScale::MAX_ROWS,
-                'A set can hold at most '.GradeBoundaryScale::MAX_ROWS.' grade boundaries.');
+            NativeRules::check($perSet[$boundary['set'] ?? ''] <= GradeBoundaryRows::MAX_ROWS,
+                'A set can hold at most '.GradeBoundaryRows::MAX_ROWS.' grade boundaries.');
             $coversZero[$boundary['set'] ?? ''] = ($coversZero[$boundary['set'] ?? ''] ?? false) || $minimum === '0';
         }
 

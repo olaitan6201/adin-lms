@@ -52,7 +52,7 @@ final class InsightsExportTest extends InsightCase
         foreach ($course->enrolments()->get() as $enrolment) {
             $this->placeInSet($enrolment, $set, $officer);
         }
-        app(GradeBoundaryScale::class)->save($officer, $set, [['minimum' => 0, 'grade' => 'RESULT-MERIT']]);
+        app(GradeBoundaryScale::class)->saveSet($officer, $this->sessionOf($set), [['minimum' => 0, 'grade' => 'RESULT-MERIT']]);
         $this->post("/courses/$course->id/assessments", ['rounding' => 'half_up',
             'items' => [['kind' => 'manual', 'title' => 'Portfolio', 'weight' => 100, 'maximum' => 10]],
             'boundaries' => [['minimum' => 0, 'grade' => 'RESULT-MERIT']],

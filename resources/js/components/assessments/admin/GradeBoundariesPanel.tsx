@@ -1,6 +1,10 @@
 import { useState } from 'react';
 import { router } from '@inertiajs/react';
 import { GradeBoundaryEditor } from '@/components/assessments/admin/GradeBoundaryEditor';
+import {
+    GradeCohortOverrides,
+    type GradeCohortRow,
+} from '@/components/assessments/admin/GradeCohortOverrides';
 import { GradeBandList } from '@/components/assessments/grading/GradeBandList';
 import { Action } from '@/components/ui/controls/Action';
 import { Badge } from '@/components/ui/data-display/Badge';
@@ -9,9 +13,8 @@ import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { Label } from '@/components/ui/label';
 import { Card } from '@/components/ui/layout/Card';
 
-export type GradeBoundarySet = {
+export type GradeBoundarySession = {
     id: string;
-    code: string;
     label: string;
 };
 
@@ -27,48 +30,66 @@ export type GradeBandRow = {
     points: string;
 };
 
+export type { GradeCohortRow };
+
 type Props = {
-    sets: GradeBoundarySet[];
+    sessions: GradeBoundarySession[];
     selected: string | null;
+    cohorts: GradeCohortRow[];
+    selectedCohort: { id: string; code: string; label: string } | null;
     boundaries: GradeBoundaryRow[];
     bands: GradeBandRow[];
     version: number | null;
+    scope: 'set' | 'cohort';
     endpoint: string;
     receipt: string | null;
 };
 
 const SUBTITLE =
-    'The A–F scale the selected admission set is graded on. Every gradebook activated for that set pins the version in force; lecturers only enable components and set percentages.';
+    'The A–F scale each admission set is graded on. Every entry cohort in the set inherits it; a cohort only gets its own scale when it is deliberately graded differently.';
 
-/** Reads one admission set's scale and edits it; the committed bands are what its gradebooks receive. */
+/** Reads a set's scale, edits it, and configures an entry cohort's override where one is needed. */
 export function GradeBoundariesPanel({
-    sets,
+    sessions,
     selected,
+    cohorts,
+    selectedCohort,
     boundaries,
     bands,
     version,
+    scope,
     endpoint,
     receipt,
 }: Props) {
     const [editing, setEditing] = useState(false);
 
-    function choose(next: string) {
-        if (next === selected) {
+    function go(query: Record<string, string>) {
+        setEditing(false);
+        router.get(endpoint, query, {
+            preserveScroll: true,
+            preserveState: false,
+        });
+    }
+
+    function chooseSession(next: string) {
+        if (next !== selected) {
+            go({ session: next });
+        }
+    }
+
+    function removeOverride() {
+        if (selected === null || selectedCohort === null) {
             return;
         }
 
-        setEditing(false);
-        router.get(
+        router.put(
             endpoint,
-            { set: next },
-            {
-                preserveScroll: true,
-                preserveState: false,
-            },
+            { session: selected, cohort: selectedCohort.id, action: 'remove-override' },
+            { preserveScroll: true },
         );
     }
 
-    if (sets.length === 0) {
+    if (sessions.length === 0) {
         return (
             <Card title="A–F grade boundaries" subtitle={SUBTITLE}>
                 <p className="text-[13px] text-ink-500">
@@ -107,12 +128,12 @@ export function GradeBoundariesPanel({
                     value={selected ?? ''}
                     disabled={editing}
                     onChange={(event) => {
-                        choose(event.target.value);
+                        chooseSession(event.target.value);
                     }}
                 >
-                    {sets.map((set) => (
-                        <NativeSelectOption key={set.id} value={set.id}>
-                            {`${set.code} · ${set.label}`}
+                    {sessions.map((session) => (
+                        <NativeSelectOption key={session.id} value={session.id}>
+                            {session.label}
                         </NativeSelectOption>
                     ))}
                 </NativeSelect>
@@ -127,13 +148,24 @@ export function GradeBoundariesPanel({
                     This set has no saved scale. Gradebooks for its learners cannot be set until one is saved.
                 </Note>
             )}
+            {selectedCohort !== null && (
+                <Note className="mb-3" tone={scope === 'cohort' ? 'amber' : 'sky'}>
+                    <span className="block font-medium">
+                        {selectedCohort.code} · {selectedCohort.label}
+                    </span>
+                    {scope === 'cohort'
+                        ? 'This cohort is graded on its own scale. Saving replaces its override.'
+                        : 'This cohort currently follows the set scale. Saving gives it its own scale.'}
+                </Note>
+            )}
             {!editing ? (
                 <GradeBandList bands={bands} />
             ) : (
                 selected !== null && (
                     <GradeBoundaryEditor
-                        key={selected}
-                        set={selected}
+                        key={selectedCohort?.id ?? selected}
+                        session={selected}
+                        cohort={selectedCohort?.id ?? null}
                         boundaries={boundaries}
                         endpoint={endpoint}
                         done={() => {
@@ -142,9 +174,26 @@ export function GradeBoundariesPanel({
                     />
                 )
             )}
+            <div className="mt-5 border-t border-ink-100 pt-4">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-[13px] font-semibold text-ink-800">Entry cohorts</p>
+                    {selectedCohort !== null && scope === 'cohort' && !editing && (
+                        <Action size="sm" variant="ghost" onClick={removeOverride}>
+                            Remove override
+                        </Action>
+                    )}
+                </div>
+                <GradeCohortOverrides
+                    cohorts={cohorts}
+                    selectedCohortId={selectedCohort?.id ?? null}
+                    sessionId={selected ?? ''}
+                    editing={editing}
+                    endpoint={endpoint}
+                />
+            </div>
             <p className="mt-4 text-[12px] leading-relaxed text-ink-500">
-                Every boundary is a percentage cutoff; the scale must start at zero. Saving creates a new
-                version for this set; gradebooks keep the version they were activated with.
+                Every boundary is a percentage cutoff; the scale must start at zero. Saving creates a new version;
+                gradebooks keep the version they were activated with.
             </p>
         </Card>
     );

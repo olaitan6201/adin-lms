@@ -97,11 +97,16 @@ final class ReferenceOptions
     }
 
     /**
+     * The course catalogue a desk authors a bank into. Naming course ids narrows it to the courses the
+     * actor teaches; an empty list is nobody.
+     *
+     * @param  list<string>|null  $ids
      * @return list<array{value: string, label: string, description: string|null}>
      */
-    public function courses(string $query): array
+    public function courses(string $query, ?array $ids = null): array
     {
         return Course::query()
+            ->when($ids !== null, fn (Builder $builder) => $builder->whereIn('courses.id', $ids))
             ->where(function (Builder $builder) use ($query): void {
                 LikeSearch::contains($builder, 'code', $query);
                 $builder->orWhereHas(

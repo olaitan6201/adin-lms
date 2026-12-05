@@ -5,6 +5,8 @@ namespace App\Services\Admin;
 use App\Enums\Assessment\IntegrityEvent;
 use App\Models\AuditLog;
 use App\Models\Examination;
+use App\Models\ExaminationAttempt;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Str;
 
 /**
@@ -12,12 +14,23 @@ use Illuminate\Support\Str;
  */
 final class CbtIntegrityLog
 {
-    /** @return list<array<string, mixed>> */
-    public function latest(int $limit = 25): array
+    /**
+     * Newest integrity events. A null sitting list is the unbounded desk; an empty list is nobody.
+     *
+     * @param  list<string>|null  $examIds
+     * @return list<array<string, mixed>>
+     */
+    public function latest(?array $examIds = null, int $limit = 25): array
     {
         $actions = array_map(fn (IntegrityEvent $event): string => $event->value, IntegrityEvent::cases());
         $logs = AuditLog::query()
             ->whereIn('action', $actions)
+            ->when(
+                $examIds !== null,
+                fn (Builder $query) => $query->where(
+                    fn (Builder $scope) => $this->scopedTo($scope, $examIds),
+                ),
+            )
             ->with(['actor:id,full_name', 'attempt:id,exam_id'])
             ->orderByDesc('occurred_at')
             ->limit($limit)
@@ -44,6 +57,18 @@ final class CbtIntegrityLog
                 'exam' => $titles[$examId] ?? null,
             ];
         })->all();
+    }
+
+    /**
+     * Events are addressed either by the sitting they were recorded against or by the attempt they belong to.
+     *
+     * @param  list<string>  $examIds
+     */
+    private function scopedTo(Builder $query, array $examIds): void
+    {
+        $keys = array_map(fn (string $id): string => AuditLog::key('examinations', $id), $examIds);
+        $query->whereIn('subject_key', $keys);
+        $query->orWhereIn('attempt_id', ExaminationAttempt::query()->whereIn('exam_id', $examIds)->select('id'));
     }
 
     private function examId(AuditLog $log): ?string

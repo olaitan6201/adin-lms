@@ -7,7 +7,6 @@ use App\Models\AssessmentItem;
 use App\Models\QuestionBank;
 use App\Services\Assessment\DeskPoints;
 use App\Services\Assessment\QuestionBankBrowser;
-use Carbon\CarbonImmutable;
 
 /**
  * Admin CBT desk payload: bank and sitting tables, the integrity log and the scheduling blueprint.
@@ -36,12 +35,11 @@ final class CbtDeskPage
                 'exams' => count($exams),
                 'accommodations' => array_sum(array_column($exams, 'accommodations')),
             ],
-            'defaults' => [
-                'durationSeconds' => 3600,
-                'maxAttempts' => 1,
-                'opensAt' => CarbonImmutable::now()->utc()->addDay()->format('Y-m-d\TH:i'),
-                'closesAt' => CarbonImmutable::now()->utc()->addDay()->addHours(2)->format('Y-m-d\TH:i'),
+            // Every route in this group already passed the institution-scoped examinations gate.
+            'capabilities' => [
+                'author' => true,
             ],
+            'defaults' => CbtDeskDefaults::read(),
             'routes' => [
                 'page' => route('admin.cbt', absolute: false),
                 'courses' => route('admin.cbt.courses', absolute: false),

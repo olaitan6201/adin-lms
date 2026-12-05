@@ -15,4 +15,19 @@ final class DeskPoints
 
         return rtrim(rtrim($points, '0'), '.') ?: '0';
     }
+
+    /**
+     * The total a set of stored point values adds up to, for a blueprint section that has no single column.
+     *
+     * @param  list<string>  $points
+     */
+    public static function total(array $points): string
+    {
+        $sum = 0.0;
+        foreach ($points as $point) {
+            $sum += (float) $point;
+        }
+
+        return self::show(sprintf('%.6F', $sum));
+    }
 }

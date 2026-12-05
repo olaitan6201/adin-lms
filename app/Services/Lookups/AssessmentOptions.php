@@ -20,7 +20,7 @@ final class AssessmentOptions
      */
     public function assignmentItems(string $query, ?string $offeringId = null): array
     {
-        return $this->deskItems(ItemKind::Assignment, 'assignments', $query, $offeringId);
+        return $this->deskItems(ItemKind::Assignment, 'assignments', $query, $this->one($offeringId));
     }
 
     /**
@@ -67,11 +67,15 @@ final class AssessmentOptions
     }
 
     /**
+     * The unconfigured examination items a desk may schedule. Naming offerings narrows the search to the
+     * gradebooks of those courses; an empty list is nobody, so a lecturer without an allocation sees nothing.
+     *
+     * @param  list<string>|null  $offeringIds
      * @return list<array{value: string, label: string, description: string|null}>
      */
-    public function examItems(string $query): array
+    public function examItems(string $query, ?array $offeringIds = null): array
     {
-        return $this->deskItems(ItemKind::Exam, 'examinations', $query);
+        return $this->deskItems(ItemKind::Exam, 'examinations', $query, $offeringIds);
     }
 
     /**
@@ -123,19 +127,29 @@ final class AssessmentOptions
     }
 
     /**
-     * Naming an offering narrows the desk lookup to the items whose gradebook belongs to that course.
+     * @return list<string>|null
+     */
+    private function one(?string $offeringId): ?array
+    {
+        return $offeringId === null ? null : [$offeringId];
+    }
+
+    /**
+     * Naming offerings narrows the desk lookup to the items whose gradebook belongs to one of those courses.
+     * A null list is the unbounded desk; an empty list is nobody.
      *
+     * @param  list<string>|null  $offeringIds
      * @return list<array{value: string, label: string, description: string|null}>
      */
-    private function deskItems(ItemKind $kind, string $settingsTable, string $query, ?string $offeringId = null): array
+    private function deskItems(ItemKind $kind, string $settingsTable, string $query, ?array $offeringIds = null): array
     {
         return AssessmentItem::query()
             ->where('kind', $kind->value)
             ->when(
-                $offeringId !== null,
+                $offeringIds !== null,
                 fn (Builder $builder) => $builder->whereHas(
                     'gradebook',
-                    fn (Builder $gradebook) => $gradebook->where('offering_id', $offeringId),
+                    fn (Builder $gradebook) => $gradebook->whereIn('offering_id', $offeringIds),
                 ),
             )
             ->whereNotExists(fn ($builder) => $builder->selectRaw('1')

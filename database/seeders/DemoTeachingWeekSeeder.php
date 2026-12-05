@@ -11,15 +11,23 @@ use App\Models\Assignment;
 use App\Models\ClassSession;
 use App\Models\Enrolment;
 use App\Models\Forum;
+use App\Models\Grade;
 use App\Models\Gradebook;
 use App\Models\GradeBoundary;
 use App\Models\GradingPolicy;
 use App\Models\Offering;
 use App\Models\User;
+use App\Services\Assessment\AdmissionSets;
+use App\Services\Assessment\GradebookPolicyWriter;
+use App\Services\Assessment\GradeBoundaryScale;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use LogicException;
 
+/**
+ * The demo teaching week. Each demo gradebook is pinned to the A–F scale of the admission sets in
+ * its roster, exactly as a real activation writes it; there is no shared course-wide policy.
+ */
 final class DemoTeachingWeekSeeder extends Seeder
 {
     public function run(): void
@@ -29,9 +37,10 @@ final class DemoTeachingWeekSeeder extends Seeder
         }
 
         DB::transaction(function (): void {
-            $policy = $this->policy();
+            $actor = User::where('email', 'lecturer@demo.example.test')->firstOrFail();
             $first = Offering::where('external_offering_id', 'DEMO-CSC101-2026-1')->sole();
-            $firstAssignment = $this->assignment($first, $policy);
+            $firstBook = $this->gradebook($first, $actor);
+            $firstAssignment = $this->assignment($first, $firstBook);
 
             Forum::firstOrCreate([
                 'offering_id' => $first->id,
@@ -47,30 +56,85 @@ final class DemoTeachingWeekSeeder extends Seeder
                 'ends_at' => now()->addDay()->setTime(10, 0),
             ]);
 
-            $this->extend($first, $firstAssignment, $policy);
+            $this->extend($first, $firstAssignment, $firstBook->policy, $actor);
+            $this->retireLegacyPolicy();
         });
     }
 
-    private function policy(): GradingPolicy
+    /**
+     * The demo gradebook on the set scale(s) its learners were admitted into. An already pinned
+     * policy is kept, so reseeding does not add versions. A course-wide policy is not a
+     * predecessor: the offering-scoped policy replaces it rather than succeeding it.
+     */
+    private function gradebook(Offering $course, User $actor): Gradebook
     {
-        $policy = GradingPolicy::firstOrCreate([
-            'name' => 'Demo teaching week',
-            'version' => 1,
-        ], ['rounding_rule' => RoundingRule::HalfUp]);
+        $groups = $this->pinnedGroups($course);
+        $book = Gradebook::where('offering_id', $course->id)->first();
+        $current = $book?->policy;
+        $previous = $current?->offering_id === null ? null : $current;
 
-        foreach ([0 => 'F', 40 => 'E', 45 => 'D', 50 => 'C', 60 => 'B', 70 => 'A'] as $minimum => $grade) {
-            GradeBoundary::firstOrCreate([
-                'policy_id' => $policy->id,
-                'minimum_percent' => $minimum,
-            ], ['grade' => $grade]);
+        $policy = $previous !== null && $this->pinned($previous, $groups)
+            ? $previous
+            : app(GradebookPolicyWriter::class)->write(
+                $course,
+                ['rounding' => RoundingRule::HalfUp, 'boundary_groups' => $groups],
+                $previous,
+                $actor,
+                'Offering '.$course->id,
+                $current === null ? null : 'Pinned to the admission set scale.',
+            );
+
+        if ($book === null) {
+            $book = Gradebook::forceCreate(['offering_id' => $course->id, 'policy_id' => $policy->id]);
+        } elseif ($book->policy_id !== $policy->id) {
+            $book->forceFill(['policy_id' => $policy->id])->save();
         }
 
-        return $policy;
+        return $book;
     }
 
-    private function assignment(Offering $course, GradingPolicy $policy, string $title = 'Computing reflection', string $instructions = 'Choose one everyday task. Describe its inputs, the steps and the result.'): Assignment
+    /**
+     * The effective scale of every admission set present in the roster, keyed for the policy writer.
+     *
+     * @return list<array{cohort_id: string, version: int, boundaries: list<array{minimum: string, grade: string, points: string}>}>
+     */
+    private function pinnedGroups(Offering $course): array
     {
-        $book = Gradebook::firstOrCreate(['offering_id' => $course->id], ['policy_id' => $policy->id]);
+        $roster = app(AdmissionSets::class)->forOffering($course);
+        $scale = app(GradeBoundaryScale::class);
+        $groups = [];
+
+        foreach ($roster['sets'] as $set) {
+            $snapshot = $scale->effective($set, $roster['sessions'][$set->id] ?? null);
+            if ($snapshot['version'] === null) {
+                continue;
+            }
+
+            $groups[] = [
+                'cohort_id' => $set->id,
+                'version' => $snapshot['version'],
+                'boundaries' => $snapshot['boundaries'],
+            ];
+        }
+
+        return $groups;
+    }
+
+    /**
+     * @param  list<array{cohort_id: string, version: int, boundaries: list<array{minimum: string, grade: string, points: string}>}>  $groups
+     */
+    private function pinned(GradingPolicy $policy, array $groups): bool
+    {
+        $versions = [];
+        foreach ($groups as $group) {
+            $versions[$group['cohort_id']] = $group['version'];
+        }
+
+        return ($policy->scale_versions ?? []) == $versions;
+    }
+
+    private function assignment(Offering $course, Gradebook $book, string $title = 'Computing reflection', string $instructions = 'Choose one everyday task. Describe its inputs, the steps and the result.'): Assignment
+    {
         $item = AssessmentItem::firstOrCreate([
             'gradebook_id' => $book->id,
             'title' => $title,
@@ -97,7 +161,7 @@ final class DemoTeachingWeekSeeder extends Seeder
      * The populated demo campus carries enough learners for a queue, released results and a real
      * "this week" figure; the minimal two-learner fixture keeps its single assignment untouched.
      */
-    private function extend(Offering $first, Assignment $firstAssignment, GradingPolicy $policy): void
+    private function extend(Offering $first, Assignment $firstAssignment, GradingPolicy $firstPolicy, User $actor): void
     {
         $registered = Enrolment::where('offering_id', $first->id)
             ->where('status', EnrolmentStatus::Registered->value)
@@ -107,16 +171,44 @@ final class DemoTeachingWeekSeeder extends Seeder
         }
 
         $second = Offering::where('external_offering_id', 'DEMO-CSC102-2026-1')->sole();
-        $submitter = User::where('email', 'lecturer@demo.example.test')->first();
-        if ($submitter === null) {
-            return;
-        }
-
-        $secondAssignment = $this->assignment($second, $policy, 'Programming log', 'Record the inputs, steps and output of one small program.');
+        $secondBook = $this->gradebook($second, $actor);
+        $secondAssignment = $this->assignment($second, $secondBook, 'Programming log', 'Record the inputs, steps and output of one small program.');
         $this->due($firstAssignment);
         $this->due($secondAssignment);
 
-        app(DemoTeachingWeekContent::class)->seed($first, $firstAssignment, $second, $secondAssignment, $policy, $submitter);
+        app(DemoTeachingWeekContent::class)->seed(
+            $first,
+            $firstAssignment,
+            $firstPolicy,
+            $second,
+            $secondAssignment,
+            $secondBook->policy,
+            $actor,
+        );
+    }
+
+    /** Re-points any result still recorded against the retired course-wide demo policy, then drops it. */
+    private function retireLegacyPolicy(): void
+    {
+        $legacy = GradingPolicy::where('name', 'Demo teaching week')->first();
+        if ($legacy === null) {
+            return;
+        }
+
+        foreach (Grade::where('policy_id', $legacy->id)->with('enrolment')->get() as $grade) {
+            $replacement = Gradebook::where('offering_id', $grade->enrolment->offering_id)->value('policy_id');
+            if ($replacement !== null) {
+                $grade->forceFill(['policy_id' => $replacement])->save();
+            }
+        }
+
+        if (Grade::where('policy_id', $legacy->id)->exists()) {
+            return;
+        }
+
+        GradingPolicy::where('supersedes_id', $legacy->id)->update(['supersedes_id' => null]);
+        GradeBoundary::where('policy_id', $legacy->id)->delete();
+        $legacy->delete();
     }
 
     private function due(Assignment $assignment): void

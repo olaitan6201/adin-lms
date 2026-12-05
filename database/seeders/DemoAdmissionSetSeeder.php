@@ -2,7 +2,7 @@
 
 namespace Database\Seeders;
 
-use App\Models\EntryCohort;
+use App\Models\AcademicSession;
 use App\Models\User;
 use App\Services\Assessment\ComponentPresets;
 use App\Services\Assessment\GradeBoundaryScale;
@@ -38,7 +38,7 @@ final class DemoAdmissionSetSeeder extends Seeder
         DB::transaction(function () use ($officer, $session): void {
             $cohorts = $this->cohorts($officer, (string) $session->id, (string) $session->starts_on);
             $this->place($officer, (string) $session->id, (string) $session->starts_on, $cohorts);
-            $this->saveScales($officer, $cohorts);
+            $this->saveScales($officer, (string) $session->id, $cohorts);
         });
     }
 
@@ -159,14 +159,16 @@ final class DemoAdmissionSetSeeder extends Seeder
     }
 
     /** @param array<string, array{cohort: string, pathway: string, level: string, decision: string}> $cohorts */
-    private function saveScales(string $officer, array $cohorts): void
+    private function saveScales(string $officer, string $session, array $cohorts): void
     {
+        if ($cohorts === []) {
+            return;
+        }
+
         $actor = User::findOrFail($officer);
-        foreach ($cohorts as $record) {
-            $set = EntryCohort::findOrFail($record['cohort']);
-            if ($this->scale->snapshot($set)['version'] === null) {
-                $this->scale->save($actor, $set, ComponentPresets::boundaries());
-            }
+        $set = AcademicSession::findOrFail($session);
+        if ($this->scale->setSnapshot($set)['version'] === null) {
+            $this->scale->saveSet($actor, $set, ComponentPresets::boundaries());
         }
     }
 

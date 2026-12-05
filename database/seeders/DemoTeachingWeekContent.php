@@ -17,6 +17,8 @@ use App\Models\Submission;
 use App\Models\SubmissionRecipient;
 use App\Models\SubmissionVersion;
 use App\Models\User;
+use App\Services\Assessment\AdmissionSets;
+use App\Services\Assessment\ComponentPresets;
 use Illuminate\Support\Carbon;
 
 /**
@@ -25,7 +27,7 @@ use Illuminate\Support\Carbon;
  */
 final class DemoTeachingWeekContent
 {
-    public function seed(Offering $first, Assignment $firstAssignment, Offering $second, Assignment $secondAssignment, GradingPolicy $policy, User $submitter): void
+    public function seed(Offering $first, Assignment $firstAssignment, GradingPolicy $firstPolicy, Offering $second, Assignment $secondAssignment, GradingPolicy $secondPolicy, User $submitter): void
     {
         $this->marking($first, $firstAssignment, $submitter, [
             ['at' => now()->subDays(5), 'points' => '8.00000000'],
@@ -40,8 +42,8 @@ final class DemoTeachingWeekContent
             ['at' => now()->subHours(5), 'points' => null],
             ['at' => now()->subHour(), 'points' => null],
         ]);
-        $this->grades($first, $policy, $submitter);
-        $this->grades($second, $policy, $submitter);
+        $this->grades($first, $firstPolicy, $submitter);
+        $this->grades($second, $secondPolicy, $submitter);
         $this->classes($first);
     }
 
@@ -97,17 +99,19 @@ final class DemoTeachingWeekContent
             ->where('status', EnrolmentStatus::Registered->value)
             ->orderBy('id')
             ->get();
+        $sets = app(AdmissionSets::class)->forEnrolments($enrolments);
         $target = (int) ceil($enrolments->count() * 2 / 3);
 
         foreach ($enrolments->take($target)->values() as $index => $enrolment) {
-            $this->grade($enrolment, $policy, $approver, 1, 50 + ($index * 7) % 41, now()->subWeeks($index % 6)->subDay());
+            $cohortId = $sets[$enrolment->id]->id ?? null;
+            $this->grade($enrolment, $policy, $cohortId, $approver, 1, 50 + ($index * 7) % 41, now()->subWeeks($index % 6)->subDay());
             if ($index < 2) {
-                $this->grade($enrolment, $policy, $approver, 2, 55 + ($index * 7) % 36, now()->subDays($index + 1));
+                $this->grade($enrolment, $policy, $cohortId, $approver, 2, 55 + ($index * 7) % 36, now()->subDays($index + 1));
             }
         }
     }
 
-    private function grade(Enrolment $enrolment, GradingPolicy $policy, User $approver, int $revision, int $percent, Carbon $published): void
+    private function grade(Enrolment $enrolment, GradingPolicy $policy, ?string $cohortId, User $approver, int $revision, int $percent, Carbon $published): void
     {
         Grade::updateOrCreate([
             'enrolment_id' => $enrolment->id,
@@ -115,7 +119,7 @@ final class DemoTeachingWeekContent
         ], [
             'policy_id' => $policy->id,
             'total_percent' => sprintf('%d.00000000', $percent),
-            'grade' => $this->gradeLabel($policy, $percent),
+            'grade' => $this->gradeLabel($policy, $cohortId, $percent),
             'moderation_status' => ModerationStatus::Approved->value,
             'approved_by' => $approver->id,
             'approved_at' => $published,
@@ -123,13 +127,35 @@ final class DemoTeachingWeekContent
         ]);
     }
 
-    private function gradeLabel(GradingPolicy $policy, int $percent): string
+    private function gradeLabel(GradingPolicy $policy, ?string $cohortId, int $percent): string
     {
-        return (string) GradeBoundary::query()
-            ->where('policy_id', $policy->id)
+        $rows = GradeBoundary::query()->where('policy_id', $policy->id);
+
+        $grade = $cohortId === null ? null : (clone $rows)
+            ->where('entry_cohort_id', $cohortId)
             ->where('minimum_percent', '<=', $percent)
             ->orderByDesc('minimum_percent')
             ->value('grade');
+        if ($grade !== null) {
+            return (string) $grade;
+        }
+
+        $grade = (clone $rows)
+            ->whereNull('entry_cohort_id')
+            ->where('minimum_percent', '<=', $percent)
+            ->orderByDesc('minimum_percent')
+            ->value('grade');
+        if ($grade !== null) {
+            return (string) $grade;
+        }
+
+        foreach (ComponentPresets::boundaries() as $band) {
+            if ($percent >= (int) $band['minimum']) {
+                return $band['grade'];
+            }
+        }
+
+        return '';
     }
 
     private function classes(Offering $course): void

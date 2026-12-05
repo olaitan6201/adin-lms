@@ -83,7 +83,7 @@ final class DemoAssessmentSeeder extends Seeder
         $versions = [];
 
         foreach ($roster['sets'] as $set) {
-            $snapshot = $scale->snapshot($set);
+            $snapshot = $scale->effective($set, $roster['sessions'][$set->id] ?? null);
             if ($snapshot['version'] === null) {
                 continue;
             }

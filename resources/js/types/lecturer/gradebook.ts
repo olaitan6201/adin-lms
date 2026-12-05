@@ -86,6 +86,14 @@ export type LecturerGradebookPolicy = {
     total: string;
     weights: LecturerGradebookWeight[];
     boundaries: LecturerGradebookBoundary[];
+    /** One entry per admission set the policy is pinned to; empty for a single-scale policy. */
+    sets: {
+        id: string;
+        code: string;
+        label: string;
+        version: number | null;
+        bands: LecturerGradebookBoundary[];
+    }[];
 };
 
 export type LecturerGradebookCapabilities = {
@@ -99,10 +107,19 @@ export type LecturerGradebookComponentPreset = {
     weight: string;
 };
 
-/** The five components a lecturer enables, with the officer-owned scale they would be marked on. */
+/** The five components a lecturer enables, with the officer-owned scale each admission set is graded on. */
 export type LecturerGradebookSetup = {
     components: LecturerGradebookComponentPreset[];
     boundaries: LecturerGradebookBoundary[];
+    sets: {
+        id: string;
+        code: string;
+        label: string;
+        version: number | null;
+        bands: LecturerGradebookBoundary[];
+    }[];
+    /** Reasons the gradebook cannot be set yet, such as a set without a saved scale. */
+    blockers: string[];
 };
 
 export type LecturerGradebookRoutes = {

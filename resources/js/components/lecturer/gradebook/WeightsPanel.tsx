@@ -1,3 +1,4 @@
+import { GradeBandList } from '@/components/assessments/grading/GradeBandList';
 import { Action } from '@/components/ui/controls/Action';
 import { Badge } from '@/components/ui/data-display/Badge';
 import { Card } from '@/components/ui/layout/Card';
@@ -7,15 +8,6 @@ import type { LecturerGradebookPolicy } from '@/types/lecturer/gradebook';
 const SUBTITLE = 'Weights, boundaries and rubric are read from the approved policy version.';
 
 const DIRECT_KINDS = new Set(['manual', 'attendance', 'continuous']);
-
-const BOUNDARY_TONES: Record<string, string> = {
-    A: 'emerald',
-    B: 'sky',
-    C: 'slate',
-    D: 'amber',
-    E: 'amber',
-    F: 'rose',
-};
 
 function weightValue(weight: string): number {
     return Number.parseFloat(weight) || 0;
@@ -86,19 +78,25 @@ export function WeightsPanel({ policy }: { policy: LecturerGradebookPolicy }) {
             </Card>
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                 <Card title="Grade boundaries">
-                    <div className="space-y-2">
-                        {policy.boundaries.map((boundary) => (
-                            <div key={boundary.grade} className="flex items-center justify-between gap-3 py-1.5">
-                                <span className="flex items-center gap-2">
-                                    <Badge tone={BOUNDARY_TONES[boundary.grade] ?? 'slate'}>{boundary.grade}</Badge>
-                                    <span className="text-[13px] text-ink-600">{boundary.range}</span>
-                                </span>
-                                <span className="tnum text-[13px] font-medium text-ink-700">
-                                    {`${boundary.points} point(s)`}
-                                </span>
-                            </div>
-                        ))}
-                    </div>
+                    {policy.sets.length > 0 ? (
+                        <div className="space-y-4">
+                            {policy.sets.map((set) => (
+                                <div key={set.id}>
+                                    <p className="mb-2 text-[13px] font-semibold text-ink-900">
+                                        {set.label}
+                                        {set.version === null && (
+                                            <span className="ml-2 text-[11.5px] font-normal text-rose-700">
+                                                No scale saved
+                                            </span>
+                                        )}
+                                    </p>
+                                    <GradeBandList bands={set.bands} />
+                                </div>
+                            ))}
+                        </div>
+                    ) : (
+                        <GradeBandList bands={policy.boundaries} />
+                    )}
                 </Card>
                 <Card
                     title="Rubric"

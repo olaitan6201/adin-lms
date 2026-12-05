@@ -121,7 +121,7 @@ final class AdminAttendanceDeskWritesTest extends TestCase
 
     public function test_a_person_without_assessment_authority_cannot_write_a_register(): void
     {
-        $this->academicUser();
+        $this->academicUser('registrar');
         $class = $this->lesson($this->offering, 'Week 5 seminar');
 
         $this->post($this->registerUrl($class), [

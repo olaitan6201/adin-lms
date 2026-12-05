@@ -108,7 +108,7 @@ final class AdminDeskPickerLookupTest extends TestCase
         $this->getJson('/admin/offerings?q=DEMO')->assertForbidden();
         $this->getJson('/admin/course/options?q=DEMO')->assertForbidden();
 
-        $this->academicUser();
+        $this->academicUser('registrar');
         $this->getJson('/admin/attendance/sessions?q=Picker')->assertForbidden();
     }
 }

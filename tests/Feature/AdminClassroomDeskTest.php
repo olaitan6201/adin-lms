@@ -2,8 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Enums\PermissionCode;
+use App\Enums\RoleCode;
 use App\Models\ClassSession;
 use App\Models\Offering;
+use App\Models\Permission;
+use App\Models\Role;
+use App\Models\RolePermission;
 use Carbon\CarbonImmutable;
 use Inertia\Testing\AssertableInertia;
 use Tests\Support\ClassroomTestCase;
@@ -74,6 +79,7 @@ final class AdminClassroomDeskTest extends ClassroomTestCase
     public function test_attendance_links_are_withheld_without_assessment_authority(): void
     {
         $this->academicUser();
+        $this->withoutExaminationCapability();
         $session = $this->classSession();
 
         $this->get($this->deskUrl())->assertInertia(fn (AssertableInertia $page) => $page
@@ -102,5 +108,17 @@ final class AdminClassroomDeskTest extends ClassroomTestCase
             'starts_at' => $startsAt,
             'ends_at' => CarbonImmutable::parse($startsAt)->addHour(),
         ]);
+    }
+
+    /**
+     * Every role that can read this desk now also manages examinations, so the withheld case has to
+     * take the capability out of the persisted matrix instead of choosing another role.
+     */
+    private function withoutExaminationCapability(): void
+    {
+        RolePermission::query()
+            ->where('role_id', Role::where('code', RoleCode::InstitutionalAdmin->value)->value('id'))
+            ->where('permission_id', Permission::where('code', PermissionCode::ExaminationsManage->value)->value('id'))
+            ->delete();
     }
 }

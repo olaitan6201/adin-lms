@@ -45,6 +45,7 @@ const desk = {
     exams: [],
     log: [],
     counts: { banks: 2, exams: 0, accommodations: 0 },
+    capabilities: { author: true },
     defaults: { durationSeconds: 3600, maxAttempts: 1, opensAt: '', closesAt: '' },
     routes: {
         page: '/admin/cbt',

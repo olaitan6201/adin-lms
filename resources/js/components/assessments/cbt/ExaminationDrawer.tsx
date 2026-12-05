@@ -4,6 +4,8 @@ import { Table } from '@/components/ui/data-display/Table';
 import { Section } from '@/components/registry/Section';
 import { Drawer } from '../Drawer';
 import { Details } from '../RecordDetails';
+import { BlueprintSections } from './BlueprintSections';
+import { SittingConfiguration } from './SittingConfiguration';
 import { useCbtRecord } from './useCbtRecord';
 import type { CbtExam, CbtExamDetail } from '@/types/assessments/cbtDesk';
 
@@ -22,36 +24,16 @@ export function ExaminationDrawer({ exam, close }: { exam: CbtExam; close: () =>
                 <p role="status">Loading blueprint…</p>
             ) : (
                 <>
+                    <BlueprintSections blueprint={data} />
+                    <SittingConfiguration blueprint={data} />
                     <Section title="Access and release" defaultOpen>
                         <Details
                             items={[
-                                ['Window', `${data.opensAt} – ${data.closesAt}`],
                                 ['Duration', data.duration],
-                                ['Attempt limit', String(data.maxAttempts)],
-                                ['Shuffle options', data.shuffle ? 'Yes' : 'No'],
-                                ['Result release', data.release],
                                 ['Observe visibility', data.policy['Observe visibility'] ? 'On' : 'Off'],
                                 ['Block copy', data.policy['Block copy'] ? 'On' : 'Off'],
                                 ['Accommodations', String(data.accommodations)],
                             ]}
-                        />
-                    </Section>
-                    <Section
-                        title="Blueprint"
-                        summary={`${data.slots.length} slots · ${data.maximum} marks`}
-                    >
-                        <Table
-                            columns={['Slot', 'Question', 'Points']}
-                            rowKeys={data.slots.map((slot) => slot.id)}
-                            rows={data.slots.map((slot) => [
-                                slot.kind,
-                                <span key="question" className="line-clamp-2 text-[13px] text-ink-700">
-                                    {slot.question}
-                                </span>,
-                                <span key="points" className="tnum text-[13px]">
-                                    {slot.points}
-                                </span>,
-                            ])}
                         />
                     </Section>
                     <Section

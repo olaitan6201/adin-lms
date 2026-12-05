@@ -2,21 +2,28 @@ import { useState } from 'react';
 import { Action } from '@/components/ui/controls/Action';
 import { Card } from '@/components/ui/layout/Card';
 import { Table } from '@/components/ui/data-display/Table';
+import { Note } from '@/components/ui/feedback/Note';
 import { Drawer } from '../Drawer';
 import { QuestionForm } from '../questions/QuestionForm';
 import { useCbtRecord } from './useCbtRecord';
-import type { CbtBank, CbtBankDetail, CbtBankQuestion, CbtDeskData } from '@/types/assessments/cbtDesk';
-import { questionKindLabels } from '@/types/assessments/cbtDesk';
+import type {
+    CbtBank,
+    CbtBankDetail,
+    CbtDeskData,
+    CbtEditableQuestion,
+} from '@/types/assessments/cbtDesk';
+import { editableQuestion, questionKindLabels } from '@/types/assessments/cbtDesk';
 
 type Props = {
     bank: CbtBank;
     routes: CbtDeskData['routes'];
+    canAuthor: boolean;
     close: () => void;
 };
 
-export function BankDrawer({ bank, routes, close }: Props) {
+export function BankDrawer({ bank, routes, canAuthor, close }: Props) {
     const { data, failed } = useCbtRecord<CbtBankDetail>(bank.detail);
-    const [editor, setEditor] = useState<'new' | CbtBankQuestion | null>(null);
+    const [editor, setEditor] = useState<'new' | CbtEditableQuestion | null>(null);
 
     if (editor === 'new') {
         return (
@@ -50,6 +57,20 @@ export function BankDrawer({ bank, routes, close }: Props) {
         );
     }
 
+    if (bank.detail === null) {
+        return (
+            <Drawer title={bank.topic} subtitle={`${bank.courseTitle} · ${bank.questions} questions`} close={close}>
+                <Note amber>
+                    This bank is restricted to examination officers, so its question text is not shown to you.
+                    Ask an officer holding the examinations permission to open it.
+                </Note>
+                <div className="flex justify-end">
+                    <Action onClick={close}>Close</Action>
+                </div>
+            </Drawer>
+        );
+    }
+
     return (
         <Drawer
             title={bank.topic}
@@ -78,19 +99,27 @@ export function BankDrawer({ bank, routes, close }: Props) {
                                 {question.revision}
                             </span>,
                             <div key="edit" className="flex justify-end">
-                                <Action size="sm" onClick={() => setEditor(question)}>
-                                    Revise
-                                </Action>
+                                {editableQuestion(question) && (
+                                    <Action size="sm" onClick={() => setEditor(question)}>
+                                        Revise
+                                    </Action>
+                                )}
                             </div>,
                         ])}
                     />
                 )}
             </Card>
+            <Note amber>
+                Question text is only visible to roles the bank permits. A restricted bank keeps its row on this
+                desk and withholds its questions.
+            </Note>
             <div className="flex justify-end gap-2">
                 <Action onClick={close}>Close</Action>
-                <Action variant="primary" disabled={data === null} onClick={() => setEditor('new')}>
-                    Add question
-                </Action>
+                {canAuthor && (
+                    <Action variant="primary" disabled={data === null} onClick={() => setEditor('new')}>
+                        Add question
+                    </Action>
+                )}
             </div>
         </Drawer>
     );

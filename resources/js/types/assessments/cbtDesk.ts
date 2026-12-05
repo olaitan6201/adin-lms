@@ -1,4 +1,5 @@
 import type { BankQuestion, QuestionFormValues } from '@/components/assessments/contracts';
+import type { ReferenceOption } from '@/components/forms/referenceOptions';
 import type { LogEntry } from './cbt';
 
 export const questionKindLabels: Record<string, string> = {
@@ -24,7 +25,7 @@ export interface CbtBank {
     questions: number;
     types: string;
     access: 'open' | 'restricted';
-    detail: string;
+    detail: string | null;
 }
 
 export interface CbtExam {
@@ -38,6 +39,10 @@ export interface CbtExam {
     state: 'scheduled' | 'open' | 'closed';
     release: string;
     accommodations: number;
+    draws: number;
+    shuffle: boolean;
+    guard: boolean;
+    conditions: string;
     detail: string;
 }
 
@@ -49,6 +54,9 @@ export interface CbtDeskData {
         banks: number;
         exams: number;
         accommodations: number;
+    };
+    capabilities: {
+        author: boolean;
     };
     defaults: {
         durationSeconds: number;
@@ -66,13 +74,35 @@ export interface CbtDeskData {
     };
 }
 
+export interface CbtDeskProps extends CbtDeskData {
+    title: string;
+    description: string;
+    sections: [string, string, string];
+    courses?: ReferenceOption[];
+    /** Course workspace that opened this desk; absent on a desk reached from the rail. */
+    workspace?: string | null;
+}
+
+/** What the lecturer desk controller sends: the shared desk payload plus the scoped course options. */
+export interface LecturerCbtData extends CbtDeskData {
+    courses?: ReferenceOption[];
+    workspace?: string | null;
+}
+
+/** A banked question a reader may revise: the desk hands the answer fields only to that reader. */
+export type CbtEditableQuestion = CbtBankQuestion & Required<Pick<CbtBankQuestion, 'values' | 'update'>>;
+
+export function editableQuestion(question: CbtBankQuestion): question is CbtEditableQuestion {
+    return question.values !== undefined && question.update !== undefined;
+}
+
 export interface CbtBankQuestion {
     id: string;
     revision: number;
     kind: string;
     prompt: string;
-    values: QuestionFormValues;
-    update: string;
+    values?: QuestionFormValues;
+    update?: string;
 }
 
 export interface CbtBankDetail {
@@ -104,11 +134,14 @@ export interface CbtExamDetail {
     duration: string;
     maxAttempts: number;
     shuffle: boolean;
+    timed: boolean;
+    draws: number;
     state: string;
     release: string;
     policy: Record<string, boolean>;
     candidates: number;
     accommodations: number;
+    sections: CbtBlueprintSection[];
     slots: {
         id: string;
         kind: string;
@@ -123,4 +156,12 @@ export interface CbtExamDetail {
         started: string;
         state: string;
     }[];
+}
+
+/** One blueprint section: the bank it draws from, the items and marks it carries and the kinds it holds. */
+export interface CbtBlueprintSection {
+    section: string;
+    items: number;
+    marks: string;
+    types: string;
 }

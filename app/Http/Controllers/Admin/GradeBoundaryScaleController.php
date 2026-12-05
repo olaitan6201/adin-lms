@@ -71,7 +71,7 @@ final class GradeBoundaryScaleController
 
     public function save(GradeBoundaryScaleRequest $request, GradeBoundaryScale $scale): RedirectResponse
     {
-        $session = $request->session();
+        $session = $request->academicSession();
         $cohort = $request->cohort();
 
         if ($request->removingOverride()) {

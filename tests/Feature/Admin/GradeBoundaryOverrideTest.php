@@ -70,6 +70,22 @@ final class GradeBoundaryOverrideTest extends AssessmentCase
         $this->assertSame($cohort->id, $audit->details['cohort']['id']);
     }
 
+    public function test_a_cohort_outside_the_set_cannot_carry_its_override(): void
+    {
+        $cohort = $this->admissionSet('2025-ACC', 'Accounting 90');
+
+        $this->as($this->officer)->put('/admin/grade-boundaries', [
+            'session' => $this->session->id,
+            'cohort' => $cohort->id,
+            'boundaries' => [
+                ['minimum' => '0', 'grade' => 'F', 'points' => '0'],
+                ['minimum' => '80', 'grade' => 'A', 'points' => '5'],
+            ],
+        ])->assertSessionHasErrors('cohort');
+
+        $this->assertSame(0, GradeScaleVersion::where('entry_cohort_id', $cohort->id)->count());
+    }
+
     public function test_activation_pins_the_override_for_the_cohort_that_has_one(): void
     {
         $cohort = $this->extraCohort('2026-ACC', 'Accounting 100');

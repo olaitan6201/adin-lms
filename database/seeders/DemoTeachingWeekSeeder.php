@@ -3,7 +3,6 @@
 namespace Database\Seeders;
 
 use App\Enums\Assessment\ItemKind;
-use App\Enums\Assessment\RoundingRule;
 use App\Enums\EnrolmentStatus;
 use App\Enums\Learning\ClassStatus;
 use App\Models\AssessmentItem;
@@ -17,9 +16,6 @@ use App\Models\GradeBoundary;
 use App\Models\GradingPolicy;
 use App\Models\Offering;
 use App\Models\User;
-use App\Services\Assessment\AdmissionSets;
-use App\Services\Assessment\GradebookPolicyWriter;
-use App\Services\Assessment\GradeBoundaryScale;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use LogicException;
@@ -39,7 +35,7 @@ final class DemoTeachingWeekSeeder extends Seeder
         DB::transaction(function (): void {
             $actor = User::where('email', 'lecturer@demo.example.test')->firstOrFail();
             $first = Offering::where('external_offering_id', 'DEMO-CSC101-2026-1')->sole();
-            $firstBook = $this->gradebook($first, $actor);
+            $firstBook = app(DemoGradebookPinning::class)->book($first, $actor);
             $firstAssignment = $this->assignment($first, $firstBook);
 
             Forum::firstOrCreate([
@@ -59,78 +55,6 @@ final class DemoTeachingWeekSeeder extends Seeder
             $this->extend($first, $firstAssignment, $firstBook->policy, $actor);
             $this->retireLegacyPolicy();
         });
-    }
-
-    /**
-     * The demo gradebook on the set scale(s) its learners were admitted into. An already pinned
-     * policy is kept, so reseeding does not add versions. A course-wide policy is not a
-     * predecessor: the offering-scoped policy replaces it rather than succeeding it.
-     */
-    private function gradebook(Offering $course, User $actor): Gradebook
-    {
-        $groups = $this->pinnedGroups($course);
-        $book = Gradebook::where('offering_id', $course->id)->first();
-        $current = $book?->policy;
-        $previous = $current?->offering_id === null ? null : $current;
-
-        $policy = $previous !== null && $this->pinned($previous, $groups)
-            ? $previous
-            : app(GradebookPolicyWriter::class)->write(
-                $course,
-                ['rounding' => RoundingRule::HalfUp, 'boundary_groups' => $groups],
-                $previous,
-                $actor,
-                'Offering '.$course->id,
-                $current === null ? null : 'Pinned to the admission set scale.',
-            );
-
-        if ($book === null) {
-            $book = Gradebook::forceCreate(['offering_id' => $course->id, 'policy_id' => $policy->id]);
-        } elseif ($book->policy_id !== $policy->id) {
-            $book->forceFill(['policy_id' => $policy->id])->save();
-        }
-
-        return $book;
-    }
-
-    /**
-     * The effective scale of every admission set present in the roster, keyed for the policy writer.
-     *
-     * @return list<array{cohort_id: string, version: int, boundaries: list<array{minimum: string, grade: string, points: string}>}>
-     */
-    private function pinnedGroups(Offering $course): array
-    {
-        $roster = app(AdmissionSets::class)->forOffering($course);
-        $scale = app(GradeBoundaryScale::class);
-        $groups = [];
-
-        foreach ($roster['sets'] as $set) {
-            $snapshot = $scale->effective($set, $roster['sessions'][$set->id] ?? null);
-            if ($snapshot['version'] === null) {
-                continue;
-            }
-
-            $groups[] = [
-                'cohort_id' => $set->id,
-                'version' => $snapshot['version'],
-                'boundaries' => $snapshot['boundaries'],
-            ];
-        }
-
-        return $groups;
-    }
-
-    /**
-     * @param  list<array{cohort_id: string, version: int, boundaries: list<array{minimum: string, grade: string, points: string}>}>  $groups
-     */
-    private function pinned(GradingPolicy $policy, array $groups): bool
-    {
-        $versions = [];
-        foreach ($groups as $group) {
-            $versions[$group['cohort_id']] = $group['version'];
-        }
-
-        return ($policy->scale_versions ?? []) == $versions;
     }
 
     private function assignment(Offering $course, Gradebook $book, string $title = 'Computing reflection', string $instructions = 'Choose one everyday task. Describe its inputs, the steps and the result.'): Assignment
@@ -171,7 +95,7 @@ final class DemoTeachingWeekSeeder extends Seeder
         }
 
         $second = Offering::where('external_offering_id', 'DEMO-CSC102-2026-1')->sole();
-        $secondBook = $this->gradebook($second, $actor);
+        $secondBook = app(DemoGradebookPinning::class)->book($second, $actor);
         $secondAssignment = $this->assignment($second, $secondBook, 'Programming log', 'Record the inputs, steps and output of one small program.');
         $this->due($firstAssignment);
         $this->due($secondAssignment);

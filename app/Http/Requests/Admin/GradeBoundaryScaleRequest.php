@@ -27,6 +27,8 @@ final class GradeBoundaryScaleRequest extends FormRequest
             'session' => ['required', 'uuid', Rule::exists('academic_sessions', 'id')],
             'cohort' => [
                 'nullable', 'uuid', Rule::exists('entry_cohorts', 'id'),
+                Rule::exists('curriculum_adoption_decisions', 'entry_cohort_id')
+                    ->where('academic_session_id', $this->input('session')),
                 Rule::requiredIf(fn (): bool => $this->input('action') === 'remove-override'),
             ],
             'action' => ['nullable', Rule::in(['remove-override'])],
@@ -40,7 +42,7 @@ final class GradeBoundaryScaleRequest extends FormRequest
         ];
     }
 
-    public function session(): AcademicSession
+    public function academicSession(): AcademicSession
     {
         return AcademicSession::query()->findOrFail((string) $this->validated('session'));
     }

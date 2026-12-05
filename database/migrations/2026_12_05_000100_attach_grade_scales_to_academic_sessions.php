@@ -29,15 +29,21 @@ return new class extends Migration
         throw new LogicException('Grade scales attach to academic sessions; this migration is forward-only.');
     }
 
+    /**
+     * Where cohorts inside one session carried different scales, the newest one is kept so the
+     * collapsed result does not depend on row order.
+     */
     private function collapseCohortScalesOntoSessions(): void
     {
         $latest = [];
         $rows = DB::table('grade_scale_versions')
             ->whereNotNull('entry_cohort_id')
-            ->orderBy('version')
+            ->orderByDesc('version')
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
             ->get();
         foreach ($rows as $row) {
-            $latest[$row->entry_cohort_id] = $row;
+            $latest[$row->entry_cohort_id] ??= $row;
         }
 
         $canonical = [];
@@ -46,8 +52,12 @@ return new class extends Migration
                 ->where('entry_cohort_id', $cohort)
                 ->orderByDesc('recorded_at')
                 ->value('academic_session_id');
-            if ($session !== null) {
-                $canonical[$session] ??= $row;
+            if ($session === null) {
+                continue;
+            }
+
+            if (! isset($canonical[$session]) || $this->newer($row, $canonical[$session])) {
+                $canonical[$session] = $row;
             }
         }
 
@@ -74,5 +84,18 @@ return new class extends Migration
                 'updated_at' => now(),
             ]);
         }
+    }
+
+    private function newer(object $candidate, object $current): bool
+    {
+        if ((int) $candidate->version !== (int) $current->version) {
+            return (int) $candidate->version > (int) $current->version;
+        }
+
+        if ((string) $candidate->created_at !== (string) $current->created_at) {
+            return (string) $candidate->created_at > (string) $current->created_at;
+        }
+
+        return (string) $candidate->id > (string) $current->id;
     }
 };

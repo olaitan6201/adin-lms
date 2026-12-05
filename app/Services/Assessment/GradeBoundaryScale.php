@@ -2,9 +2,7 @@
 
 namespace App\Services\Assessment;
 
-use App\Enums\Assessment\GradeScaleAction;
 use App\Models\AcademicSession;
-use App\Models\AuditLog;
 use App\Models\EntryCohort;
 use App\Models\GradeScaleVersion;
 use App\Models\User;
@@ -21,9 +19,12 @@ use Illuminate\Validation\ValidationException;
  */
 final class GradeBoundaryScale
 {
-    public const AUDIT_SUBJECT = 'assessment.grade_boundaries';
+    public const AUDIT_SUBJECT = GradeScaleAudit::SUBJECT;
 
-    public function __construct(private readonly GradeBoundaryRows $rows) {}
+    public function __construct(
+        private readonly GradeBoundaryRows $rows,
+        private readonly GradeScaleAudit $audit,
+    ) {}
 
     /** @return array{version: ?int, boundaries: list<array{minimum: string, grade: string, points: string}>} */
     public function setSnapshot(AcademicSession $session): array
@@ -106,19 +107,7 @@ final class GradeBoundaryScale
             GradeScaleVersion::query()->where('entry_cohort_id', $cohort->id)->update(['supersedes_id' => null]);
             GradeScaleVersion::query()->where('entry_cohort_id', $cohort->id)->delete();
 
-            AuditLog::forceCreate([
-                'actor_id' => $actor->id,
-                'subject_key' => self::AUDIT_SUBJECT,
-                'action' => GradeScaleAction::Removed->value,
-                'occurred_at' => now(),
-                'details' => [
-                    'set' => $this->sessionDetails($session),
-                    'cohort' => $this->cohortDetails($cohort),
-                    'before' => $this->stored($active),
-                    'version' => null,
-                    'after' => [],
-                ],
-            ]);
+            $this->audit->removed($actor, $session, $cohort, $active);
         }, 3);
     }
 
@@ -128,6 +117,10 @@ final class GradeBoundaryScale
         $boundaries = $this->rows->normalise($rows);
 
         return DB::transaction(function () use ($actor, $session, $cohort, $boundaries): GradeScaleVersion {
+            // A set's first scale has no version rows to lock, so its own row is the
+            // serialisation point for two saves racing to allocate version 1.
+            AcademicSession::query()->whereKey($session->id)->lockForUpdate()->first(['id']);
+
             $query = GradeScaleVersion::query()->lockForUpdate();
             if ($cohort !== null) {
                 $query->where('entry_cohort_id', $cohort->id);
@@ -147,34 +140,10 @@ final class GradeBoundaryScale
                 'updated_at' => now(),
             ]);
 
-            AuditLog::forceCreate([
-                'actor_id' => $actor->id,
-                'subject_key' => self::AUDIT_SUBJECT,
-                'action' => GradeScaleAction::Saved->value,
-                'occurred_at' => now(),
-                'details' => [
-                    'set' => $this->sessionDetails($session),
-                    'cohort' => $cohort === null ? null : $this->cohortDetails($cohort),
-                    'before' => $this->stored($previous),
-                    'version' => (int) $record->version,
-                    'after' => $boundaries,
-                ],
-            ]);
+            $this->audit->saved($actor, $session, $cohort, $previous, (int) $record->version, $boundaries);
 
             return $record;
         }, 3);
-    }
-
-    /** @return array{id: string, code: string, label: string} */
-    private function sessionDetails(AcademicSession $session): array
-    {
-        return ['id' => $session->id, 'code' => $session->label, 'label' => $session->label];
-    }
-
-    /** @return array{id: string, code: string, label: string} */
-    private function cohortDetails(EntryCohort $cohort): array
-    {
-        return ['id' => $cohort->id, 'code' => $cohort->code, 'label' => $cohort->label];
     }
 
     /** @return array{version: ?int, boundaries: list<array{minimum: string, grade: string, points: string}>} */
@@ -189,20 +158,6 @@ final class GradeBoundaryScale
             return ['version' => (int) $active->version, 'boundaries' => $this->rows->normalise($active->boundaries)];
         } catch (ValidationException|NumberFormatException) {
             return ['version' => null, 'boundaries' => []];
-        }
-    }
-
-    /** @return list<array{minimum: string, grade: string, points: string}> */
-    private function stored(?GradeScaleVersion $version): array
-    {
-        if ($version === null) {
-            return [];
-        }
-
-        try {
-            return $this->rows->normalise($version->boundaries);
-        } catch (ValidationException|NumberFormatException) {
-            return [];
         }
     }
 }

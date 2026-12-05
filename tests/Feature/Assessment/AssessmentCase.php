@@ -5,21 +5,28 @@ namespace Tests\Feature\Assessment;
 use App\Models\AssessmentItem;
 use App\Models\CurriculumCourse;
 use App\Models\Enrolment;
+use App\Models\EntryCohort;
 use App\Models\Lecturer;
 use App\Models\Offering;
 use App\Models\TeachingAllocation;
 use App\Models\User;
+use App\Services\Assessment\ComponentPresets;
+use App\Services\Assessment\GradeBoundaryScale;
 use Database\Seeders\AuthoritySeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Support\BuildsAdmissionSets;
 use Tests\TestCase;
 
 abstract class AssessmentCase extends TestCase
 {
+    use BuildsAdmissionSets;
     use RefreshDatabase;
 
     protected Offering $offering;
 
     protected Enrolment $member;
+
+    protected EntryCohort $set;
 
     protected User $marker;
 
@@ -51,12 +58,25 @@ abstract class AssessmentCase extends TestCase
             'role' => 'examination_officer',
             'scope' => 'institution',
         ])->assertSuccessful();
+        $this->set = $this->admissionSet('2026', '2026 intake');
+        $this->placeInSet($this->member, $this->set, $this->officer);
+        app(GradeBoundaryScale::class)->save($this->officer, $this->set, ComponentPresets::boundaries());
         $this->desk = "/courses/{$this->offering->id}/assessments";
     }
 
     protected function as(User $user): static
     {
         return $this->actingAs($user)->withSession(['security.mfa_user' => $user->id]);
+    }
+
+    /** @return array{components: list<array<string, mixed>>} */
+    protected function components(): array
+    {
+        return ['components' => [[
+            'key' => 'exam',
+            'weight' => '100',
+            'items' => [['title' => 'Final', 'maximum' => '40']],
+        ]]];
     }
 
     protected function setupItems(array $kinds): void

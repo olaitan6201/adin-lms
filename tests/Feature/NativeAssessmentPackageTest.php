@@ -13,6 +13,7 @@ use App\Models\ExaminationAttempt;
 use App\Models\ExamSlot;
 use App\Models\Grade;
 use App\Models\Gradebook;
+use App\Models\GradeBoundary;
 use App\Models\LearningMaterial;
 use App\Models\Lecturer;
 use App\Models\MaterialVersion;
@@ -21,6 +22,7 @@ use App\Models\Offering;
 use App\Models\QuestionBank;
 use App\Models\TeachingAllocation;
 use App\Services\Assessment\BuildExamination;
+use App\Services\Assessment\DeskPoints;
 use App\Services\Learning\PrivateUpload;
 use Dompdf\Dompdf;
 use Illuminate\Http\UploadedFile;
@@ -111,6 +113,14 @@ class NativeAssessmentPackageTest extends AssessmentCase
         $this->authorizeTarget($target);
         $this->postJson("/operations/courses/$target->id/import", ['package' => $package])->assertCreated()->assertJsonPath('imported', 4);
         $book = Gradebook::where('offering_id', $target->id)->sole();
+        $this->assertEquals(
+            ['A' => '5', 'B' => '4', 'C' => '3', 'D' => '2', 'E' => '1', 'F' => '0'],
+            GradeBoundary::where('policy_id', $book->policy_id)->get()
+                ->mapWithKeys(fn (GradeBoundary $band): array => [
+                    $band->grade => DeskPoints::show($band->points === null ? null : (string) $band->points),
+                ])
+                ->all(),
+        );
         $item = AssessmentItem::where('gradebook_id', $book->id)->where('kind', 'assignment')->sole();
         $this->assertSame($target->id, $item->module->offering_id);
         $original = AssessmentItem::where('kind', 'assignment')->whereKeyNot($item->id)->sole();

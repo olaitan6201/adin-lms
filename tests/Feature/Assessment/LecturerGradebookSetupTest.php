@@ -18,7 +18,7 @@ class LecturerGradebookSetupTest extends AssessmentCase
 
     public function test_the_lecturers_component_setup_becomes_the_gradebook_policy(): void
     {
-        $this->as($this->marker)->post($this->desk, $this->components())->assertSessionHasNoErrors()->assertRedirect();
+        $this->as($this->marker)->post($this->desk, $this->fullSetup())->assertSessionHasNoErrors()->assertRedirect();
 
         $book = Gradebook::firstOrFail();
         $this->assertSame(5, AssessmentComponent::where('gradebook_id', $book->id)->count());
@@ -79,7 +79,7 @@ class LecturerGradebookSetupTest extends AssessmentCase
     public function test_incomplete_or_unknown_component_setups_are_rejected(): void
     {
         $cases = [
-            'total' => array_slice($this->components()['components'], 0, 1),
+            'total' => array_slice($this->fullSetup()['components'], 0, 1),
             'unknown key' => [['key' => 'quiz', 'weight' => '100', 'items' => [['title' => 'Quiz 1', 'maximum' => '10']]]],
             'empty items' => [['key' => 'exam', 'weight' => '100', 'items' => []]],
             'duplicate title' => [[
@@ -94,7 +94,7 @@ class LecturerGradebookSetupTest extends AssessmentCase
             $this->assertSame(0, Gradebook::count(), $name);
         }
 
-        $this->as($this->marker)->post($this->desk, $this->components() + [
+        $this->as($this->marker)->post($this->desk, $this->fullSetup() + [
             'rounding' => 'half_up',
             'boundaries' => [['minimum' => '0', 'grade' => 'F']],
             'items' => [['title' => 'Manual mark', 'kind' => 'manual', 'weight' => '100', 'maximum' => '10']],
@@ -104,14 +104,14 @@ class LecturerGradebookSetupTest extends AssessmentCase
 
     public function test_the_lecturer_cannot_replace_an_activated_gradebook(): void
     {
-        $this->as($this->marker)->post($this->desk, $this->components())->assertSessionHasNoErrors();
-        $this->as($this->marker)->post($this->desk, $this->components())->assertForbidden();
+        $this->as($this->marker)->post($this->desk, $this->fullSetup())->assertSessionHasNoErrors();
+        $this->as($this->marker)->post($this->desk, $this->fullSetup())->assertForbidden();
         $this->assertSame(5, AssessmentComponent::count());
     }
 
     public function test_an_amendment_cannot_move_a_component_items_weight_or_maximum(): void
     {
-        $this->as($this->marker)->post($this->desk, $this->components())->assertSessionHasNoErrors();
+        $this->as($this->marker)->post($this->desk, $this->fullSetup())->assertSessionHasNoErrors();
         $items = AssessmentItem::orderBy('id')->get()->map(fn (AssessmentItem $item): array => [
             'id' => $item->id,
             'title' => $item->title,
@@ -143,7 +143,7 @@ class LecturerGradebookSetupTest extends AssessmentCase
         );
         $this->assertSame("/courses/{$offering}/assessments", $before['routes']['activate']);
 
-        $this->as($this->marker)->post($this->desk, $this->components())->assertSessionHasNoErrors();
+        $this->as($this->marker)->post($this->desk, $this->fullSetup())->assertSessionHasNoErrors();
         $after = $this->as($this->marker)->get("/lecturer/gradebook/{$offering}")->assertOk()->inertiaProps();
         $this->assertNull($after['setup']);
         $this->assertNull($after['routes']['activate']);
@@ -151,7 +151,7 @@ class LecturerGradebookSetupTest extends AssessmentCase
     }
 
     /** @return array{components: list<array<string, mixed>>} */
-    private function components(): array
+    private function fullSetup(): array
     {
         return ['components' => [
             ['key' => 'assignment', 'weight' => '20', 'items' => array_map(

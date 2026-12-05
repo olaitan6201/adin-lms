@@ -16,6 +16,8 @@ class AssignmentRubricGroupTest extends ScoredAssignmentCase
         $group = StudyGroup::forceCreate(['offering_id' => $this->offering->id, 'name' => 'Evidence team']);
         $other = Enrolment::factory()->create(['offering_id' => $this->offering->id]);
         $outsider = Enrolment::factory()->create(['offering_id' => $this->offering->id]);
+        $this->placeInSet($other, $this->set, $this->officer);
+        $this->placeInSet($outsider, $this->set, $this->officer);
         foreach ([$this->member, $other] as $recipient) {
             GroupMember::forceCreate(['group_id' => $group->id, 'enrolment_id' => $recipient->id]);
         }

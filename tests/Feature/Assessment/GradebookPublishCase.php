@@ -31,6 +31,7 @@ abstract class GradebookPublishCase extends AssessmentCase
             'offering_id' => $this->offering->id,
             'student_id' => Student::factory()->create(),
         ]);
+        $this->placeInSet($enrolment, $this->set, $this->officer);
         $this->as($this->marker)->post($this->scorePath(), [
             'enrolment' => $enrolment->id, 'points' => '7', 'reason' => 'Verified answer',
         ])->assertRedirect();

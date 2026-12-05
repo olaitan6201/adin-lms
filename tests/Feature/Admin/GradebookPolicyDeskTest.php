@@ -25,7 +25,7 @@ class GradebookPolicyDeskTest extends AssessmentCase
                 ->component('Admin/Gradebook')
                 ->where('policy.configuration.id', $policyId)
                 ->where('policy.configuration.rounding', 'half_up')
-                ->where('policy.configuration.boundaries.0.minimum', '75')
+                ->where('policy.configuration.boundaries.0.minimum', '70')
                 ->where('policy.configuration.boundaries.0.grade', 'A')
                 ->has('policy.configuration.items', 1)
                 ->where('policy.configuration.items.0.id', $item->id)

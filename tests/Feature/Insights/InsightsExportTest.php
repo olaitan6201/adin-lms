@@ -6,15 +6,18 @@ use App\Models\AssessmentItem;
 use App\Models\Grade;
 use App\Models\Module;
 use App\Models\Offering;
+use App\Services\Assessment\GradeBoundaryScale;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use Symfony\Component\Process\Process;
+use Tests\Support\BuildsAdmissionSets;
 
 final class InsightsExportTest extends InsightCase
 {
     use AssessmentFixture;
+    use BuildsAdmissionSets;
 
     public function test_exam_window_matches_new_york_preview_in_utc_on_report_and_downloads(): void
     {
@@ -45,6 +48,11 @@ final class InsightsExportTest extends InsightCase
         ])->assertSessionHasNoErrors()->assertRedirect();
         $officer = $this->loginAs('officer');
         $this->artisan('authority:grant', ['user' => $officer->id, 'role' => 'examination_officer', 'scope' => 'institution'])->assertSuccessful();
+        $set = $this->admissionSet('2026', '2026 intake');
+        foreach ($course->enrolments()->get() as $enrolment) {
+            $this->placeInSet($enrolment, $set, $officer);
+        }
+        app(GradeBoundaryScale::class)->save($officer, $set, [['minimum' => 0, 'grade' => 'RESULT-MERIT']]);
         $this->post("/courses/$course->id/assessments", ['rounding' => 'half_up',
             'items' => [['kind' => 'manual', 'title' => 'Portfolio', 'weight' => 100, 'maximum' => 10]],
             'boundaries' => [['minimum' => 0, 'grade' => 'RESULT-MERIT']],

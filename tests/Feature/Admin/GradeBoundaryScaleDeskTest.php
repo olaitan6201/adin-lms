@@ -10,19 +10,20 @@ use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Feature\Assessment\AssessmentCase;
 
 /**
- * The examination officer's institution scale: the page that reads it, the immutable versions
- * every save creates, and the refusals that keep a malformed scale out of storage.
+ * The examination officer's per-set scale: the page that selects a set, the immutable versions
+ * every save creates for that set, and the refusals that keep a malformed scale out of storage.
  */
 final class GradeBoundaryScaleDeskTest extends AssessmentCase
 {
-    public function test_the_officer_reads_the_default_scale_and_the_editor_payload(): void
+    public function test_the_officer_reads_a_sets_scale_and_the_editor_payload(): void
     {
         $this->as($this->officer)->get('/admin/grade-boundaries')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Admin/GradeBoundaries')
                 ->where('endpoint', '/admin/grade-boundaries')
-                ->where('version', null)
+                ->where('selected', $this->set->id)
+                ->where('version', 1)
                 ->has('boundaries', 6)
                 ->where('boundaries.0.minimum', '70')
                 ->where('boundaries.0.grade', 'A')
@@ -31,9 +32,23 @@ final class GradeBoundaryScaleDeskTest extends AssessmentCase
                 ->where('bands.0.points', '5'));
     }
 
+    public function test_a_set_without_a_saved_scale_opens_the_preset_draft(): void
+    {
+        $fresh = $this->admissionSet('2027', '2027 intake');
+
+        $this->as($this->officer)->get('/admin/grade-boundaries?set='.$fresh->id)
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('selected', $fresh->id)
+                ->where('version', null)
+                ->has('boundaries', 6));
+    }
+
     public function test_a_scale_version_saved_before_points_existed_keeps_its_positional_points(): void
     {
+        $set = $this->admissionSet('2024', '2024 intake');
         GradeScaleVersion::forceCreate([
+            'entry_cohort_id' => $set->id,
             'version' => 1,
             'boundaries' => [
                 ['minimum' => '70', 'grade' => 'A'],
@@ -42,7 +57,7 @@ final class GradeBoundaryScaleDeskTest extends AssessmentCase
             'created_by' => $this->officer->id,
         ]);
 
-        $this->as($this->officer)->get('/admin/grade-boundaries')
+        $this->as($this->officer)->get('/admin/grade-boundaries?set='.$set->id)
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->where('version', 1)
@@ -55,24 +70,27 @@ final class GradeBoundaryScaleDeskTest extends AssessmentCase
     {
         $this->as($this->marker)->get('/admin/grade-boundaries')->assertForbidden();
         $this->as($this->marker)->put('/admin/grade-boundaries', [
+            'set' => $this->set->id,
             'boundaries' => [['minimum' => '0', 'grade' => 'F', 'points' => '0']],
         ])->assertForbidden();
 
-        $this->assertSame(0, GradeScaleVersion::count());
+        $this->assertSame(1, GradeScaleVersion::count());
     }
 
-    public function test_saving_creates_the_first_version_highest_first_and_audits_the_change(): void
+    public function test_saving_creates_the_first_version_for_a_set_highest_first_and_audits_the_change(): void
     {
-        $this->as($this->officer)->put('/admin/grade-boundaries', ['boundaries' => [
+        $set = $this->admissionSet('2028', '2028 intake');
+
+        $this->as($this->officer)->put('/admin/grade-boundaries', ['set' => $set->id, 'boundaries' => [
             ['minimum' => '0', 'grade' => 'F', 'points' => '0'],
             ['minimum' => '80', 'grade' => 'A', 'points' => '5'],
             ['minimum' => '65', 'grade' => 'B', 'points' => '3'],
         ]])
-            ->assertRedirect('/admin/grade-boundaries')
-            ->assertSessionHas('grade_scale_receipt', 'Grade boundaries saved as version 1.')
+            ->assertRedirect('/admin/grade-boundaries?set='.$set->id)
+            ->assertSessionHas('grade_scale_receipt', 'Grade boundaries for 2028 intake saved as version 1.')
             ->assertSessionHasNoErrors();
 
-        $saved = GradeScaleVersion::sole();
+        $saved = GradeScaleVersion::where('entry_cohort_id', $set->id)->sole();
         $this->assertSame(1, $saved->version);
         $this->assertNull($saved->supersedes_id);
         $this->assertSame($this->officer->id, $saved->created_by);
@@ -80,9 +98,10 @@ final class GradeBoundaryScaleDeskTest extends AssessmentCase
         $this->assertSame(['80', '65', '0'], array_column($saved->boundaries, 'minimum'));
         $this->assertSame(['5', '3', '0'], array_column($saved->boundaries, 'points'));
 
-        $audit = AuditLog::where('action', GradeScaleAction::Saved->value)->sole();
+        $audit = AuditLog::where('action', GradeScaleAction::Saved->value)->latest('id')->firstOrFail();
         $this->assertSame($this->officer->id, $audit->actor_id);
         $this->assertSame(GradeBoundaryScale::AUDIT_SUBJECT, $audit->subject_key);
+        $this->assertSame($set->id, $audit->details['set']['id']);
         $this->assertSame(1, $audit->details['version']);
         $this->assertSame(['A', 'B', 'F'], array_column($audit->details['after'], 'grade'));
         $this->assertSame(['5', '3', '0'], array_column($audit->details['after'], 'points'));
@@ -90,21 +109,21 @@ final class GradeBoundaryScaleDeskTest extends AssessmentCase
 
     public function test_a_second_save_supersedes_the_first_without_rewriting_it(): void
     {
-        $this->as($this->officer)->put('/admin/grade-boundaries', ['boundaries' => [
+        $this->as($this->officer)->put('/admin/grade-boundaries', ['set' => $this->set->id, 'boundaries' => [
             ['minimum' => '0', 'grade' => 'F', 'points' => '0'],
             ['minimum' => '70', 'grade' => 'A', 'points' => '5'],
         ]])->assertSessionHasNoErrors();
 
-        $first = GradeScaleVersion::sole();
+        $first = GradeScaleVersion::where('version', 2)->sole();
 
-        $this->as($this->officer)->put('/admin/grade-boundaries', ['boundaries' => [
+        $this->as($this->officer)->put('/admin/grade-boundaries', ['set' => $this->set->id, 'boundaries' => [
             ['minimum' => '0', 'grade' => 'F', 'points' => '0'],
             ['minimum' => '75', 'grade' => 'A', 'points' => '4'],
         ]])
-            ->assertSessionHas('grade_scale_receipt', 'Grade boundaries saved as version 2.')
+            ->assertSessionHas('grade_scale_receipt', 'Grade boundaries for 2026 intake saved as version 3.')
             ->assertSessionHasNoErrors();
 
-        $second = GradeScaleVersion::where('version', 2)->sole();
+        $second = GradeScaleVersion::where('version', 3)->sole();
         $this->assertSame($first->id, $second->supersedes_id);
         $this->assertSame(['75', '0'], array_column($second->boundaries, 'minimum'));
 
@@ -115,6 +134,7 @@ final class GradeBoundaryScaleDeskTest extends AssessmentCase
 
     public function test_a_malformed_scale_is_refused_without_storing_a_version(): void
     {
+        $set = $this->admissionSet('2029', '2029 intake');
         $cases = [
             'no zero' => [['minimum' => '40', 'grade' => 'E', 'points' => '1']],
             'duplicate minimum' => [
@@ -139,9 +159,18 @@ final class GradeBoundaryScaleDeskTest extends AssessmentCase
         ];
 
         foreach ($cases as $name => $boundaries) {
-            $this->as($this->officer)->put('/admin/grade-boundaries', ['boundaries' => $boundaries])
+            $this->as($this->officer)->put('/admin/grade-boundaries', ['set' => $set->id, 'boundaries' => $boundaries])
                 ->assertSessionHasErrors();
-            $this->assertSame(0, GradeScaleVersion::count(), $name);
+            $this->assertSame(0, GradeScaleVersion::where('entry_cohort_id', $set->id)->count(), $name);
         }
+    }
+
+    public function test_a_save_without_a_set_is_refused(): void
+    {
+        $this->as($this->officer)->put('/admin/grade-boundaries', [
+            'boundaries' => [['minimum' => '0', 'grade' => 'F', 'points' => '0']],
+        ])->assertSessionHasErrors('set');
+
+        $this->assertSame(1, GradeScaleVersion::count());
     }
 }

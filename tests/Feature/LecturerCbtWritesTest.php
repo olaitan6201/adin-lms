@@ -15,32 +15,41 @@ class LecturerCbtWritesTest extends AssessmentCase
 {
     use BuildsCbtDesk;
 
-    public function test_a_lecturer_without_the_examination_permission_writes_nothing(): void
+    public function test_a_lecturer_authors_a_bank_and_schedules_the_sitting_without_the_permission(): void
     {
-        $version = $this->authorQuestion();
-        $item = $this->examItem();
-
         $this->as($this->marker)->post('/lecturer/cbt/questions', [
             'course' => $this->offering->curriculumCourse->course_id,
-            'topic' => 'Basics',
+            'topic' => 'Lecturer basics',
             'kind' => 'mcq',
             'prompt' => 'Choose the safer answer',
             'options' => "Unsafe\nSafer",
             'accepted' => 'Safer',
-        ])->assertForbidden();
-        $this->as($this->marker)->put("/lecturer/cbt/questions/{$version->question_id}", [
-            'topic' => 'Basics',
+        ])->assertSessionHasNoErrors()->assertRedirect('/lecturer/cbt');
+
+        $authored = QuestionVersion::sole();
+        $this->assertSame($this->offering->curriculumCourse->course_id, $authored->question->bank->course_id);
+
+        $this->as($this->marker)->put("/lecturer/cbt/questions/{$authored->question_id}", [
+            'topic' => 'Lecturer basics',
             'kind' => 'mcq',
-            'prompt' => 'Rewritten by nobody',
+            'prompt' => 'Choose the safer answer, revised',
             'options' => "Unsafe\nSafer",
             'accepted' => 'Safer',
-        ])->assertForbidden();
-        $this->as($this->marker)->post('/lecturer/cbt/examinations', $this->sitting($item->id, $version->id))
-            ->assertForbidden();
+        ])->assertSessionHasNoErrors()->assertRedirect('/lecturer/cbt');
+        $revised = QuestionVersion::where('prompt', 'Choose the safer answer, revised')->sole();
+        $this->assertSame(2, QuestionVersion::where('question_id', $authored->question_id)->count());
+        $this->assertSame(2, $revised->revision);
 
-        $this->assertSame(1, QuestionVersion::count());
-        $this->assertSame(0, Examination::count());
-        $this->assertSame('Original prompt', $version->fresh()->prompt);
+        $item = $this->examItem();
+        $this->as($this->marker)->post('/lecturer/cbt/examinations', $this->sitting($item->id, $revised->id))
+            ->assertSessionHasNoErrors()
+            ->assertRedirect('/lecturer/cbt');
+
+        $this->assertSame(1, Examination::count());
+        $this->assertSame(
+            'examinations:'.Examination::sole()->id,
+            AuditLog::where('action', 'examination.scheduled')->sole()->subject_key,
+        );
     }
 
     public function test_an_officer_lecturer_authors_a_bank_and_schedules_the_sitting_themself(): void

@@ -29,9 +29,9 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * The lecturer CBT desk: the admin desk's reads narrowed to the courses and offerings this lecturer is
- * allocated to. A record outside that scope is refused, and a question's accepted answers are only ever
- * handed to a lecturer who holds the examination permission.
+ * The lecturer CBT desk: the admin desk's reads and writes narrowed to the courses and offerings this
+ * lecturer is allocated to. A record outside that scope is refused, and an officer-restricted bank stays
+ * closed to a lecturer without the examination permission.
  */
 final class CbtDeskController extends Controller
 {
@@ -74,14 +74,19 @@ final class CbtDeskController extends Controller
         return response()->json($page->blueprint($item))->header('Cache-Control', 'private, no-store');
     }
 
+    /**
+     * A bank on a taught course, with its marking key: the reader is the author of those questions, so
+     * the desk has to show what it will save back. Officer-restricted banks stay closed without the
+     * examination permission.
+     */
     public function bank(Request $request, QuestionBank $bank, CbtBankRows $rows): JsonResponse
     {
         abort_unless($this->scope->teachesBank($request->user(), $bank), 404);
-        $officer = $this->access->examOfficer($request->user());
-        abort_if(! $officer && $bank->access === QuestionBankAccess::Restricted, 403);
+        $restricted = $bank->access === QuestionBankAccess::Restricted;
+        abort_if($restricted && ! $this->access->examOfficer($request->user()), 403);
 
         return response()
-            ->json($rows->detail($bank, $officer ? 'lecturer.cbt.questions.update' : null))
+            ->json($rows->detail($bank, 'lecturer.cbt.questions.update'))
             ->header('Cache-Control', 'private, no-store');
     }
 
@@ -93,7 +98,7 @@ final class CbtDeskController extends Controller
         abort_unless($this->scope->teachesSitting($request->user(), $examination), 404);
 
         return response()
-            ->json($view->read($examination, $this->access->examOfficer($request->user())))
+            ->json($view->read($examination))
             ->header('Cache-Control', 'private, no-store');
     }
 

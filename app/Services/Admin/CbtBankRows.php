@@ -47,11 +47,11 @@ final class CbtBankRows
     }
 
     /**
-     * A null update route withholds the marking key and the revision route from a reader who may not edit.
+     * The questions of one bank, each with the values a desk would save back to its update route.
      *
      * @return array<string, mixed>
      */
-    public function detail(QuestionBank $bank, ?string $updateRoute = 'admin.cbt.questions.update'): array
+    public function detail(QuestionBank $bank, string $updateRoute): array
     {
         $bank->loadMissing('course:id,code');
         $versions = $this->latestVersions([$bank->id])->get($bank->id, collect());
@@ -71,17 +71,8 @@ final class CbtBankRows
     }
 
     /** @return array<string, mixed> */
-    private function question(QuestionVersion $version, QuestionBank $bank, ?string $updateRoute): array
+    private function question(QuestionVersion $version, QuestionBank $bank, string $updateRoute): array
     {
-        if ($updateRoute === null) {
-            return [
-                'id' => $version->question_id,
-                'revision' => $version->revision,
-                'kind' => $version->kind->value,
-                'prompt' => $version->prompt,
-            ];
-        }
-
         return [
             'id' => $version->question_id,
             'revision' => $version->revision,

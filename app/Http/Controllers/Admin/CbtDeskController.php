@@ -51,7 +51,8 @@ final class CbtDeskController
 
     public function bank(QuestionBank $bank, CbtBankRows $rows): JsonResponse
     {
-        return response()->json($rows->detail($bank))->header('Cache-Control', 'private, no-store');
+        return response()->json($rows->detail($bank, 'admin.cbt.questions.update'))
+            ->header('Cache-Control', 'private, no-store');
     }
 
     public function examination(Examination $examination, CbtExaminationView $view): JsonResponse

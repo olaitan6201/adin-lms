@@ -12,7 +12,8 @@ use App\Services\Admin\CbtIntegrityLog;
 
 /**
  * The lecturer CBT desk: the shared bank, sitting and integrity reads narrowed to the courses and
- * offerings this lecturer teaches. Authoring and scheduling stay behind the examination permission.
+ * offerings this lecturer teaches. Authoring and scheduling follow that same taught scope; only an
+ * officer-restricted bank stays behind the examination permission.
  */
 final class LecturerCbtDesk
 {
@@ -28,11 +29,13 @@ final class LecturerCbtDesk
     public function read(User $user): array
     {
         $officer = $this->access->examOfficer($user);
+        $courseIds = $this->scope->courseIds($user);
+        $offeringIds = $this->scope->offeringIds($user);
         $banks = array_map(
             fn (array $row): array => $this->openable($row, $officer),
-            $this->banks->rows($this->scope->courseIds($user), 'lecturer.cbt.banks.show'),
+            $this->banks->rows($courseIds, 'lecturer.cbt.banks.show'),
         );
-        $exams = $this->exams->rows($this->scope->offeringIds($user), 'lecturer.cbt.examinations.show');
+        $exams = $this->exams->rows($offeringIds, 'lecturer.cbt.examinations.show');
 
         return [
             'banks' => array_values($banks),
@@ -44,7 +47,7 @@ final class LecturerCbtDesk
                 'accommodations' => array_sum(array_column($exams, 'accommodations')),
             ],
             'capabilities' => [
-                'author' => $officer,
+                'author' => $offeringIds !== [],
             ],
             'defaults' => CbtDeskDefaults::read(),
             'routes' => [

@@ -3,17 +3,16 @@
 namespace App\Http\Requests\Lecturer;
 
 use App\Http\Requests\Assessment\DeskScheduleRequest;
-use App\Policies\AssessmentItemPolicy;
 
 /**
- * Scheduling a sitting from the lecturer desk. Releasing and configuring results stays with the
- * examination permission; the controller confirms the item belongs to an offering this lecturer teaches.
+ * Scheduling a sitting from the lecturer desk. The lecturer profile is the only gate here; the controller
+ * confirms the item belongs to an offering this lecturer teaches, which is the same ownership the
+ * examination office acts under for that offering.
  */
 final class StoreLecturerExaminationRequest extends DeskScheduleRequest
 {
     public function authorize(): bool
     {
-        return $this->user()?->lecturer !== null
-            && app(AssessmentItemPolicy::class)->examOfficer($this->user());
+        return $this->user()?->lecturer !== null;
     }
 }

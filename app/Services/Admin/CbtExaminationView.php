@@ -19,12 +19,12 @@ use Illuminate\Support\Collection;
 final class CbtExaminationView
 {
     /**
-     * A sitting's blueprint, attempt papers and access settings for the desk drawer. Question text is
-     * handed to readers who may edit the bank; everyone else sees the slot's shape without its stem.
+     * A sitting's blueprint, attempt papers and access settings for the desk drawer. Every reader of this
+     * view owns the paper, so the slots carry their question text.
      *
      * @return array<string, mixed>
      */
-    public function read(Examination $exam, bool $stems = true): array
+    public function read(Examination $exam): array
     {
         $exam->load(['item:id,title,maximum_score,gradebook_id', 'item.gradebook.offering.curriculumCourse.course:id,code']);
         $offering = $exam->item->gradebook->offering;
@@ -58,7 +58,7 @@ final class CbtExaminationView
             'candidates' => Enrolment::where('offering_id', $offering->id)->where('status', EnrolmentStatus::Registered->value)->count(),
             'accommodations' => $exam->accommodations()->count(),
             'sections' => $this->sections($slots),
-            'slots' => $slots->map(fn (ExamSlot $slot): array => $this->slot($slot, $stems))->all(),
+            'slots' => $slots->map(fn (ExamSlot $slot): array => $this->slot($slot))->all(),
             'attempts' => $exam->attempts()
                 ->with([
                     'enrolment.student:id,user_id,matric_number,source_name',
@@ -106,25 +106,16 @@ final class CbtExaminationView
     }
 
     /** @return array<string, mixed> */
-    private function slot(ExamSlot $slot, bool $stems): array
+    private function slot(ExamSlot $slot): array
     {
         return [
             'id' => $slot->id,
             'kind' => $slot->fixed_version_id ? 'Fixed question' : 'Random draw',
             'question' => $slot->fixed_version_id
-                ? $this->stem($slot, $stems)
+                ? (string) $slot->fixedVersion?->prompt
                 : 'Draw from '.($slot->drawFromBank?->topic ?? 'a removed bank'),
             'points' => DeskPoints::show((string) $slot->points),
         ];
-    }
-
-    private function stem(ExamSlot $slot, bool $stems): string
-    {
-        if (! $stems) {
-            return 'Fixed question · revision '.$slot->fixedVersion?->revision;
-        }
-
-        return (string) $slot->fixedVersion?->prompt;
     }
 
     /** @return array<string, mixed> */

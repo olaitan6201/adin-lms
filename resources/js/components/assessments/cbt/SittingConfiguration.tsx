@@ -3,8 +3,8 @@ import { Details } from '../RecordDetails';
 import type { CbtExamDetail } from '@/types/assessments/cbtDesk';
 
 /**
- * How the sitting runs, read from the record the desk was built on. A lecturer who holds the examinations
- * permission changes these on the sitting's own controls page, which is where the writes are audited.
+ * How the sitting runs, read from the record the desk was built on. The lecturer who teaches the offering
+ * changes these on the sitting's own controls page, which is where the writes are audited.
  */
 export function SittingConfiguration({ blueprint }: { blueprint: CbtExamDetail }) {
     return (

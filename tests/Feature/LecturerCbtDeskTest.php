@@ -41,14 +41,14 @@ class LecturerCbtDeskTest extends AssessmentCase
                 ->where('counts.banks', 1)
                 ->where('counts.exams', 1)
                 ->where('counts.accommodations', 0)
-                ->where('capabilities.author', false)
+                ->where('capabilities.author', true)
                 ->has('courses', 1)
                 ->where('courses.0.value', $this->offering->curriculumCourse->course_id)
                 ->where('routes.page', '/lecturer/cbt')
                 ->where('routes.examinations', '/lecturer/cbt/examinations'));
     }
 
-    public function test_an_open_bank_keeps_its_marking_key_from_a_lecturer_without_the_permission(): void
+    public function test_a_taught_bank_hands_its_marking_key_to_the_lecturer_who_authors_it(): void
     {
         $version = $this->authorQuestion();
         $bankId = $version->question->bank_id;
@@ -57,8 +57,8 @@ class LecturerCbtDeskTest extends AssessmentCase
             ->assertOk()
             ->assertJsonPath('topic', 'Basics')
             ->assertJsonPath('questions.0.prompt', 'Original prompt')
-            ->assertJsonMissingPath('questions.0.values')
-            ->assertJsonMissingPath('questions.0.update');
+            ->assertJsonPath('questions.0.values.accepted', 'Safe')
+            ->assertJsonPath('questions.0.update', "/lecturer/cbt/questions/{$version->question_id}");
     }
 
     public function test_a_restricted_bank_is_closed_until_the_lecturer_holds_the_examination_permission(): void
@@ -70,6 +70,7 @@ class LecturerCbtDeskTest extends AssessmentCase
         $this->as($this->marker)->get('/lecturer/cbt')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
+                ->where('capabilities.author', true)
                 ->has('banks', 1)
                 ->where('banks.0.access', 'restricted')
                 ->whereNull('banks.0.detail'));
@@ -88,21 +89,20 @@ class LecturerCbtDeskTest extends AssessmentCase
             ->assertJsonPath('questions.0.update', "/lecturer/cbt/questions/{$version->question_id}");
     }
 
-    public function test_a_sitting_shows_its_paper_without_stems_to_a_lecturer_who_may_not_edit(): void
+    public function test_a_taught_sitting_shows_its_paper_with_its_stems_and_a_sitting_elsewhere_does_not(): void
     {
         $this->authorQuestion();
         $exam = $this->scheduleThroughLecturer($this->examItem());
+        $outside = $this->outsideTheDesk();
 
         $this->as($this->marker)->getJson("/lecturer/cbt/examinations/{$exam->id}")
             ->assertOk()
             ->assertJsonPath('title', 'Mid-term')
             ->assertJsonPath('slots.0.kind', 'Fixed question')
-            ->assertJsonPath('slots.0.question', 'Fixed question · revision 1')
+            ->assertJsonPath('slots.0.question', 'Original prompt')
             ->assertJsonPath('sections.0.section', 'Basics')
             ->assertJsonPath('policy.Observe visibility', false);
 
-        $this->as($this->officerLecturer())->getJson("/lecturer/cbt/examinations/{$exam->id}")
-            ->assertOk()
-            ->assertJsonPath('slots.0.question', 'Original prompt');
+        $this->as($this->marker)->getJson("/lecturer/cbt/examinations/{$outside->exam->id}")->assertNotFound();
     }
 }

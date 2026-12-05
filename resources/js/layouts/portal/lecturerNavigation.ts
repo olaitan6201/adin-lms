@@ -6,6 +6,7 @@ import {
     ChartNoAxesCombined,
     ClipboardList,
     LayoutDashboard,
+    Timer,
     Video,
 } from 'lucide-react';
 
@@ -21,6 +22,7 @@ export function lecturerNavigationGroups(
     dashboardHref: string,
     coursesHref: string | undefined,
     assignments: PickerDestination | undefined,
+    cbt: PickerDestination | undefined,
     classroom: PickerDestination | undefined,
     attendance: PickerDestination | undefined,
     gradebook: PickerDestination | undefined,
@@ -49,6 +51,9 @@ export function lecturerNavigationGroups(
             links: [
                 ...(assignments
                     ? [{ label: 'Assignments and marking', href: assignments.href, picker: assignments.picker, Icon: ClipboardList }]
+                    : []),
+                ...(cbt
+                    ? [{ label: 'CBT examinations', href: cbt.href, Icon: Timer }]
                     : []),
                 ...(attendance
                     ? [{ label: 'Attendance', href: attendance.href, picker: attendance.picker, Icon: CalendarCheck }]

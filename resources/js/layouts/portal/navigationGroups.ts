@@ -107,6 +107,7 @@ export function navigationGroups(
             lecturerHome,
             supplied('/lecturer/courses'),
             academicLinks.find(link => link.href === '/lecturer/assignments'),
+            academicLinks.find(link => link.href === '/lecturer/cbt'),
             academicLinks.find(link => link.href === '/lecturer/classroom'),
             academicLinks.find(link => link.href === '/lecturer/attendance'),
             academicLinks.find(link => link.href === '/lecturer/gradebook'),

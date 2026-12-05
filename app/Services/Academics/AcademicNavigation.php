@@ -82,6 +82,7 @@ class AcademicNavigation
                     'clipboard', 'offering', 'lecturer.classroom.offerings',
                     $isLecturer, 'lecturer.assignments.pick',
                 ),
+                $this->link('CBT examinations', 'lecturer.cbt', $isLecturer),
                 $this->adminNavigation->pickerLink(
                     'Attendance',
                     'lecturer.attendance.show',

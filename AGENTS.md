@@ -17,6 +17,8 @@ If the user's intent is unresolved after checking the instructions and the
 repository, ask the user rather than making the product decision for them.
 `.agents/` is intentionally local: if the pack is missing, stop and request
 it rather than substituting another copy or claiming compliance.
+The pack's independent qualification stage is **disabled** by the owner
+override in item 3 below; read that item before selecting any QA role.
 
 1. **At intake, before any edits:** select the smallest sufficient adaptive
    workflow mode. Map acceptance criteria to observable outcomes and select
@@ -31,24 +33,24 @@ it rather than substituting another copy or claiming compliance.
    keep one implementation owner per scope. Apply specialist guidance when the
    work is done, not as a final QA substitute. Record role IDs, invocation IDs,
    stages, boundaries, owners, decisions, evidence and blockers in `.agent-work/`.
-3. **Before handover:** invoke a separate `senior-qa-engineer` who did not
-   author the candidate for independent, evidence-backed qualification. Use the
-   `design-principles` MCP together with the required local pack; apply
-   `references/qa/qualification-protocol.md` and
-   `references/qualification/enterprise-qualification.md`. Inventory the exact
-   final candidate across staged, unstaged and untracked changes, distinguishing
-   task changes from unrelated work. Check each [Engineering Bar](#engineering-bars)
-   against every local task change, inspecting whole affected files, controllers
-   and contracts, not only edited lines. Record evidence or a specific
-   not-applicable reason for each bar, and verify real workflows and failure
-   cases at the required boundaries. If candidate bytes change, re-review the
-   changes and rerun affected checks before qualifying the new candidate.
-   Self-review or generic final QA does not replace independent qualification or
-   an applicable specialist. A confirmed mandatory failure is **NOT QUALIFIED**;
-   otherwise a missing required actor or blocked, missing or unverified required
-   check is **INCONCLUSIVE**, not a pass or N/A. Report only the evidence-backed
-   verdict for the assessed scope; passing tests, compiling or finishing a sprint
-   is not acceptance of a complete product.
+3. **Never run the formal QA qualification audit unless the owner specifically
+   asks for it — owner override, 2026-12-05.**
+   Do not invoke a `senior-qa-engineer`, do not dispatch any independent
+   qualification or review pass, and do not select QA roles when delegating
+   work, at any stage, before or after a commit. This overrides
+   `references/qa/qualification-protocol.md`,
+   `references/qualification/enterprise-qualification.md` and every pack
+   requirement for a handover verdict. Do not produce three-valued
+   qualification verdicts or qualification reports in `.agent-work/`.
+   Instead, verify the change yourself with only the targeted checks it needs:
+   the focused PHPUnit files, `vendor/bin/pint --test`, `npm run typecheck`,
+   `npm run build` for a cross-stack change, and the delivered screen in the
+   browser. Check each [Engineering Bar](#engineering-bars) against the local
+   task changes, inspecting whole affected files, controllers and contracts,
+   not only edited lines. State plainly which checks ran and which did not.
+   Passing tests, compiling or finishing a sprint is not a claim that the
+   product is complete. Only an explicit owner request for QA in the current
+   conversation authorises one round.
 
 ## Frontend boundaries
 

@@ -85,12 +85,27 @@ class AdminDeskRoutesTest extends TestCase
         $this->get($path)->assertInertia(fn (AssertableInertia $page) => $page->component($component));
     }
 
-    #[DataProvider('assessmentPaths')]
-    public function test_institution_administrator_is_denied_the_assessment_desks(string $path): void
+    #[DataProvider('assessments')]
+    public function test_institution_administrator_reaches_each_assessment_desk(string $path, string $component): void
     {
         $this->academicUser('institutional_admin');
 
-        $this->get($path)->assertForbidden();
+        $this->get($path)->assertInertia(fn (AssertableInertia $page) => $page->component($component));
+    }
+
+    public function test_institution_administrator_inherits_the_grade_boundary_desk(): void
+    {
+        $this->academicUser('institutional_admin');
+
+        $this->get('/admin/grade-boundaries')->assertInertia(fn (AssertableInertia $page) => $page->component('Admin/GradeBoundaries'));
+    }
+
+    public function test_institution_administrator_keeps_out_of_operations_and_privacy(): void
+    {
+        $this->academicUser('institutional_admin');
+
+        $this->get('/operations')->assertForbidden();
+        $this->get('/operations/privacy')->assertForbidden();
     }
 
     public function test_curriculum_url_is_a_screen_rather_than_a_forward(): void

@@ -10,7 +10,7 @@ final class RoleCatalogue
     private const ADMIN_PERMISSIONS = [
         PermissionCode::RosterRead, PermissionCode::AccountsManage, PermissionCode::StaffManage,
         PermissionCode::AcademicsManage, PermissionCode::CurriculumEdit, PermissionCode::OfferingsManage,
-        PermissionCode::PortabilityManage,
+        PermissionCode::PortabilityManage, PermissionCode::ExaminationsManage,
     ];
 
     /** @return list<PermissionCode> */
@@ -19,7 +19,7 @@ final class RoleCatalogue
         return match ($role) {
             RoleCode::SuperAdmin => [...self::ADMIN_PERMISSIONS, PermissionCode::GrantsManage, PermissionCode::LoginEventsRead,
                 PermissionCode::CurriculumApprove, PermissionCode::OperationsManage, PermissionCode::PrivacyManage,
-                PermissionCode::ExaminationsManage, PermissionCode::ComplianceRead],
+                PermissionCode::ComplianceRead],
             RoleCode::InstitutionalAdmin => self::ADMIN_PERMISSIONS,
             RoleCode::IctAdmin => [PermissionCode::LoginEventsRead, PermissionCode::OperationsManage],
             RoleCode::Dean, RoleCode::HeadOfDepartment, RoleCode::Lecturer => [PermissionCode::RosterRead],

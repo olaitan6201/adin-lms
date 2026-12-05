@@ -2,6 +2,9 @@
 
 namespace Database\Seeders;
 
+use App\Models\Offering;
+use App\Services\Assessment\AdmissionSets;
+use App\Services\Assessment\GradeBoundaryScale;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -53,6 +56,7 @@ final class DemoAssessmentSeeder extends Seeder
                 'offering_id' => $offering->id, 'created_by' => $officer, 'name' => "{$title} policy",
                 'version' => 1, 'rounding_rule' => 'half_up',
             ]);
+            $this->pinSets($policy, $offering->id);
             $book = $this->insert('gradebooks', ['offering_id' => $offering->id, 'policy_id' => $policy]);
             $item = $this->insert('assessment_items', [
                 'gradebook_id' => $book, 'title' => $title, 'kind' => 'exam',
@@ -66,6 +70,43 @@ final class DemoAssessmentSeeder extends Seeder
         }
 
         return $created;
+    }
+
+    /**
+     * Pins the saved scale of every admission set in the roster onto the policy, so the prototype
+     * gradebooks read their bands through the same per-set boundary rows a real activation writes.
+     */
+    private function pinSets(string $policy, string $offeringId): void
+    {
+        $roster = app(AdmissionSets::class)->forOffering(Offering::findOrFail($offeringId));
+        $scale = app(GradeBoundaryScale::class);
+        $versions = [];
+
+        foreach ($roster['sets'] as $set) {
+            $snapshot = $scale->snapshot($set);
+            if ($snapshot['version'] === null) {
+                continue;
+            }
+
+            $versions[$set->id] = $snapshot['version'];
+            foreach ($snapshot['boundaries'] as $boundary) {
+                $this->insert('grade_boundaries', [
+                    'policy_id' => $policy,
+                    'entry_cohort_id' => $set->id,
+                    'minimum_percent' => $boundary['minimum'],
+                    'grade' => $boundary['grade'],
+                    'points' => $boundary['points'],
+                ]);
+            }
+        }
+
+        if ($versions !== []) {
+            DB::table('grading_policies')->where('id', $policy)->update([
+                'grade_scale_version' => reset($versions),
+                'scale_versions' => json_encode($versions, JSON_THROW_ON_ERROR),
+                'updated_at' => now(),
+            ]);
+        }
     }
 
     private function bank(string $course): void

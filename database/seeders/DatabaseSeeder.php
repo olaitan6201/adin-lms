@@ -31,6 +31,7 @@ class DatabaseSeeder extends Seeder
             $this->call(DemoArtsCurriculumSeeder::class);
             $this->call(DemoBusinessCurriculumSeeder::class);
             $this->call(DemoPeopleSeeder::class);
+            $this->call(DemoAdmissionSetSeeder::class);
             $this->call(DemoLeadershipSeeder::class);
             $this->call(DemoProgressSeeder::class);
             $this->call(DemoAssessmentSeeder::class);

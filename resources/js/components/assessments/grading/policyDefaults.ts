@@ -11,6 +11,15 @@ export type PolicyDefinition = {
     rounding: string;
     boundaries: PolicyBoundary[];
     items: PolicyItem[];
+    sets?: PolicySetBands[];
+};
+
+export type PolicySetBands = {
+    id: string;
+    code: string;
+    label: string;
+    version: number | null;
+    bands: { grade: string; minimum: string; points: string | null }[];
 };
 
 let nextItemKey = 0;

@@ -13,9 +13,11 @@ export type { PolicyDefinition } from './policyDefaults';
 type SetupBookProps = {
     url: string;
     policy?: PolicyDefinition;
+    /** False when the server pins the scale from each admission set and ignores posted rows. */
+    boundariesEditable?: boolean;
 };
 
-export function SetupBook({ url, policy }: SetupBookProps) {
+export function SetupBook({ url, policy, boundariesEditable = true }: SetupBookProps) {
     const [data, setData] = useState<PolicyDefinition>(() => (policy ? hydratePolicy(policy) : emptyPolicy()));
     const updateItem = (index: number, patch: Partial<PolicyItem>) => {
         setData((current) => ({
@@ -51,10 +53,12 @@ export function SetupBook({ url, policy }: SetupBookProps) {
                     <ValidatedTextarea required name="reason" maxLength={2000} />
                 </Label>
             )}
-            <PolicyBoundaries
-                boundaries={data.boundaries}
-                change={(boundaries) => setData((current) => ({ ...current, boundaries }))}
-            />
+            {boundariesEditable && (
+                <PolicyBoundaries
+                    boundaries={data.boundaries}
+                    change={(boundaries) => setData((current) => ({ ...current, boundaries }))}
+                />
+            )}
             {data.items.map((item, index) => (
                 <PolicyItemFields
                     key={item.id ?? item.clientKey ?? `new-${index}`}

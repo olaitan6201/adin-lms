@@ -24,6 +24,7 @@ export function GradebookPolicy({ policy, activate }: Props) {
                         key={policy.configuration.id}
                         url={activate}
                         policy={editorPolicy(policy)}
+                        boundariesEditable={policy.sets.length === 0}
                     />
                 </CourseDisclosure>
             )}
@@ -60,20 +61,46 @@ export function GradebookPolicy({ policy, activate }: Props) {
             </Card>
             <div className="grid gap-5 lg:grid-cols-2">
                 <Card title="Grade boundaries" bodyClassName="p-0">
-                    <ul className="divide-y divide-ink-100">
-                        {policy.boundaries.map((boundary) => (
-                            <li key={boundary.grade} className="flex items-center gap-3 px-5 py-3">
-                                <Badge tone="sky">{boundary.grade}</Badge>
-                                <span className="text-[13px] text-ink-600">
-                                    from {boundary.minimum} upwards
-                                </span>
-                            </li>
-                        ))}
-                    </ul>
+                    {policy.sets.length > 0 ? (
+                        <ul className="divide-y divide-ink-100">
+                            {policy.sets.map((set) => (
+                                <li key={set.id} className="px-5 py-4">
+                                    <p className="text-[13px] font-semibold text-ink-900">
+                                        {set.label}
+                                        {set.version !== null && (
+                                            <span className="ml-2 text-[11.5px] font-normal text-ink-400">
+                                                Scale v{set.version}
+                                            </span>
+                                        )}
+                                    </p>
+                                    <ul className="mt-2 space-y-1.5">
+                                        {set.bands.map((band) => (
+                                            <li key={`${set.id}-${band.grade}`} className="flex items-center gap-3">
+                                                <Badge tone="sky">{band.grade}</Badge>
+                                                <span className="text-[13px] text-ink-600">{band.range}</span>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </li>
+                            ))}
+                        </ul>
+                    ) : (
+                        <ul className="divide-y divide-ink-100">
+                            {policy.boundaries.map((boundary) => (
+                                <li key={boundary.grade} className="flex items-center gap-3 px-5 py-3">
+                                    <Badge tone="sky">{boundary.grade}</Badge>
+                                    <span className="text-[13px] text-ink-600">
+                                        from {boundary.minimum} upwards
+                                    </span>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
                     <div className="px-5 py-4">
                         <Note>
-                            Boundaries belong to the policy version shown above, so a released result can always be
-                            read against the scale that produced it.
+                            {policy.sets.length > 0
+                                ? 'Each learner is graded on the scale saved for their admission set, so everyone admitted together reads the same bands.'
+                                : 'Boundaries belong to the policy version shown above, so a released result can always be read against the scale that produced it.'}
                         </Note>
                     </div>
                 </Card>

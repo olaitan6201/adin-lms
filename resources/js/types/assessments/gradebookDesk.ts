@@ -56,6 +56,15 @@ export interface GradebookBoundary {
     minimum: string;
 }
 
+/** One admission set's bands, when the policy was activated against set scales. */
+export interface GradebookBoundarySet {
+    id: string;
+    code: string;
+    label: string;
+    version: number | null;
+    bands: { grade: string; range: string; points: string }[];
+}
+
 export interface GradebookPolicyLevel {
     label: string;
     points: string;
@@ -91,6 +100,8 @@ export interface GradebookPolicy {
     total: string;
     weights: GradebookWeight[];
     boundaries: GradebookBoundary[];
+    /** Non-empty when the policy is pinned to admission sets; the boundaries then read per set. */
+    sets: GradebookBoundarySet[];
     configuration: GradebookPolicyConfiguration;
 }
 

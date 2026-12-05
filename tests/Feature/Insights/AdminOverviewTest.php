@@ -90,8 +90,9 @@ final class AdminOverviewTest extends InsightCase
         $this->assertSame('2026-11', $overview['delivery']['periods'][11]);
         $this->assertCount(12, $overview['delivery']['values']);
         $this->assertContains('Database probe', array_column($overview['service']['metrics'], 'label'));
-        $this->assertFalse($overview['examinations']['available']);
-        $this->assertSame([], $overview['examinations']['exams']);
+        $this->assertTrue($overview['examinations']['available']);
+        $this->assertSame(['Exam One' => 'Open'], array_column($overview['examinations']['exams'], 'status', 'title'));
+        $this->assertTrue(Str::isUuid($overview['examinations']['exams'][0]['id']));
         $this->assertTrue(Str::isUuid($overview['participation']['metrics'][0]['id']));
         $this->assertSame(0, $overview['participation']['metrics'][0]['value']);
         $this->assertSame(['Draft offering'], array_column($overview['approvals'], 'status'));

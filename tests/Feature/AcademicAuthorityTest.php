@@ -18,7 +18,7 @@ class AcademicAuthorityTest extends TestCase
     public static function roles(): array
     {
         return [
-            ['institutional_admin', ['Dashboard', 'Academic structure', 'People and roles', 'Curriculum catalogue', 'Course delivery', 'Upload policy', 'Content library', 'Course overview', 'Live classroom', 'Communication', 'Calendar', 'Reports and analytics', 'Notification settings'], true],
+            ['institutional_admin', ['Dashboard', 'Academic structure', 'People and roles', 'Curriculum catalogue', 'Course delivery', 'Upload policy', 'Content library', 'Course overview', 'Live classroom', 'Assignments', 'CBT examinations', 'Gradebook', 'Grade boundaries', 'Attendance', 'Communication', 'Calendar', 'Reports and analytics', 'Notification settings'], true],
             ['super_admin', ['Dashboard', 'Academic structure', 'People and roles', 'Curriculum catalogue', 'Course delivery', 'Upload policy', 'Content library', 'Course overview', 'Live classroom', 'Assignments', 'CBT examinations', 'Gradebook', 'Grade boundaries', 'Attendance', 'Communication', 'Calendar', 'Reports and analytics', 'QA and compliance', 'Administration', 'Notification settings'], true],
             ['quality_assurance_officer', ['Curriculum catalogue', 'QA and compliance', 'Notification settings'], false],
             ['dean', ['Organisation', 'Calendar', 'Notification settings'], false],
@@ -104,7 +104,7 @@ class AcademicAuthorityTest extends TestCase
         $this->get('/courses')->assertInertia(fn (AssertableInertia $page) => $page->where(
             'academicLinks',
             fn ($links): bool => $this->pickered($links, 'Live classroom', 'offering', '/admin/classroom', '/admin/classroom/{offering}', '/admin/offerings')
-                && $links->firstWhere('label', 'Attendance') === null,
+                && $this->pickered($links, 'Attendance', 'session', '/admin/attendance', '/admin/attendance/{session}/register', '/admin/attendance/sessions'),
         ));
 
         $this->academicUser('examination_officer');

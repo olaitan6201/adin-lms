@@ -12,4 +12,9 @@ class GradeBoundary extends DomainModel
     {
         return $this->belongsTo(GradingPolicy::class, 'policy_id');
     }
+
+    public function cohort(): BelongsTo
+    {
+        return $this->belongsTo(EntryCohort::class, 'entry_cohort_id');
+    }
 }

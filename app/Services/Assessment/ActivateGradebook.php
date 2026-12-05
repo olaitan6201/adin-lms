@@ -9,7 +9,6 @@ use App\Models\AssessmentScore;
 use App\Models\Examination;
 use App\Models\ExamSlot;
 use App\Models\Gradebook;
-use App\Models\GradeBoundary;
 use App\Models\GradingPolicy;
 use App\Models\GradingPolicyItem;
 use App\Models\Offering;
@@ -24,7 +23,8 @@ class ActivateGradebook
     public function __construct(
         private GradebookPolicyAccess $access,
         private ScoreLedger $ledger,
-        private GradeBoundaryScale $scale,
+        private GradebookSetScales $setScales,
+        private GradebookPolicyWriter $policies,
     ) {}
 
     public function run(Offering $offering, array $data, ?User $actor = null): void
@@ -34,8 +34,7 @@ class ActivateGradebook
             $offering = Offering::lockForUpdate()->findOrFail($offering->id);
             $book = Gradebook::where('offering_id', $offering->id)->lockForUpdate()->first();
             $this->access->assertAllows($actor, $offering, $book);
-            $scale = $this->scale->snapshot();
-            $policy = AssessmentPolicy::normalize($data, $scale['boundaries'], $scale['version']);
+            $policy = AssessmentPolicy::normalize($data, $this->setScales->forActivation($offering));
             if ($book === null) {
                 $this->activate($offering, $policy, $actor);
             } else {
@@ -50,7 +49,7 @@ class ActivateGradebook
             throw ValidationException::withMessages(['items' => 'A new gradebook cannot reference existing items.']);
         }
 
-        $policy = $this->createPolicy($offering, $data, null, $actor, 'Offering '.$offering->id);
+        $policy = $this->policies->write($offering, $data, null, $actor, 'Offering '.$offering->id);
         $book = Gradebook::forceCreate(['offering_id' => $offering->id, 'policy_id' => $policy->id]);
         $components = $this->createComponents($book, $data['components'] ?? []);
         foreach ($data['items'] as $position => $row) {
@@ -80,7 +79,7 @@ class ActivateGradebook
         }
 
         $name = $previous->offering_id === $offering->id ? $previous->name : 'Offering '.$offering->id;
-        $policy = $this->createPolicy($offering, $data, $previous, $actor, $name, $reason);
+        $policy = $this->policies->write($offering, $data, $previous, $actor, $name, $reason);
         foreach ($data['items'] as $position => $row) {
             $item = $items->get($row['id']);
             if ($item === null) {
@@ -99,38 +98,6 @@ class ActivateGradebook
             'version' => $policy->version,
             'reason' => $reason,
         ]);
-    }
-
-    private function createPolicy(
-        Offering $offering,
-        array $data,
-        ?GradingPolicy $previous,
-        User $actor,
-        string $name,
-        ?string $reason = null,
-    ): GradingPolicy {
-        $version = 1 + max((int) $previous?->version, (int) GradingPolicy::where('name', $name)->max('version'));
-        $policy = GradingPolicy::forceCreate([
-            'name' => $name,
-            'version' => $version,
-            'grade_scale_version' => $data['grade_scale_version'] ?? null,
-            'rounding_rule' => $data['rounding']->value,
-            'offering_id' => $offering->id,
-            'supersedes_id' => $previous?->id,
-            'created_by' => $actor->id,
-            'created_at' => now(),
-            'amendment_reason' => $reason,
-        ]);
-        foreach ($data['boundaries'] as $boundary) {
-            GradeBoundary::forceCreate([
-                'policy_id' => $policy->id,
-                'minimum_percent' => $boundary['minimum'],
-                'grade' => $boundary['grade'],
-                'points' => $boundary['points'] ?? null,
-            ]);
-        }
-
-        return $policy;
     }
 
     /**

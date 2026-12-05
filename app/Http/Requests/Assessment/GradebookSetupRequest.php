@@ -10,6 +10,7 @@ use App\Policies\AssessmentItemPolicy;
 use App\Services\Assessment\AssessmentPolicy;
 use App\Services\Assessment\ComponentPresets;
 use App\Services\Assessment\GradebookPolicyAccess;
+use App\Services\Assessment\GradebookSetScales;
 use Illuminate\Contracts\Validation\Validator as ValidatorContract;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -37,7 +38,7 @@ class GradebookSetupRequest extends FormRequest
     {
         return [
             'rounding' => ['required_without:components', Rule::enum(RoundingRule::class)->except(RoundingRule::None)],
-            'boundaries' => 'required_without:components|array|min:1|max:40',
+            'boundaries' => 'array|min:1|max:40',
             'boundaries.*.minimum' => 'required|decimal:0,8|between:0,100|distinct',
             'boundaries.*.grade' => 'required|string|max:30',
             'items' => 'required_without:components|array|min:1|max:100',
@@ -73,7 +74,7 @@ class GradebookSetupRequest extends FormRequest
             }
 
             try {
-                AssessmentPolicy::normalize($validator->getData());
+                AssessmentPolicy::normalize($validator->getData(), $this->setScales());
             } catch (ValidationException $exception) {
                 foreach ($exception->errors() as $key => $messages) {
                     $validator->errors()->add($key, $messages[0]);
@@ -86,6 +87,15 @@ class GradebookSetupRequest extends FormRequest
                 $validator->errors()->add('reason', 'Explain why the approved policy is being amended.');
             }
         }];
+    }
+
+    private function setScales(): ?array
+    {
+        $offering = $this->route('offering');
+
+        return $offering instanceof Offering
+            ? app(GradebookSetScales::class)->forValidation($offering)
+            : null;
     }
 
     protected function failedValidation(ValidatorContract $validator): void

@@ -10,9 +10,10 @@ use App\Models\AssessmentItem;
 use App\Models\Enrolment;
 use App\Models\Grade;
 use App\Models\Gradebook;
-use App\Models\GradeBoundary;
 use App\Policies\AssessmentItemPolicy;
+use App\Services\Assessment\AdmissionSets;
 use App\Services\Assessment\FrozenGradeInputs;
+use App\Services\Assessment\GradeBands;
 use App\Services\Assessment\GradeCalculation;
 use App\Services\Assessment\ModerateResult;
 use App\Services\Assessment\PublishedResultPdf;
@@ -71,6 +72,8 @@ class GradebookController
         Grade $grade,
         AssessmentItemPolicy $access,
         ScoreLedger $ledger,
+        GradeBands $bands,
+        AdmissionSets $sets,
     ): Response {
         abort_unless(Grade::published()->whereKey($grade->id)->exists(), 404);
         $offering = $grade->enrolment->offering;
@@ -90,7 +93,7 @@ class GradebookController
             'enrolment' => $grade->enrolment_id,
             'policy' => $grade->policy_id,
             'rounding' => $grade->policy->rounding_rule->value,
-            'boundaries' => GradeBoundary::where('policy_id', $grade->policy_id)
+            'boundaries' => $bands->forPolicy($grade->policy_id, $sets->forEnrolment($grade->enrolment))
                 ->orderByDesc('minimum_percent')->get(['minimum_percent', 'grade']),
             'revision' => $grade->revision,
             'total' => (string) $grade->total_percent,

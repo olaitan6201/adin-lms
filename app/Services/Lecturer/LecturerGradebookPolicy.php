@@ -4,22 +4,24 @@ namespace App\Services\Lecturer;
 
 use App\Models\AssessmentComponent;
 use App\Models\Gradebook;
-use App\Models\GradeBoundary;
 use App\Services\Admin\GradebookRows;
 use App\Services\Assessment\DeskPoints;
+use App\Services\Assessment\GradeBands;
 use Illuminate\Support\Collection;
 
 /**
  * The weights, grade boundaries and rubric of the policy version the sheet is marked under. The
  * lecturer reads the same records the examination officer configured; nothing here is editable.
  * Items grouped under a lecturer-configured component read as one row holding the component's
- * percentage, with the number of items it aggregates.
+ * percentage, with the number of items it aggregates. A policy pinned to admission sets lists the
+ * bands each set is graded on.
  */
 final class LecturerGradebookPolicy
 {
     public function __construct(
         private readonly GradebookRows $rows,
         private readonly GradeBandDisplay $display,
+        private readonly GradeBands $bands,
     ) {}
 
     /** @return array<string, mixed> */
@@ -33,6 +35,7 @@ final class LecturerGradebookPolicy
             'total' => $weights['total'],
             'weights' => $this->grouped($book, $weights['weights']),
             'boundaries' => $this->boundaries($book),
+            'sets' => $this->sets($book),
         ];
     }
 
@@ -74,16 +77,26 @@ final class LecturerGradebookPolicy
     /** @return list<array{grade: string, range: string, points: string}> */
     private function boundaries(Gradebook $book): array
     {
-        $bands = GradeBoundary::where('policy_id', $book->policy_id)
-            ->orderByDesc('minimum_percent')
-            ->get(['grade', 'minimum_percent', 'points'])
-            ->map(fn (GradeBoundary $boundary): array => [
-                'grade' => $boundary->grade,
-                'minimum' => (string) $boundary->minimum_percent,
-                'points' => $boundary->points === null ? null : (string) $boundary->points,
-            ])
-            ->all();
+        return $this->display->rows($this->bands->rows($book->policy_id, null, true));
+    }
 
-        return $this->display->rows($bands);
+    /**
+     * @return list<array{
+     *     id: string,
+     *     code: string,
+     *     label: string,
+     *     version: ?int,
+     *     bands: list<array{grade: string, range: string, points: string}>
+     * }>
+     */
+    private function sets(Gradebook $book): array
+    {
+        return array_map(fn (array $set): array => [
+            'id' => $set['id'],
+            'code' => $set['code'],
+            'label' => $set['label'],
+            'version' => $set['version'],
+            'bands' => $this->display->rows($set['bands']),
+        ], $this->bands->grouped($book->policy));
     }
 }

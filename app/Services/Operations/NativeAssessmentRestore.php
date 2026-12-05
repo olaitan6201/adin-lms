@@ -6,6 +6,7 @@ use App\Models\AssessmentItem;
 use App\Models\Assignment;
 use App\Models\AssignmentReference;
 use App\Models\Course;
+use App\Models\EntryCohort;
 use App\Models\Examination;
 use App\Models\ExamSlot;
 use App\Models\Gradebook;
@@ -51,10 +52,21 @@ final class NativeAssessmentRestore
         }
 
         if ($data['policy'] !== null) {
+            $scaleVersions = [];
+            foreach ($data['policy']['scale_versions'] as $set => $version) {
+                if (EntryCohort::whereKey($set)->exists()) {
+                    $scaleVersions[$set] = $version;
+                }
+            }
+
             $policy = GradingPolicy::forceCreate(['name' => 'Restored '.$target->id, 'version' => 1, 'offering_id' => $target->id,
-                'rounding_rule' => $data['policy']['rounding'], 'created_by' => $actor->id, 'created_at' => now()]);
+                'rounding_rule' => $data['policy']['rounding'], 'scale_versions' => $scaleVersions === [] ? null : $scaleVersions,
+                'created_by' => $actor->id, 'created_at' => now()]);
             foreach ($data['policy']['boundaries'] as $boundary) {
-                GradeBoundary::forceCreate(['policy_id' => $policy->id, 'minimum_percent' => $boundary['minimum'], 'grade' => $boundary['grade']]);
+                $set = $boundary['set'] !== null && EntryCohort::whereKey($boundary['set'])->exists() ? $boundary['set'] : null;
+                GradeBoundary::forceCreate(['policy_id' => $policy->id, 'entry_cohort_id' => $set,
+                    'minimum_percent' => $boundary['minimum'], 'grade' => $boundary['grade'],
+                    'points' => $boundary['points'] ?? null]);
             }
 
             $book = Gradebook::forceCreate(['offering_id' => $target->id, 'policy_id' => $policy->id]);

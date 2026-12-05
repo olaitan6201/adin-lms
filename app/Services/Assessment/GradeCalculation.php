@@ -9,7 +9,6 @@ use App\Models\AssessmentScore;
 use App\Models\Enrolment;
 use App\Models\Grade;
 use App\Models\Gradebook;
-use App\Models\GradeBoundary;
 use App\Models\GradeInput;
 use App\Models\User;
 use Brick\Math\BigRational;
@@ -17,6 +16,11 @@ use Illuminate\Support\Facades\DB;
 
 class GradeCalculation
 {
+    public function __construct(
+        private readonly GradeBands $bands,
+        private readonly AdmissionSets $sets,
+    ) {}
+
     public function compute(Gradebook $book, Enrolment $enrolment, User $user): Grade
     {
         return DB::transaction(function () use ($book, $enrolment, $user) {
@@ -47,7 +51,8 @@ class GradeCalculation
             $rule = $book->policy->rounding_rule;
             abort_if($rule === RoundingRule::None, 422, 'A rounding policy is required for weighted results.');
             $percent = (string) $total->toScale(2, $rule->mode());
-            $label = GradeBoundary::where('policy_id', $book->policy_id)
+            $label = $this->bands
+                ->forPolicy($book->policy_id, $this->sets->forEnrolment($enrolment))
                 ->where('minimum_percent', '<=', $percent)
                 ->orderByDesc('minimum_percent')
                 ->value('grade');

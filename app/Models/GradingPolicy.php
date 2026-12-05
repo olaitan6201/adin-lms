@@ -10,6 +10,6 @@ class GradingPolicy extends DomainModel
 
     protected function casts(): array
     {
-        return ['rounding_rule' => RoundingRule::class];
+        return ['rounding_rule' => RoundingRule::class, 'scale_versions' => 'array'];
     }
 }

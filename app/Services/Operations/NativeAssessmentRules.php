@@ -5,7 +5,9 @@ namespace App\Services\Operations;
 use App\Enums\Assessment\ItemKind;
 use App\Enums\Assessment\RoundingRule;
 use App\Http\Requests\Assessment\AssessmentUpload;
+use App\Services\Assessment\GradeBoundaryScale;
 use Brick\Math\BigDecimal;
+use Illuminate\Support\Str;
 
 final class NativeAssessmentRules
 {
@@ -21,19 +23,35 @@ final class NativeAssessmentRules
         }
 
         $policy = $data['policy'];
-        NativeRules::fields($policy, ['rounding', 'boundaries']);
+        NativeRules::fields($policy, ['rounding', 'boundaries', 'scale_versions']);
         NativeRules::check(is_string($policy['rounding']) && RoundingRule::tryFrom($policy['rounding']) !== null);
-        NativeRules::rows($policy['boundaries'], 40, 1);
-        $bounds = [];
-        foreach ($policy['boundaries'] as $boundary) {
-            NativeRules::fields($boundary, ['minimum', 'grade']);
-            NativeRules::string($boundary['grade'], 30);
-            $minimum = (string) NativeRules::number($boundary['minimum'], 100, false)->strippedOfTrailingZeros();
-            NativeRules::check(! isset($bounds[$minimum]));
-            $bounds[$minimum] = true;
+        NativeRules::check(is_array($policy['scale_versions']));
+        foreach ($policy['scale_versions'] as $set => $version) {
+            NativeRules::check(is_string($set) && Str::isUuid($set) && is_int($version) && $version >= 1);
         }
 
-        NativeRules::check(isset($bounds[0]));
+        NativeRules::rows($policy['boundaries'], 200, 1);
+        $bounds = [];
+        $perSet = [];
+        $coversZero = [];
+        foreach ($policy['boundaries'] as $boundary) {
+            NativeRules::fields($boundary, ['minimum', 'grade', 'set', 'points']);
+            NativeRules::check($boundary['set'] === null || (is_string($boundary['set']) && Str::isUuid($boundary['set'])));
+            NativeRules::string($boundary['grade'], 30);
+            if ($boundary['points'] !== null) {
+                NativeRules::number($boundary['points'], 100, false);
+            }
+            $minimum = (string) NativeRules::number($boundary['minimum'], 100, false)->strippedOfTrailingZeros();
+            $key = ($boundary['set'] ?? '').'|'.$minimum;
+            NativeRules::check(! isset($bounds[$key]));
+            $bounds[$key] = true;
+            $perSet[$boundary['set'] ?? ''] = ($perSet[$boundary['set'] ?? ''] ?? 0) + 1;
+            NativeRules::check($perSet[$boundary['set'] ?? ''] <= GradeBoundaryScale::MAX_ROWS,
+                'A set can hold at most '.GradeBoundaryScale::MAX_ROWS.' grade boundaries.');
+            $coversZero[$boundary['set'] ?? ''] = ($coversZero[$boundary['set'] ?? ''] ?? false) || $minimum === '0';
+        }
+
+        NativeRules::check(! in_array(false, $coversZero, true), 'Every set scale must include a boundary at 0%.');
         $weights = BigDecimal::zero();
         foreach ($data['items'] as $item) {
             NativeRules::fields($item, ['title', 'kind', 'weight', 'maximum', 'module', 'rubric', 'definition']);

@@ -43,9 +43,15 @@ final class NativeAssessmentSnapshot
         $items = [];
         if ($book) {
             NativeRules::check(! $book->policy->offering_id || $book->policy->offering_id === $source->id, 'Policy belongs to another offering.');
-            $boundaries = GradeBoundary::where('policy_id', $book->policy_id)->orderBy('minimum_percent')->limit(41)->get()
-                ->map(fn ($row) => ['minimum' => (string) $row->minimum_percent, 'grade' => $row->grade])->all();
-            $policy = ['rounding' => $book->policy->rounding_rule->value, 'boundaries' => $boundaries];
+            $boundaries = GradeBoundary::where('policy_id', $book->policy_id)->orderBy('minimum_percent')->limit(201)->get()
+                ->map(fn ($row) => ['minimum' => (string) $row->minimum_percent, 'grade' => $row->grade, 'set' => $row->entry_cohort_id,
+                    'points' => $row->points === null ? null : (string) $row->points])->all();
+            NativeRules::check(count($boundaries) <= 200, 'A policy can hold at most 200 grade boundaries.');
+            $policy = [
+                'rounding' => $book->policy->rounding_rule->value,
+                'boundaries' => $boundaries,
+                'scale_versions' => (object) ($book->policy->scale_versions ?? []),
+            ];
             $budget = 0;
             $positions = GradingPolicyItem::where('policy_id', $book->policy_id)->orderBy('position')->limit(51)->pluck('assessment_item_id')->flip();
             $records = AssessmentItem::where('gradebook_id', $book->id)->orderBy('id')->limit(51)->get();

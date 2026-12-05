@@ -13,6 +13,11 @@ class GradeScaleVersion extends DomainModel
         return ['boundaries' => 'array'];
     }
 
+    public function cohort(): BelongsTo
+    {
+        return $this->belongsTo(EntryCohort::class, 'entry_cohort_id');
+    }
+
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');

@@ -4,6 +4,7 @@ namespace App\Services\Assessment;
 
 use App\Enums\Assessment\GradeScaleAction;
 use App\Models\AuditLog;
+use App\Models\EntryCohort;
 use App\Models\GradeScaleVersion;
 use App\Models\User;
 use Brick\Math\BigDecimal;
@@ -12,9 +13,9 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * The institution's A–F grade boundaries, configured by the examination officer. Every save is a
- * new immutable version; a gradebook activation snapshots the active version onto its policy, so
- * editing the scale never rewrites results that were already released.
+ * The A–F grade boundaries an admission set is graded on, configured by the examination officer.
+ * Every save is a new immutable version for that set; a gradebook activation pins the version onto
+ * its policy, so editing a set's scale never rewrites results that were already released.
  */
 final class GradeBoundaryScale
 {
@@ -22,37 +23,54 @@ final class GradeBoundaryScale
 
     public const MAX_ROWS = 40;
 
-    /** @return list<array{minimum: string, grade: string, points: string}> */
-    public function current(): array
-    {
-        return $this->snapshot()['boundaries'];
-    }
-
     /** @return array{version: ?int, boundaries: list<array{minimum: string, grade: string, points: string}>} */
-    public function snapshot(): array
+    public function snapshot(EntryCohort $set): array
     {
-        $active = GradeScaleVersion::query()->orderByDesc('version')->first();
+        $active = GradeScaleVersion::query()
+            ->where('entry_cohort_id', $set->id)
+            ->orderByDesc('version')
+            ->first();
         if ($active === null) {
-            return ['version' => null, 'boundaries' => ComponentPresets::boundaries()];
+            return ['version' => null, 'boundaries' => []];
         }
 
         try {
             return ['version' => (int) $active->version, 'boundaries' => $this->normalise($active->boundaries)];
         } catch (ValidationException|NumberFormatException) {
-            return ['version' => (int) $active->version, 'boundaries' => ComponentPresets::boundaries()];
+            return ['version' => null, 'boundaries' => []];
         }
     }
 
+    /**
+     * What the officer edits: the set's active scale, or the A–F preset when the set has never
+     * been saved, so a new set starts from a complete scale rather than an empty form.
+     *
+     * @return array{version: ?int, boundaries: list<array{minimum: string, grade: string, points: string}>}
+     */
+    public function draft(EntryCohort $set): array
+    {
+        $snapshot = $this->snapshot($set);
+
+        return $snapshot['version'] === null
+            ? ['version' => null, 'boundaries' => ComponentPresets::boundaries()]
+            : $snapshot;
+    }
+
     /** @param list<array{minimum: string, grade: string, points?: string|null}> $rows */
-    public function save(User $actor, array $rows): GradeScaleVersion
+    public function save(User $actor, EntryCohort $set, array $rows): GradeScaleVersion
     {
         $boundaries = $this->normalise($rows);
 
-        return DB::transaction(function () use ($actor, $boundaries): GradeScaleVersion {
-            $before = $this->current();
-            $previous = GradeScaleVersion::query()->lockForUpdate()->orderByDesc('version')->first();
+        return DB::transaction(function () use ($actor, $boundaries, $set): GradeScaleVersion {
+            $previous = GradeScaleVersion::query()
+                ->where('entry_cohort_id', $set->id)
+                ->lockForUpdate()
+                ->orderByDesc('version')
+                ->first();
+            $before = $this->stored($previous);
 
             $record = GradeScaleVersion::forceCreate([
+                'entry_cohort_id' => $set->id,
                 'version' => 1 + (int) $previous?->version,
                 'boundaries' => $boundaries,
                 'created_by' => $actor->id,
@@ -66,16 +84,35 @@ final class GradeBoundaryScale
                 'subject_key' => self::AUDIT_SUBJECT,
                 'action' => GradeScaleAction::Saved->value,
                 'occurred_at' => now(),
-                'details' => ['before' => $before, 'version' => (int) $record->version, 'after' => $boundaries],
+                'details' => [
+                    'set' => ['id' => $set->id, 'code' => $set->code, 'label' => $set->label],
+                    'before' => $before,
+                    'version' => (int) $record->version,
+                    'after' => $boundaries,
+                ],
             ]);
 
             return $record;
         }, 3);
     }
 
+    /** @return list<array{minimum: string, grade: string, points: string}> */
+    private function stored(?GradeScaleVersion $version): array
+    {
+        if ($version === null) {
+            return [];
+        }
+
+        try {
+            return $this->normalise($version->boundaries);
+        } catch (ValidationException|NumberFormatException) {
+            return [];
+        }
+    }
+
     /**
      * Scales saved before points became editable carry none; reading one assigns the positional
-     * 5…0 scale it was displayed with, so an existing institution scale is never lost.
+     * 5…0 scale it was displayed with, so an existing scale is never lost.
      *
      * @param  list<array{minimum: string, grade: string, points?: string|null}>  $rows
      * @return list<array{minimum: string, grade: string, points: string}>
@@ -88,12 +125,20 @@ final class GradeBoundaryScale
 
         $boundaries = [];
         $coversZero = false;
+        $seen = [];
         foreach ($rows as $row) {
             $minimum = BigDecimal::of((string) ($row['minimum'] ?? ''));
             $grade = trim((string) ($row['grade'] ?? ''));
             if ($minimum->isNegative() || $minimum->isGreaterThan(100)) {
                 throw ValidationException::withMessages(['boundaries' => 'Every boundary must lie between 0 and 100.']);
             }
+
+            $key = (string) $minimum->strippedOfTrailingZeros();
+            if (isset($seen[$key])) {
+                throw ValidationException::withMessages(['boundaries' => 'Every boundary must start at a different percentage.']);
+            }
+
+            $seen[$key] = true;
 
             if ($grade === '') {
                 throw ValidationException::withMessages(['boundaries' => 'Every boundary needs a grade label.']);

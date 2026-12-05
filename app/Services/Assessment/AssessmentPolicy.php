@@ -14,17 +14,35 @@ final class AssessmentPolicy
 
     public const MAX_LEVELS = 20;
 
-    /** @param list<array{minimum: string, grade: string, points?: string|null}>|null $institutionBoundaries */
-    public static function normalize(array $data, ?array $institutionBoundaries = null, ?int $institutionVersion = null): array
+    /**
+     * @param  array<string, array{version: int, boundaries: list<array{minimum: string, grade: string, points?: string|null}>}>|null  $setScales
+     */
+    public static function normalize(array $data, ?array $setScales = null): array
     {
-        if (($data['components'] ?? []) !== []) {
-            return self::normalizeComponents(
-                $data,
-                $institutionBoundaries ?? ComponentPresets::boundaries(),
-                $institutionVersion,
-            );
+        $components = ($data['components'] ?? []) !== [];
+        $policy = $components ? self::normalizeComponents($data) : self::normalizeItems($data);
+
+        if ($setScales !== null) {
+            $groups = [];
+            foreach ($setScales as $cohortId => $scale) {
+                $groups[] = [
+                    'cohort_id' => $cohortId,
+                    'version' => $scale['version'],
+                    'boundaries' => self::boundaries($scale['boundaries']),
+                ];
+            }
+
+            return $policy + ['boundary_groups' => $groups];
         }
 
+        return $policy + [
+            'boundaries' => self::boundaries($components ? ComponentPresets::boundaries() : ($data['boundaries'] ?? [])),
+            'grade_scale_version' => null,
+        ];
+    }
+
+    private static function normalizeItems(array $data): array
+    {
         $rounding = RoundingRule::tryFrom((string) ($data['rounding'] ?? ''));
         if ($rounding === null || $rounding === RoundingRule::None) {
             throw ValidationException::withMessages(['rounding' => 'A rounding policy is required.']);
@@ -53,31 +71,22 @@ final class AssessmentPolicy
             throw ValidationException::withMessages(['items' => 'Item weights must total 100%.']);
         }
 
-        $boundaries = self::boundaries($data['boundaries'] ?? []);
-
-        return compact('rounding', 'boundaries', 'items');
+        return compact('rounding', 'items');
     }
 
     /**
      * The lecturer's component setup: each enabled component holds one percentage, and its member
      * items receive shares of that percentage in proportion to their maxima. The shares are exact at
      * eight decimal places so the item total still equals 100 and a learner's total reads
-     * (sum of points / sum of maxima) × component weight for equal maxima. The A–F bands are the
-     * institution scale the examination officer configured.
-     *
-     * @param  list<array{minimum: string, grade: string, points?: string|null}>  $institutionBoundaries
+     * (sum of points / sum of maxima) × component weight for equal maxima.
      */
-    private static function normalizeComponents(array $data, array $institutionBoundaries, ?int $institutionVersion): array
+    private static function normalizeComponents(array $data): array
     {
         if (($data['items'] ?? []) !== []) {
             throw ValidationException::withMessages(['components' => 'Configure components or items, not both.']);
         }
 
-        return [
-            'rounding' => RoundingRule::HalfUp,
-            'boundaries' => self::boundaries($institutionBoundaries),
-            'grade_scale_version' => $institutionVersion,
-        ] + ComponentWeights::normalize($data['components'] ?? []);
+        return ['rounding' => RoundingRule::HalfUp] + ComponentWeights::normalize($data['components'] ?? []);
     }
 
     public static function rubric(array $row, ItemKind $kind): array

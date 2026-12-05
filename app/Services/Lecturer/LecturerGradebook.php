@@ -41,7 +41,7 @@ final class LecturerGradebook
             'policy' => $book === null ? null : $this->policy->build($book),
             'history' => $book === null ? [] : $this->history->for($book),
             'release' => $book === null ? null : $this->release->panel($book),
-            'setup' => $book === null && $canMark ? $this->setup->build() : null,
+            'setup' => $book === null && $canMark ? $this->setup->build($offering) : null,
             'capabilities' => [
                 'mark' => $canMark,
                 'publish' => $this->access->examOfficer($user),

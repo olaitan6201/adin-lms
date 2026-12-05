@@ -3,9 +3,11 @@
 namespace App\Services\Admin;
 
 use App\Models\AssessmentItem;
+use App\Models\EntryCohort;
 use App\Models\Gradebook;
-use App\Models\GradeBoundary;
 use App\Services\Assessment\DeskPoints;
+use App\Services\Assessment\GradeBands;
+use App\Services\Lecturer\GradeBandDisplay;
 
 /**
  * Admin gradebook desk payload: the selected course's grading policy, score sheet, standing and the
@@ -16,6 +18,8 @@ final class GradebookDeskPage
     public function __construct(
         private GradebookRows $rows,
         private GradebookHistory $history,
+        private GradeBands $bands,
+        private GradeBandDisplay $display,
     ) {}
 
     /** @return array<string, mixed> */
@@ -68,21 +72,26 @@ final class GradebookDeskPage
     private function policy(Gradebook $book, array $weights): array
     {
         $policy = $book->policy;
+        $groups = $policy === null ? [] : $this->bands->grouped($policy);
+        $set = $groups === [] ? null : EntryCohort::find($groups[0]['id']);
 
         return [
             'version' => $policy ? 'v'.$policy->version : 'No policy attached',
             'rounding' => $policy?->rounding_rule->value ?? '—',
             'total' => $weights['total'],
             'weights' => $weights['weights'],
-            'boundaries' => GradeBoundary::where('policy_id', $book->policy_id)
-                ->orderByDesc('minimum_percent')
-                ->get(['grade', 'minimum_percent'])
-                ->map(fn (GradeBoundary $boundary): array => [
-                    'grade' => $boundary->grade,
-                    'minimum' => DeskPoints::show((string) $boundary->minimum_percent).'%',
-                ])
-                ->all(),
-            'configuration' => $this->configuration($book),
+            'boundaries' => array_map(fn (array $boundary): array => [
+                'grade' => $boundary['grade'],
+                'minimum' => DeskPoints::show($boundary['minimum']).'%',
+            ], $this->bands->rows($book->policy_id, $set)),
+            'sets' => $groups === [] ? [] : array_map(fn (array $group): array => [
+                'id' => $group['id'],
+                'code' => $group['code'],
+                'label' => $group['label'],
+                'version' => $group['version'],
+                'bands' => $this->display->rows($group['bands']),
+            ], $groups),
+            'configuration' => $this->configuration($book, $set),
         ];
     }
 
@@ -92,19 +101,15 @@ final class GradebookDeskPage
      *
      * @return array{id: string, rounding: string, boundaries: list<array{minimum: string, grade: string}>, items: list<array<string, mixed>>}
      */
-    private function configuration(Gradebook $book): array
+    private function configuration(Gradebook $book, ?EntryCohort $set): array
     {
         return [
             'id' => (string) $book->policy_id,
             'rounding' => $book->policy?->rounding_rule->value ?? '',
-            'boundaries' => GradeBoundary::where('policy_id', $book->policy_id)
-                ->orderByDesc('minimum_percent')
-                ->get(['grade', 'minimum_percent'])
-                ->map(fn (GradeBoundary $boundary): array => [
-                    'minimum' => DeskPoints::show((string) $boundary->minimum_percent),
-                    'grade' => $boundary->grade,
-                ])
-                ->all(),
+            'boundaries' => array_map(fn (array $boundary): array => [
+                'minimum' => DeskPoints::show($boundary['minimum']),
+                'grade' => $boundary['grade'],
+            ], $this->bands->rows($book->policy_id, $set)),
             'items' => AssessmentItem::where('gradebook_id', $book->id)
                 ->orderBy('id')
                 ->get()

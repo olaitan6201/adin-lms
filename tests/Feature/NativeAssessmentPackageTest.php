@@ -65,7 +65,7 @@ class NativeAssessmentPackageTest extends AssessmentCase
         app(BuildExamination::class)->run($exam, $window + [
             'duration_seconds' => 1200, 'max_attempts' => 2, 'shuffle' => true,
             'questions' => [
-                ['topic' => 'Soils', 'prompt' => 'Name the texture.', 'kind' => 'gap_fill', 'key' => 'PRIVATE_KEY', 'points' => '6.25'],
+                ['topic' => 'Soils', 'prompt' => 'Name the texture: {{a}}', 'kind' => 'gap_fill', 'gaps' => [['PRIVATE_KEY']], 'points' => '6.25'],
                 ['topic' => 'Soils', 'prompt' => 'Describe the site.', 'kind' => 'essay', 'points' => '3.75', 'draw' => true],
             ],
         ]);
@@ -75,7 +75,7 @@ class NativeAssessmentPackageTest extends AssessmentCase
         $this->post("/examinations/$exam->id/start")->assertRedirect();
         $attempt = ExaminationAttempt::sole();
         $slot = AttemptQuestion::where('attempt_id', $attempt->id)->orderBy('position')->firstOrFail();
-        $this->putJson("/attempts/$attempt->id/answers/$slot->id", ['revision' => 0, 'answer' => 'PRIVATE_RESPONSE'])->assertOk();
+        $this->putJson("/attempts/$attempt->id/answers/$slot->id", ['revision' => 0, 'answer' => ['a' => 'PRIVATE_RESPONSE']])->assertOk();
         Grade::forceCreate(['enrolment_id' => $this->member->id, 'policy_id' => Gradebook::sole()->policy_id, 'revision' => 1,
             'total_percent' => 61, 'grade' => 'C', 'moderation_note' => 'PRIVATE_GRADE']);
     }
@@ -136,7 +136,7 @@ class NativeAssessmentPackageTest extends AssessmentCase
         $exam = Examination::where('item_id', AssessmentItem::where('gradebook_id', $book->id)->where('kind', 'exam')->sole()->id)->sole();
         $slots = ExamSlot::with('fixedVersion.question.bank')->where('exam_id', $exam->id)->orderBy('position')->get();
         $this->assertSame($target->curriculumCourse->course_id, $slots[0]->fixedVersion->question->bank->course_id);
-        $this->assertSame(['PRIVATE_KEY'], $slots[0]->fixedVersion->marking_key['accepted']);
+        $this->assertSame([['slot' => 'a', 'accepted' => ['PRIVATE_KEY']]], $slots[0]->fixedVersion->marking_key['gaps']);
         $this->assertSame($slots[0]->fixedVersion->question->bank_id, $slots[1]->draw_from_bank_id);
         foreach (['submissions', 'submission_versions', 'examination_responses', 'examination_attempts', 'enrolments', 'grades'] as $table) {
             $this->assertDatabaseCount($table, 1);

@@ -30,7 +30,7 @@ final class FractionalMatchingScoreTest extends AssessmentCase
             'duration_seconds' => 600, 'max_attempts' => 1,
             'questions' => [
                 ['kind' => 'matching', 'topic' => 'Numbers', 'prompt' => 'Match the numerals',
-                    'pairs' => "One => I\nTwo => II", 'points' => '1.25'],
+                    'matching' => [['left' => 'One', 'right' => 'I'], ['left' => 'Two', 'right' => 'II']], 'points' => '1.25'],
                 ['kind' => 'essay', 'topic' => 'Numbers', 'prompt' => 'Explain the notation', 'points' => '8.75'],
             ],
         ])->assertSessionHasNoErrors();

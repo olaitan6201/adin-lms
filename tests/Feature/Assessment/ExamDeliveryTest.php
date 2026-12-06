@@ -25,9 +25,9 @@ class ExamDeliveryTest extends AssessmentCase
             'shuffle' => 1,
             'questions' => [[
                 'topic' => 'Topic',
-                'prompt' => 'Fill the gap',
+                'prompt' => 'Fill the gap: {{a}}',
                 'kind' => 'gap_fill',
-                'key' => 'KEY_SECRET',
+                'gaps' => [['KEY_SECRET']],
                 'points' => '10',
                 'draw' => 1,
             ]],
@@ -47,13 +47,13 @@ class ExamDeliveryTest extends AssessmentCase
             ->assertInertia(fn (Page $p) => $p
                 ->where('questions.0.id', $q->id)->missing('questions.0.marking_key'));
         $this->putJson($save, ['revision' => 0, 'answer' => 'draft'])->assertOk()->assertJsonPath('revision', 1);
-        $this->putJson($save, ['revision' => 1, 'answer' => 'KEY_SECRET'])->assertOk()->assertJsonPath('revision', 2);
+        $this->putJson($save, ['revision' => 1, 'answer' => ['a' => 'KEY_SECRET']])->assertOk()->assertJsonPath('revision', 2);
         $this->putJson($save, ['revision' => 0, 'answer' => 'stale'])->assertConflict();
         $this
             ->get($paper)
             ->assertInertia(fn (Page $p) => $p
                 ->where('questions.0.revision', 2)
-                ->where('questions.0.value', 'KEY_SECRET'));
+                ->where('questions.0.value', ['a' => 'KEY_SECRET']));
         $other = Enrolment::factory()->create(['offering_id' => $this->offering->id]);
         $this->as($other->student->user)->putJson($save, ['revision' => 2, 'answer' => 'unauthorized'])
             ->assertNotFound();

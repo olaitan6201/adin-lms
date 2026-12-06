@@ -24,7 +24,7 @@ class QuestionBankTest extends AssessmentCase
             'topic' => 'Security',
             'kind' => 'mcq',
             'prompt' => 'Original prompt',
-            'options' => "First\nSecond",
+            'options' => ['First', 'Second'],
             'accepted' => 'Second',
         ];
 
@@ -126,7 +126,7 @@ class QuestionBankTest extends AssessmentCase
             'topic' => 'Basics',
             'kind' => 'mcq',
             'prompt' => 'Choose the safe answer',
-            'options' => "Unsafe\nSafe",
+            'options' => ['Unsafe', 'Safe'],
             'accepted' => 'Safe',
         ];
     }

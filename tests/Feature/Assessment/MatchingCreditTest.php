@@ -104,16 +104,16 @@ class MatchingCreditTest extends AssessmentCase
     {
         $this->setupItems(['exam']);
         $item = AssessmentItem::sole();
-        $lines = [];
+        $rows = [];
         foreach ($pairs as $left => $right) {
-            $lines[] = $left.' => '.$right;
+            $rows[] = ['left' => $left, 'right' => $right];
         }
 
         $this->as($this->marker)->post("/courses/{$this->offering->id}/question-banks", [
             'topic' => 'Matching',
             'kind' => 'matching',
             'prompt' => 'Match each item',
-            'pairs' => implode("\n", $lines),
+            'matching' => $rows,
         ])->assertRedirect();
         $version = QuestionVersion::sole();
         $this->as($this->marker)->post("/assessment-items/$item->id/exam", [

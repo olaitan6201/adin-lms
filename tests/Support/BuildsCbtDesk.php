@@ -9,9 +9,11 @@ use App\Models\CurriculumCourse;
 use App\Models\Examination;
 use App\Models\Gradebook;
 use App\Models\GradingPolicy;
+use App\Models\Lecturer;
 use App\Models\Offering;
 use App\Models\QuestionBank;
 use App\Models\QuestionVersion;
+use App\Models\TeachingAllocation;
 use App\Models\User;
 
 /**
@@ -29,7 +31,7 @@ trait BuildsCbtDesk
             'topic' => 'Basics',
             'kind' => 'mcq',
             'prompt' => 'Original prompt',
-            'options' => "Unsafe\nSafe",
+            'options' => ['Unsafe', 'Safe'],
             'accepted' => 'Safe',
         ])->assertSessionHasNoErrors()->assertRedirect('/admin/cbt');
 
@@ -127,5 +129,25 @@ trait BuildsCbtDesk
         ])->assertSuccessful();
 
         return $this->marker->fresh();
+    }
+
+    /**
+     * A second lecturer allocated to the same offering who holds no officer permission: the desk author
+     * that an officer-restricted bank has to close on.
+     */
+    private function plainLecturer(): User
+    {
+        $lecturer = Lecturer::factory()->create();
+        TeachingAllocation::factory()->create([
+            'offering_id' => $this->offering->id,
+            'lecturer_id' => $lecturer->id,
+        ]);
+        $this->artisan('authority:grant', [
+            'user' => $lecturer->user->id,
+            'role' => 'lecturer',
+            'scope' => 'offering:'.$this->offering->id,
+        ])->assertSuccessful();
+
+        return $lecturer->user;
     }
 }

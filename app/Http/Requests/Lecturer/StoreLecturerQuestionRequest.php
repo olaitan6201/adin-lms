@@ -5,8 +5,8 @@ namespace App\Http\Requests\Lecturer;
 use App\Http\Requests\Assessment\SaveQuestionRequest;
 
 /**
- * Authoring a question from the lecturer desk. The lecturer profile is the only gate here; the
- * controller revalidates that the named course belongs to an offering this lecturer teaches.
+ * Authoring a question from the lecturer desk. The lecturer profile is the only gate here; the controller
+ * revalidates that the new bank's course, or the chosen bank, belongs to an offering this lecturer teaches.
  */
 final class StoreLecturerQuestionRequest extends SaveQuestionRequest
 {
@@ -18,6 +18,6 @@ final class StoreLecturerQuestionRequest extends SaveQuestionRequest
     /** @return array<string, mixed> */
     public function rules(): array
     {
-        return ['course' => ['required', 'uuid', 'exists:courses,id']] + parent::rules();
+        return $this->targetRules() + $this->payloadRules();
     }
 }

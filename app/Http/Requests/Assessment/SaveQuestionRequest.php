@@ -2,28 +2,25 @@
 
 namespace App\Http\Requests\Assessment;
 
-use App\Enums\Assessment\QuestionKind;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
+/**
+ * The question payload a desk or a bank page saves. A revision carries neither bank nor topic: the
+ * question stays in the bank it was authored in, so those keys are not validated and never reach the
+ * authoring service. Requests that file a new question extend this and merge targetRules() in.
+ */
 class SaveQuestionRequest extends FormRequest
 {
+    use QuestionPayload;
+
     public function authorize(): bool
     {
         return true;
     }
 
+    /** @return array<string, mixed> */
     public function rules(): array
     {
-        return [
-            'topic' => 'required|string|max:191',
-            'kind' => ['required', Rule::enum(QuestionKind::class)],
-            'prompt' => 'required|string|max:12000',
-            'options' => 'nullable|string|max:5000',
-            'accepted' => 'nullable|string|max:5000',
-            'key' => 'nullable|string|max:5000',
-            'pairs' => 'nullable|string|max:10000',
-            'guide' => 'nullable|string|max:5000',
-        ];
+        return $this->payloadRules();
     }
 }

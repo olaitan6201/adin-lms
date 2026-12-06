@@ -35,31 +35,98 @@ final class NativeQuestionRules
                     }
 
                     if ($version['key'] !== null || $kind->isObjective()) {
-                        if ($kind === QuestionKind::Matching && isset($version['key']['matching'])) {
-                            NativeRules::fields($version['key'], ['accepted', 'matching']);
-                            NativeRules::check($version['key']['accepted'] === []);
-                            self::matching($version['key']['matching']);
+                        $key = $version['key'] ?? [];
+
+                        if ($kind === QuestionKind::Matching && isset($key['matching'])) {
+                            NativeRules::fields($key, ['accepted', 'matching']);
+                            NativeRules::check($key['accepted'] === []);
+                            self::matching($key['matching']);
 
                             continue;
                         }
 
-                        if (isset($version['key']['guide'])) {
-                            NativeRules::fields($version['key'], ['accepted', 'guide']);
-                            NativeRules::check(is_string($version['key']['guide']) && mb_strlen($version['key']['guide']) <= 5000 && ! str_contains($version['key']['guide'], "\0"));
-                        } else {
-                            NativeRules::fields($version['key'], ['accepted']);
+                        if (isset($key['gaps'])) {
+                            NativeRules::fields($key, self::shape($key, 'gaps'));
+                            self::gaps($key['gaps'], (string) $version['prompt']);
+                            self::guide($key);
+
+                            continue;
                         }
 
-                        NativeRules::rows($version['key']['accepted'], 100, $kind->isObjective() ? 1 : 0);
-                        foreach ($version['key']['accepted'] as $answer) {
+                        NativeRules::fields($key, self::shape($key, 'accepted'));
+                        NativeRules::rows($key['accepted'], 100, $kind->isObjective() ? 1 : 0);
+                        foreach ($key['accepted'] as $answer) {
                             if ($answer !== null || $kind->isObjective()) {
                                 NativeRules::string($answer, 5000);
                             }
 
                             NativeRules::check(! $kind->hasChoices() || in_array($answer, $options, true));
                         }
+
+                        self::guide($key);
                     }
                 }
+            }
+        }
+    }
+
+    /**
+     * The keys a stored marking key may carry: the answer field its kind writes, plus whichever guide
+     * fields the row has. A package exported before the guide grew keywords stays importable.
+     *
+     * @param  array<string, mixed>  $key
+     * @return list<string>
+     */
+    private static function shape(array $key, string $answers): array
+    {
+        $fields = [$answers];
+
+        foreach (['guide', 'keywords'] as $optional) {
+            if (array_key_exists($optional, $key)) {
+                $fields[] = $optional;
+            }
+        }
+
+        return $fields;
+    }
+
+    /**
+     * @param  array<string, mixed>  $key
+     */
+    private static function guide(array $key): void
+    {
+        if (array_key_exists('guide', $key)) {
+            NativeRules::check(is_string($key['guide']) && mb_strlen($key['guide']) <= 5000 && ! str_contains($key['guide'], "\0"));
+        }
+
+        if (! array_key_exists('keywords', $key)) {
+            return;
+        }
+
+        NativeRules::rows($key['keywords'], 20);
+        foreach ($key['keywords'] as $keyword) {
+            NativeRules::string($keyword, 191);
+        }
+    }
+
+    /**
+     * One accepted-answer list per gap, lettered the way the prompt marks them.
+     */
+    private static function gaps(mixed $gaps, string $prompt): void
+    {
+        NativeRules::check(is_array($gaps) && array_is_list($gaps) && $gaps !== [] && count($gaps) <= 10);
+        preg_match_all('/\{\{([a-z])\}\}/', $prompt, $declared);
+
+        foreach ($gaps as $index => $gap) {
+            $letter = chr(ord('a') + $index);
+            NativeRules::check(
+                is_array($gap) && ! array_diff(array_keys($gap), ['slot', 'accepted'])
+                && ($gap['slot'] ?? null) === $letter
+                && in_array($letter, $declared[1], true),
+            );
+            NativeRules::rows($gap['accepted'] ?? null, 10, 1);
+            foreach (($gap['accepted'] ?? []) as $answer) {
+                NativeRules::string($answer, 191);
             }
         }
     }

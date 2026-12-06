@@ -23,7 +23,7 @@ class CbtDeskWritesTest extends AssessmentCase
             'topic' => 'Basics',
             'kind' => 'mcq',
             'prompt' => 'Choose the safer answer',
-            'options' => "Unsafe\nSafer",
+            'options' => ['Unsafe', 'Safer'],
             'accepted' => 'Safer',
         ])->assertSessionHasNoErrors()->assertRedirect('/admin/cbt');
 

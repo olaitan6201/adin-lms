@@ -4,49 +4,68 @@ namespace App\Services\Assessment;
 
 use App\Enums\Assessment\QuestionKind;
 use App\Models\QuestionVersion;
-use Illuminate\Validation\ValidationException;
 
+/**
+ * Maps the CBT authoring payload to the stored question version and back again.
+ *
+ * The payload keys are kind, prompt, options, accepted, gaps, matching, guide and keywords, and form()
+ * answers with the same keys so the revise editor posts back what it was given. Each kind's own shape
+ * lives with that kind — ChoiceAnswers, GapAnswers, MatchingPairs — and this class decides which of them
+ * a payload belongs to and what the version ends up holding.
+ */
 class QuestionDefinition
 {
+    public function __construct(
+        private readonly ChoiceAnswers $choices,
+        private readonly GapAnswers $gaps,
+        private readonly MatchingPairs $pairs,
+        private readonly PrivateFigures $figures,
+    ) {}
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array{kind: string, prompt: string, options: list<string>, marking_key: array<string, mixed>}
+     */
     public function fromInput(array $data): array
     {
-        $kind = QuestionKind::from($data['kind']);
-        $options = $this->choices($kind, $data['options'] ?? null);
-        $key = $this->key($kind, $data, $options);
+        $kind = QuestionKind::from((string) $data['kind']);
+        $prompt = $this->figures->canonical(trim((string) $data['prompt']));
+        $options = $this->choices->stored($kind, $data);
 
         return [
             'kind' => $kind->value,
-            'prompt' => trim($data['prompt']),
+            'prompt' => $prompt,
             'options' => $options,
-            'marking_key' => $key,
+            'marking_key' => $this->key($kind, $data, $prompt, $options),
         ];
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     public function form(QuestionVersion $version): array
     {
         $key = $version->marking_key ?? [];
-        $matching = $key['matching'] ?? null;
-        $pairs = [];
-
-        if ($matching) {
-            foreach ($matching['pairs'] as $left => $right) {
-                $pairs[] = $this->label($matching['left'], $left).' => '.$this->label($matching['right'], $right);
-            }
-        }
 
         return [
             'kind' => $version->kind->value,
-            'prompt' => $version->prompt,
-            'options' => implode("\n", $version->options ?? []),
-            'accepted' => implode("\n", $key['accepted'] ?? []),
-            'pairs' => implode("\n", $pairs),
-            'guide' => $key['guide'] ?? '',
+            'prompt' => $this->figures->signed($version->prompt),
+            'options' => $version->kind === QuestionKind::MultipleChoice ? array_values($version->options ?? []) : [],
+            'accepted' => $this->choices->form($version->kind, $key),
+            'gaps' => $this->gaps->form($key['gaps'] ?? []),
+            'matching' => $this->pairs->form($key['matching'] ?? null),
+            'guide' => $this->figures->signed($key['guide'] ?? ''),
+            'keywords' => array_values($key['keywords'] ?? []),
         ];
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     public function preview(QuestionVersion $version): array
     {
         $key = $version->marking_key ?? [];
+        $key['guide'] = $this->figures->signed($key['guide'] ?? '');
 
         return $this->form($version) + [
             'id' => $version->id,
@@ -56,92 +75,43 @@ class QuestionDefinition
         ];
     }
 
+    /**
+     * @return array{left: list<array{id: string, label: string}>, right: list<array{id: string, label: string}>, pairs: array<string, string>}|null
+     */
     public function matching(QuestionVersion $version): ?array
     {
         return $version->marking_key['matching'] ?? null;
     }
 
-    private function choices(QuestionKind $kind, ?string $lines): array
-    {
-        if ($kind === QuestionKind::TrueFalse && trim((string) $lines) === '') {
-            return ['True', 'False'];
-        }
-
-        return $kind->hasChoices() ? $this->lines($lines) : [];
-    }
-
-    private function key(QuestionKind $kind, array $data, array $options): array
+    /**
+     * @param  array<string, mixed>  $data
+     * @param  list<string>  $options
+     * @return array<string, mixed>
+     */
+    private function key(QuestionKind $kind, array $data, string $prompt, array $options): array
     {
         if ($kind === QuestionKind::Matching) {
-            return ['accepted' => [], 'matching' => $this->matchingInput($data['pairs'] ?? null)];
+            return ['accepted' => [], 'matching' => $this->pairs->store($data['matching'] ?? null)];
         }
 
-        $accepted = $this->lines($data['accepted'] ?? null);
-        if ($accepted === [] && trim((string) ($data['key'] ?? '')) !== '') {
-            $accepted = [trim($data['key'])];
+        if ($kind === QuestionKind::GapFill) {
+            return ['gaps' => $this->gaps->store($prompt, $data['gaps'] ?? null)] + $this->guide($data);
         }
 
-        if ($kind->isObjective() && $accepted === []) {
-            throw ValidationException::withMessages(['accepted' => 'Supply at least one accepted answer.']);
-        }
-
-        if ($kind->hasChoices() && (count($options) < 2 || count($accepted) !== 1 || ! in_array($accepted[0], $options, true))) {
-            throw ValidationException::withMessages(['accepted' => 'Supply one accepted answer from the choices.']);
-        }
-
-        return ['accepted' => $accepted, 'guide' => trim((string) ($data['guide'] ?? ''))];
+        return ['accepted' => $this->choices->accepted($kind, $data, $options)] + $this->guide($data);
     }
 
-    private function matchingInput(?string $lines): array
+    /**
+     * The marking guide and its keywords, which the prose kinds and the objective kinds both carry.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array{guide: string, keywords: list<string>}
+     */
+    private function guide(array $data): array
     {
-        $left = [];
-        $right = [];
-        $pairs = [];
-        foreach ($this->lines($lines) as $line) {
-            if (! preg_match('/^(.+?)\s*(?:=>|=)\s*(.+)$/u', $line, $matches)) {
-                throw ValidationException::withMessages(['pairs' => 'Use one left => right pair per line.']);
-            }
-
-            $leftLabel = trim($matches[1]);
-            $rightLabel = trim($matches[2]);
-            if (in_array($leftLabel, array_column($left, 'label'), true) || in_array($rightLabel, array_column($right, 'label'), true)) {
-                throw ValidationException::withMessages(['pairs' => 'Matching labels must be unique within each side.']);
-            }
-
-            $leftId = $this->opaqueId();
-            $rightId = $this->opaqueId();
-            $left[] = ['id' => $leftId, 'label' => $leftLabel];
-            $right[] = ['id' => $rightId, 'label' => $rightLabel];
-            $pairs[$leftId] = $rightId;
-        }
-
-        if (count($pairs) < 2 || count($pairs) > 20) {
-            throw ValidationException::withMessages(['pairs' => 'Supply between 2 and 20 matching pairs.']);
-        }
-
-        shuffle($right);
-
-        return compact('left', 'right', 'pairs');
-    }
-
-    private function opaqueId(): string
-    {
-        return bin2hex(random_bytes(12));
-    }
-
-    private function lines(?string $value): array
-    {
-        return array_values(array_unique(array_filter(array_map('trim', preg_split('/\R/', (string) $value, -1, PREG_SPLIT_NO_EMPTY)))));
-    }
-
-    private function label(array $items, string $id): string
-    {
-        foreach ($items as $item) {
-            if ($item['id'] === $id) {
-                return $item['label'];
-            }
-        }
-
-        return $id;
+        return [
+            'guide' => $this->figures->canonical(trim((string) ($data['guide'] ?? ''))),
+            'keywords' => TextList::of($data['keywords'] ?? null, 'keywords', 'keyword', 0, 20),
+        ];
     }
 }

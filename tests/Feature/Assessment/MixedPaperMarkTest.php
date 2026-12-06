@@ -20,7 +20,7 @@ class MixedPaperMarkTest extends AssessmentCase
             'opens_at' => now()->subHour(), 'closes_at' => now()->addHour(),
             'duration_seconds' => 600, 'max_attempts' => 1,
             'questions' => [
-                ['kind' => 'gap_fill', 'topic' => 'Basics', 'prompt' => 'Fill', 'key' => 'four', 'points' => 2],
+                ['kind' => 'gap_fill', 'topic' => 'Basics', 'prompt' => 'Fill {{a}}', 'gaps' => [['four']], 'points' => 2],
                 ['kind' => 'essay', 'topic' => 'Theory', 'prompt' => 'Explain', 'points' => 3],
                 ['kind' => 'programming', 'topic' => 'Lab', 'prompt' => 'Write a loop', 'points' => 5],
             ],
@@ -30,7 +30,7 @@ class MixedPaperMarkTest extends AssessmentCase
         $attempt = ExaminationAttempt::sole();
         $paper = "/attempts/$attempt->id";
         [$objective, $essay, $lab] = AttemptQuestion::orderBy('position')->pluck('id')->all();
-        $this->putJson("$paper/answers/$objective", ['revision' => 0, 'answer' => 'four'])->assertOk();
+        $this->putJson("$paper/answers/$objective", ['revision' => 0, 'answer' => ['a' => 'four']])->assertOk();
         $this->post("$paper/finish")->assertRedirect();
         $mark = "$paper/review";
         $base = ['base_revision' => 0, 'reason' => 'Checked against solutions'];

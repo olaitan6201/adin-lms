@@ -2,12 +2,31 @@
 
 namespace App\Http\Requests\Assessment;
 
-use App\Enums\Assessment\QuestionKind;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class ExamSetupRequest extends FormRequest
 {
+    use QuestionPayload;
+
+    /**
+     * The payload sits one level down here, so the figure canonicalisation runs per authored row.
+     */
+    protected function prepareForValidation(): void
+    {
+        $rows = $this->input('questions');
+
+        if (is_array($rows)) {
+            $this->merge([
+                'questions' => array_map(
+                    fn (mixed $row): mixed => is_array($row) ? $this->canonicalFigures($row) : $row,
+                    $rows,
+                ),
+            ]);
+        }
+    }
+
+    /** @return array<string, mixed> */
     public function rules(): array
     {
         return [
@@ -24,15 +43,10 @@ class ExamSetupRequest extends FormRequest
             'selections.*.version_id' => ['required', 'uuid'],
             'selections.*.points' => 'required|decimal:0,8|gt:0|max:1000000',
             'questions.*.topic' => 'required|string|max:191',
-            'questions.*.kind' => ['required', Rule::enum(QuestionKind::class)],
-            'questions.*.prompt' => 'required|string|max:12000',
-            'questions.*.options' => 'nullable|string|max:5000',
-            'questions.*.accepted' => 'nullable|string|max:5000',
-            'questions.*.key' => 'nullable|string|max:5000',
-            'questions.*.pairs' => 'nullable|string|max:10000',
-            'questions.*.guide' => 'nullable|string|max:5000',
             'questions.*.points' => 'required|decimal:0,8|gt:0|max:1000000',
             'questions.*.draw' => 'nullable|boolean',
-        ];
+            // The authored rows only carry payload rules when the setup authors a question rather than
+            // selecting or drawing one; an absent row set must not fail on its kind and text.
+        ] + ($this->filled('questions') ? $this->payloadRules('questions.*.') : []);
     }
 }

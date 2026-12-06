@@ -97,4 +97,26 @@
   .gap-blank::after {
     content: counter(gap);
   }
+
+  /* An authoring blank opens its own answer list, so it reads and behaves like the control it is. */
+  .gap-blank[role='button'] {
+    @apply cursor-pointer transition-colors;
+  }
+
+  .gap-blank[role='button']:hover {
+    @apply border-brand-500 bg-brand-100;
+  }
+
+  .gap-blank[role='button']:focus-visible {
+    @apply outline-none ring-2 ring-brand-500/40;
+  }
+
+  /* A blank nobody has given an answer yet cannot be scored, and says so before the form is refused. */
+  .gap-blank[data-needs-answer] {
+    @apply border-amber-400 bg-amber-50 text-amber-900;
+  }
+
+  .gap-blank[data-needs-answer]:hover {
+    @apply border-amber-500 bg-amber-100;
+  }
 }

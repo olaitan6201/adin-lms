@@ -38,7 +38,7 @@ const plainStatement =
     'Write a statement the candidate can judge. Say it plainly — “Light is a form of energy”, not “Light is not unlike energy”. Double negatives catch people out and are the commonest cause of appeals.';
 
 const placeBlanks =
-    'Place the cursor where a blank belongs and press Insert gap. Then list the accepted answers under the question. You can add a picture with Insert picture.';
+    'Place the cursor where a blank belongs and press Insert gap. Then press the blank itself to list the answers it accepts — one dialog per gap. You can add a picture with Insert picture.';
 
 /** The line under the question field, which only two kinds need. */
 export const questionHints: Partial<Record<QuestionKind, string>> = {

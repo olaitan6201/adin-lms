@@ -31,6 +31,20 @@ export function canonicaliseGaps(markdown: string): string {
 }
 
 /**
+ * What a blank announces to the person tabbing through the question.
+ *
+ * The blank is the only way to reach its accepted answers, so the announcement says both which gap it is
+ * and whether that gap can be scored yet; the number counts from one the way the candidate reads them.
+ */
+export function gapBlankLabel(position: number, answered: boolean): string {
+    const gap = `Gap ${position + 1}`;
+
+    return answered
+        ? `${gap}: accepted answers set, press to edit them`
+        : `${gap}: no accepted answers yet, press to add them`;
+}
+
+/**
  * The blanks of a draft, in reading order, each keyed to the letter it was written with.
  *
  * `identity` lets an accepted-answer list keep what it holds when a gap is placed before it; `marker` and

@@ -38,7 +38,7 @@ function extensionsFor(figures?: string, gaps?: boolean): Extensions {
     }
 
     if (gaps === true) {
-        extensions.push(GapMarker);
+        extensions.push(GapMarker.configure({ interactive: true }));
     }
 
     return extensions;
@@ -64,7 +64,7 @@ export function useRichTextEditor({
     ref,
 }: EditorSetup) {
     const [markdown, setMarkdown] = useState(value ?? '');
-    const [, setRevision] = useState(0);
+    const [revision, setRevision] = useState(0);
 
     function publish(written: string) {
         setMarkdown(written);
@@ -129,5 +129,13 @@ export function useRichTextEditor({
         [editor],
     );
 
-    return { editor, publish, stored: gaps ? canonicaliseGaps(markdown) : markdown };
+    const stored = gaps ? canonicaliseGaps(markdown) : markdown;
+
+    /**
+     * The editor, the markdown it holds and the markdown it posts.
+     *
+     * `revision` moves with every transaction, which is how a caller repaints the blanks it labels: their
+     * numbering and their answer state live with the form, not in the text the record receives.
+     */
+    return { editor, publish, stored, revision };
 }

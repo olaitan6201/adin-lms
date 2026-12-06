@@ -1,6 +1,11 @@
 import { Node, mergeAttributes, type Editor } from '@tiptap/core';
 import { gapLetter, maximumGapNodes } from './gapLetters';
 
+type GapMarkerOptions = {
+    /** Set where the author places blanks: each one becomes reachable and opens its own answer list. */
+    interactive: boolean;
+};
+
 /**
  * A blank the candidate types into, carried inside the question as one object rather than as text.
  *
@@ -9,14 +14,21 @@ import { gapLetter, maximumGapNodes } from './gapLetters';
  * being written, so a gap placed in the middle of a sentence cannot move the answers of the gaps after
  * it; the consecutive letters the contract wants are derived from document order when the markdown is
  * read out.
+ *
+ * In the authoring editor the blank is also a control: `interactive` makes one press open that gap's list of
+ * accepted answers, which is the only place those answers are written.
  */
-export const GapMarker = Node.create({
+export const GapMarker = Node.create<GapMarkerOptions>({
     name: 'gap',
     group: 'inline',
     inline: true,
     atom: true,
     selectable: true,
     draggable: false,
+
+    addOptions() {
+        return { interactive: false };
+    },
 
     addAttributes() {
         return {
@@ -33,13 +45,16 @@ export const GapMarker = Node.create({
     },
 
     renderHTML({ HTMLAttributes }) {
+        const control = this.options.interactive === true;
+
         return [
             'span',
             mergeAttributes(HTMLAttributes, {
                 'data-gap': '',
                 class: 'gap-blank',
-                role: 'img',
+                role: control ? 'button' : 'img',
                 'aria-label': 'Answer blank',
+                ...(control ? { tabindex: '0' } : {}),
             }),
         ];
     },

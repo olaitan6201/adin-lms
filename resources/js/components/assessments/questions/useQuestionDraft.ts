@@ -58,6 +58,12 @@ export function useQuestionDraft(initial?: Partial<QuestionFormValues>) {
     const [keywords, setKeywords] = useState<string[]>(initial?.keywords ?? []);
 
     const panels: GapPanel[] = useMemo(() => gapSlots(draft), [draft]);
+
+    /** How many answers each blank has, in the order of the question: what the blank itself reports. */
+    const gapCounts = useMemo(
+        () => panels.map((panel) => (answers[panel.identity] ?? []).length),
+        [panels, answers],
+    );
     const seeded = seedAnswers(initial);
 
     /**
@@ -94,6 +100,7 @@ export function useQuestionDraft(initial?: Partial<QuestionFormValues>) {
         setKind,
         setDraft,
         panels,
+        gapCounts,
         answers,
         editAnswers,
         gapsComplete,

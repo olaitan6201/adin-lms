@@ -1,4 +1,4 @@
-import { useId, useRef, type KeyboardEvent } from 'react';
+import { useEffect, useId, useRef, type KeyboardEvent } from 'react';
 import { Icon } from '@/components/icons/Icon';
 import { Action } from '@/components/ui/controls/Action';
 import { FieldError } from '@/components/ui/field/error';
@@ -18,6 +18,10 @@ type Props = {
     error?: string;
     placeholder?: string;
     maximum?: number;
+    /** Set to false where the surrounding form posts the values itself, such as inside a dialog. */
+    post?: boolean;
+    /** Set where the control is opened for writing, such as in a dialog: the input takes the focus. */
+    autoFocus?: boolean;
 };
 
 /**
@@ -25,7 +29,8 @@ type Props = {
  *
  * Nothing is picked from a list here: the academic staff write the answer themselves, so the control is
  * an input plus an add action rather than a lookup. Enter adds the pending value so the keyboard never
- * leaves the field, and Backspace on an empty input removes the last chip.
+ * leaves the field, and Backspace on an empty input removes the last chip. The values are posted from here
+ * unless the caller keeps them somewhere steadier than this control, which is what `post={false}` says.
  */
 export function ChipListInput({
     name,
@@ -39,11 +44,26 @@ export function ChipListInput({
     error,
     placeholder,
     maximum = 10,
+    post = true,
+    autoFocus = false,
 }: Props) {
     const identifiers = useId();
     const inputRef = useRef<HTMLInputElement>(null);
     const removeRefs = useRef(new Map<number, HTMLButtonElement>());
     const list = useChipList({ values, onChange, maximum, noun });
+
+    /**
+     * Put the caret where the typing happens.
+     *
+     * A dialog takes focus for itself when it opens, and it picks the first control it can reach — which is
+     * a chip's remove button as soon as the list holds anything. This runs after the dialog is up, so the
+     * author who opened an answer list to write in it finds the input ready.
+     */
+    useEffect(() => {
+        if (autoFocus) {
+            inputRef.current?.focus();
+        }
+    }, [autoFocus]);
 
     /**
      * A removal deletes the button the keyboard is on, so the neighbour takes the focus instead.
@@ -149,14 +169,15 @@ export function ChipListInput({
                     {error}
                 </FieldError>
             )}
-            {values.map((value, index) => (
-                <input
-                    key={`${value}-${index}-field`}
-                    type="hidden"
-                    name={`${name}[]`}
-                    value={value}
-                />
-            ))}
+            {post &&
+                values.map((value, index) => (
+                    <input
+                        key={`${value}-${index}-field`}
+                        type="hidden"
+                        name={`${name}[]`}
+                        value={value}
+                    />
+                ))}
         </div>
     );
 }

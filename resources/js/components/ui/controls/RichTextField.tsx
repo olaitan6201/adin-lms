@@ -1,9 +1,10 @@
 import { EditorContent } from '@tiptap/react';
-import { useId, useState, type Ref } from 'react';
+import { useId, useRef, useState, type Ref } from 'react';
 import { FieldLabel } from '@/components/ui/field';
 import { FigureStatus } from './FigureStatus';
 import { RichTextToolbar } from './RichTextToolbar';
 import { useFigureUpload } from './useFigureUpload';
+import { useGapBlanks } from './useGapBlanks';
 import { useRichTextEditor, type RichTextFieldHandle } from './useRichTextEditor';
 import type { Figure } from './uploadFigure';
 
@@ -25,6 +26,10 @@ type RichTextFieldProps = {
     figures?: string;
     /** Set when the question carries blanks; adds the gap tool and numbers them on the way out. */
     gaps?: boolean;
+    /** How many accepted answers each blank holds, which is what the blank shows when nothing is set. */
+    gapCounts?: number[];
+    /** Called with the position of a blank the author selects, which is where its answers are written. */
+    onGapSelect?: (position: number) => void;
     /** The question as the editor holds it, before the blanks are renumbered for the wire. */
     onGaps?: (draft: string) => void;
     onChange?: (markdown: string) => void;
@@ -36,7 +41,8 @@ type RichTextFieldProps = {
  *
  * The field posts itself under `name`, so it belongs in an Inertia form rather than carrying a value up
  * through props. What it posts is the renumbered draft, while the editor keeps the author's own blank
- * letters — see useRichTextEditor.
+ * letters — see useRichTextEditor. Where the question carries blanks, `gapCounts` shows which of them still
+ * need answers and `onGapSelect` says which blank the author pressed.
  */
 export function RichTextField({
     name,
@@ -50,6 +56,8 @@ export function RichTextField({
     maxLength,
     figures,
     gaps = false,
+    gapCounts,
+    onGapSelect,
     onGaps,
     onChange,
     ref,
@@ -57,8 +65,9 @@ export function RichTextField({
     const labelId = useId();
     const hintId = useId();
     const errorId = `${labelId}-error`;
+    const body = useRef<HTMLDivElement>(null);
     const [placement, setPlacement] = useState<string | null>(null);
-    const { editor, publish, stored } = useRichTextEditor({
+    const { editor, publish, stored, revision } = useRichTextEditor({
         labelId,
         hintId: hint === undefined ? undefined : hintId,
         required,
@@ -68,6 +77,14 @@ export function RichTextField({
         onGaps,
         onChange,
         ref,
+    });
+    const blanks = useGapBlanks({
+        body,
+        editor,
+        enabled: gaps,
+        counts: gapCounts,
+        select: onGapSelect,
+        revision,
     });
 
     /** A picture is content like any other, so the cursor has to be somewhere words can sit. */
@@ -119,7 +136,12 @@ export function RichTextField({
                     figureBusy={figure.stage === 'uploading'}
                     onGap={gaps ? insertGap : undefined}
                 />
-                <div className="rich-text-body">
+                <div
+                    ref={body}
+                    className="rich-text-body"
+                    onClick={blanks.onBlankClick}
+                    onKeyDown={blanks.onBlankKeyDown}
+                >
                     <EditorContent editor={editor} />
                     {stored === '' && <span className="rich-text-placeholder">{placeholder}</span>}
                 </div>

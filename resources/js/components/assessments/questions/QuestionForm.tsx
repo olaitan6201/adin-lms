@@ -60,6 +60,7 @@ export function QuestionForm({
 }: Props) {
     const draft = useQuestionDraft(initial);
     const topicHint = useId();
+    const [gap, setGap] = useState<number | null>(null);
     const topicField = method === 'post' && bank === undefined;
     const [topic, setTopic] = useState(initial?.topic ?? '');
     const namedTopic = bankTopic ?? topic;
@@ -111,6 +112,8 @@ export function QuestionForm({
                         required
                         figures={figures}
                         gaps={draft.kind === 'gap_fill'}
+                        gapCounts={draft.gapCounts}
+                        onGapSelect={setGap}
                         onGaps={draft.setDraft}
                         maxLength={12000}
                         placeholder={questionPlaceholder}
@@ -120,7 +123,12 @@ export function QuestionForm({
                     {isProseKind(draft.kind) ? (
                         <MarkingGuide draft={draft} errors={errors} figures={figures} />
                     ) : (
-                        <AnswerFields draft={draft} errors={errors} />
+                        <AnswerFields
+                            draft={draft}
+                            errors={errors}
+                            gap={gap}
+                            onGap={setGap}
+                        />
                     )}
                     {unclaimedErrors(errors).map(([key, message]) => (
                         <p role="alert" key={key} className="text-xs text-rose-700">

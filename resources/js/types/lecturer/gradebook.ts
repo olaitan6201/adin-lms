@@ -63,16 +63,15 @@ export type LecturerGradebookCriterion = {
     levels: string;
 };
 
-export type LecturerGradebookWeight = {
-    item: string;
-    kind: string;
+/** One of the five components, with the percentage fixed for it and the course records that share it. */
+export type LecturerGradebookComponent = {
+    key: string;
+    title: string;
+    enabled: boolean;
+    /** The component's percentage; '0' when the course does not assess it. */
     weight: string;
-    maximum: string;
-    /** How many component items this row aggregates; absent on a single item. */
-    members?: number;
+    members: { title: string; maximum: string }[];
     criteria: LecturerGradebookCriterion[];
-    /** The component's percentage is enabled but has no course record carrying it yet. */
-    reserved?: boolean;
 };
 
 export type LecturerGradebookBoundary = {
@@ -86,7 +85,7 @@ export type LecturerGradebookPolicy = {
     version: string;
     rounding: string;
     total: string;
-    weights: LecturerGradebookWeight[];
+    components: LecturerGradebookComponent[];
     boundaries: LecturerGradebookBoundary[];
     /** One entry per admission set the policy is pinned to; empty for a single-scale policy. */
     sets: {

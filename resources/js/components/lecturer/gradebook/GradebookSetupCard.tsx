@@ -1,5 +1,10 @@
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
+import {
+    componentFootnote,
+    componentHint,
+} from '@/components/lecturer/gradebook/gradebookComponents';
+import { GradebookComponentMembers } from '@/components/lecturer/gradebook/GradebookComponentMembers';
 import type { SetupDraft } from '@/components/lecturer/gradebook/gradebookSetupDraft';
 import type { LecturerGradebookComponentPreset } from '@/types/lecturer/gradebook';
 
@@ -8,24 +13,6 @@ type Props = {
     draft: SetupDraft;
     change: (next: SetupDraft) => void;
 };
-
-const HINTS: Record<string, string> = {
-    assignment: 'Assignments and quizzes, aggregated into one percentage',
-    attendance: 'Participation compiled from the class register',
-    manual: 'A single manually entered score',
-    continuous: 'Practical or continuous assessment',
-    exam: 'The final examination script',
-};
-
-function footnote(component: LecturerGradebookComponentPreset, draft: SetupDraft): string {
-    if (component.key !== 'assignment') {
-        return 'Marked with a single score';
-    }
-
-    return component.members.length === 0
-        ? `Every assignment set on this course shares this ${draft.weight || 0}% automatically`
-        : `${component.members.length} assignment(s) on this course share this ${draft.weight || 0}% by their maxima`;
-}
 
 /** One component card: enable it and set its percentage. What it covers comes from the course's records. */
 export function GradebookSetupCard({ component, draft, change }: Props) {
@@ -53,9 +40,7 @@ export function GradebookSetupCard({ component, draft, change }: Props) {
                     />
                     <span>
                         <span className="block text-[13.5px] font-semibold text-ink-800">{component.title}</span>
-                        <span className="mt-0.5 block text-xs text-ink-500">
-                            {HINTS[component.key] ?? 'Assessed component'}
-                        </span>
+                        <span className="mt-0.5 block text-xs text-ink-500">{componentHint(component.key)}</span>
                     </span>
                 </label>
                 <span className="flex shrink-0 items-center gap-1.5">
@@ -90,20 +75,10 @@ export function GradebookSetupCard({ component, draft, change }: Props) {
                     }}
                 />
             </div>
-            {component.members.length > 0 && (
-                <ul className="mt-3 divide-y divide-ink-100 rounded-lg border border-ink-100">
-                    {component.members.map((member) => (
-                        <li
-                            key={member.title}
-                            className="flex items-center justify-between gap-3 px-3 py-2"
-                        >
-                            <span className="min-w-0 truncate text-[13px] text-ink-700">{member.title}</span>
-                            <span className="shrink-0 text-[12px] text-ink-500 tnum">{member.maximum} marks</span>
-                        </li>
-                    ))}
-                </ul>
-            )}
-            <p className="mt-2 text-[11.5px] text-ink-400">{footnote(component, draft)}</p>
+            <GradebookComponentMembers members={component.members} />
+            <p className="mt-2 text-[11.5px] text-ink-400">
+                {componentFootnote(component.key, draft.weight || '0', component.members.length)}
+            </p>
         </div>
     );
 }

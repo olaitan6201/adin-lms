@@ -59,10 +59,13 @@ class GradebookComponentWeightsTest extends AssessmentCase
         $this->assertSame(0, AssessmentItem::count());
         $this->assertSame('100', DeskPoints::show((string) AssessmentComponent::sole()->weight_percent));
         $this->assertSame('100%', $this->lecturerPolicy()['total']);
-        $this->assertSame([['Assignments and quizzes', '100%', true]], array_map(
-            fn (array $weight): array => [$weight['item'], $weight['weight'], ($weight['reserved'] ?? false) === true],
-            $this->lecturerPolicy()['weights'],
-        ));
+
+        $components = $this->lecturerPolicy()['components'];
+        $this->assertSame('Assignments and quizzes', $components[0]['title']);
+        $this->assertSame('100', $components[0]['weight']);
+        $this->assertTrue($components[0]['enabled']);
+        $this->assertSame([], $components[0]['members']);
+        $this->assertSame([false, false, false, false], array_column(array_slice($components, 1), 'enabled'));
     }
 
     public function test_five_assignments_under_one_component_total_by_the_lecturers_formula(): void

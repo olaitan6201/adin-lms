@@ -18,7 +18,7 @@ class LecturerGradebookPanelsTest extends TestCase
         $this->withoutVite();
     }
 
-    public function test_the_weights_panel_reads_the_policy_the_sheet_is_marked_under(): void
+    public function test_the_weights_panel_reads_the_components_the_sheet_is_marked_under(): void
     {
         $fixture = $this->gradebookFixture();
         $policy = $this->openGradebook($fixture['user'], $fixture['offering']->id)['policy'];
@@ -28,10 +28,14 @@ class LecturerGradebookPanelsTest extends TestCase
         $this->assertSame('100%', $policy['total']);
         $this->assertSame(
             ['Assignments and quizzes', 'Participation', 'Mid-term', 'Practical', 'Final'],
-            array_column($policy['weights'], 'item'),
+            array_column($policy['components'], 'title'),
         );
-        $this->assertSame(['20%', '10%', '20%', '10%', '40%'], array_column($policy['weights'], 'weight'));
-        $this->assertSame(['20', '10', '20', '10', '40'], array_column($policy['weights'], 'maximum'));
+        $this->assertSame(['20', '10', '20', '10', '40'], array_column($policy['components'], 'weight'));
+        $this->assertSame([true, true, true, true, true], array_column($policy['components'], 'enabled'));
+        $this->assertSame(
+            ['20', '10', '20', '10', '40'],
+            array_map(fn (array $component): string => $component['members'][0]['maximum'], $policy['components']),
+        );
         $this->assertSame(
             ['A' => '75 - 100', 'B' => '60 - 74', 'C' => '50 - 59', 'F' => '0 - 49'],
             array_column($policy['boundaries'], 'range', 'grade'),

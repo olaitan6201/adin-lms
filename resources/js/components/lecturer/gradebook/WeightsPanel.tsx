@@ -1,66 +1,46 @@
 import { GradeBandList } from '@/components/assessments/grading/GradeBandList';
-import { Table } from '@/components/ui/data-display/Table';
+import { Badge } from '@/components/ui/data-display/Badge';
 import { Card } from '@/components/ui/layout/Card';
-import { gradebookKindLabels } from '@/types/assessments/gradebookDesk';
-import type { LecturerGradebookPolicy, LecturerGradebookWeight } from '@/types/lecturer/gradebook';
+import { GradebookWeightCard } from '@/components/lecturer/gradebook/GradebookWeightCard';
+import type { LecturerGradebookComponent, LecturerGradebookPolicy } from '@/types/lecturer/gradebook';
 
-const SUBTITLE = 'Weights, boundaries and rubric are read from the approved policy version.';
-
-const DIRECT_KINDS = new Set(['manual', 'attendance', 'continuous']);
+const SUBTITLE =
+    'The components assessed in this course and the percentage each contributes, read from the approved policy version. The A–F scale is set by an authorised officer.';
 
 function rounding(rule: string): string {
     return rule.replaceAll('_', ' ');
 }
 
-function marking(kind: string): string {
-    return DIRECT_KINDS.has(kind) ? 'Lecturer entry' : 'Recorded from the submission or script';
-}
-
-function summary(weight: LecturerGradebookWeight): string {
-    if (weight.reserved === true) {
-        return 'Held until the course has its first record for this component';
-    }
-
-    const members = weight.members && weight.members > 1 ? `${weight.members} items · ` : '';
-
-    return `Maximum ${weight.maximum} · ${members}${marking(weight.kind)}`;
+function criteria(components: LecturerGradebookComponent[]) {
+    return components.flatMap((component) =>
+        component.criteria.map((criterion) => ({ ...criterion, component: component.title })),
+    );
 }
 
 export function WeightsPanel({ policy }: { policy: LecturerGradebookPolicy }) {
-    const rubricated = policy.weights.filter((weight) => weight.criteria.length > 0);
-    const criteria = rubricated.flatMap((weight) =>
-        weight.criteria.map((criterion) => ({ ...criterion, item: weight.item })),
-    );
+    const recorded = criteria(policy.components);
 
     return (
         <div className="grid gap-5">
             <Card
                 title="Assessment weights and grading policy"
                 subtitle={SUBTITLE}
-                bodyClassName="p-0"
+                actions={
+                    <Badge tone={policy.total.replace('%', '') === '100' ? 'emerald' : 'rose'}>
+                        {`Total ${policy.total}`}
+                    </Badge>
+                }
             >
-                <Table
-                    columns={['Component or record', 'Type', 'Weight', 'How it is marked']}
-                    rowKeys={policy.weights.map((weight) => weight.item)}
-                    scrollLabel="Assessment weights"
-                    empty="This gradebook has no assessment items yet."
-                    rows={policy.weights.map((weight) => [
-                        <span key="item" className="text-[13px] font-medium text-ink-900">
-                            {weight.item}
-                        </span>,
-                        <span key="kind" className="text-[13px] text-ink-500">
-                            {gradebookKindLabels[weight.kind] ?? weight.kind}
-                        </span>,
-                        <span key="weight" className="tnum text-[13px]">
-                            {weight.weight}
-                        </span>,
-                        <span key="marking" className="text-[13px] text-ink-500">
-                            {summary(weight)}
-                        </span>,
-                    ])}
-                />
-                <p className="px-5 py-4 text-[11.5px] text-ink-400">
-                    {`Marked under ${policy.version} · rounding ${rounding(policy.rounding)} · weights total ${policy.total}`}
+                <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                    {policy.components.map((component) => (
+                        <GradebookWeightCard
+                            key={component.key}
+                            component={component}
+                        />
+                    ))}
+                </div>
+                <p className="mt-4 text-[11.5px] text-ink-400">
+                    {`Marked under ${policy.version} · rounding ${rounding(policy.rounding)} · the component percentages are locked for this course`}
                 </p>
             </Card>
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -90,19 +70,21 @@ export function WeightsPanel({ policy }: { policy: LecturerGradebookPolicy }) {
                     subtitle="Criterion level descriptors used for subjective marking"
                     bodyClassName="p-0"
                 >
-                    {criteria.length === 0 ? (
+                    {recorded.length === 0 ? (
                         <p className="px-5 py-4 text-[13px] text-ink-500">
                             Every item on this gradebook is marked with a single score, so no criterion-level
                             descriptors are recorded.
                         </p>
                     ) : (
                         <ul className="divide-y divide-ink-100">
-                            {criteria.map((criterion) => (
+                            {recorded.map((criterion) => (
                                 <li
-                                    key={`${criterion.item}-${criterion.title}`}
+                                    key={`${criterion.component}-${criterion.title}`}
                                     className="flex items-center justify-between gap-3 px-5 py-2.5"
                                 >
-                                    <span className="text-[13px] text-ink-700">{criterion.title}</span>
+                                    <span className="text-[13px] text-ink-700">
+                                        {`${criterion.component} · ${criterion.title}`}
+                                    </span>
                                     <span className="text-[12px] text-ink-400">
                                         {`${criterion.marks} marks · ${criterion.levels} levels`}
                                     </span>

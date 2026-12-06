@@ -28,17 +28,28 @@ export function draftTotal(drafts: SetupDrafts): number {
 }
 
 /** Every reason the setup cannot be saved, in the order the cards appear. */
-export function setupProblems(drafts: SetupDrafts): string[] {
+export function setupProblems(
+    components: LecturerGradebookComponentPreset[],
+    drafts: SetupDrafts,
+): string[] {
     const problems: string[] = [];
-    const enabled = Object.entries(drafts).filter(([, draft]) => draft.enabled);
+    const enabled = components.filter((component) => drafts[component.key]?.enabled);
     if (enabled.length === 0) {
         problems.push('Enable at least one component.');
     }
 
-    for (const [, draft] of enabled) {
-        const weight = Number.parseFloat(draft.weight);
+    for (const component of enabled) {
+        const weight = Number.parseFloat(drafts[component.key].weight);
         if (!Number.isFinite(weight) || weight <= 0) {
             problems.push('Every enabled component needs a positive percentage.');
+        }
+
+        if (component.ceiling !== null && weight > Number.parseFloat(component.ceiling)) {
+            problems.push(`${component.title} may not exceed ${component.ceiling}%.`);
+        }
+
+        if (component.floor !== null && weight < Number.parseFloat(component.floor)) {
+            problems.push(`${component.title} must carry at least ${component.floor}%.`);
         }
     }
 

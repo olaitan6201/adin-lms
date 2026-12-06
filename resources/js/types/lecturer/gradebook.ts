@@ -106,6 +106,10 @@ export type LecturerGradebookComponentPreset = {
     key: string;
     title: string;
     weight: string;
+    /** The highest percentage allowed, or null when the component is bounded below instead. */
+    ceiling: string | null;
+    /** The lowest percentage allowed, or null when the component is capped instead. */
+    floor: string | null;
     /** The assignment records on the course that this component's percentage is shared between. */
     members: { title: string; maximum: string }[];
 };

@@ -12,6 +12,14 @@ use App\Enums\Assessment\ItemKind;
  */
 final class ComponentPresets
 {
+    /** The largest share any component other than the final examination may carry. */
+    private const CEILING = '20';
+
+    /** The smallest share the final examination may carry, so the certified exam stays the largest. */
+    private const FINAL_FLOOR = '40';
+
+    private const FINAL_KEY = 'exam';
+
     /** @var list<array{key: string, title: string, kind: ItemKind, weight: string}> */
     private const COMPONENTS = [
         ['key' => 'assignment', 'title' => 'Assignments and quizzes', 'kind' => ItemKind::Assignment, 'weight' => '20'],
@@ -31,6 +39,18 @@ final class ComponentPresets
     public static function keys(): array
     {
         return array_column(self::COMPONENTS, 'key');
+    }
+
+    /** The highest percentage a component may be given, or null when it is bounded below instead. */
+    public static function ceiling(string $key): ?string
+    {
+        return $key === self::FINAL_KEY ? null : self::CEILING;
+    }
+
+    /** The lowest percentage a component may be given, or null when it is capped instead. */
+    public static function floor(string $key): ?string
+    {
+        return $key === self::FINAL_KEY ? self::FINAL_FLOOR : null;
     }
 
     /** @return ?array{key: string, title: string, kind: ItemKind, weight: string} */

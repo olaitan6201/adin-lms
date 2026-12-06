@@ -16,7 +16,8 @@ use Tests\Support\BuildsGradebookRecords;
  * How one enabled percentage becomes the weights the gradebook carries. A component's members are the
  * records the course owns, so the split happens when those records arrive, the policy snapshot moves with
  * them, and a component with no record yet holds its percentage in reserve instead of vanishing from the
- * sheet. Nothing here is created by naming a row in the grading policy.
+ * sheet. Nothing here is created by naming a row in the grading policy, and a percentage outside the
+ * institutional range never reaches the gradebook.
  */
 class GradebookComponentWeightsTest extends AssessmentCase
 {
@@ -53,25 +54,32 @@ class GradebookComponentWeightsTest extends AssessmentCase
 
     public function test_an_enabled_component_holds_its_percentage_until_the_course_sets_a_record(): void
     {
-        $this->as($this->marker)->post($this->desk, ['components' => [['key' => 'assignment', 'weight' => '100']]])
-            ->assertSessionHasNoErrors();
+        $this->as($this->marker)->post($this->desk, [
+            'components' => [
+                ['key' => 'assignment', 'weight' => '20'],
+                ['key' => 'exam', 'weight' => '80'],
+            ],
+        ])->assertSessionHasNoErrors();
 
-        $this->assertSame(0, AssessmentItem::count());
-        $this->assertSame('100', DeskPoints::show((string) AssessmentComponent::sole()->weight_percent));
+        $this->assertSame(['Final'], AssessmentItem::pluck('title')->all());
+        $this->assertSame('20', DeskPoints::show((string) AssessmentComponent::where('title', 'Assignments and quizzes')->sole()->weight_percent));
         $this->assertSame('100%', $this->lecturerPolicy()['total']);
 
         $components = $this->lecturerPolicy()['components'];
         $this->assertSame('Assignments and quizzes', $components[0]['title']);
-        $this->assertSame('100', $components[0]['weight']);
+        $this->assertSame('20', $components[0]['weight']);
         $this->assertTrue($components[0]['enabled']);
         $this->assertSame([], $components[0]['members']);
-        $this->assertSame([false, false, false, false], array_column(array_slice($components, 1), 'enabled'));
+        $this->assertSame([false, false, false, true], array_column(array_slice($components, 1), 'enabled'));
     }
 
     public function test_five_assignments_under_one_component_total_by_the_lecturers_formula(): void
     {
         $this->as($this->marker)->post($this->desk, [
-            'components' => [['key' => 'assignment', 'weight' => '100']],
+            'components' => [
+                ['key' => 'assignment', 'weight' => '20'],
+                ['key' => 'exam', 'weight' => '80'],
+            ],
         ])->assertSessionHasNoErrors()->assertRedirect();
 
         $book = Gradebook::firstOrFail();
@@ -79,20 +87,54 @@ class GradebookComponentWeightsTest extends AssessmentCase
             $this->setAssignment('Assignment '.$index, '20');
         }
 
-        $points = ['18', '15', '20', '10', '12'];
-        foreach (AssessmentItem::orderBy('id')->get() as $index => $item) {
-            $this->gradebookMark($item, $this->member, $points[$index], $this->marker, 'Marked from the submission');
+        $points = [
+            'Final' => '80',
+            'Assignment 1' => '18',
+            'Assignment 2' => '15',
+            'Assignment 3' => '20',
+            'Assignment 4' => '10',
+            'Assignment 5' => '12',
+        ];
+        foreach (AssessmentItem::orderBy('id')->get() as $item) {
+            $this->gradebookMark($item, $this->member, $points[$item->title], $this->marker, 'Marked from the submission');
         }
 
         $this->as($this->marker)->post("/gradebooks/{$book->id}/compute/{$this->member->id}")->assertRedirect();
         $grade = Grade::firstOrFail();
-        $this->assertTrue(BigDecimal::of((string) $grade->total_percent)->isEqualTo('75'));
+        $this->assertTrue(BigDecimal::of((string) $grade->total_percent)->isEqualTo('95'));
         $this->assertSame('A', $grade->grade);
         $this->assertSame(
-            ['20', '20', '20', '20', '20'],
+            ['80', '4', '4', '4', '4', '4'],
             GradeInput::where('grade_id', $grade->id)->orderBy('id')->get()
                 ->map(fn (GradeInput $input): string => DeskPoints::show((string) $input->applied_weight))->all(),
         );
+    }
+
+    public function test_no_component_may_carry_more_than_the_institutional_cap(): void
+    {
+        $this->as($this->marker)->post($this->desk, [
+            'components' => [
+                ['key' => 'assignment', 'weight' => '60'],
+                ['key' => 'exam', 'weight' => '40'],
+            ],
+        ])->assertSessionHasErrors('components');
+
+        $this->assertSame(0, Gradebook::count());
+    }
+
+    public function test_the_final_examination_may_not_carry_less_than_the_institutional_floor(): void
+    {
+        $this->as($this->marker)->post($this->desk, [
+            'components' => [
+                ['key' => 'assignment', 'weight' => '20'],
+                ['key' => 'attendance', 'weight' => '20'],
+                ['key' => 'manual', 'weight' => '20'],
+                ['key' => 'continuous', 'weight' => '20'],
+                ['key' => 'exam', 'weight' => '20'],
+            ],
+        ])->assertSessionHasErrors('components');
+
+        $this->assertSame(0, Gradebook::count());
     }
 
     public function test_an_amendment_cannot_move_a_component_items_weight_or_maximum(): void

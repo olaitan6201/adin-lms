@@ -44,6 +44,8 @@ final class ComponentWeights
                 throw ValidationException::withMessages(['components' => 'Every enabled component needs a positive weight.']);
             }
 
+            self::assertWithinLimits($preset, $weight);
+
             $total = $total->plus($weight);
             $members = self::members($preset, $weight, $book);
             $shares = WeightShares::distribute($weight, array_column($members, 'maximum'));
@@ -67,6 +69,30 @@ final class ComponentWeights
         }
 
         return compact('components', 'items');
+    }
+
+    /**
+     * The institutional range for one component's percentage. Continuous assessment may not carry more
+     * than the cap, and the final examination may not carry less than its floor, so a course cannot be
+     * graded on coursework alone or an exam reduced below the certified share.
+     *
+     * @param  array{key: string, title: string, kind: ItemKind, weight: string}  $preset
+     */
+    private static function assertWithinLimits(array $preset, BigDecimal $weight): void
+    {
+        $ceiling = ComponentPresets::ceiling($preset['key']);
+        if ($ceiling !== null && $weight->isGreaterThan(BigDecimal::of($ceiling))) {
+            throw ValidationException::withMessages([
+                'components' => $preset['title'].' may not exceed '.$ceiling.'%.',
+            ]);
+        }
+
+        $floor = ComponentPresets::floor($preset['key']);
+        if ($floor !== null && $weight->isLessThan(BigDecimal::of($floor))) {
+            throw ValidationException::withMessages([
+                'components' => $preset['title'].' must carry at least '.$floor.'%.',
+            ]);
+        }
     }
 
     /**

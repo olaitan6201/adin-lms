@@ -21,3 +21,12 @@ export function componentFootnote(key: string, weight: string, members: number):
         ? `Every assignment set on this course shares this ${weight}% automatically`
         : `${members} assignment(s) on this course share this ${weight}% by their maxima`;
 }
+
+/** The institutional range the percentage must stay inside, as the lecturer reads it. */
+export function componentLimit(ceiling: string | null, floor: string | null): string {
+    if (ceiling !== null) {
+        return `Up to ${ceiling}% of the course grade.`;
+    }
+
+    return floor === null ? '' : `At least ${floor}% of the course grade.`;
+}

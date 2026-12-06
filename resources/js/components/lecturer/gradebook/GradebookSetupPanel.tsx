@@ -34,7 +34,7 @@ export function GradebookSetupPanel({ setup, activate }: Props) {
     const [drafts, setDrafts] = useState(() => initialDrafts(setup.components));
     const [confirming, setConfirming] = useState(false);
     const [processing, setProcessing] = useState(false);
-    const problems = setupProblems(drafts);
+    const problems = setupProblems(setup.components, drafts);
     const total = draftTotal(drafts);
 
     function change(key: string, next: SetupDraft) {

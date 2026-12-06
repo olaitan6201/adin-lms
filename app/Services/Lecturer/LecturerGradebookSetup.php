@@ -56,6 +56,8 @@ final class LecturerGradebookSetup
                 'key' => $component['key'],
                 'title' => $component['title'],
                 'weight' => $component['weight'],
+                'ceiling' => ComponentPresets::ceiling($component['key']),
+                'floor' => ComponentPresets::floor($component['key']),
                 'members' => $this->members($offering, $component['kind']),
             ], ComponentPresets::all()),
             'boundaries' => count($sets) === 1

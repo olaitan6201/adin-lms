@@ -7,6 +7,7 @@ use App\Models\QuestionBank;
 use App\Models\QuestionVersion;
 use App\Services\Assessment\PrivateFigures;
 use App\Services\Assessment\QuestionDefinition;
+use App\Services\Assessment\ScheduledBanks;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
@@ -18,6 +19,7 @@ final class CbtBankRows
     public function __construct(
         private QuestionDefinition $definition,
         private PrivateFigures $figures,
+        private ScheduledBanks $scheduled,
     ) {}
 
     /**
@@ -33,6 +35,7 @@ final class CbtBankRows
             ->orderBy('topic')
             ->get();
         $versions = $this->latestVersions($banks->pluck('id')->all());
+        $sittings = $this->scheduled->sittings($banks->pluck('id')->all());
 
         return $banks->map(fn (QuestionBank $bank): array => [
             'id' => $bank->id,
@@ -46,18 +49,21 @@ final class CbtBankRows
                 ->map(fn ($kind): string => $kind->value)
                 ->implode(', '),
             'access' => $bank->access->value,
+            'sittings' => $sittings[$bank->id] ?? 0,
             'detail' => route($detailRoute, ['bank' => $bank->id], absolute: false),
         ])->all();
     }
 
     /**
-     * The questions of one bank, each with the values a desk would save back to its update route.
+     * The questions of one bank, each with the values a desk would save back to its update route. A bank a
+     * sitting draws on is frozen, so its rows carry no revise address and no answer fields to revise.
      *
      * @return array<string, mixed>
      */
     public function detail(QuestionBank $bank, string $updateRoute): array
     {
         $bank->loadMissing('course:id,code');
+        $sittings = $this->scheduled->sittings([$bank->id])[$bank->id] ?? 0;
         $versions = $this->latestVersions([$bank->id])->get($bank->id, collect());
 
         return [
@@ -66,24 +72,28 @@ final class CbtBankRows
             'course' => $bank->course?->code ?? 'No course code',
             'courseId' => $bank->course_id,
             'access' => $bank->access->value,
+            'sittings' => $sittings,
             'questions' => $versions->map(fn (QuestionVersion $version): array => $this->question(
                 $version,
                 $bank,
                 $updateRoute,
+                $sittings,
             ))->all(),
         ];
     }
 
     /** @return array<string, mixed> */
-    private function question(QuestionVersion $version, QuestionBank $bank, string $updateRoute): array
+    private function question(QuestionVersion $version, QuestionBank $bank, string $updateRoute, int $sittings): array
     {
+        $frozen = $sittings > 0;
+
         return [
             'id' => $version->question_id,
             'revision' => $version->revision,
             'kind' => $version->kind->value,
             'prompt' => $this->figures->signed($version->prompt),
-            'values' => $this->definition->form($version) + ['topic' => $bank->topic],
-            'update' => route($updateRoute, ['question' => $version->question_id], absolute: false),
+            'values' => $frozen ? null : $this->definition->form($version) + ['topic' => $bank->topic],
+            'update' => $frozen ? null : route($updateRoute, ['question' => $version->question_id], absolute: false),
         ];
     }
 

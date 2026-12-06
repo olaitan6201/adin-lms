@@ -25,6 +25,8 @@ export interface CbtBank {
     questions: number;
     types: string;
     access: 'open' | 'restricted';
+    /** Scheduled sittings that draw on this bank. Above zero, the bank is frozen. */
+    sittings: number;
     detail: string | null;
 }
 
@@ -91,11 +93,12 @@ export interface LecturerCbtData extends CbtDeskData {
     workspace?: string | null;
 }
 
-/** A banked question a reader may revise: the desk hands the answer fields only to that reader. */
-export type CbtEditableQuestion = CbtBankQuestion & Required<Pick<CbtBankQuestion, 'values' | 'update'>>;
+/** A banked question a reader may revise: the desk hands the answer fields only to that reader, and withholds
+ *  them from a bank a scheduled sitting draws on. */
+export type CbtEditableQuestion = CbtBankQuestion & { values: QuestionFormValues; update: string };
 
 export function editableQuestion(question: CbtBankQuestion): question is CbtEditableQuestion {
-    return question.values !== undefined && question.update !== undefined;
+    return question.values !== null && question.update !== null;
 }
 
 export interface CbtBankQuestion {
@@ -103,8 +106,8 @@ export interface CbtBankQuestion {
     revision: number;
     kind: string;
     prompt: string;
-    values?: QuestionFormValues;
-    update?: string;
+    values: QuestionFormValues | null;
+    update: string | null;
 }
 
 export interface CbtBankDetail {
@@ -112,6 +115,7 @@ export interface CbtBankDetail {
     topic: string;
     course: string;
     courseId: string;
+    sittings: number;
     questions: CbtBankQuestion[];
 }
 

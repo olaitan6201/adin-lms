@@ -15,9 +15,9 @@ class GradeDeliveryTest extends AssessmentCase
 {
     public function test_officer_can_reach_offerings_without_a_teaching_allocation(): void
     {
-        $this->as($this->officer->refresh())->get('/examinations-office')->assertInertia(fn (Page $p) => $p
-            ->where('offerings.data.0.href', $this->desk)->where('academicLinks.0.href', '/examinations-office'));
-        $this->as($this->member->student->user)->get('/examinations-office')->assertForbidden();
+        $this->as($this->officer->refresh())->get('/admin/cbt')
+            ->assertInertia(fn (Page $page) => $page->component('Admin/Cbt'));
+        $this->as($this->member->student->user)->get('/admin/cbt')->assertForbidden();
     }
 
     public function test_previously_approved_result_cannot_publish_under_a_replaced_policy(): void

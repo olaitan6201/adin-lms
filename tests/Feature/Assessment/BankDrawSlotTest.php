@@ -13,9 +13,13 @@ final class BankDrawSlotTest extends AssessmentCase
     public function test_two_papers_reuse_the_same_fixed_revision_and_draw_distinct_existing_questions(): void
     {
         $this->setupItems(['exam', 'exam']);
-        $bankUrl = "/courses/{$this->offering->id}/question-banks";
         foreach (['Explain a queue', 'Explain a stack'] as $prompt) {
-            $this->post($bankUrl, ['topic' => 'Algorithms', 'kind' => 'essay', 'prompt' => $prompt])->assertSessionHasNoErrors();
+            $this->as($this->marker)->post('/lecturer/cbt/questions', [
+                'course' => $this->offering->curriculumCourse->course_id,
+                'topic' => 'Algorithms',
+                'kind' => 'essay',
+                'prompt' => $prompt,
+            ])->assertSessionHasNoErrors();
         }
 
         $bank = QuestionBank::sole();
@@ -27,10 +31,11 @@ final class BankDrawSlotTest extends AssessmentCase
             'draws' => [['bank_id' => $bank->id, 'points' => 4]],
         ];
         foreach (AssessmentItem::all() as $item) {
-            $this->as($this->marker)->post("/assessment-items/$item->id/exam", array_merge($data, [
+            $sitting = $data + ['item' => $item->id, 'title' => $item->title];
+            $this->as($this->marker)->post('/lecturer/cbt/examinations', array_merge($sitting, [
                 'draws' => [['bank_id' => $bank->id, 'points' => 2], ['bank_id' => $bank->id, 'points' => 2]],
             ]))->assertSessionHasErrors('draws');
-            $this->post("/assessment-items/$item->id/exam", $data)->assertSessionHasNoErrors();
+            $this->as($this->marker)->post('/lecturer/cbt/examinations', $sitting)->assertSessionHasNoErrors();
             $exam = Examination::where('item_id', $item->id)->sole();
             $this->as($this->member->student->user)->post("/examinations/$exam->id/start")->assertRedirect();
         }

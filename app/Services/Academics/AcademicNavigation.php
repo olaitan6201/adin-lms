@@ -99,9 +99,6 @@ class AcademicNavigation
                     'lecturer.gradebook.offerings',
                     $isLecturer,
                 ),
-                $institution->contains('examinations.manage')
-                    ? ['label' => 'Examinations office', 'href' => route('assessment.office', [], false)]
-                    : null,
                 $oversight || $managesStructure
                     ? [
                         'label' => $managesStructure ? 'Academic structure' : 'Organisation',

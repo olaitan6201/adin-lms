@@ -59,7 +59,7 @@ export default function Desk({
                     {teacher && (
                         <Link
                             className="text-primary underline underline-offset-4"
-                            href={`/courses/${offering}/question-banks`}
+                            href="/lecturer/cbt"
                         >
                             Question banks
                         </Link>

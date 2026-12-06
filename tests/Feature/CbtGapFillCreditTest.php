@@ -106,7 +106,9 @@ class CbtGapFillCreditTest extends AssessmentCase
             'gaps' => [['insulin'], ['glucagon']],
         ])->assertSessionHasNoErrors();
         $version = QuestionVersion::sole();
-        $this->as($this->marker)->post("/assessment-items/{$item->id}/exam", [
+        $this->as($this->marker)->post('/lecturer/cbt/examinations', [
+            'item' => $item->id,
+            'title' => $item->title,
             'opens_at' => now()->subHour(),
             'closes_at' => now()->addHour(),
             'duration_seconds' => 600,

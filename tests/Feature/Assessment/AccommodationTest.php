@@ -17,7 +17,9 @@ class AccommodationTest extends AssessmentCase
     {
         $this->setupItems(['exam']);
         $item = AssessmentItem::firstOrFail();
-        $this->post("/assessment-items/$item->id/exam", [
+        $this->post('/lecturer/cbt/examinations', [
+            'item' => $item->id,
+            'title' => $item->title,
             'opens_at' => now()->subDays(2),
             'closes_at' => now()->subDay(),
             'duration_seconds' => 30,

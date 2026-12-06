@@ -62,19 +62,6 @@ class QuestionDefinition
     /**
      * @return array<string, mixed>
      */
-    public function preview(QuestionVersion $version): array
-    {
-        $key = $version->marking_key ?? [];
-        $key['guide'] = $this->figures->signed($key['guide'] ?? '');
-
-        return $this->form($version) + [
-            'id' => $version->id,
-            'question_id' => $version->question_id,
-            'revision' => $version->revision,
-            'marking_key' => $key,
-        ];
-    }
-
     /**
      * @return array{left: list<array{id: string, label: string}>, right: list<array{id: string, label: string}>, pairs: array<string, string>}|null
      */

@@ -18,7 +18,9 @@ class ExamIntegrityTest extends AssessmentCase
     {
         $this->setupItems(['exam']);
         $item = AssessmentItem::sole();
-        $this->post("/assessment-items/$item->id/exam", [
+        $this->post('/lecturer/cbt/examinations', [
+            'item' => $item->id,
+            'title' => $item->title,
             'opens_at' => now()->subHour(), 'closes_at' => now()->addHour(),
             'duration_seconds' => 600, 'max_attempts' => 1,
             'questions' => [['topic' => 'Lab', 'prompt' => 'Describe the sample.', 'kind' => 'essay', 'points' => 10]],

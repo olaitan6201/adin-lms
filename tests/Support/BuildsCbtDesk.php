@@ -49,14 +49,10 @@ trait BuildsCbtDesk
 
     private function scheduleThroughLecturer(AssessmentItem $item): Examination
     {
-        $version = QuestionVersion::sole();
-        $this->as($this->marker)->post("/assessment-items/{$item->id}/exam", [
-            'opens_at' => now()->subHour(),
-            'closes_at' => now()->addHour(),
-            'duration_seconds' => 600,
-            'max_attempts' => 1,
-            'selections' => [['version_id' => $version->id, 'points' => '10']],
-        ])->assertSessionHasNoErrors();
+        $this->as($this->marker)
+            ->post('/lecturer/cbt/examinations', $this->sitting($item->id, QuestionVersion::sole()->id))
+            ->assertSessionHasNoErrors()
+            ->assertRedirect('/lecturer/cbt');
 
         return Examination::sole();
     }

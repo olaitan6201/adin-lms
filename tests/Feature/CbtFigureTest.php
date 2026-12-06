@@ -74,10 +74,7 @@ class CbtFigureTest extends AssessmentCase
     public function test_the_figure_endpoints_close_on_accounts_that_do_not_own_the_desk(): void
     {
         $this->as($this->member->student->user)
-            ->postJson("/courses/{$this->offering->id}/question-banks/figures", [
-                'figure' => UploadedFile::fake()->image('chart.png'),
-            ])->assertNotFound();
-        $this->postJson('/lecturer/cbt/figures', ['figure' => UploadedFile::fake()->image('chart.png')])
+            ->postJson('/lecturer/cbt/figures', ['figure' => UploadedFile::fake()->image('chart.png')])
             ->assertForbidden();
         $this->assertSame(0, File::count());
     }

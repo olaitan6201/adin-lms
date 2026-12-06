@@ -31,14 +31,12 @@ function submittedNames(html) {
 
 const positionalKey = /key=\{(?:index|i|criterionIndex|levelIndex|`\$\{index[^`]*\}`|`[a-z-]+\$\{index\}`)\}/;
 const rowLists = [
-    'components/assessments/exams/SetupExam',
     'components/assessments/grading/PolicyBoundaries',
     'components/assessments/questions/RandomTopicSlots',
     'components/assessments/assignments/RubricEditor',
     'components/learning/TeachingProposalForm',
 ];
 const positionalNames = {
-    'components/assessments/exams/SetupExam': 'questions[${i}]',
     'components/assessments/grading/PolicyBoundaries': 'boundaries[${index}][minimum]',
     'components/assessments/questions/RandomTopicSlots': 'draws[${i}][bank_id]',
     'components/assessments/assignments/RubricEditor': 'items[${index}][criteria][${criterionIndex}][title]',

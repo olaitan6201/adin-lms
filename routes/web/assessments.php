@@ -6,18 +6,18 @@ use App\Http\Controllers\Assessment\AssignmentController;
 use App\Http\Controllers\Assessment\AssignmentInstructionsController;
 use App\Http\Controllers\Assessment\CbtFigureController;
 use App\Http\Controllers\Assessment\ExamAuthorController;
-use App\Http\Controllers\Assessment\ExaminationsOfficeController;
 use App\Http\Controllers\Assessment\ExamIntegrityController;
 use App\Http\Controllers\Assessment\ExamSessionController;
 use App\Http\Controllers\Assessment\GradebookController;
 use App\Http\Controllers\Assessment\ModerationEvidenceController;
-use App\Http\Controllers\Assessment\QuestionBankController;
-use App\Http\Controllers\Assessment\QuestionSelectionController;
 use Illuminate\Support\Facades\Route;
 
+/**
+ * Course assessment records: the desk a learner and a marker reach for one offering, the assignment and
+ * exam session writes, and the grade evidence rows. Question bank authoring, examination assembly and the
+ * office register live behind the role doors in routes/web/admin.php and routes/web/lecturer-cbt.php.
+ */
 Route::middleware('auth')->group(function (): void {
-    Route::get('examinations-office', ExaminationsOfficeController::class)->name('assessment.office');
-
     Route::prefix('courses/{offering}/assessments')->group(function (): void {
         Route::get('/', AssessmentDeskController::class)->name('assessment.desk');
         Route::post('/', [AssessmentSetupController::class, 'book'])->name('assessment.activate');
@@ -25,27 +25,13 @@ Route::middleware('auth')->group(function (): void {
 
     Route::prefix('assessment-items/{item}')->group(function (): void {
         Route::post('assignment', [AssessmentSetupController::class, 'assignment'])->name('assessment.assignment.create');
-        Route::post('exam', [ExamAuthorController::class, 'create'])->name('assessment.exam.create');
         Route::post('score', [GradebookController::class, 'score'])->name('assessment.score.record');
-        Route::get('questions/select', QuestionSelectionController::class)->name('assessment.questions.select');
-    });
-
-    Route::prefix('courses/{offering}/question-banks')->controller(QuestionBankController::class)->group(function (): void {
-        Route::get('/', 'index')->name('assessment.question-banks.index');
-        Route::post('/', 'store')->name('assessment.question-banks.store');
-        Route::post('figures', 'figure')->middleware('throttle:30,1')->name('assessment.question-banks.figures');
     });
 
     Route::get('cbt/figures/{file}', CbtFigureController::class)
         ->middleware('signed')
         ->whereUuid('file')
         ->name('cbt.figures.show');
-
-    Route::prefix('courses/{offering}/questions/{question}')->controller(QuestionBankController::class)->group(function (): void {
-        Route::get('/', 'show')->name('assessment.questions.show');
-        Route::get('edit', 'edit')->name('assessment.questions.edit');
-        Route::put('/', 'update')->name('assessment.questions.update');
-    });
 
     Route::prefix('assignments/{assignment}')->controller(AssignmentController::class)->group(function (): void {
         Route::get('/', 'show')->name('assignments.show');

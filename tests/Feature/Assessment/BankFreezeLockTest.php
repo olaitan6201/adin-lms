@@ -93,14 +93,15 @@ class BankFreezeLockTest extends TestCase
     {
         $bank = $this->bank('Claims');
         $version = $this->version($bank);
-        $door = "/assessment-items/{$this->examItem()->id}/exam";
+        $item = $this->examItem();
+        $door = '/lecturer/cbt/examinations';
         $this->holdBankRow($bank);
 
-        $this->assertWaitsForTheBankRow(fn () => $this->as($this->lecturer)->post($door, $this->sitting($version->id)));
+        $this->assertWaitsForTheBankRow(fn () => $this->as($this->lecturer)->post($door, $this->sitting($item, $version->id)));
         $this->assertSame(0, Examination::count());
 
         $this->releaseBankRow();
-        $this->as($this->lecturer)->post($door, $this->sitting($version->id))->assertSessionHasNoErrors();
+        $this->as($this->lecturer)->post($door, $this->sitting($item, $version->id))->assertSessionHasNoErrors();
         $this->as($this->lecturer)->post('/lecturer/cbt/questions', $this->mcq('Claims', 'Added after the claim', 'One') + [
             'bank' => $bank->id,
         ])->assertSessionHasErrors('topic');
@@ -168,9 +169,12 @@ class BankFreezeLockTest extends TestCase
     }
 
     /** @return array<string, mixed> */
-    private function sitting(string $version): array
+    /** @return array<string, mixed> */
+    private function sitting(AssessmentItem $item, string $version): array
     {
         return [
+            'item' => $item->id,
+            'title' => $item->title,
             'opens_at' => now()->subHour(),
             'closes_at' => now()->addHour(),
             'duration_seconds' => 600,

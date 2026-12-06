@@ -66,23 +66,22 @@ class CbtQuestionRevisionTest extends AssessmentCase
         $this->assertSame([1, 2], $this->revisionsOf($version->question_id));
     }
 
-    public function test_the_bank_page_revision_leaves_the_topic_it_came_to_edit_alone(): void
+    public function test_a_revision_leaves_the_topic_it_came_to_edit_alone(): void
     {
         $version = $this->authorQuestion();
         $question = $version->question;
 
-        $this->as($this->marker)->put("/courses/{$this->offering->id}/questions/{$question->id}", [
+        $this->as($this->marker)->put("/lecturer/cbt/questions/{$question->id}", [
             'topic' => 'Renamed on the way out',
             'kind' => 'mcq',
-            'prompt' => 'Edited on the bank page',
+            'prompt' => 'Edited on the desk',
             'options' => ['Unsafe', 'Safe'],
             'accepted' => 'Safe',
-        ])->assertSessionHasNoErrors()
-            ->assertRedirect("/courses/{$this->offering->id}/questions/{$question->id}");
+        ])->assertSessionHasNoErrors()->assertRedirect('/lecturer/cbt');
 
         $this->assertSame('Basics', $question->bank->fresh()->topic);
         $this->assertSame(1, QuestionBank::count());
-        $this->assertSame('Edited on the bank page', $this->latestVersion($question->id)->prompt);
+        $this->assertSame('Edited on the desk', $this->latestVersion($question->id)->prompt);
     }
 
     /**
@@ -96,7 +95,9 @@ class CbtQuestionRevisionTest extends AssessmentCase
         $this->revise($first->question_id, 'Second prompt');
         $pinned = $this->latestVersion($first->question_id);
         $item = AssessmentItem::sole();
-        $this->as($this->marker)->post("/assessment-items/{$item->id}/exam", [
+        $this->as($this->marker)->post('/lecturer/cbt/examinations', [
+            'item' => $item->id,
+            'title' => $item->title,
             'opens_at' => now()->subHour(),
             'closes_at' => now()->addHour(),
             'duration_seconds' => 600,

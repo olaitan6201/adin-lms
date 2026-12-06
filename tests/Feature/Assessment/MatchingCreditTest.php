@@ -109,14 +109,17 @@ class MatchingCreditTest extends AssessmentCase
             $rows[] = ['left' => $left, 'right' => $right];
         }
 
-        $this->as($this->marker)->post("/courses/{$this->offering->id}/question-banks", [
+        $this->as($this->marker)->post('/lecturer/cbt/questions', [
+            'course' => $this->offering->curriculumCourse->course_id,
             'topic' => 'Matching',
             'kind' => 'matching',
             'prompt' => 'Match each item',
             'matching' => $rows,
         ])->assertRedirect();
         $version = QuestionVersion::sole();
-        $this->as($this->marker)->post("/assessment-items/$item->id/exam", [
+        $this->as($this->marker)->post('/lecturer/cbt/examinations', [
+            'item' => $item->id,
+            'title' => $item->title,
             'opens_at' => now()->subHour(),
             'closes_at' => now()->addHour(),
             'duration_seconds' => 600,

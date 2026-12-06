@@ -11,8 +11,9 @@ use Tests\Feature\Assessment\AssessmentCase;
 use Tests\Support\BuildsCbtDesk;
 
 /**
- * Where a new question is filed: the bank it names, or the (course, topic) pair that opens one. A bank
- * the writer has no business with stays closed, and a topic beside a named bank creates nothing.
+ * Where a new question is filed: the bank it names, or the (course, topic) pair that opens one. A bank the
+ * writer has no business with stays closed, and a topic beside a named bank creates nothing. The offering
+ * bank page this once also covered is retired; the lecturer desk's own scoping is LecturerCbtWritesTest.
  */
 class CbtQuestionTargetingTest extends AssessmentCase
 {
@@ -80,43 +81,6 @@ class CbtQuestionTargetingTest extends AssessmentCase
             'prompt' => 'Into a bank with a malformed key.',
         ])->assertSessionHasErrors('bank');
 
-        $this->assertSame(0, Question::count());
-    }
-
-    public function test_the_offering_bank_page_needs_no_course_key_and_files_on_that_offering(): void
-    {
-        $this->as($this->marker)->post("/courses/{$this->offering->id}/question-banks", [
-            'topic' => 'From the bank page',
-            'kind' => 'mcq',
-            'prompt' => 'Pick the safer answer',
-            'options' => ['Unsafe', 'Safer'],
-            'accepted' => 'Safer',
-        ])->assertSessionHasNoErrors()
-            ->assertRedirect("/courses/{$this->offering->id}/questions/".Question::sole()->id);
-
-        $bank = QuestionBank::sole();
-        $this->assertSame('From the bank page', $bank->topic);
-        $this->assertSame($this->taughtCourse(), $bank->course_id);
-
-        $this->as($this->marker)->post("/courses/{$this->offering->id}/question-banks", [
-            'bank' => $bank->id,
-            'kind' => 'essay',
-            'prompt' => 'Back into the page own bank.',
-        ])->assertSessionHasNoErrors();
-        $this->assertSame(2, Question::where('bank_id', $bank->id)->count());
-    }
-
-    public function test_the_offering_bank_page_refuses_a_bank_from_another_course(): void
-    {
-        $outside = $this->outsideTheDesk();
-
-        $this->as($this->marker)->post("/courses/{$this->offering->id}/question-banks", [
-            'bank' => $outside->bank->id,
-            'kind' => 'essay',
-            'prompt' => 'Filed across the course border.',
-        ])->assertNotFound();
-
-        $this->assertSame(1, QuestionBank::count());
         $this->assertSame(0, Question::count());
     }
 

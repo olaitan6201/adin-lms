@@ -1,7 +1,6 @@
 import { CourseDisclosure } from '@/components/learning/CourseDisclosure';
 import { ExamWindow } from '@/components/assessments/exams/ExamWindow';
 import { Link } from '@inertiajs/react';
-import { SetupExam } from '@/components/assessments/exams/SetupExam';
 import { Post } from '../Post';
 import { Field, Roster } from '../Fields';
 import type { AssessmentItemProps } from './AssessmentItemPanel';
@@ -12,12 +11,11 @@ export function ExamItemActions({ item: i, teacher, learner, officer, roster, wh
             {!i.exam && teacher && (
                 <Link
                     className="text-primary underline underline-offset-4"
-                    href={`/assessment-items/${i.id}/questions/select`}
+                    href="/lecturer/cbt"
                 >
-                    Assemble from the question bank
+                    Assemble the examination on the CBT desk
                 </Link>
             )}
-            {!i.exam && teacher && <SetupExam id={i.id} />}{' '}
             {i.exam && teacher && (
                 <Link
                     className="text-primary underline underline-offset-4"

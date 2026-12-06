@@ -3,13 +3,10 @@
 namespace App\Http\Controllers\Assessment;
 
 use App\Enums\Assessment\AssessmentEvent;
-use App\Enums\Assessment\ItemKind;
 use App\Enums\Assessment\QuestionKind;
 use App\Http\Requests\Assessment\AccommodationRequest;
-use App\Http\Requests\Assessment\ExamSetupRequest;
 use App\Http\Requests\Assessment\MarkExamRequest;
 use App\Models\Accommodation;
-use App\Models\AssessmentItem;
 use App\Models\AssessmentScore;
 use App\Models\AttemptQuestion;
 use App\Models\AuditLog;
@@ -17,7 +14,6 @@ use App\Models\Enrolment;
 use App\Models\Examination;
 use App\Models\ExaminationAttempt;
 use App\Policies\AssessmentItemPolicy;
-use App\Services\Assessment\BuildExamination;
 use App\Services\Assessment\MarkExamQuestions;
 use App\Services\Assessment\PrivateFigures;
 use App\Services\Assessment\ScoreLedger;
@@ -30,15 +26,6 @@ use Inertia\Response;
 class ExamAuthorController
 {
     public function __construct(private readonly PrivateFigures $figures) {}
-
-    public function create(ExamSetupRequest $request, AssessmentItem $item, BuildExamination $action): RedirectResponse
-    {
-        Gate::authorize('mark', $item);
-        abort_unless($item->kind === ItemKind::Exam, 422);
-        $action->run($item, $request->validated());
-
-        return to_route('assessment.desk', $item->gradebook->offering_id);
-    }
 
     public function accommodate(
         AssessmentItemPolicy $access,

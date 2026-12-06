@@ -95,7 +95,6 @@ export function navigationGroups(
         '/admin/qa',
         '/admin/settings/notifications',
         '/community/notification-settings',
-        '/examinations-office',
         '/lecturer/overview',
         '/lecturer/courses',
         '/lecturer/classroom',
@@ -150,10 +149,7 @@ export function navigationGroups(
               },
               {
                   label: 'Assessment',
-                  links: [
-                      { label: 'Examinations office', href: supplied('/examinations-office'), Icon: ClipboardList },
-                      ...deskLinks(academicLinks, 'Assessment'),
-                  ],
+                  links: deskLinks(academicLinks, 'Assessment'),
               },
               {
                   label: 'Engagement',

@@ -112,7 +112,7 @@ final class ManagementQueue
             [PermissionCode::RosterRead, 'Student directory', 'students.index'],
             [PermissionCode::AccountsManage, 'Account directory', 'accounts.index'],
             [PermissionCode::StaffManage, 'Staff directory', 'staff.index'],
-            [PermissionCode::ExaminationsManage, 'Examinations office', 'assessment.office'],
+            [PermissionCode::ExaminationsManage, 'CBT examinations', 'admin.cbt'],
             [PermissionCode::ComplianceRead, 'Curriculum catalogue', 'academics.curriculum.show'],
             [PermissionCode::OperationsManage, 'System operations', 'operations.index'],
             [PermissionCode::OperationsManage, 'Active sessions', 'profile.edit'],

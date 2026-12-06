@@ -41,7 +41,9 @@ class LecturerCbtBankFreezeTest extends AssessmentCase
             'bank' => $version->question->bank_id,
             ...$this->revision('Added by bank into a frozen bank'),
         ])->assertSessionHasErrors('topic');
-        $this->as($this->marker)->post("/assessment-items/{$blueprint->id}/exam", [
+        $this->as($this->marker)->post('/lecturer/cbt/examinations', [
+            'item' => $blueprint->id,
+            'title' => $blueprint->title,
             'opens_at' => now()->subHour(),
             'closes_at' => now()->addHour(),
             'duration_seconds' => 600,

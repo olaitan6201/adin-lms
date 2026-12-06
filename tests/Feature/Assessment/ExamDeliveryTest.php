@@ -17,7 +17,9 @@ class ExamDeliveryTest extends AssessmentCase
     {
         $this->setupItems(['exam']);
         $item = AssessmentItem::firstOrFail();
-        $this->post("/assessment-items/$item->id/exam", [
+        $this->post('/lecturer/cbt/examinations', [
+            'item' => $item->id,
+            'title' => $item->title,
             'opens_at' => now()->subHour(),
             'closes_at' => now()->addHour(),
             'duration_seconds' => 30,

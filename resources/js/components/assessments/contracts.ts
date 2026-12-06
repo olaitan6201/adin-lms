@@ -39,6 +39,8 @@ export type BankQuestion = {
     kind: QuestionKind;
     prompt: string;
     revision: number;
+    /** Whether a scheduled sitting draws on this question's bank, which closes it to revision. */
+    frozen: boolean;
 };
 
 /** One authored matching row: the prompt side and the answer it pairs with. */
@@ -86,6 +88,8 @@ export type QuestionDetail = QuestionFormValues & {
     question_id: string;
     revision: number;
     topic: string;
+    /** Whether a scheduled sitting fixes this question's bank, which closes it to revision. */
+    frozen: boolean;
     marking_key: {
         accepted?: string[];
         guide?: string;

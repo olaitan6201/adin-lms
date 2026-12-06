@@ -26,7 +26,10 @@ export default function QuestionBank({ offering, filters, topics, questions, kin
             <header>
                 <p className="text-sm font-medium text-muted-foreground">Course assessment authoring</p>
                 <h1 className="text-3xl font-semibold tracking-tight">Question bank</h1>
-                <p>Edits create a new revision. Existing examination papers keep their fixed versions.</p>
+                <p>
+                    Edits create a new revision, and a paper already issued keeps its fixed version. Once a bank
+                    stands on an examination schedule, its questions are fixed and cannot be changed at all.
+                </p>
             </header>
             <BankFilters
                 base={base}

@@ -10,14 +10,27 @@ use App\Models\QuestionVersion;
 
 class AuthorQuestionSlot
 {
-    public function __construct(private QuestionDefinition $definition) {}
+    public function __construct(
+        private QuestionDefinition $definition,
+        private ScheduledBanks $scheduled,
+    ) {}
 
+    /**
+     * File the question a blueprint row describes and pin it, or leave the slot free to draw, on `$bank`.
+     *
+     * The sitting being built is excluded from the freeze: a blueprint may name the same fresh bank on
+     * several rows, and the first row would otherwise look like a schedule that already exists.
+     */
     public function add(Examination $exam, string $course, int $position, array $row): void
     {
-        $bank = QuestionBank::where('course_id', $course)->where('topic', $row['topic'])->first() ?? QuestionBank::forceCreate([
-            'course_id' => $course,
-            'topic' => $row['topic'],
-        ]);
+        $bank = QuestionBank::where('course_id', $course)->where('topic', $row['topic'])->lockForUpdate()->first();
+
+        if ($bank === null) {
+            $bank = QuestionBank::forceCreate(['course_id' => $course, 'topic' => $row['topic']]);
+        } else {
+            $this->scheduled->refuse($bank, 'topic', $exam->id);
+        }
+
         $question = Question::forceCreate(['bank_id' => $bank->id]);
         $version = QuestionVersion::forceCreate($this->definition->fromInput($row) + [
             'question_id' => $question->id,

@@ -14,7 +14,7 @@ export type Item = {
     kind: ItemKind;
     assignment: string | null;
     exam: string | null;
-    returned: number | null;
+    returned: string | null;
     maximum_score: string;
     weight_percent: string;
     rubric: { guide?: string } | null;

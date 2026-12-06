@@ -37,13 +37,16 @@ class DeskItems
 
         return $items->map(function (AssessmentItem $item) use ($assignments, $exams, $attempts, $scores): array {
             $exam = $exams->get($item->id);
+            $returned = $scores->get($item->id);
 
-            return $item->only('id', 'title', 'maximum_score', 'weight_percent', 'rubric') + [
+            return $item->only('id', 'title', 'rubric') + [
                 'kind' => $item->kind->value,
+                'maximum_score' => DeskPoints::show($item->maximum_score),
+                'weight_percent' => DeskPoints::show($item->weight_percent),
                 'assignment' => $assignments->get($item->id),
                 'exam' => $exam,
                 'attempts' => $attempts->get($exam, []),
-                'returned' => $scores->get($item->id),
+                'returned' => $returned === null ? null : DeskPoints::show($returned),
             ];
         });
     }

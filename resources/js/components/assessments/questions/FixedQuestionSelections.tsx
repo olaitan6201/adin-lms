@@ -2,6 +2,7 @@ import { ValidatedInput } from '@/components/assessments/ValidatedFields';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import type { BankQuestion } from '@/components/assessments/contracts';
+import { PromptText } from './PromptText';
 
 export function FixedQuestionSelections({
     questions,
@@ -41,7 +42,9 @@ export function FixedQuestionSelections({
                             <span>
                                 <strong>{question.topic}</strong> · {question.kind} · revision{' '}
                                 {question.revision}
-                                <span className="mt-1 block whitespace-pre-wrap">{question.prompt}</span>
+                                <span className="mt-1 block">
+                                    <PromptText text={question.prompt} />
+                                </span>
                             </span>
                         </Label>
                         <Label className="grid min-w-0 gap-1">

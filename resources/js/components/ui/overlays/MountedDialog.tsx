@@ -52,6 +52,10 @@ export function MountedDialog({ labelledBy, className, close, children, wrapTabF
             className={className}
             onKeyDown={wrapTabFocus ? keepTabInDialog : undefined}
             onCancel={event => {
+                if (event.defaultPrevented) {
+                    return;
+                }
+
                 event.preventDefault();
                 close();
             }}

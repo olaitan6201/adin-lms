@@ -1,11 +1,20 @@
-import { NativeSelectOption } from '@/components/ui/native-select';
-import { Label } from '@/components/ui/label';
-import { NativeSelect } from '@/components/ui/native-select';
-import { Textarea } from '@/components/ui/textarea';
-import { Form, Link } from '@inertiajs/react';
-import { useState } from 'react';
-import { PortalField, SubmitButton } from '@/components/forms/PortalForm';
-import type { QuestionFormValues, QuestionKind } from '@/components/assessments/contracts';
+import { Form } from '@inertiajs/react';
+import { useId, useState } from 'react';
+import { FormFeedback } from '@/components/forms/FormFeedback';
+import { PortalField } from '@/components/forms/PortalForm';
+import { RichTextField } from '@/components/ui/controls/RichTextField';
+import { isProseKind } from '@/components/assessments/contracts';
+import { QuestionKindSelect } from './QuestionKindSelect';
+import { AnswerFields } from './AnswerFields';
+import { BankContext } from './BankContext';
+import { revisionNote } from './questionCopy';
+import { fieldError, unclaimedErrors } from './formErrors';
+import { questionHints, questionPlaceholder } from './questionCopy';
+import { MarkingGuide } from './MarkingGuide';
+import { Note } from '@/components/ui/feedback/Note';
+import { QuestionSaveRow } from './QuestionSaveRow';
+import { useQuestionDraft } from './useQuestionDraft';
+import type { QuestionFormValues } from '@/components/assessments/contracts';
 
 type Props = {
     action: string;
@@ -13,23 +22,49 @@ type Props = {
     initial?: Partial<QuestionFormValues>;
     submitLabel: string;
     cancelHref: string;
-    hidden?: Record<string, string>;
+    /** The course a newly created bank belongs to. */
+    course?: string;
+    /** The bank the question joins, when it already exists. */
+    bank?: string;
+    /** The bank this editor belongs to, shown as fixed context. */
+    bankTopic?: string;
+    /** The bank's course line, shown under its topic: "BIO 302 · Biochemistry for Third Year". */
+    bankCourse?: string;
+    /** The revision being opened, so the form can say what saving does to the papers already drawn. */
+    revision?: number;
+    /** The desk endpoint that stores a picture attached to the question or the guide. */
+    figures?: string;
     onSuccess?: () => void;
 };
 
+/**
+ * The question authoring form: where it is filed, the kind, the question and whatever the kind marks from.
+ *
+ * Every kind shows only the fields it stores an answer in, and nothing a marker has to retype by hand — the
+ * correct choice is picked from the options, the blanks are placed with a button, and a matching pair is one
+ * row. The answers live above the sections so changing the type does not throw away work.
+ */
 export function QuestionForm({
     action,
     method = 'post',
     initial,
     submitLabel,
     cancelHref,
-    hidden = {},
+    course,
+    bank,
+    bankTopic,
+    bankCourse,
+    revision,
+    figures,
     onSuccess,
 }: Props) {
-    const [kind, setKind] = useState<QuestionKind>(initial?.kind ?? 'mcq');
-    const choices = kind === 'mcq' || kind === 'true_false';
-    const accepted = choices || kind === 'gap_fill' || kind === 'short_answer';
-    const subjective = kind === 'essay' || kind === 'programming' || kind === 'practical';
+    const draft = useQuestionDraft(initial);
+    const topicHint = useId();
+    const topicField = method === 'post' && bank === undefined;
+    const [topic, setTopic] = useState(initial?.topic ?? '');
+    const namedTopic = bankTopic ?? topic;
+    const dirty = draft.dirty || topic !== (initial?.topic ?? '');
+    const storedKind = initial?.kind;
 
     return (
         <Form
@@ -38,111 +73,70 @@ export function QuestionForm({
             onSuccess={onSuccess}
             className="grid min-w-0 gap-4 rounded-lg border p-4 sm:p-5 [&_button[type=submit]]:h-auto [&_button[type=submit]]:min-h-9 [&_button[type=submit]]:whitespace-normal"
         >
-            {({ processing, errors, recentlySuccessful }) => (
-                <>
-                    {Object.entries(hidden).map(([name, value]) => (
-                        <input
-                            key={name}
-                            type="hidden"
-                            name={name}
-                            value={value}
-                        />
-                    ))}
-                    <PortalField
-                        label="Bank topic"
-                        name="topic"
-                        required
-                        maxLength={191}
-                        defaultValue={initial?.topic}
-                        error={errors.topic}
+            {({ processing, errors, wasSuccessful }) => (
+                <FormFeedback errors={errors}>
+                    {course && <input type="hidden" name="course" value={course} />}
+                    {bank && <input type="hidden" name="bank" value={bank} />}
+                    {topicField ? (
+                        <div className="grid min-w-0 gap-1">
+                            <PortalField
+                                label="Bank topic"
+                                name="topic"
+                                required
+                                maxLength={191}
+                                value={topic}
+                                onChange={(event) => setTopic(event.target.value)}
+                                error={fieldError(errors, 'topic')}
+                                aria-describedby={topicHint}
+                            />
+                            <span id={topicHint} className="hint">
+                                Name what the questions in this bank cover — “Cell respiration”, not “BIO 302
+                                questions”. You cannot rename a bank after a question is in it.
+                            </span>
+                        </div>
+                    ) : (
+                        <BankContext topic={namedTopic} course={bankCourse} revision={revision} />
+                    )}
+                    {revision !== undefined && <Note tone="sky">{revisionNote(revision)}</Note>}
+                    <QuestionKindSelect
+                        kind={draft.kind}
+                        storedKind={storedKind}
+                        change={draft.setKind}
                     />
-                    <Label className="grid min-w-0 gap-2 leading-normal">
-                        Question type
-                        <NativeSelect
-                            name="kind"
-                            required
-                            value={kind}
-                            onChange={(event) => setKind(event.target.value as QuestionKind)}
-                        >
-                            <NativeSelectOption value="mcq">Multiple choice</NativeSelectOption>
-                            <NativeSelectOption value="true_false">True or false</NativeSelectOption>
-                            <NativeSelectOption value="gap_fill">Fill the gap</NativeSelectOption>
-                            <NativeSelectOption value="matching">Matching</NativeSelectOption>
-                            <NativeSelectOption value="short_answer">Short answer</NativeSelectOption>
-                            <NativeSelectOption value="essay">Essay</NativeSelectOption>
-                            <NativeSelectOption value="programming">Programming</NativeSelectOption>
-                            <NativeSelectOption value="practical">Practical</NativeSelectOption>
-                        </NativeSelect>
-                    </Label>
-                    <Label className="grid min-w-0 gap-2 leading-normal">
-                        Prompt
-                        <Textarea
-                            name="prompt"
-                            required
-                            rows={5}
-                            maxLength={12000}
-                            defaultValue={initial?.prompt}
-                        />
-                    </Label>
-                    {choices && (
-                        <Label className="grid min-w-0 gap-2 leading-normal">
-                            Choices (one per line)
-                            <Textarea
-                                name="options"
-                                required={kind === 'mcq'}
-                                rows={4}
-                                defaultValue={initial?.options}
-                            />
-                        </Label>
+                    <RichTextField
+                        name="prompt"
+                        label="Question"
+                        fieldLabel
+                        value={initial?.prompt}
+                        required
+                        figures={figures}
+                        gaps={draft.kind === 'gap_fill'}
+                        onGaps={draft.setDraft}
+                        maxLength={12000}
+                        placeholder={questionPlaceholder}
+                        hint={questionHints[draft.kind]}
+                        error={fieldError(errors, 'prompt')}
+                    />
+                    {isProseKind(draft.kind) ? (
+                        <MarkingGuide draft={draft} errors={errors} figures={figures} />
+                    ) : (
+                        <AnswerFields draft={draft} errors={errors} />
                     )}
-                    {accepted && (
-                        <Label className="grid min-w-0 gap-2 leading-normal">
-                            {choices
-                                ? 'Accepted answer (must match a choice)'
-                                : 'Accepted answers (one per line)'}
-                            <Textarea
-                                name="accepted"
-                                required
-                                rows={choices ? 2 : 4}
-                                defaultValue={initial?.accepted}
-                            />
-                        </Label>
-                    )}
-                    {kind === 'matching' && (
-                        <Label className="grid min-w-0 gap-2 leading-normal">
-                            Matching pairs (one left =&gt; right pair per line)
-                            <Textarea
-                                name="pairs"
-                                required
-                                rows={6}
-                                defaultValue={initial?.pairs}
-                            />
-                        </Label>
-                    )}
-                    {subjective && (
-                        <Label className="grid min-w-0 gap-2 leading-normal">
-                            Marking guide
-                            <Textarea
-                                name="guide"
-                                rows={4}
-                                maxLength={5000}
-                                defaultValue={initial?.guide}
-                            />
-                        </Label>
-                    )}
-                    {Object.entries(errors).map(([key, error]) => (
-                        <p role="alert" key={key}>
-                            {error}
+                    {unclaimedErrors(errors).map(([key, message]) => (
+                        <p role="alert" key={key} className="text-xs text-rose-700">
+                            {message}
                         </p>
                     ))}
-                    <div className="flex flex-wrap items-center gap-4">
-                        <SubmitButton processing={processing}>{submitLabel}</SubmitButton>
-                        <Link href={cancelHref} className="underline">
-                            Cancel
-                        </Link>
-                    </div>
-                    {recentlySuccessful && <p role="status">Saved.</p>}
-                </>
+                    <QuestionSaveRow
+                        dirty={dirty}
+                        processing={processing}
+                        submitLabel={submitLabel}
+                        cancelHref={cancelHref}
+                        topic={namedTopic}
+                        revision={revision}
+                        successful={wasSuccessful}
+                    />
+                </FormFeedback>
             )}
         </Form>
     );

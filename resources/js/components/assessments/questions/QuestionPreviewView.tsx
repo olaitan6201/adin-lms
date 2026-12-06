@@ -1,8 +1,24 @@
 import { Card, CardContent } from '@/components/ui/card';
+import type { ReactNode } from 'react';
 import type { QuestionDetail } from '@/components/assessments/contracts';
+import { gapOrdinal } from './gapMarkers';
+import { PromptText } from './PromptText';
 
+function Section({ title, children }: { title: string; children: ReactNode }) {
+    return (
+        <section className="min-w-0 space-y-3">
+            <h3 className="font-semibold">{title}</h3>
+            {children}
+        </section>
+    );
+}
+
+/** What a reader with the right to see the answer is shown for one question. */
 export function QuestionPreviewView({ question }: { question: QuestionDetail }) {
-    const matching = question.marking_key.matching;
+    const key = question.marking_key;
+    const matching = key.matching;
+    const choices = question.options ?? [];
+    const keywords = question.keywords ?? key.keywords ?? [];
 
     return (
         <Card>
@@ -11,30 +27,37 @@ export function QuestionPreviewView({ question }: { question: QuestionDetail }) 
                     <p className="text-sm font-medium text-muted-foreground">
                         {question.topic} · revision {question.revision}
                     </p>
-                    <h2 className="text-2xl font-semibold">{question.prompt}</h2>
+                    <h2 className="text-2xl font-semibold">
+                        <PromptText text={question.prompt} />
+                    </h2>
                 </header>
-                {question.options && (
-                    <section className="min-w-0 space-y-3">
-                        <h3 className="font-semibold">Choices</h3>
+                {choices.length > 0 && (
+                    <Section title="Choices">
                         <ul className="list-disc pl-5">
-                            {question.options
-                                .split('\n')
-                                .filter(Boolean)
-                                .map((choice) => (
-                                    <li key={choice}>{choice}</li>
-                                ))}
+                            {choices.map((choice) => (
+                                <li key={choice}>{choice}</li>
+                            ))}
                         </ul>
-                    </section>
+                    </Section>
                 )}
                 {question.accepted && (
-                    <section className="min-w-0 space-y-3">
-                        <h3 className="font-semibold">Accepted answers</h3>
+                    <Section title="Accepted answer">
                         <p className="whitespace-pre-wrap">{question.accepted}</p>
-                    </section>
+                    </Section>
+                )}
+                {key.gaps && key.gaps.length > 0 && (
+                    <Section title="Accepted answers for each gap">
+                        <ul className="list-disc pl-5">
+                            {key.gaps.map((gap) => (
+                                <li key={gap.slot}>
+                                    Gap {gapOrdinal(gap.slot)} · {gap.accepted.join(', ')}
+                                </li>
+                            ))}
+                        </ul>
+                    </Section>
                 )}
                 {matching && (
-                    <section className="min-w-0 space-y-3">
-                        <h3 className="font-semibold">Correct pairs</h3>
+                    <Section title="Correct pairs">
                         <ul className="list-disc pl-5">
                             {Object.entries(matching.pairs).map(([left, right]) => (
                                 <li key={left}>
@@ -43,24 +66,33 @@ export function QuestionPreviewView({ question }: { question: QuestionDetail }) 
                                 </li>
                             ))}
                         </ul>
-                    </section>
+                    </Section>
                 )}
-                {question.guide && (
-                    <section className="min-w-0 space-y-3">
-                        <h3 className="font-semibold">Marking guide</h3>
-                        <p className="whitespace-pre-wrap">{question.guide}</p>
-                    </section>
+                {(question.guide ?? key.guide) && (
+                    <Section title="Marking guide">
+                        <p className="whitespace-pre-wrap">{question.guide ?? key.guide}</p>
+                    </Section>
                 )}
-                <section className="min-w-0 space-y-3">
-                    <h3 className="font-semibold">Revision history</h3>
+                {keywords.length > 0 && (
+                    <Section title="Keywords">
+                        <ul className="flex flex-wrap gap-2">
+                            {keywords.map((keyword) => (
+                                <li key={keyword} className="chip">
+                                    {keyword}
+                                </li>
+                            ))}
+                        </ul>
+                    </Section>
+                )}
+                <Section title="Revision history">
                     <ul className="list-disc pl-5">
                         {question.history.map((version) => (
                             <li key={version.id}>
-                                Revision {version.revision}: {version.prompt}
+                                Revision {version.revision}: <PromptText text={version.prompt} />
                             </li>
                         ))}
                     </ul>
-                </section>
+                </Section>
             </CardContent>
         </Card>
     );

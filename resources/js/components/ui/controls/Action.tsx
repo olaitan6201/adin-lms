@@ -18,6 +18,7 @@ type ActionProps = AriaAttributes & Behavior & {
     variant?: string;
     size?: string;
     title?: string;
+    autoFocus?: boolean;
 };
 
 const variants = new Map([

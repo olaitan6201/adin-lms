@@ -27,7 +27,7 @@ export function Drawer({
         <MountedDialog
             labelledBy={id}
             close={close}
-            className="fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-dvh w-full max-w-xl overflow-auto bg-white p-0 text-slate-800 shadow-xl backdrop:bg-slate-900/45"
+            className="fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-dvh w-full max-w-xl overflow-auto scroll-pt-[4.5rem] scroll-pb-[5.5rem] bg-white p-0 text-slate-800 shadow-xl backdrop:bg-slate-900/45"
         >
             <header className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-ink-100 bg-white px-5 py-4">
                 <div className="flex items-center gap-3">

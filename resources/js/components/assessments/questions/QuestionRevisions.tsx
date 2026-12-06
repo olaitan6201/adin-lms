@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
 import type { BankQuestion } from '@/components/assessments/contracts';
+import { PromptText } from './PromptText';
 
 export function QuestionRevisions({ offering, questions }: {
     offering: string;
@@ -24,7 +25,9 @@ export function QuestionRevisions({ offering, questions }: {
                             <p className="text-sm font-medium text-muted-foreground">
                                 {question.kind} · revision {question.revision}
                             </p>
-                            <p className="whitespace-pre-wrap">{question.prompt}</p>
+                            <p className="whitespace-pre-wrap">
+                                <PromptText text={question.prompt} />
+                            </p>
                             <div className="flex flex-wrap gap-5">
                                 <Link
                                     href={`/courses/${offering}/questions/${question.question_id}`}

@@ -29,10 +29,11 @@
 
   .rich-text-surface {
     @apply min-h-[220px] px-4 py-3 text-sm leading-7 text-ink-800 focus:outline-none;
+    counter-reset: gap;
   }
 
   .rich-text-placeholder {
-    @apply pointer-events-none absolute left-4 top-3 text-sm text-ink-400;
+    @apply pointer-events-none absolute left-4 top-3 text-sm text-ink-500;
   }
 
   .rich-text-surface > * + * {
@@ -63,6 +64,10 @@
     @apply text-brand-700 underline;
   }
 
+  .rich-text-surface img {
+    @apply my-3 block max-w-full rounded-lg border border-ink-200;
+  }
+
   .rich-text-surface strong {
     @apply font-semibold text-ink-900;
   }
@@ -78,5 +83,18 @@
 
   .rich-text-surface hr {
     @apply my-4 border-ink-100;
+  }
+
+  .gap-blank,
+  .gap-ordinal {
+    @apply mx-0.5 inline-flex h-5 min-w-9 translate-y-0.5 items-center justify-center rounded-md border border-dashed border-brand-300 bg-brand-50 px-1 align-baseline text-[11px] font-semibold text-brand-800 tabular-nums;
+  }
+
+  .gap-blank {
+    counter-increment: gap;
+  }
+
+  .gap-blank::after {
+    content: counter(gap);
   }
 }

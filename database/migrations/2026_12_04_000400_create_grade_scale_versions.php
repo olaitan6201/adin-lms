@@ -11,7 +11,11 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('grade_scale_versions', function (Blueprint $table): void {
-            $table->uuid('id')->primary();
+            // The primary key is stated before the self-referencing key below: PostgreSQL runs the commands in
+            // order, so the key has to exist before a foreign key can point at it. MySQL and SQLite fold both
+            // into the create statement and ignore the order.
+            $table->uuid('id');
+            $table->primary('id');
             $table->integer('version');
             $table->json('boundaries');
             $table->foreignUuid('created_by')->constrained('users');

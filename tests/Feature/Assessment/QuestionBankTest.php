@@ -15,7 +15,7 @@ use Inertia\Testing\AssertableInertia as Page;
 
 class QuestionBankTest extends AssessmentCase
 {
-    public function test_author_can_browse_preview_and_append_a_revision_without_changing_a_fixed_paper(): void
+    public function test_a_bank_freezes_once_a_sitting_is_built_on_it(): void
     {
         $this->setupItems(['exam']);
         $item = AssessmentItem::sole();
@@ -39,13 +39,16 @@ class QuestionBankTest extends AssessmentCase
         $this->as($this->marker)->put("/courses/{$this->offering->id}/questions/$question->id", [
             ...$payload,
             'prompt' => 'Revised prompt',
-        ])->assertRedirect();
-        $this->assertSame(2, QuestionVersion::where('question_id', $question->id)->count());
+        ])->assertSessionHasErrors('topic');
+        $this->assertSame(1, QuestionVersion::where('question_id', $question->id)->count());
         $this->assertSame('Original prompt', $version->fresh()->prompt);
+        $this->as($this->marker)->post($bank, [...$payload, 'prompt' => 'One more question'])
+            ->assertSessionHasErrors('topic');
+        $this->assertSame(1, Question::count());
         $this->get("/courses/{$this->offering->id}/questions/$question->id")
             ->assertInertia(fn (Page $page) => $page
-                ->where('question.prompt', 'Revised prompt')
-                ->where('question.revision', 2)
+                ->where('question.prompt', 'Original prompt')
+                ->where('question.revision', 1)
                 ->where('question.marking_key.accepted', ['Second']));
 
         $this->as($this->member->student->user)->post('/examinations/'.Examination::sole()->id.'/start')->assertRedirect();

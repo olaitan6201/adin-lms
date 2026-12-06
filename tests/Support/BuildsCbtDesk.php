@@ -61,6 +61,22 @@ trait BuildsCbtDesk
         return Examination::sole();
     }
 
+    /**
+     * The desk's own multiple-choice row, aimed at the bank `authorQuestion` files.
+     *
+     * @return array<string, mixed>
+     */
+    private function revision(string $prompt): array
+    {
+        return [
+            'topic' => 'Basics',
+            'kind' => 'mcq',
+            'prompt' => $prompt,
+            'options' => ['Unsafe', 'Safe'],
+            'accepted' => 'Safe',
+        ];
+    }
+
     /** @return array<string, mixed> */
     private function sitting(string $item, string $version): array
     {

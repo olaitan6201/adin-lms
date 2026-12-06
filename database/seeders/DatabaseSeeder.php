@@ -19,7 +19,6 @@ class DatabaseSeeder extends Seeder
             $this->call(DemoCampusSeeder::class);
             $this->call(DemoStaffAuthoritySeeder::class);
             $this->call(DemoAccountSeeder::class);
-            $this->call(DemoQuestionBankSeeder::class);
         }
         if (app()->environment('local')) {
             $this->call(DemoInstitutionSeeder::class);
@@ -41,6 +40,9 @@ class DatabaseSeeder extends Seeder
         // Runs after the admission sets so each demo gradebook pins the set scale it will use.
         if (app()->environment('local', 'testing')) {
             $this->call(DemoTeachingWeekSeeder::class);
+            // After the teaching week because an examination item belongs to a gradebook, and the demo
+            // gradebooks are only pinned there.
+            $this->call(DemoQuestionBankSeeder::class);
         }
     }
 }

@@ -112,17 +112,20 @@ final class DemoQuestionBankSeeder extends Seeder
 
     /**
      * An examination item with no sitting yet is what the desk's Schedule examination lists. The weight stays
-     * zero because the demo offers a paper to build, not a grade to compute.
+     * zero because the demo offers a paper to build, not a grade to compute. An offering whose gradebook was
+     * never activated has nothing to weigh a paper against, so its item is left out instead of invented.
      */
     private function item(Offering $offering): void
     {
-        if (DB::table('assessment_items')->where('title', self::ITEM)->exists()) {
+        $book = DB::table('gradebooks')->where('offering_id', $offering->id)->value('id');
+
+        if ($book === null || DB::table('assessment_items')->where('title', self::ITEM)->exists()) {
             return;
         }
 
         DB::table('assessment_items')->insert([
             'id' => (string) Str::uuid7(),
-            'gradebook_id' => DB::table('gradebooks')->where('offering_id', $offering->id)->value('id'),
+            'gradebook_id' => $book,
             'title' => self::ITEM,
             'kind' => 'exam',
             'weight_percent' => 0,

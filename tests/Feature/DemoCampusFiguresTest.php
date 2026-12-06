@@ -30,7 +30,7 @@ final class DemoCampusFiguresTest extends TestCase
 
         $overview = app(AdminOverview::class)->build(User::where('email', 'root@adin-u.test')->sole(), []);
         $this->assertSame(['1,694', '79', '96', '61%'], array_column($overview['tiles'], 'value'));
-        $this->assertSame([118, 42, 24], array_column($overview['examinations']['bank'], 'value'));
+        $this->assertSame([122, 43, 25], array_column($overview['examinations']['bank'], 'value'));
         $exams = collect($overview['examinations']['exams']);
         $this->assertSame(['ACC301 mid-term', 'ACC302 final'], $exams->pluck('title')->all());
         $this->assertSame([68, 54], $exams->pluck('candidates')->all());

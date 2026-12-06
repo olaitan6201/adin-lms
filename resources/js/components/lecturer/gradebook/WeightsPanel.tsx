@@ -1,6 +1,5 @@
 import { GradeBandList } from '@/components/assessments/grading/GradeBandList';
-import { Action } from '@/components/ui/controls/Action';
-import { Badge } from '@/components/ui/data-display/Badge';
+import { Table } from '@/components/ui/data-display/Table';
 import { Card } from '@/components/ui/layout/Card';
 import { gradebookKindLabels } from '@/types/assessments/gradebookDesk';
 import type { LecturerGradebookPolicy, LecturerGradebookWeight } from '@/types/lecturer/gradebook';
@@ -8,10 +7,6 @@ import type { LecturerGradebookPolicy, LecturerGradebookWeight } from '@/types/l
 const SUBTITLE = 'Weights, boundaries and rubric are read from the approved policy version.';
 
 const DIRECT_KINDS = new Set(['manual', 'attendance', 'continuous']);
-
-function weightValue(weight: string): number {
-    return Number.parseFloat(weight) || 0;
-}
 
 function rounding(rule: string): string {
     return rule.replaceAll('_', ' ');
@@ -33,7 +28,6 @@ function summary(weight: LecturerGradebookWeight): string {
 
 export function WeightsPanel({ policy }: { policy: LecturerGradebookPolicy }) {
     const rubricated = policy.weights.filter((weight) => weight.criteria.length > 0);
-    const total = policy.total.replace('%', '');
     const criteria = rubricated.flatMap((weight) =>
         weight.criteria.map((criterion) => ({ ...criterion, item: weight.item })),
     );
@@ -43,49 +37,30 @@ export function WeightsPanel({ policy }: { policy: LecturerGradebookPolicy }) {
             <Card
                 title="Assessment weights and grading policy"
                 subtitle={SUBTITLE}
-                actions={
-                    <>
-                        <Badge tone={total === '100' ? 'emerald' : 'rose'}>{`Total ${policy.total}`}</Badge>
-                        <Action
-                            icon="save"
-                            variant="primary"
-                            size="sm"
-                            disabled
-                        >
-                            Save policy
-                        </Action>
-                    </>
-                }
+                bodyClassName="p-0"
             >
-                <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                    {policy.weights.map((weight) => (
-                        <div key={weight.item} className="rounded-xl border border-ink-100 p-4">
-                            <div className="flex items-start justify-between gap-3">
-                                <div>
-                                    <p className="text-[13.5px] font-semibold text-ink-800">{weight.item}</p>
-                                    <p className="mt-0.5 text-xs text-ink-500">
-                                        {gradebookKindLabels[weight.kind] ?? weight.kind}
-                                    </p>
-                                </div>
-                                <span className="tnum text-xl font-semibold text-ink-900">{weight.weight}</span>
-                            </div>
-                            <div className="mt-3 flex items-center gap-2">
-                                <input
-                                    type="range"
-                                    min="0"
-                                    max="100"
-                                    defaultValue={weightValue(weight.weight)}
-                                    className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-ink-100 accent-brand-600"
-                                    aria-label={`${weight.item} weight`}
-                                    disabled
-                                />
-                            </div>
-                            <p className="mt-2 text-[11.5px] text-ink-400">{summary(weight)}</p>
-                        </div>
-                    ))}
-                </div>
-                <p className="mt-4 text-[11.5px] text-ink-400">
-                    {`Marked under ${policy.version} · rounding ${rounding(policy.rounding)}`}
+                <Table
+                    columns={['Component or record', 'Type', 'Weight', 'How it is marked']}
+                    rowKeys={policy.weights.map((weight) => weight.item)}
+                    scrollLabel="Assessment weights"
+                    empty="This gradebook has no assessment items yet."
+                    rows={policy.weights.map((weight) => [
+                        <span key="item" className="text-[13px] font-medium text-ink-900">
+                            {weight.item}
+                        </span>,
+                        <span key="kind" className="text-[13px] text-ink-500">
+                            {gradebookKindLabels[weight.kind] ?? weight.kind}
+                        </span>,
+                        <span key="weight" className="tnum text-[13px]">
+                            {weight.weight}
+                        </span>,
+                        <span key="marking" className="text-[13px] text-ink-500">
+                            {summary(weight)}
+                        </span>,
+                    ])}
+                />
+                <p className="px-5 py-4 text-[11.5px] text-ink-400">
+                    {`Marked under ${policy.version} · rounding ${rounding(policy.rounding)} · weights total ${policy.total}`}
                 </p>
             </Card>
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">

@@ -9,7 +9,7 @@ use Tests\Feature\Assessment\AssessmentCase;
 
 class GradebookPolicyDeskTest extends AssessmentCase
 {
-    public function test_officer_reads_the_editable_configuration_from_the_desk(): void
+    public function test_officer_reads_the_configuration_from_the_desk(): void
     {
         $this->as($this->officer)->post($this->desk, [
             'rounding' => 'half_up',
@@ -37,8 +37,7 @@ class GradebookPolicyDeskTest extends AssessmentCase
                 ->where('policy.configuration.items.0.criteria.0.title', 'Argument')
                 ->where('policy.configuration.items.0.criteria.0.levels.1.label', 'Complete')
                 ->where('policy.configuration.items.0.criteria.0.levels.1.points', '4')
-                ->where('policy.configuration.items.0.criteria.0.levels.1.description', '')
-                ->where('routes.activate', "/courses/{$this->offering->id}/assessments"));
+                ->where('policy.configuration.items.0.criteria.0.levels.1.description', ''));
     }
 
     public function test_officer_amends_the_policy_from_the_desk_configuration(): void

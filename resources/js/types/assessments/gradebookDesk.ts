@@ -163,6 +163,5 @@ export interface GradebookDeskData {
         page: string;
         offerings: string;
         publish: string | null;
-        activate: string | null;
     };
 }

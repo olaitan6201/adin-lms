@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { router, usePage } from '@inertiajs/react';
 import { PolicyBoundaries } from '@/components/assessments/grading/PolicyBoundaries';
-import type { PolicyBoundary } from '@/components/assessments/grading/policyDefaults';
+import type { PolicyBoundary } from '@/components/assessments/grading/PolicyBoundaries';
 import { Action } from '@/components/ui/controls/Action';
 import { Note } from '@/components/ui/feedback/Note';
 import type { GradeBoundaryRow } from '@/components/assessments/admin/GradeBoundariesPanel';

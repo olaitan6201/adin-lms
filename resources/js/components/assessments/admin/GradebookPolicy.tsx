@@ -2,18 +2,14 @@ import { Badge } from '@/components/ui/data-display/Badge';
 import { Table } from '@/components/ui/data-display/Table';
 import { Card } from '@/components/ui/layout/Card';
 import { Note } from '@/components/ui/feedback/Note';
-import { CourseDisclosure } from '@/components/learning/CourseDisclosure';
-import { SetupBook } from '@/components/assessments/grading/SetupBook';
 import { gradebookKindLabels } from '@/types/assessments/gradebookDesk';
 import type { GradebookPolicy as Policy, GradebookWeight } from '@/types/assessments/gradebookDesk';
-import { editorPolicy } from './policyEditor';
 
 type Props = {
     policy: Policy;
-    activate: string | null;
 };
 
-export function GradebookPolicy({ policy, activate }: Props) {
+export function GradebookPolicy({ policy }: Props) {
     const rubricated = policy.weights.filter((weight) => weight.criteria.length > 0);
 
     function criteria(weight: GradebookWeight): string {
@@ -26,16 +22,6 @@ export function GradebookPolicy({ policy, activate }: Props) {
 
     return (
         <div className="grid gap-5">
-            {activate !== null && (
-                <CourseDisclosure label={`Amend grading policy · ${policy.version}`}>
-                    <SetupBook
-                        key={policy.configuration.id}
-                        url={activate}
-                        policy={editorPolicy(policy)}
-                        boundariesEditable={policy.sets.length === 0}
-                    />
-                </CourseDisclosure>
-            )}
             <Card
                 title="Assessment weights and grading policy"
                 subtitle={`${policy.version} · rounding ${policy.rounding} · weights total ${policy.total}`}

@@ -1,24 +1,37 @@
 import { ValidatedInput } from '@/components/assessments/ValidatedFields';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
-import { emptyBoundary, type PolicyDefinition } from './policyDefaults';
+
+/** One grade band being drafted: the percent it starts at, its label and its optional grade point. */
+export type PolicyBoundary = {
+    clientKey?: string;
+    minimum: string;
+    grade: string;
+    points?: string;
+};
+
+export const emptyBoundary = (): PolicyBoundary => ({
+    clientKey: crypto.randomUUID(),
+    minimum: '',
+    grade: '',
+    points: '',
+});
 
 export function PolicyBoundaries({
     boundaries,
     change,
     showPoints = false,
 }: {
-    boundaries: PolicyDefinition['boundaries'];
-    change: (boundaries: PolicyDefinition['boundaries']) => void;
+    boundaries: PolicyBoundary[];
+    change: (boundaries: PolicyBoundary[]) => void;
     showPoints?: boolean;
 }) {
-    function updateBoundary(index: number, patch: Partial<PolicyDefinition['boundaries'][number]>) {
+    function updateBoundary(index: number, patch: Partial<PolicyBoundary>) {
         change(boundaries.map((boundary, i) => (i === index ? { ...boundary, ...patch } : boundary)));
     }
 
     return (
         <>
-            {' '}
             {boundaries.map((boundary, index) => (
                 <fieldset
                     className="grid min-w-0 gap-4 rounded-lg border p-4"

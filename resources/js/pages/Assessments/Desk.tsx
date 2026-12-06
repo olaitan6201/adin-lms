@@ -2,16 +2,13 @@ import { AssessmentWorkspace } from '@/components/assessments/AssessmentWorkspac
 import { CourseDisclosure } from '@/components/learning/CourseDisclosure';
 import { AssessmentItemPanel, type Item } from '@/components/assessments/grading/AssessmentItemPanel';
 import { Head, Link } from '@inertiajs/react';
-import { SetupBook } from '@/components/assessments/grading/SetupBook';
 import { Post } from '@/components/assessments/Post';
 import { type Member } from '@/components/assessments/Fields';
 import { ResultRevisions, type Grade } from '@/components/assessments/grading/ResultRevisions';
-import { AmendPolicy, type ApprovedPolicy } from '@/components/assessments/grading/AmendPolicy';
 
 type Props = {
     offering: string;
     book: string | null;
-    policy: ApprovedPolicy | null;
     items: Item[];
     grades: Grade[];
     teacher: boolean;
@@ -22,7 +19,6 @@ type Props = {
 export default function Desk({
     offering,
     book,
-    policy,
     items,
     grades,
     teacher,
@@ -44,7 +40,7 @@ export default function Desk({
                     {teacher
                         ? 'Prepare assessments, review submissions and calculate results.'
                         : officer
-                          ? 'Configure policy and review the marks supporting each result.'
+                          ? 'Review the marks supporting each result.'
                           : 'Open your assignments and exams, then follow returned marks and published results.'}
                 </p>
                 <nav aria-label="Assessment sections" className="flex flex-wrap gap-x-5 gap-y-2">
@@ -64,18 +60,20 @@ export default function Desk({
                             Question banks
                         </Link>
                     )}
+                    {!book && teacher && (
+                        <Link
+                            className="text-primary underline underline-offset-4"
+                            href={`/lecturer/gradebook/${offering}`}
+                        >
+                            Set the gradebook
+                        </Link>
+                    )}
                     <a className="text-primary underline underline-offset-4" href="#result-revisions">
                         Result history
                     </a>
                 </nav>
             </header>
-            {!book &&
-                (teacher || officer ? (
-                    <SetupBook url={`/courses/${offering}/assessments`} />
-                ) : (
-                    <p>No assessments configured.</p>
-                ))}
-            {officer && policy && <AmendPolicy offering={offering} items={items} policy={policy} />}
+            {!book && !teacher && <p>No assessments configured.</p>}
             {items.length > 0 && (
                 <section aria-label="Assessment weights">
                     <h2 className="font-semibold">Assessment weights</h2>

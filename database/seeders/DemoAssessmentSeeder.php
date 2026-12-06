@@ -12,9 +12,8 @@ use Illuminate\Support\Str;
 use LogicException;
 
 /**
- * Examination readiness, the objective question bank, backup evidence and the
- * audit trail shown on the prototype dashboard. Every row is an ordinary
- * domain record; the dashboard derives its counts from them.
+ * Examination readiness, backup evidence and the audit trail shown on the prototype dashboard.
+ * Every row is an ordinary domain record; the dashboard derives its counts from them.
  */
 final class DemoAssessmentSeeder extends Seeder
 {
@@ -29,15 +28,17 @@ final class DemoAssessmentSeeder extends Seeder
 
         DB::transaction(function (): void {
             $officer = DB::table('users')->where('email', 'officer@demo.example.test')->first();
-            [$midTerm] = $this->examinations($officer->id);
-            $this->bank($midTerm->course);
+            $this->examinations($officer->id);
             $this->backups();
             $this->activity($officer->id);
         });
     }
 
-    /** @return array{0: object, 1: object} */
-    private function examinations(string $officer): array
+    /**
+     * Both prototype sittings. The mid-term is the one DemoExamPaperSeeder files a paper on; the final is
+     * left without blueprint rows so the desk's empty blueprint state is demonstrable.
+     */
+    private function examinations(string $officer): void
     {
         $offerings = DB::table('offerings as o')->join('curriculum_courses as c', 'c.id', '=', 'o.curriculum_course_id')
             ->whereIn('o.external_offering_id', ['PROTO-ACC301-2026-1', 'PROTO-ACC302-2026-1'])
@@ -48,7 +49,6 @@ final class DemoAssessmentSeeder extends Seeder
             ['PROTO-ACC301-2026-1', 'ACC301 mid-term', now('UTC')->addDays(2)->setTime(9, 0)->toDateTimeString()],
             ['PROTO-ACC302-2026-1', 'ACC302 final', now('UTC')->addDays(9)->setTime(9, 0)->toDateTimeString()],
         ];
-        $created = [];
 
         foreach ($papers as [$reference, $title, $opens]) {
             $offering = $offerings[$reference];
@@ -66,10 +66,7 @@ final class DemoAssessmentSeeder extends Seeder
                 'item_id' => $item, 'opens_at' => $opens, 'closes_at' => Carbon::parse($opens)->addHours(2)->toDateTimeString(),
                 'duration_seconds' => 7200, 'max_attempts' => 1, 'shuffle_options' => false,
             ]);
-            $created[] = (object) ['course' => $offering->course, 'reference' => $reference];
         }
-
-        return $created;
     }
 
     /**
@@ -105,21 +102,6 @@ final class DemoAssessmentSeeder extends Seeder
                 'grade_scale_version' => reset($versions),
                 'scale_versions' => json_encode($versions, JSON_THROW_ON_ERROR),
                 'updated_at' => now(),
-            ]);
-        }
-    }
-
-    private function bank(string $course): void
-    {
-        $bank = $this->insert('question_banks', ['course_id' => $course, 'topic' => 'Mid-term objective bank']);
-        $kinds = array_merge(array_fill(0, 70, 'mcq'), array_fill(0, 28, 'true_false'), array_fill(0, 12, 'gap_fill'),
-            array_fill(0, 8, 'matching'), array_fill(0, 42, 'short_answer'), array_fill(0, 24, 'essay'));
-        foreach ($kinds as $index => $kind) {
-            $question = $this->insert('questions', ['bank_id' => $bank]);
-            $this->insert('question_versions', [
-                'question_id' => $question, 'revision' => 1, 'kind' => $kind,
-                'prompt' => 'Question '.($index + 1).' checks the concept taught this week.',
-                'created_at' => now(), 'updated_at' => now(),
             ]);
         }
     }

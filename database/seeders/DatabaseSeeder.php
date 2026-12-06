@@ -34,6 +34,8 @@ class DatabaseSeeder extends Seeder
             $this->call(DemoLeadershipSeeder::class);
             $this->call(DemoProgressSeeder::class);
             $this->call(DemoAssessmentSeeder::class);
+            // Needs the prototype sitting above it: the paper is the blueprint that sitting keeps.
+            $this->call(DemoExamPaperSeeder::class);
             $this->call(DemoOutcomeMappingSeeder::class);
         }
         // Runs after the admission sets so each demo gradebook pins the set scale it will use.

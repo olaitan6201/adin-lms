@@ -20,21 +20,31 @@ class AnswerSaveRequest extends FormRequest
                 }
 
                 if (is_array($value) && count($value) <= 20) {
-                    foreach ($value as $left => $right) {
-                        if (is_string($left) && is_string($right) && mb_strlen($left) <= 191 && mb_strlen($right) <= 191) {
-                            continue;
-                        }
-
-                        $fail('The matching answer is invalid.');
-
-                        return;
-                    }
+                    $this->rejectSpilledEntries($value, $fail);
 
                     return;
                 }
 
-                $fail('The answer must be text or a matching map.');
+                $fail('The answer must be text or a per-item map.');
             }],
         ];
+    }
+
+    /**
+     * A map answer is slot or item labels against short texts, whether it matches pairs or fills gaps.
+     *
+     * @param  array<array-key, mixed>  $answer
+     */
+    private function rejectSpilledEntries(array $answer, \Closure $fail): void
+    {
+        foreach ($answer as $key => $value) {
+            $shortText = is_string($key) && is_string($value) && mb_strlen($key) <= 191 && mb_strlen($value) <= 191;
+
+            if (! $shortText) {
+                $fail('The answer map is invalid.');
+
+                return;
+            }
+        }
     }
 }

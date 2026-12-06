@@ -13,7 +13,10 @@ use Brick\Math\BigDecimal;
 
 class ExamPaper
 {
-    public function __construct(private MatchingCredit $matching) {}
+    public function __construct(
+        private MatchingCredit $matching,
+        private GapFillCredit $gaps,
+    ) {}
 
     public function generate(ExaminationAttempt $attempt): void
     {
@@ -66,7 +69,9 @@ class ExamPaper
             $answer = ExaminationResponse::where('attempt_question_id', $q->id)
                 ->latest('revision')
                 ->first()?->answer['value'] ?? null;
-            $points = $this->matching->award($q, $answer, $rule->mode());
+            $points = $q->version->kind === QuestionKind::GapFill
+                ? $this->gaps->award($q, $answer, $rule->mode())
+                : $this->matching->award($q, $answer, $rule->mode());
             $q->forceFill(['awarded_points' => $points])->save();
             $total = $total->plus($points);
         }

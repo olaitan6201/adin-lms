@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Assessment;
 
 use App\Enums\Assessment\AssessmentEvent;
 use App\Enums\Assessment\ItemKind;
+use App\Enums\Assessment\QuestionKind;
 use App\Http\Requests\Assessment\AccommodationRequest;
 use App\Http\Requests\Assessment\ExamSetupRequest;
 use App\Http\Requests\Assessment\MarkExamRequest;
@@ -18,6 +19,7 @@ use App\Models\ExaminationAttempt;
 use App\Policies\AssessmentItemPolicy;
 use App\Services\Assessment\BuildExamination;
 use App\Services\Assessment\MarkExamQuestions;
+use App\Services\Assessment\PrivateFigures;
 use App\Services\Assessment\ScoreLedger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
@@ -27,6 +29,8 @@ use Inertia\Response;
 
 class ExamAuthorController
 {
+    public function __construct(private readonly PrivateFigures $figures) {}
+
     public function create(ExamSetupRequest $request, AssessmentItem $item, BuildExamination $action): RedirectResponse
     {
         Gate::authorize('mark', $item);
@@ -77,9 +81,10 @@ class ExamAuthorController
             ->get()
             ->map(fn (AttemptQuestion $question) => [
                 'id' => $question->id,
-                'prompt' => $question->version->prompt,
+                'prompt' => $this->figures->signed($question->version->prompt),
                 'answer' => $this->readableAnswer($question),
-                'marking_guide' => $question->version->marking_key['guide'] ?? null,
+                'marking_guide' => $this->figures->signed($question->version->marking_key['guide'] ?? null),
+                'marking_keywords' => array_values($question->version->marking_key['keywords'] ?? []),
                 'objective' => $question->version->kind->isObjective(),
                 'possible' => $question->possible_points,
                 'awarded' => $question->awarded_points,
@@ -104,8 +109,17 @@ class ExamAuthorController
     private function readableAnswer(AttemptQuestion $question): string
     {
         $answer = $question->latestResponse?->answer['value'] ?? '';
+
         if (is_string($answer)) {
             return $answer;
+        }
+
+        if (! is_array($answer)) {
+            return '';
+        }
+
+        if ($question->version->kind === QuestionKind::GapFill) {
+            return $this->readableGaps($question, $answer);
         }
 
         $matching = $question->version->marking_key['matching'] ?? [];
@@ -117,5 +131,21 @@ class ExamAuthorController
         }
 
         return implode("\n", $pairs);
+    }
+
+    /**
+     * The gaps in declaration order, so the marker reads the answer against the same letters the author used.
+     *
+     * @param  array<array-key, mixed>  $answer
+     */
+    private function readableGaps(AttemptQuestion $question, array $answer): string
+    {
+        $lines = [];
+        foreach ($question->version->marking_key['gaps'] ?? [] as $gap) {
+            $slot = (string) ($gap['slot'] ?? '');
+            $lines[] = '{{'.$slot.'}} → '.trim((string) ($answer[$slot] ?? ''));
+        }
+
+        return implode("\n", $lines);
     }
 }

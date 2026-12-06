@@ -1,11 +1,15 @@
-import { NativeSelectOption } from '@/components/ui/native-select';
 import { Label } from '@/components/ui/label';
-import { NativeSelect } from '@/components/ui/native-select';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
+import { gapMarkers } from '../questions/gapMarkers';
+import { GapFillAnswer } from './GapFillAnswer';
+import { MatchingAnswer } from './MatchingAnswer';
+import { PromptText } from '../questions/PromptText';
 import { useAnswerAutosave, type Question } from './useAnswerAutosave';
 
 export type { AnswerValue, Question } from './useAnswerAutosave';
+
+/** One question on the paper, with the answer kept saved as the candidate types. */
 export function Answer({
     question: q,
     url,
@@ -23,55 +27,34 @@ export function Answer({
         active,
         onProgress,
     });
-    const matching = typeof value === 'object' ? value : {};
-    const match = (left: string, right: string) => {
-        const next = { ...matching };
-        if (right === '') {
-            delete next[left];
-        } else {
-            Object.keys(next).forEach((key) => {
-                if (key !== left && next[key] === right) {
-                    delete next[key];
-                }
-            });
-            next[left] = right;
-        }
+    const markers = q.kind === 'gap_fill' ? gapMarkers(q.prompt) : [];
+    const answers = typeof value === 'object' ? value : {};
 
-        edit(next);
-    };
+    function fill(marker: string, text: string) {
+        edit({ ...answers, [marker]: text });
+    }
 
     return (
         <div className="grid min-w-0 gap-3">
             {q.kind === 'matching' && q.matching ? (
-                <fieldset className="grid min-w-0 gap-4 rounded-lg border p-4">
-                    <legend className="px-1 text-base font-semibold">{q.prompt}</legend>
-                    {q.matching.left.map((item) => (
-                        <Label className="grid min-w-0 gap-2 leading-normal" key={item.id}>
-                            {item.label}
-                            <NativeSelect
-                                disabled={!active}
-                                value={matching[item.id] ?? ''}
-                                onChange={(event) => match(item.id, event.target.value)}
-                            >
-                                <NativeSelectOption value="">Select a match</NativeSelectOption>
-                                {q.matching?.right.map((right) => (
-                                    <NativeSelectOption
-                                        key={right.id}
-                                        value={right.id}
-                                        disabled={Object.entries(matching).some(
-                                            ([left, selected]) => left !== item.id && selected === right.id,
-                                        )}
-                                    >
-                                        {right.label}
-                                    </NativeSelectOption>
-                                ))}
-                            </NativeSelect>
-                        </Label>
-                    ))}
-                </fieldset>
+                <MatchingAnswer
+                    question={q}
+                    value={value}
+                    active={active}
+                    onEdit={edit}
+                />
+            ) : markers.length > 0 ? (
+                <GapFillAnswer
+                    prompt={q.prompt}
+                    answers={answers}
+                    active={active}
+                    onChange={fill}
+                />
             ) : q.options.length ? (
                 <fieldset className="grid gap-2" disabled={!active}>
-                    <legend className="mb-3 font-semibold">{q.prompt}</legend>
+                    <legend className="mb-3 font-semibold">
+                        <PromptText text={q.prompt} />
+                    </legend>
                     {q.options.map((option) => (
                         <label
                             key={option}
@@ -99,7 +82,7 @@ export function Answer({
                 </fieldset>
             ) : (
                 <Label className="grid min-w-0 gap-2 leading-normal">
-                    {q.prompt}
+                    <PromptText text={q.prompt} />
                     <Textarea
                         className="min-h-36"
                         disabled={!active}

@@ -25,7 +25,7 @@ class QuestionSelectionController extends Controller
         Gate::authorize('mark', $item);
         abort_unless($item->kind === ItemKind::Exam, 422);
         abort_if(Examination::where('item_id', $item->id)->exists(), 409, 'Examination already exists.');
-        $questions = $browser->latest($item->courseId());
+        $questions = $browser->latest($request->user(), $item->courseId());
 
         return Inertia::render('Assessments/SelectQuestions', [
             'item' => $item->id,

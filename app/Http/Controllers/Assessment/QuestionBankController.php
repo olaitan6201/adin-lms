@@ -31,7 +31,7 @@ class QuestionBankController extends Controller
         abort_unless($access->teaches($request->user(), $offering), 404);
         $course = $offering->curriculumCourse?->course_id ?? abort(422, 'Offering needs a curriculum course.');
         $filters = $request->validated();
-        $questions = $browser->latest($course, $filters);
+        $questions = $browser->latest($request->user(), $course, $filters);
 
         return Inertia::render('Assessments/QuestionBank', [
             'offering' => $offering->id,
@@ -84,6 +84,12 @@ class QuestionBankController extends Controller
         return $figures->upload($request->file('figure'));
     }
 
+    /**
+     * Opening a question needs the same bank rule as the list: a lecturer who teaches the course but holds no
+     * examination permission may not read an officers-only bank through its direct address, which is where the
+     * accepted answers live. The refusal is 403 rather than 404 because the list already named the topic, so the
+     * bank's existence is not what is being protected.
+     */
     public function show(
         Offering $offering,
         Question $question,
@@ -93,6 +99,7 @@ class QuestionBankController extends Controller
         abort_unless($access->teaches(request()->user(), $offering), 404);
         $course = $offering->curriculumCourse?->course_id ?? abort(422, 'Offering needs a curriculum course.');
         $version = $browser->findLatest($question, $course);
+        abort_unless($access->readsBank(request()->user(), $version->question->bank), 403);
 
         return Inertia::render('Assessments/QuestionPreview', [
             'offering' => $offering->id,
@@ -109,13 +116,16 @@ class QuestionBankController extends Controller
         abort_unless($access->teaches(request()->user(), $offering), 404);
         $course = $offering->curriculumCourse?->course_id ?? abort(422, 'Offering needs a curriculum course.');
         $version = $browser->findLatest($question, $course);
+        abort_unless($access->readsBank(request()->user(), $version->question->bank), 403);
+        $detail = $browser->detail($version);
 
         return Inertia::render('Assessments/QuestionEdit', [
             'offering' => $offering->id,
             'question' => $version->question_id,
             'topic' => $version->question->bank->topic,
             'revision' => $version->revision,
-            'values' => $browser->detail($version),
+            'frozen' => $detail['frozen'],
+            'values' => $detail,
             'figures' => route('assessment.question-banks.figures', $offering),
         ]);
     }

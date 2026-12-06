@@ -3,9 +3,11 @@
 namespace App\Policies;
 
 use App\Enums\EnrolmentStatus;
+use App\Enums\QuestionBankAccess;
 use App\Models\AssessmentItem;
 use App\Models\Enrolment;
 use App\Models\Offering;
+use App\Models\QuestionBank;
 use App\Models\RoleGrant;
 use App\Models\TeachingAllocation;
 use App\Models\User;
@@ -19,6 +21,16 @@ class AssessmentItemPolicy
     public function examOfficer(User $user): bool
     {
         return $this->authority->institutionAllows($user, 'examinations.manage');
+    }
+
+    /**
+     * Whether this reader may see the questions inside a bank. Teaching the course is not enough on its own:
+     * a bank its author marked officers-only keeps its question text and accepted answers away from a lecturer
+     * who has no examination permission, on every surface that reads it, not just the CBT desk.
+     */
+    public function readsBank(User $user, QuestionBank $bank): bool
+    {
+        return $bank->access !== QuestionBankAccess::Restricted || $this->examOfficer($user);
     }
 
     public function mark(User $user, AssessmentItem $item): bool

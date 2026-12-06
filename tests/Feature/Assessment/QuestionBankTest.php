@@ -45,10 +45,13 @@ class QuestionBankTest extends AssessmentCase
         $this->as($this->marker)->post($bank, [...$payload, 'prompt' => 'One more question'])
             ->assertSessionHasErrors('topic');
         $this->assertSame(1, Question::count());
+        $this->as($this->marker)->get($bank)
+            ->assertInertia(fn (Page $page) => $page->where('questions.0.frozen', true));
         $this->get("/courses/{$this->offering->id}/questions/$question->id")
             ->assertInertia(fn (Page $page) => $page
                 ->where('question.prompt', 'Original prompt')
                 ->where('question.revision', 1)
+                ->where('question.frozen', true)
                 ->where('question.marking_key.accepted', ['Second']));
 
         $this->as($this->member->student->user)->post('/examinations/'.Examination::sole()->id.'/start')->assertRedirect();

@@ -48,7 +48,7 @@ final class CbtDeskController
         $item = AssessmentItem::findOrFail((string) $request->input('item'));
         abort_if(Examination::where('item_id', $item->id)->exists(), 404);
 
-        return response()->json($page->blueprint($item))->header('Cache-Control', 'private, no-store');
+        return response()->json($page->blueprint($request->user(), $item))->header('Cache-Control', 'private, no-store');
     }
 
     public function bank(QuestionBank $bank, CbtBankRows $rows): JsonResponse

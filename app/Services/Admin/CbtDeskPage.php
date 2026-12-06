@@ -5,6 +5,7 @@ namespace App\Services\Admin;
 use App\Enums\Assessment\ItemKind;
 use App\Models\AssessmentItem;
 use App\Models\QuestionBank;
+use App\Models\User;
 use App\Services\Assessment\DeskPoints;
 use App\Services\Assessment\QuestionBankBrowser;
 
@@ -53,7 +54,7 @@ final class CbtDeskPage
     }
 
     /** @return array<string, mixed> */
-    public function blueprint(AssessmentItem $item): array
+    public function blueprint(User $reader, AssessmentItem $item): array
     {
         abort_unless($item->kind === ItemKind::Exam, 404);
         $course = $item->courseId();
@@ -62,7 +63,7 @@ final class CbtDeskPage
             'item' => $item->id,
             'title' => $item->title,
             'maximum' => DeskPoints::show((string) $item->maximum_score),
-            'questions' => $this->browser->latest($course)->all(),
+            'questions' => $this->browser->latest($reader, $course)->all(),
             'topics' => QuestionBank::where('course_id', $course)
                 ->orderBy('topic')
                 ->get(['id', 'topic'])

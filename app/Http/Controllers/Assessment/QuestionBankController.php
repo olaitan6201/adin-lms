@@ -6,11 +6,16 @@ use App\Enums\Assessment\QuestionKind;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Assessment\QuestionBankFilterRequest;
 use App\Http\Requests\Assessment\SaveQuestionRequest;
+use App\Http\Requests\Assessment\StoreBankQuestionRequest;
+use App\Http\Requests\Assessment\UploadFigureRequest;
 use App\Models\Offering;
 use App\Models\Question;
+use App\Models\QuestionBank;
 use App\Policies\AssessmentItemPolicy;
+use App\Services\Assessment\PrivateFigures;
 use App\Services\Assessment\QuestionAuthoring;
 use App\Services\Assessment\QuestionBankBrowser;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -35,20 +40,48 @@ class QuestionBankController extends Controller
             'topics' => $browser->topics($course),
             'questions' => $questions,
             'kinds' => array_map(fn (QuestionKind $kind): string => $kind->value, QuestionKind::cases()),
+            'figures' => route('assessment.question-banks.figures', $offering),
         ]);
     }
 
     public function store(
-        SaveQuestionRequest $request,
+        StoreBankQuestionRequest $request,
         Offering $offering,
         AssessmentItemPolicy $access,
         QuestionAuthoring $authoring,
     ): RedirectResponse {
         abort_unless($access->teaches($request->user(), $offering), 404);
         $course = $offering->curriculumCourse?->course_id ?? abort(422, 'Offering needs a curriculum course.');
+        $this->filesOnThisCourse($request->validated('bank'), (string) $course);
         $version = $authoring->create($course, $request->validated());
 
         return to_route('assessment.questions.show', [$offering, $version->question_id]);
+    }
+
+    /**
+     * A page scoped to one offering files on that offering's course, so the bank it names has to answer
+     * to the same course: a bank elsewhere is not this page's to write, exactly as a foreign question
+     * is not the revision action's to touch.
+     */
+    private function filesOnThisCourse(?string $bankId, string $course): void
+    {
+        if ($bankId === null) {
+            return;
+        }
+
+        abort_unless(QuestionBank::whereKey($bankId)->where('course_id', $course)->exists(), 404);
+    }
+
+    /** Store a picture the question text cites; the signed URL to it comes out with the question. */
+    public function figure(
+        UploadFigureRequest $request,
+        Offering $offering,
+        AssessmentItemPolicy $access,
+        PrivateFigures $figures,
+    ): JsonResponse {
+        abort_unless($access->teaches($request->user(), $offering), 404);
+
+        return $figures->upload($request->file('figure'));
     }
 
     public function show(
@@ -81,7 +114,9 @@ class QuestionBankController extends Controller
             'offering' => $offering->id,
             'question' => $version->question_id,
             'topic' => $version->question->bank->topic,
+            'revision' => $version->revision,
             'values' => $browser->detail($version),
+            'figures' => route('assessment.question-banks.figures', $offering),
         ]);
     }
 

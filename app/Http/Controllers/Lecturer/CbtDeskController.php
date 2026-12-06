@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Lecturer;
 use App\Enums\QuestionBankAccess;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Lecturer\StoreLecturerExaminationRequest;
+use App\Http\Requests\Lecturer\StoreLecturerFigureRequest;
 use App\Http\Requests\Lecturer\StoreLecturerQuestionRequest;
 use App\Http\Requests\Lecturer\UpdateLecturerQuestionRequest;
 use App\Models\AssessmentItem;
@@ -16,6 +17,7 @@ use App\Policies\AssessmentItemPolicy;
 use App\Services\Admin\CbtBankRows;
 use App\Services\Admin\CbtDeskPage;
 use App\Services\Admin\CbtExaminationView;
+use App\Services\Assessment\PrivateFigures;
 use App\Services\Assessment\QuestionAuthoring;
 use App\Services\Assessment\ScheduleExamination;
 use App\Services\Lecturer\LecturerCbtDesk;
@@ -75,15 +77,43 @@ final class CbtDeskController extends Controller
     }
 
     /**
+     * File a question into a bank this lecturer teaches, or into a new bank on a course they teach. The
+     * bank the payload names is the one that answers for scope; a new bank answers through its course.
+     */
+    public function storeQuestion(
+        StoreLecturerQuestionRequest $request,
+        QuestionAuthoring $authoring,
+    ): RedirectResponse {
+        $course = (string) $request->validated('course');
+        $bank = $this->targetBank($request->validated('bank')) ?? $this->namedBank($course, (string) $request->validated('topic'));
+        $payload = $request->safe()->except('course');
+
+        if ($bank !== null) {
+            $payload['bank'] = $bank->id;
+            $this->authorBank($request->user(), $bank);
+        } else {
+            abort_unless($this->scope->teachesCourse($request->user(), $course), 404);
+        }
+
+        $authoring->create($course, $payload);
+
+        return to_route('lecturer.cbt');
+    }
+
+    /** The picture an editor attaches to a question text. */
+    public function storeFigure(StoreLecturerFigureRequest $request, PrivateFigures $figures): JsonResponse
+    {
+        return $figures->upload($request->file('figure'));
+    }
+
+    /**
      * A bank on a taught course, with its marking key: the reader is the author of those questions, so
      * the desk has to show what it will save back. Officer-restricted banks stay closed without the
      * examination permission.
      */
     public function bank(Request $request, QuestionBank $bank, CbtBankRows $rows): JsonResponse
     {
-        abort_unless($this->scope->teachesBank($request->user(), $bank), 404);
-        $restricted = $bank->access === QuestionBankAccess::Restricted;
-        abort_if($restricted && ! $this->access->examOfficer($request->user()), 403);
+        $this->authorBank($request->user(), $bank);
 
         return response()
             ->json($rows->detail($bank, 'lecturer.cbt.questions.update'))
@@ -100,17 +130,6 @@ final class CbtDeskController extends Controller
         return response()
             ->json($view->read($examination))
             ->header('Cache-Control', 'private, no-store');
-    }
-
-    public function storeQuestion(
-        StoreLecturerQuestionRequest $request,
-        QuestionAuthoring $authoring,
-    ): RedirectResponse {
-        $course = (string) $request->validated('course');
-        abort_unless($this->scope->teachesCourse($request->user(), $course), 404);
-        $authoring->create($course, $request->safe()->except('course'));
-
-        return to_route('lecturer.cbt');
     }
 
     public function updateQuestion(
@@ -141,6 +160,35 @@ final class CbtDeskController extends Controller
         $offeringId = $item->gradebook?->offering_id;
 
         return $offeringId !== null && $this->scope->teaches($user, (string) $offeringId);
+    }
+
+    /** The bank a payload files into, or null when it names a topic for a new one. */
+    private function targetBank(mixed $bankId): ?QuestionBank
+    {
+        return is_string($bankId) && $bankId !== '' ? QuestionBank::find($bankId) : null;
+    }
+
+    /**
+     * The bank that already carries this topic on this course.
+     *
+     * A bank is filed by (course, topic), so a topic typed into the new-bank drawer that matches a bank
+     * the course already holds belongs to that bank — including one its access keeps to officers. It has
+     * to be authorised as the bank it is, not as a bank being created.
+     */
+    private function namedBank(string $course, string $topic): ?QuestionBank
+    {
+        return QuestionBank::where('course_id', $course)->where('topic', trim($topic))->first();
+    }
+
+    /**
+     * A bank the lecturer may read and write: on a course they teach, and not officer-restricted unless
+     * they hold the examination permission. Same 404/403 desk semantics as the bank drawer.
+     */
+    private function authorBank(User $user, QuestionBank $bank): void
+    {
+        abort_unless($this->scope->teachesBank($user, $bank), 404);
+        $restricted = $bank->access === QuestionBankAccess::Restricted;
+        abort_if($restricted && ! $this->access->examOfficer($user), 403);
     }
 
     /** @param  callable(string): array<int, array<string, mixed>>  $lookup

@@ -3,9 +3,11 @@
 namespace Tests\Feature;
 
 use App\Enums\Assessment\ItemKind;
+use App\Enums\QuestionBankAccess;
 use App\Models\AssessmentItem;
 use App\Models\AuditLog;
 use App\Models\Examination;
+use App\Models\Question;
 use App\Models\QuestionBank;
 use App\Models\QuestionVersion;
 use Tests\Feature\Assessment\AssessmentCase;
@@ -22,7 +24,7 @@ class LecturerCbtWritesTest extends AssessmentCase
             'topic' => 'Lecturer basics',
             'kind' => 'mcq',
             'prompt' => 'Choose the safer answer',
-            'options' => "Unsafe\nSafer",
+            'options' => ['Unsafe', 'Safer'],
             'accepted' => 'Safer',
         ])->assertSessionHasNoErrors()->assertRedirect('/lecturer/cbt');
 
@@ -33,7 +35,7 @@ class LecturerCbtWritesTest extends AssessmentCase
             'topic' => 'Lecturer basics',
             'kind' => 'mcq',
             'prompt' => 'Choose the safer answer, revised',
-            'options' => "Unsafe\nSafer",
+            'options' => ['Unsafe', 'Safer'],
             'accepted' => 'Safer',
         ])->assertSessionHasNoErrors()->assertRedirect('/lecturer/cbt');
         $revised = QuestionVersion::where('prompt', 'Choose the safer answer, revised')->sole();
@@ -61,7 +63,7 @@ class LecturerCbtWritesTest extends AssessmentCase
             'topic' => 'Lecturer basics',
             'kind' => 'mcq',
             'prompt' => 'Choose the safer answer',
-            'options' => "Unsafe\nSafer",
+            'options' => ['Unsafe', 'Safer'],
             'accepted' => 'Safer',
         ])->assertSessionHasNoErrors()->assertRedirect('/lecturer/cbt');
 
@@ -139,15 +141,107 @@ class LecturerCbtWritesTest extends AssessmentCase
             'topic' => 'Basics',
             'kind' => 'mcq',
             'prompt' => 'Choose the safer answer',
-            'options' => "Unsafe\nSafer",
+            'options' => ['Unsafe', 'Safer'],
             'accepted' => 'Safer',
         ])->assertSessionHasNoErrors()->assertRedirect('/lecturer/cbt');
 
         $this->assertSame(2, QuestionVersion::where('question_id', $version->question_id)->count());
         $this->assertSame('Original prompt', $version->fresh()->prompt);
+        $this->assertSame('Basics', $version->question->bank->fresh()->topic);
         $this->as($officer)->getJson("/lecturer/cbt/banks/{$version->question->bank_id}")
             ->assertOk()
             ->assertJsonPath('questions.0.revision', 2)
             ->assertJsonPath('questions.0.values.prompt', 'Choose the safer answer');
+    }
+
+    /**
+     * A payload naming a bank files there without touching the (course, topic) pair; the bank the lecturer
+     * has no business with is refused exactly as the bank drawer refuses it.
+     */
+    public function test_a_named_bank_takes_the_question_and_an_untouchable_bank_does_not(): void
+    {
+        $officer = $this->officerLecturer();
+        $authored = $this->authorQuestion();
+        $taught = $authored->question->bank;
+        $outside = $this->outsideTheDesk();
+
+        $this->as($officer)->post('/lecturer/cbt/questions', [
+            'bank' => $taught->id,
+            'kind' => 'true_false',
+            'prompt' => 'A named bank keeps its topic.',
+            'accepted' => 'True',
+        ])->assertSessionHasNoErrors()->assertRedirect('/lecturer/cbt');
+
+        $added = QuestionVersion::latest('id')->firstOrFail();
+        $this->assertSame($taught->id, $added->question->bank_id);
+        $this->assertSame(['True', 'False'], $added->options);
+        $this->assertSame(
+            ['accepted' => ['True'], 'guide' => '', 'keywords' => []],
+            $added->marking_key,
+        );
+
+        $this->as($officer)->post('/lecturer/cbt/questions', [
+            'bank' => $outside->bank->id,
+            'kind' => 'mcq',
+            'prompt' => 'Into a bank on a course I do not teach',
+            'options' => ['One', 'Two'],
+            'accepted' => 'One',
+        ])->assertNotFound();
+
+        $restricted = QuestionBank::forceCreate([
+            'course_id' => $this->offering->curriculumCourse->course_id,
+            'topic' => 'Officers only',
+            'access' => QuestionBankAccess::Restricted,
+        ]);
+        $this->as($this->plainLecturer())->post('/lecturer/cbt/questions', [
+            'bank' => $restricted->id,
+            'kind' => 'mcq',
+            'prompt' => 'Into a restricted bank without the permission',
+            'options' => ['One', 'Two'],
+            'accepted' => 'One',
+        ])->assertForbidden();
+
+        $this->assertSame(3, QuestionBank::count());
+        $this->assertSame(2, QuestionVersion::count());
+    }
+
+    /**
+     * A new-bank payload is filed by (course, topic), so a topic a restricted bank already carries belongs
+     * to that bank. It is authorised as the bank it is, not as a bank being made, and the officer who may
+     * write there still can.
+     */
+    public function test_a_topic_carrying_a_restricted_bank_is_refused_as_that_bank(): void
+    {
+        $course = $this->offering->curriculumCourse->course_id;
+        $restricted = QuestionBank::forceCreate([
+            'course_id' => $course,
+            'topic' => 'Officers only',
+            'access' => QuestionBankAccess::Restricted,
+        ]);
+
+        $this->as($this->plainLecturer())->post('/lecturer/cbt/questions', [
+            'course' => $course,
+            'topic' => 'Officers only',
+            'kind' => 'mcq',
+            'prompt' => 'Filed into a restricted bank by its topic',
+            'options' => ['One', 'Two'],
+            'accepted' => 'One',
+        ])->assertForbidden();
+
+        $this->assertSame(0, Question::count());
+
+        $this->as($this->officerLecturer())->post('/lecturer/cbt/questions', [
+            'course' => $course,
+            'topic' => 'Officers only',
+            'kind' => 'mcq',
+            'prompt' => 'Filed into a restricted bank by an officer',
+            'options' => ['One', 'Two'],
+            'accepted' => 'One',
+        ])->assertSessionHasNoErrors()->assertRedirect('/lecturer/cbt');
+
+        $filed = QuestionVersion::sole();
+        $this->assertSame($restricted->id, $filed->question->bank_id);
+        $this->assertSame(1, QuestionBank::count());
+        $this->assertSame(['One', 'Two'], $filed->options);
     }
 }

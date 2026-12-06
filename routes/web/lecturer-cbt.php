@@ -34,6 +34,7 @@ Route::middleware(['auth', 'lecturer'])->prefix('lecturer')->name('lecturer.')->
             ->whereUuid('question')
             ->middleware('throttle:30,1')
             ->name('questions.update');
+        Route::post('figures', 'storeFigure')->middleware('throttle:30,1')->name('figures');
         Route::post('examinations', 'storeExamination')->middleware('throttle:30,1')->name('examinations.store');
     });
 });

@@ -15,7 +15,8 @@ use Illuminate\Validation\ValidationException;
  * version's question. Those two columns are the whole predicate, so the freeze is derived here rather than
  * stored; it cannot drift from the sittings it describes.
  *
- * Attaching a bank to another sitting stays allowed: that reads the bank, it does not change it.
+ * Attaching a bank to another sitting stays allowed: that reads the bank, it does not change it. Both sides
+ * take the bank's row lock first, so the count and the write decide against one committed state.
  */
 final class ScheduledBanks
 {

@@ -7,6 +7,14 @@ use App\Models\QuestionBank;
 use App\Models\QuestionVersion;
 use Illuminate\Support\Facades\DB;
 
+/**
+ * Writes a question: the first revision of a new one, or the next revision of an existing one.
+ *
+ * Both paths hold the bank's row lock across the freeze check. A sitting attaches to a bank by inserting slot
+ * rows, which PostgreSQL guards with only a key-share lock on the parent bank, so an exclusive lock taken here
+ * is what turns "is this bank scheduled?" and "write the question" into one decision instead of a race where a
+ * schedule committed in between leaves the bank both fixed and changed.
+ */
 class QuestionAuthoring
 {
     public function __construct(
@@ -32,16 +40,18 @@ class QuestionAuthoring
     public function update(Question $question, string $course, array $data): QuestionVersion
     {
         return DB::transaction(function () use ($question, $course, $data): QuestionVersion {
-            $owned = Question::with('bank')->whereHas('bank', fn ($query) => $query->where('course_id', $course))
+            $owned = Question::whereHas('bank', fn ($query) => $query->where('course_id', $course))
                 ->lockForUpdate()
                 ->findOrFail($question->id);
-            $this->scheduled->refuse($owned->bank, 'topic');
+            $bank = QuestionBank::query()->lockForUpdate()->findOrFail((string) $owned->bank_id);
+            $this->scheduled->refuse($bank, 'topic');
             $revision = 1 + (int) QuestionVersion::where('question_id', $owned->id)->max('revision');
 
             return $this->version($owned, $data, $revision);
         });
     }
 
+    /** A payload naming a bank holds that bank; one naming a topic takes the bank carrying it, or makes it. */
     private function bank(?string $course, array $data): QuestionBank
     {
         $bankId = $data['bank'] ?? null;

@@ -46,10 +46,17 @@ class AuthorQuestionSlot
         ]);
     }
 
+    /**
+     * Pin the revision a blueprint row chose. The owning bank is held first: attaching a sitting is allowed on
+     * a frozen bank, but only against the state the author sees, so the lock keeps a concurrent revision and a
+     * concurrent schedule from each deciding against the other's half-written row.
+     */
     public function selectVersion(Examination $exam, string $course, int $position, array $row): void
     {
         $version = QuestionVersion::whereHas('question.bank', fn ($query) => $query->where('course_id', $course))
+            ->with('question:id,bank_id')
             ->findOrFail($row['version_id']);
+        QuestionBank::query()->lockForUpdate()->findOrFail((string) $version->question->bank_id);
         ExamSlot::forceCreate([
             'exam_id' => $exam->id,
             'position' => $position + 1,

@@ -85,7 +85,11 @@ class CbtQuestionRevisionTest extends AssessmentCase
         $this->assertSame('Edited on the bank page', $this->latestVersion($question->id)->prompt);
     }
 
-    public function test_a_running_attempt_keeps_the_wording_it_started_on_and_the_bank_moves_on(): void
+    /**
+     * The sitting pins a revision taken from this bank, so the bank is closed to authoring from then on. What
+     * the freeze protects is the paper itself: the candidate keeps the wording the sitting handed over.
+     */
+    public function test_a_running_attempt_keeps_the_wording_it_started_on_and_its_bank_stays_closed(): void
     {
         $this->setupItems(['exam']);
         $first = $this->authorQuestion();
@@ -106,9 +110,14 @@ class CbtQuestionRevisionTest extends AssessmentCase
         $question = AttemptQuestion::where('attempt_id', $attempt->id)->sole();
         $this->assertSame($pinned->id, $question->version_id);
 
-        $this->revise($first->question_id, 'Third prompt');
+        $this->as($this->officer)->put("/admin/cbt/questions/{$first->question_id}", [
+            'kind' => 'mcq',
+            'prompt' => 'Third prompt',
+            'options' => ['Unsafe', 'Safe'],
+            'accepted' => 'Safe',
+        ])->assertSessionHasErrors('topic');
 
-        $this->assertSame([1, 2, 3], $this->revisionsOf($first->question_id));
+        $this->assertSame([1, 2], $this->revisionsOf($first->question_id));
         $this->assertSame($pinned->id, $question->fresh()->version_id);
         $this->assertSame('Original prompt', $first->fresh()->prompt);
         $this->as($this->member->student->user)->get("/attempts/{$attempt->id}")->assertInertia(

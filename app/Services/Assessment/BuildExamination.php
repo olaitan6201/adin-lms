@@ -55,6 +55,6 @@ class BuildExamination
             if (! $points->isEqualTo((string) $item->maximum_score)) {
                 throw ValidationException::withMessages(['questions' => 'Slot points must equal the item maximum.']);
             }
-        });
+        }, 3);
     }
 }

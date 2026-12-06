@@ -17,7 +17,7 @@ final class BankDrawSlots
             ->whereNotNull('fixed_version_id')->select('fixed_version_id'))->select('question_id');
         $counts = [];
         foreach ($draws as $i => $row) {
-            $bank = QuestionBank::where('course_id', $course)->findOrFail($row['bank_id']);
+            $bank = QuestionBank::where('course_id', $course)->lockForUpdate()->findOrFail($row['bank_id']);
             $remaining = $counts[$bank->id] ?? Question::where('bank_id', $bank->id)
                 ->whereNotIn('id', $fixed)->count();
             if ($remaining < 1) {

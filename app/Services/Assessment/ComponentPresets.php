@@ -36,8 +36,20 @@ final class ComponentPresets
     /** @return ?array{key: string, title: string, kind: ItemKind, weight: string} */
     public static function find(string $key): ?array
     {
+        return self::firstWhere('key', $key);
+    }
+
+    /** @return ?array{key: string, title: string, kind: ItemKind, weight: string} */
+    public static function findByTitle(string $title): ?array
+    {
+        return self::firstWhere('title', $title);
+    }
+
+    /** @return ?array{key: string, title: string, kind: ItemKind, weight: string} */
+    private static function firstWhere(string $field, string $value): ?array
+    {
         foreach (self::COMPONENTS as $component) {
-            if ($component['key'] === $key) {
+            if ($component[$field] === $value) {
                 return $component;
             }
         }

@@ -5,16 +5,17 @@ namespace App\Services\Lecturer;
 use App\Models\AssessmentComponent;
 use App\Models\Gradebook;
 use App\Services\Admin\GradebookRows;
+use App\Services\Assessment\ComponentReserve;
 use App\Services\Assessment\DeskPoints;
 use App\Services\Assessment\GradeBands;
 use Illuminate\Support\Collection;
 
 /**
- * The weights, grade boundaries and rubric of the policy version the sheet is marked under. The
- * lecturer reads the same records the examination officer configured; nothing here is editable.
- * Items grouped under a lecturer-configured component read as one row holding the component's
- * percentage, with the number of items it aggregates. A policy pinned to admission sets lists the
- * bands each set is graded on.
+ * The weights, grade boundaries and rubric of the policy version the sheet is marked under. Everything
+ * here is read from stored records, so the lecturer sees the policy rather than another copy of it.
+ * Items grouped under the lecturer's own component read as one row holding the component's percentage,
+ * with the number of records it aggregates, and a component still waiting for its first record reads as
+ * reserved. A policy pinned to admission sets lists the bands each set is graded on.
  */
 final class LecturerGradebookPolicy
 {
@@ -27,7 +28,7 @@ final class LecturerGradebookPolicy
     /** @return array<string, mixed> */
     public function build(Gradebook $book): array
     {
-        $weights = $this->rows->weights($book);
+        $weights = ComponentReserve::merge($book, $this->rows->weights($book));
 
         return [
             'version' => $book->policy ? 'v'.$book->policy->version : 'No policy attached',
@@ -55,6 +56,11 @@ final class LecturerGradebookPolicy
             $members = $rows->where('component', $component->id)->values();
             if ($members->isEmpty()) {
                 return null;
+            }
+
+            $reserved = $members->first();
+            if ($members->count() === 1 && ($reserved['reserved'] ?? false) === true) {
+                return $reserved;
             }
 
             $maxima = $members->pluck('maximum')->unique()->values();

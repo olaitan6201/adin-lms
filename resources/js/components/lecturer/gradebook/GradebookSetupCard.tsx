@@ -1,8 +1,6 @@
-import { Icon } from '@/components/icons/Icon';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Action } from '@/components/ui/controls/Action';
 import { Input } from '@/components/ui/input';
-import type { SetupDraft, SetupRow } from '@/components/lecturer/gradebook/gradebookSetupDraft';
+import type { SetupDraft } from '@/components/lecturer/gradebook/gradebookSetupDraft';
 import type { LecturerGradebookComponentPreset } from '@/types/lecturer/gradebook';
 
 type Props = {
@@ -20,14 +18,16 @@ const HINTS: Record<string, string> = {
 };
 
 function footnote(component: LecturerGradebookComponentPreset, draft: SetupDraft): string {
-    if (component.key === 'assignment') {
-        return `${draft.rows.length} assignment(s) share this ${draft.weight || 0}% component`;
+    if (component.key !== 'assignment') {
+        return 'Marked with a single score';
     }
 
-    return 'Marked with a single score';
+    return component.members.length === 0
+        ? `Every assignment set on this course shares this ${draft.weight || 0}% automatically`
+        : `${component.members.length} assignment(s) on this course share this ${draft.weight || 0}% by their maxima`;
 }
 
-/** One component card: enable it, set its percentage and, for assignments, list the assignments it aggregates. */
+/** One component card: enable it and set its percentage. What it covers comes from the course's records. */
 export function GradebookSetupCard({ component, draft, change }: Props) {
     const id = `gradebook-setup-${component.key}`;
 
@@ -37,20 +37,6 @@ export function GradebookSetupCard({ component, draft, change }: Props) {
 
     function setWeight(weight: string) {
         change({ ...draft, weight });
-    }
-
-    function changeRow(index: number, patch: Partial<SetupRow>) {
-        const rows = draft.rows.map((row, position) => position === index ? { ...row, ...patch } : row);
-        change({ ...draft, rows });
-    }
-
-    function addRow() {
-        const row = { title: `Assignment ${draft.rows.length + 1}`, maximum: draft.weight };
-        change({ ...draft, rows: [...draft.rows, row] });
-    }
-
-    function removeRow(index: number) {
-        change({ ...draft, rows: draft.rows.filter((_, position) => position !== index) });
     }
 
     return (
@@ -104,47 +90,18 @@ export function GradebookSetupCard({ component, draft, change }: Props) {
                     }}
                 />
             </div>
-            {component.key === 'assignment' && draft.enabled && (
-                <div className="mt-3 space-y-2">
-                    {draft.rows.map((row, index) => (
-                        <div key={`${component.key}-${index}`} className="flex items-center gap-2">
-                            <Input
-                                className="input h-9 min-w-0 flex-1 px-2"
-                                aria-label={`Assignment ${index + 1} title`}
-                                placeholder="Assignment title"
-                                value={row.title}
-                                onChange={(event) => {
-                                    changeRow(index, { title: event.target.value });
-                                }}
-                            />
-                            <Input
-                                className="input tnum h-9 w-20 px-2 text-right"
-                                type="number"
-                                min="1"
-                                step="1"
-                                inputMode="numeric"
-                                aria-label={`Assignment ${index + 1} maximum marks`}
-                                value={row.maximum}
-                                onChange={(event) => {
-                                    changeRow(index, { maximum: event.target.value });
-                                }}
-                            />
-                            <button
-                                type="button"
-                                className="btn btn-ghost btn-sm px-2"
-                                aria-label={`Remove assignment ${index + 1}`}
-                                onClick={() => {
-                                    removeRow(index);
-                                }}
-                            >
-                                <Icon name="trash" className="h-4 w-4" />
-                            </button>
-                        </div>
+            {component.members.length > 0 && (
+                <ul className="mt-3 divide-y divide-ink-100 rounded-lg border border-ink-100">
+                    {component.members.map((member) => (
+                        <li
+                            key={member.title}
+                            className="flex items-center justify-between gap-3 px-3 py-2"
+                        >
+                            <span className="min-w-0 truncate text-[13px] text-ink-700">{member.title}</span>
+                            <span className="shrink-0 text-[12px] text-ink-500 tnum">{member.maximum} marks</span>
+                        </li>
                     ))}
-                    <Action icon="plus" size="sm" onClick={addRow}>
-                        Add assignment
-                    </Action>
-                </div>
+                </ul>
             )}
             <p className="mt-2 text-[11.5px] text-ink-400">{footnote(component, draft)}</p>
         </div>

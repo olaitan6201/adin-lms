@@ -3,7 +3,7 @@ import { Action } from '@/components/ui/controls/Action';
 import { Badge } from '@/components/ui/data-display/Badge';
 import { Card } from '@/components/ui/layout/Card';
 import { gradebookKindLabels } from '@/types/assessments/gradebookDesk';
-import type { LecturerGradebookPolicy } from '@/types/lecturer/gradebook';
+import type { LecturerGradebookPolicy, LecturerGradebookWeight } from '@/types/lecturer/gradebook';
 
 const SUBTITLE = 'Weights, boundaries and rubric are read from the approved policy version.';
 
@@ -13,8 +13,22 @@ function weightValue(weight: string): number {
     return Number.parseFloat(weight) || 0;
 }
 
+function rounding(rule: string): string {
+    return rule.replaceAll('_', ' ');
+}
+
 function marking(kind: string): string {
     return DIRECT_KINDS.has(kind) ? 'Lecturer entry' : 'Recorded from the submission or script';
+}
+
+function summary(weight: LecturerGradebookWeight): string {
+    if (weight.reserved === true) {
+        return 'Held until the course has its first record for this component';
+    }
+
+    const members = weight.members && weight.members > 1 ? `${weight.members} items · ` : '';
+
+    return `Maximum ${weight.maximum} · ${members}${marking(weight.kind)}`;
 }
 
 export function WeightsPanel({ policy }: { policy: LecturerGradebookPolicy }) {
@@ -66,14 +80,12 @@ export function WeightsPanel({ policy }: { policy: LecturerGradebookPolicy }) {
                                     disabled
                                 />
                             </div>
-                            <p className="mt-2 text-[11.5px] text-ink-400">
-                                {`Maximum ${weight.maximum} · ${weight.members && weight.members > 1 ? `${weight.members} items · ` : ''}${marking(weight.kind)}`}
-                            </p>
+                            <p className="mt-2 text-[11.5px] text-ink-400">{summary(weight)}</p>
                         </div>
                     ))}
                 </div>
                 <p className="mt-4 text-[11.5px] text-ink-400">
-                    {`Marked under ${policy.version} · rounding ${policy.rounding}`}
+                    {`Marked under ${policy.version} · rounding ${rounding(policy.rounding)}`}
                 </p>
             </Card>
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">

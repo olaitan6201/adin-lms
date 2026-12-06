@@ -49,6 +49,8 @@ export interface GradebookWeight {
     weight: string;
     maximum: string;
     criteria: GradebookCriterion[];
+    /** A component whose percentage has no assessment record to carry it yet. */
+    reserved?: boolean;
 }
 
 export interface GradebookBoundary {

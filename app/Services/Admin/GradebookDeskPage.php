@@ -5,6 +5,7 @@ namespace App\Services\Admin;
 use App\Models\AssessmentItem;
 use App\Models\EntryCohort;
 use App\Models\Gradebook;
+use App\Services\Assessment\ComponentReserve;
 use App\Services\Assessment\DeskPoints;
 use App\Services\Assessment\GradeBands;
 use App\Services\Lecturer\GradeBandDisplay;
@@ -64,13 +65,15 @@ final class GradebookDeskPage
 
     /**
      * Rounding and boundaries come from the policy version the results are computed under, while the
-     * weights are the items the sheet is actually marked against.
+     * weights are the items the sheet is actually marked against, plus any percentage the lecturer
+     * enabled for a component that has no record yet.
      *
      * @param  array{total: string, weights: list<array<string, mixed>>}  $weights
      * @return array<string, mixed>
      */
     private function policy(Gradebook $book, array $weights): array
     {
+        $weights = ComponentReserve::merge($book, $weights);
         $policy = $book->policy;
         $groups = $policy === null ? [] : $this->bands->grouped($policy);
         $set = $groups === [] ? null : EntryCohort::find($groups[0]['id']);

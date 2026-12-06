@@ -71,6 +71,8 @@ export type LecturerGradebookWeight = {
     /** How many component items this row aggregates; absent on a single item. */
     members?: number;
     criteria: LecturerGradebookCriterion[];
+    /** The component's percentage is enabled but has no course record carrying it yet. */
+    reserved?: boolean;
 };
 
 export type LecturerGradebookBoundary = {
@@ -105,6 +107,8 @@ export type LecturerGradebookComponentPreset = {
     key: string;
     title: string;
     weight: string;
+    /** The assignment records on the course that this component's percentage is shared between. */
+    members: { title: string; maximum: string }[];
 };
 
 /** The five components a lecturer enables, with the officer-owned scale each admission set is graded on. */

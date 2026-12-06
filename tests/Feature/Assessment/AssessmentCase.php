@@ -76,11 +76,7 @@ abstract class AssessmentCase extends TestCase
     /** @return array{components: list<array<string, mixed>>} */
     protected function components(): array
     {
-        return ['components' => [[
-            'key' => 'exam',
-            'weight' => '100',
-            'items' => [['title' => 'Final', 'maximum' => '40']],
-        ]]];
+        return ['components' => [['key' => 'exam', 'weight' => '100']]];
     }
 
     protected function setupItems(array $kinds): void

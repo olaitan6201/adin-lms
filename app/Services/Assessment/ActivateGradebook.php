@@ -34,7 +34,7 @@ class ActivateGradebook
             $offering = Offering::lockForUpdate()->findOrFail($offering->id);
             $book = Gradebook::where('offering_id', $offering->id)->lockForUpdate()->first();
             $this->access->assertAllows($actor, $offering, $book);
-            $policy = AssessmentPolicy::normalize($data, $this->setScales->forActivation($offering));
+            $policy = AssessmentPolicy::normalize($data, $this->setScales->forActivation($offering), $book);
             if ($book === null) {
                 $this->activate($offering, $policy, $actor);
             } else {

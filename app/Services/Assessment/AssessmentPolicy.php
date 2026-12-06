@@ -4,6 +4,7 @@ namespace App\Services\Assessment;
 
 use App\Enums\Assessment\ItemKind;
 use App\Enums\Assessment\RoundingRule;
+use App\Models\Gradebook;
 use Brick\Math\BigDecimal;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -17,10 +18,10 @@ final class AssessmentPolicy
     /**
      * @param  array<string, array{version: int, boundaries: list<array{minimum: string, grade: string, points?: string|null}>}>|null  $setScales
      */
-    public static function normalize(array $data, ?array $setScales = null): array
+    public static function normalize(array $data, ?array $setScales = null, ?Gradebook $book = null): array
     {
         $components = ($data['components'] ?? []) !== [];
-        $policy = $components ? self::normalizeComponents($data) : self::normalizeItems($data);
+        $policy = $components ? self::normalizeComponents($data, $book) : self::normalizeItems($data);
 
         if ($setScales !== null) {
             $groups = [];
@@ -76,17 +77,18 @@ final class AssessmentPolicy
 
     /**
      * The lecturer's component setup: each enabled component holds one percentage, and its member
-     * items receive shares of that percentage in proportion to their maxima. The shares are exact at
-     * eight decimal places so the item total still equals 100 and a learner's total reads
+     * items — the records the course already owns for that kind — receive shares of that percentage
+     * in proportion to their maxima. The shares are exact at eight decimal places so the item total
+     * still equals 100 and a learner's total reads
      * (sum of points / sum of maxima) × component weight for equal maxima.
      */
-    private static function normalizeComponents(array $data): array
+    private static function normalizeComponents(array $data, ?Gradebook $book): array
     {
         if (($data['items'] ?? []) !== []) {
             throw ValidationException::withMessages(['components' => 'Configure components or items, not both.']);
         }
 
-        return ['rounding' => RoundingRule::HalfUp] + ComponentWeights::normalize($data['components'] ?? []);
+        return ['rounding' => RoundingRule::HalfUp] + ComponentWeights::normalize($data['components'] ?? [], $book);
     }
 
     public static function rubric(array $row, ItemKind $kind): array

@@ -3,12 +3,14 @@
 namespace App\Services\Assessment;
 
 use App\Enums\Assessment\AssessmentEvent;
+use App\Models\AssessmentComponent;
 use App\Models\AssessmentItem;
 use App\Models\Assignment;
 use App\Models\AssignmentReference;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class ConfigureAssignment
 {
@@ -56,8 +58,41 @@ class ConfigureAssignment
                     'title' => $item->title,
                 ]);
             }
+            $this->weight($item);
 
             return $assignment;
         });
+    }
+
+    /**
+     * Filing the assignment under the course's assignments component and re-sharing that component's
+     * percentage across every assignment it now covers. A component whose marks are already recorded
+     * keeps its shares: re-splitting would move the weight behind a mark the lecturer has given.
+     */
+    private function weight(AssessmentItem $item): void
+    {
+        $preset = ComponentPresets::find('assignment');
+        $component = $preset === null ? null : AssessmentComponent::query()
+            ->where('gradebook_id', $item->gradebook_id)
+            ->where('title', $preset['title'])
+            ->first();
+        if ($component === null) {
+            return;
+        }
+
+        $marked = AssessmentItem::where('component_id', $component->id)
+            ->where('id', '<>', $item->id)
+            ->whereExists(fn ($query) => $query->selectRaw('1')
+                ->from('assessment_scores')
+                ->whereColumn('assessment_scores.item_id', 'assessment_items.id'))
+            ->exists();
+        if ($marked) {
+            throw ValidationException::withMessages([
+                'instructions' => 'This assignment cannot join a component whose assignments are already marked.',
+            ]);
+        }
+
+        $item->forceFill(['component_id' => $component->id])->save();
+        ComponentWeights::split($component->gradebook, $component);
     }
 }

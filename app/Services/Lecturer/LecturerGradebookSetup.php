@@ -2,15 +2,20 @@
 
 namespace App\Services\Lecturer;
 
+use App\Enums\Assessment\ItemKind;
+use App\Models\AssessmentItem;
 use App\Models\Offering;
 use App\Services\Assessment\AdmissionSets;
 use App\Services\Assessment\ComponentPresets;
+use App\Services\Assessment\DeskPoints;
 use App\Services\Assessment\GradeBoundaryScale;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
  * The starting point of a lecturer's gradebook configuration: the five components the prototype
- * offers, each with its default percentage, and the A–F scale each admission set in the roster is
- * graded on. The lecturer enables components and sets percentages; the scale is read-only here.
+ * offers, each with its default percentage and the course records it aggregates, and the A–F scale
+ * each admission set in the roster is graded on. The lecturer enables components and sets
+ * percentages; the scale is read-only here and the assignment records come from the course.
  */
 final class LecturerGradebookSetup
 {
@@ -51,6 +56,7 @@ final class LecturerGradebookSetup
                 'key' => $component['key'],
                 'title' => $component['title'],
                 'weight' => $component['weight'],
+                'members' => $this->members($offering, $component['kind']),
             ], ComponentPresets::all()),
             'boundaries' => count($sets) === 1
                 ? $sets[0]['bands']
@@ -58,5 +64,25 @@ final class LecturerGradebookSetup
             'sets' => $sets,
             'blockers' => $blockers,
         ];
+    }
+
+    /**
+     * The records a component aggregates: the course's own items of that kind. The lecturer reads this
+     * list and sets one percentage for it; nothing here is typed into the grading policy.
+     *
+     * @return list<array{title: string, maximum: string}>
+     */
+    private function members(Offering $offering, ItemKind $kind): array
+    {
+        return AssessmentItem::query()
+            ->whereHas('gradebook', fn (Builder $book) => $book->where('offering_id', $offering->id))
+            ->where('kind', $kind->value)
+            ->orderBy('id')
+            ->get(['title', 'maximum_score'])
+            ->map(fn (AssessmentItem $item): array => [
+                'title' => $item->title,
+                'maximum' => DeskPoints::show((string) $item->maximum_score),
+            ])
+            ->all();
     }
 }

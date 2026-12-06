@@ -17,6 +17,11 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Validation\Validator;
 
+/**
+ * The gradebook policy payload. An examination officer submits the course's items directly; a lecturer
+ * submits one percentage per enabled component and nothing else — the assignments a component covers are
+ * the assignment records on the course, so they are never named or weighted here.
+ */
 class GradebookSetupRequest extends FormRequest
 {
     public function authorize(GradebookPolicyAccess $access, AssessmentItemPolicy $items): bool
@@ -58,10 +63,16 @@ class GradebookSetupRequest extends FormRequest
             'components' => 'nullable|array|min:1|max:5',
             'components.*.key' => ['required', 'string', Rule::in(ComponentPresets::keys()), 'distinct'],
             'components.*.weight' => 'required|decimal:0,8|between:0,100',
-            'components.*.items' => 'required|array|min:1|max:100',
-            'components.*.items.*.title' => 'required|string|max:191|distinct',
-            'components.*.items.*.maximum' => 'required|decimal:0,8|gt:0|max:1000000',
+            'components.*.items' => 'prohibited',
             'reason' => 'nullable|string|max:2000',
+        ];
+    }
+
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return [
+            'components.*.items.prohibited' => 'A component covers the assignment records on the course, so the setup only sets its percentage.',
         ];
     }
 
@@ -74,7 +85,11 @@ class GradebookSetupRequest extends FormRequest
             }
 
             try {
-                AssessmentPolicy::normalize($validator->getData(), $this->setScales());
+                AssessmentPolicy::normalize(
+                    $validator->getData(),
+                    $this->setScales(),
+                    Gradebook::where('offering_id', $this->route('offering')?->id)->first(),
+                );
             } catch (ValidationException $exception) {
                 foreach ($exception->errors() as $key => $messages) {
                     $validator->errors()->add($key, $messages[0]);

@@ -3,29 +3,32 @@
 namespace App\Services\Assessment;
 
 use App\Enums\Assessment\ItemKind;
+use App\Models\AssessmentComponent;
+use App\Models\AssessmentItem;
+use App\Models\Gradebook;
+use App\Models\GradingPolicyItem;
 use Brick\Math\BigDecimal;
-use Brick\Math\BigInteger;
-use Brick\Math\BigRational;
-use Brick\Math\RoundingMode;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Turns the lecturer's enabled components into the weighted item rows the gradebook stores.
- * Each component holds one percentage; its member items receive shares of it in proportion to
- * their maxima, at eight decimal places, so the item total stays exactly 100.
+ * Turns the lecturer's enabled components into the weighted item rows the gradebook stores. Each
+ * component holds one percentage; its member items receive shares of it in proportion to their maxima,
+ * at eight decimal places, so the item total stays exactly 100. See WeightShares for the arithmetic.
+ *
+ * The members are the course's own records, never names typed into the grading policy: an assignment
+ * already on the gradebook keeps its title, maximum and rubric, and an assignments component with no
+ * assignment set yet keeps its percentage in reserve until one is.
  */
 final class ComponentWeights
 {
-    private const WEIGHT_SCALE = 8;
-
     /**
-     * @param  list<array{key: string, weight: string, items: list<array{title: string, maximum: string}>}>  $rows
+     * @param  list<array{key: string, weight: string}>  $rows
      * @return array{
      *     components: list<array{title: string, weight: string}>,
      *     items: list<array<string, mixed>>
      * }
      */
-    public static function normalize(array $rows): array
+    public static function normalize(array $rows, ?Gradebook $book = null): array
     {
         $total = BigDecimal::zero();
         $components = [];
@@ -42,21 +45,21 @@ final class ComponentWeights
             }
 
             $total = $total->plus($weight);
-            $members = self::members($row, $preset['kind']);
-            $shares = self::distribute($weight, array_column($members, 'maximum'));
+            $members = self::members($preset, $weight, $book);
+            $shares = WeightShares::distribute($weight, array_column($members, 'maximum'));
             foreach ($members as $index => $member) {
                 $items[] = [
-                    'id' => null,
+                    'id' => $member['id'],
                     'title' => $member['title'],
                     'kind' => $preset['kind'],
                     'weight_percent' => $shares[$index],
                     'maximum_score' => $member['maximum'],
                     'rubric' => $member['rubric'],
-                    'component' => ['title' => $preset['title'], 'weight' => self::plain($weight)],
+                    'component' => ['title' => $preset['title'], 'weight' => WeightShares::plain($weight)],
                 ];
             }
 
-            $components[] = ['title' => $preset['title'], 'weight' => self::plain($weight)];
+            $components[] = ['title' => $preset['title'], 'weight' => WeightShares::plain($weight)];
         }
 
         if ($components === [] || ! $total->isEqualTo(100)) {
@@ -67,74 +70,125 @@ final class ComponentWeights
     }
 
     /**
-     * @return list<array{title: string, maximum: string, rubric: array<string, mixed>}>
+     * Re-share one component's percentage across the records it covers, called whenever an assignment
+     * joins a gradebook whose assignments were not set yet while the policy was written. The live item
+     * and its snapshot under the book's current policy move together, so the recorded result and the
+     * percentage the sheet shows cannot disagree.
+     *
+     * @return list<string> the item ids holding a share
      */
-    private static function members(array $row, ItemKind $kind): array
+    public static function split(Gradebook $book, AssessmentComponent $component): array
     {
-        $titles = [];
-        $members = [];
-        foreach ($row['items'] ?? [] as $itemRow) {
-            $title = trim((string) ($itemRow['title'] ?? ''));
-            if ($title === '' || in_array($title, $titles, true)) {
-                throw ValidationException::withMessages(['components' => 'Component items need distinct titles.']);
-            }
-
-            $maximum = BigDecimal::of((string) ($itemRow['maximum'] ?? ''));
-            if ($maximum->isNegative() || $maximum->isZero()) {
-                throw ValidationException::withMessages(['components' => 'Every component item needs a positive maximum.']);
-            }
-
-            $titles[] = $title;
-            $members[] = [
-                'title' => $title,
-                'maximum' => self::plain($maximum),
-                'rubric' => AssessmentPolicy::rubric($itemRow, $kind),
-            ];
+        $members = AssessmentItem::where('component_id', $component->id)->orderBy('id')->get();
+        if ($members->isEmpty()) {
+            return [];
         }
 
-        if ($members === []) {
-            throw ValidationException::withMessages(['components' => 'Every enabled component needs at least one item.']);
+        $shares = WeightShares::distribute(
+            BigDecimal::of((string) $component->weight_percent),
+            $members->map(fn (AssessmentItem $item): string => self::maximum($item))->all(),
+        );
+
+        $position = (int) GradingPolicyItem::where('policy_id', $book->policy_id)->max('position') + 1;
+        $booked = [];
+        foreach ($members->values()->all() as $index => $item) {
+            $item->forceFill(['weight_percent' => $shares[$index]])->save();
+            $position = self::record($book->policy_id, $item, $shares[$index], $position);
+            $booked[] = $item->id;
         }
 
-        return $members;
+        return $booked;
     }
 
     /**
-     * @param  list<string>  $maxima
-     * @return list<string>
+     * The records a component aggregates. Assignments are the course's own assignment records, so a
+     * component with none yet has nothing to share its percentage between and waits for them. The
+     * single-score components are one entry each, taken from the gradebook when it already has one.
+     *
+     * @param  array{key: string, title: string, kind: ItemKind, weight: string}  $preset
+     * @return list<array{id: string|null, title: string, maximum: string, rubric: array<string, mixed>}>
      */
-    private static function distribute(BigDecimal $weight, array $maxima): array
+    private static function members(array $preset, BigDecimal $weight, ?Gradebook $book): array
     {
-        $units = $weight->toScale(self::WEIGHT_SCALE)->getUnscaledValue();
-        $ceiling = BigDecimal::zero();
-        foreach ($maxima as $maximum) {
-            $ceiling = $ceiling->plus($maximum);
+        $recorded = $book === null
+            ? collect()
+            : AssessmentItem::where('gradebook_id', $book->id)
+                ->where('kind', $preset['kind']->value)
+                ->orderBy('id')
+                ->get();
+
+        if ($recorded->isNotEmpty()) {
+            return $recorded->map(fn (AssessmentItem $item): array => self::member($item, $preset))->all();
         }
 
-        $shares = [];
-        $allocated = BigInteger::zero();
-        foreach ($maxima as $maximum) {
-            $share = BigRational::of($units)->multipliedBy($maximum)->dividedBy($ceiling->toBigRational())
-                ->toScale(0, RoundingMode::Down)
-                ->toBigInteger();
-            $shares[] = $share;
-            $allocated = $allocated->plus($share);
+        if ($preset['kind'] === ItemKind::Assignment) {
+            return [];
         }
 
-        $remainder = $units->minus($allocated)->toInt();
-        for ($index = 0; $index < $remainder; $index++) {
-            $position = $index % count($shares);
-            $shares[$position] = $shares[$position]->plus(1);
-        }
-
-        return array_map(
-            fn (BigInteger $units): string => self::plain(BigDecimal::ofUnscaledValue($units, self::WEIGHT_SCALE)),
-            $shares,
-        );
+        return [[
+            'id' => null,
+            'title' => $preset['title'],
+            'maximum' => WeightShares::plain($weight),
+            'rubric' => ['guide' => ''],
+        ]];
     }
 
-    private static function plain(BigDecimal $value): string
+    /**
+     * @param  array{key: string, title: string, kind: ItemKind, weight: string}  $preset
+     * @return array{id: string|null, title: string, maximum: string, rubric: array<string, mixed>}
+     */
+    private static function member(AssessmentItem $item, array $preset): array
     {
-        return (string) $value->toScale(self::WEIGHT_SCALE)->strippedOfTrailingZeros();
+        return [
+            'id' => $item->id,
+            'title' => $item->title,
+            'maximum' => self::maximum($item),
+            'rubric' => is_array($item->rubric) ? $item->rubric : ['guide' => ''],
+        ];
+    }
+
+    /**
+     * The share the policy version holds for a member item. A member that joined after the policy was
+     * written has no row yet and takes the next position; an existing row keeps its own because a
+     * component's percentage was approved once and only its division changes here, while no member of
+     * the component has been marked. The snapshot models are append-only, so the share is written at
+     * query level instead of through the immutable record.
+     */
+    private static function record(string $policyId, AssessmentItem $item, string $share, int $position): int
+    {
+        $recorded = GradingPolicyItem::where('policy_id', $policyId)
+            ->where('assessment_item_id', $item->id)
+            ->first();
+
+        if ($recorded === null) {
+            GradingPolicyItem::forceCreate([
+                'policy_id' => $policyId,
+                'assessment_item_id' => $item->id,
+                'position' => $position,
+                'title' => $item->title,
+                'kind' => $item->kind->value,
+                'weight_percent' => $share,
+                'maximum_score' => self::maximum($item),
+                'rubric' => is_array($item->rubric) ? $item->rubric : ['guide' => ''],
+            ]);
+
+            return $position + 1;
+        }
+
+        GradingPolicyItem::whereKey($recorded->id)->update(['weight_percent' => $share]);
+
+        return $position;
+    }
+
+    private static function maximum(AssessmentItem $item): string
+    {
+        $maximum = BigDecimal::of((string) $item->maximum_score);
+        if ($maximum->isNegative() || $maximum->isZero()) {
+            throw ValidationException::withMessages([
+                'components' => $item->title.' needs a maximum before the component can be weighted.',
+            ]);
+        }
+
+        return WeightShares::plain($maximum);
     }
 }

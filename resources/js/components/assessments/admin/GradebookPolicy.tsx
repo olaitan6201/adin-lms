@@ -5,7 +5,7 @@ import { Note } from '@/components/ui/feedback/Note';
 import { CourseDisclosure } from '@/components/learning/CourseDisclosure';
 import { SetupBook } from '@/components/assessments/grading/SetupBook';
 import { gradebookKindLabels } from '@/types/assessments/gradebookDesk';
-import type { GradebookPolicy as Policy } from '@/types/assessments/gradebookDesk';
+import type { GradebookPolicy as Policy, GradebookWeight } from '@/types/assessments/gradebookDesk';
 import { editorPolicy } from './policyEditor';
 
 type Props = {
@@ -15,6 +15,14 @@ type Props = {
 
 export function GradebookPolicy({ policy, activate }: Props) {
     const rubricated = policy.weights.filter((weight) => weight.criteria.length > 0);
+
+    function criteria(weight: GradebookWeight): string {
+        if (weight.reserved === true) {
+            return 'Held until a record is set';
+        }
+
+        return weight.criteria.length === 0 ? 'Single score' : `${weight.criteria.length} criteria`;
+    }
 
     return (
         <div className="grid gap-5">
@@ -52,9 +60,7 @@ export function GradebookPolicy({ policy, activate }: Props) {
                             {weight.maximum}
                         </span>,
                         <span key="criteria" className="text-[13px] text-ink-500">
-                            {weight.criteria.length === 0
-                                ? 'Single score'
-                                : `${weight.criteria.length} criteria`}
+                            {criteria(weight)}
                         </span>,
                     ])}
                 />

@@ -46,6 +46,7 @@ final class CbtDeskPage
                 'items' => route('admin.cbt.items', absolute: false),
                 'blueprint' => route('admin.cbt.blueprint', absolute: false),
                 'questions' => route('admin.cbt.questions.store', absolute: false),
+                'figures' => route('admin.cbt.figures', absolute: false),
                 'examinations' => route('admin.cbt.examinations.store', absolute: false),
             ],
         ];

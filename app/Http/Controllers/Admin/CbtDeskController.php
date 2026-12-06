@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Requests\Admin\StoreExaminationDeskRequest;
+use App\Http\Requests\Admin\StoreFigureDeskRequest;
 use App\Http\Requests\Admin\StoreQuestionDeskRequest;
 use App\Http\Requests\Admin\UpdateQuestionDeskRequest;
 use App\Models\AssessmentItem;
@@ -13,6 +14,7 @@ use App\Policies\AssessmentItemPolicy;
 use App\Services\Admin\CbtBankRows;
 use App\Services\Admin\CbtDeskPage;
 use App\Services\Admin\CbtExaminationView;
+use App\Services\Assessment\PrivateFigures;
 use App\Services\Assessment\QuestionAuthoring;
 use App\Services\Assessment\ScheduleExamination;
 use App\Services\Lookups\AssessmentOptions;
@@ -69,6 +71,12 @@ final class CbtDeskController
         $authoring->create($request->validated('course'), $request->safe()->except('course'));
 
         return to_route('admin.cbt');
+    }
+
+    /** The picture an editor attaches to a question text. */
+    public function storeFigure(StoreFigureDeskRequest $request, PrivateFigures $figures): JsonResponse
+    {
+        return $figures->upload($request->file('figure'));
     }
 
     public function updateQuestion(

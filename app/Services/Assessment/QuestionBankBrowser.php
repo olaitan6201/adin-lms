@@ -10,7 +10,10 @@ use Illuminate\Support\Collection;
 
 class QuestionBankBrowser
 {
-    public function __construct(private QuestionDefinition $definition) {}
+    public function __construct(
+        private QuestionDefinition $definition,
+        private PrivateFigures $figures,
+    ) {}
 
     public function latest(string $course, array $filters = []): Collection
     {
@@ -34,7 +37,7 @@ class QuestionBankBrowser
                 'question_id' => $version->question_id,
                 'topic' => $version->question->bank->topic,
                 'kind' => $version->kind->value,
-                'prompt' => $version->prompt,
+                'prompt' => $this->figures->signed($version->prompt),
                 'revision' => $version->revision,
             ]);
     }
@@ -61,7 +64,9 @@ class QuestionBankBrowser
             'history' => QuestionVersion::where('question_id', $version->question_id)
                 ->orderByDesc('revision')
                 ->get(['id', 'revision', 'prompt'])
-                ->map(fn (QuestionVersion $item): array => $item->only('id', 'revision', 'prompt')),
+                ->map(fn (QuestionVersion $item): array => $item->only('id', 'revision') + [
+                    'prompt' => $this->figures->signed($item->prompt),
+                ]),
         ];
     }
 }

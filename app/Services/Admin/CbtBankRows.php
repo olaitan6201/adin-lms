@@ -5,6 +5,7 @@ namespace App\Services\Admin;
 use App\Models\Question;
 use App\Models\QuestionBank;
 use App\Models\QuestionVersion;
+use App\Services\Assessment\PrivateFigures;
 use App\Services\Assessment\QuestionDefinition;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -14,7 +15,10 @@ use Illuminate\Support\Collection;
  */
 final class CbtBankRows
 {
-    public function __construct(private QuestionDefinition $definition) {}
+    public function __construct(
+        private QuestionDefinition $definition,
+        private PrivateFigures $figures,
+    ) {}
 
     /**
      * Rows for the banks an actor may see. A null course list is the unbounded desk; an empty list is nobody.
@@ -77,7 +81,7 @@ final class CbtBankRows
             'id' => $version->question_id,
             'revision' => $version->revision,
             'kind' => $version->kind->value,
-            'prompt' => $version->prompt,
+            'prompt' => $this->figures->signed($version->prompt),
             'values' => $this->definition->form($version) + ['topic' => $bank->topic],
             'update' => route($updateRoute, ['question' => $version->question_id], absolute: false),
         ];

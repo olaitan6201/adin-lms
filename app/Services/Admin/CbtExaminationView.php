@@ -10,6 +10,7 @@ use App\Models\Examination;
 use App\Models\ExaminationAttempt;
 use App\Models\ExamSlot;
 use App\Services\Assessment\DeskPoints;
+use App\Services\Assessment\PrivateFigures;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
@@ -18,6 +19,8 @@ use Illuminate\Support\Collection;
  */
 final class CbtExaminationView
 {
+    public function __construct(private readonly PrivateFigures $figures) {}
+
     /**
      * A sitting's blueprint, attempt papers and access settings for the desk drawer. Every reader of this
      * view owns the paper, so the slots carry their question text.
@@ -112,7 +115,7 @@ final class CbtExaminationView
             'id' => $slot->id,
             'kind' => $slot->fixed_version_id ? 'Fixed question' : 'Random draw',
             'question' => $slot->fixed_version_id
-                ? (string) $slot->fixedVersion?->prompt
+                ? (string) $this->figures->signed($slot->fixedVersion?->prompt)
                 : 'Draw from '.($slot->drawFromBank?->topic ?? 'a removed bank'),
             'points' => DeskPoints::show((string) $slot->points),
         ];

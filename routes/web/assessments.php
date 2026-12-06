@@ -4,6 +4,7 @@ use App\Http\Controllers\Assessment\AssessmentDeskController;
 use App\Http\Controllers\Assessment\AssessmentSetupController;
 use App\Http\Controllers\Assessment\AssignmentController;
 use App\Http\Controllers\Assessment\AssignmentInstructionsController;
+use App\Http\Controllers\Assessment\CbtFigureController;
 use App\Http\Controllers\Assessment\ExamAuthorController;
 use App\Http\Controllers\Assessment\ExaminationsOfficeController;
 use App\Http\Controllers\Assessment\ExamIntegrityController;
@@ -32,7 +33,13 @@ Route::middleware('auth')->group(function (): void {
     Route::prefix('courses/{offering}/question-banks')->controller(QuestionBankController::class)->group(function (): void {
         Route::get('/', 'index')->name('assessment.question-banks.index');
         Route::post('/', 'store')->name('assessment.question-banks.store');
+        Route::post('figures', 'figure')->middleware('throttle:30,1')->name('assessment.question-banks.figures');
     });
+
+    Route::get('cbt/figures/{file}', CbtFigureController::class)
+        ->middleware('signed')
+        ->whereUuid('file')
+        ->name('cbt.figures.show');
 
     Route::prefix('courses/{offering}/questions/{question}')->controller(QuestionBankController::class)->group(function (): void {
         Route::get('/', 'show')->name('assessment.questions.show');

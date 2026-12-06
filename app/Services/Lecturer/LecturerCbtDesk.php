@@ -56,6 +56,7 @@ final class LecturerCbtDesk
                 'items' => route('lecturer.cbt.items', absolute: false),
                 'blueprint' => route('lecturer.cbt.blueprint', absolute: false),
                 'questions' => route('lecturer.cbt.questions.store', absolute: false),
+                'figures' => route('lecturer.cbt.figures', absolute: false),
                 'examinations' => route('lecturer.cbt.examinations.store', absolute: false),
             ],
         ];

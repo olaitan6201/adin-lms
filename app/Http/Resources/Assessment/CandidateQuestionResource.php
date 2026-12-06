@@ -3,6 +3,7 @@
 namespace App\Http\Resources\Assessment;
 
 use App\Models\AttemptQuestion;
+use App\Services\Assessment\PrivateFigures;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -16,7 +17,7 @@ class CandidateQuestionResource extends JsonResource
         $data = [
             'id' => $this->id,
             'kind' => $this->version->kind->value,
-            'prompt' => $this->version->prompt,
+            'prompt' => app(PrivateFigures::class)->signed($this->version->prompt),
             'options' => $matching ? [] : $this->option_order,
             'value' => $response?->answer['value'] ?? '',
             'revision' => $response?->revision ?? 0,

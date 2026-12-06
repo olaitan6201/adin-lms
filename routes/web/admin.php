@@ -182,6 +182,7 @@ Route::prefix('admin')->middleware(['auth', 'cache.headers:private;no_store', 'c
         Route::get('examinations/{examination}', 'examination')->whereUuid('examination')->middleware('throttle:60,1')->name('.examinations.show');
         Route::post('questions', 'storeQuestion')->middleware('throttle:30,1')->name('.questions.store');
         Route::put('questions/{question}', 'updateQuestion')->whereUuid('question')->middleware('throttle:30,1')->name('.questions.update');
+        Route::post('figures', 'storeFigure')->middleware('throttle:30,1')->name('.figures');
         Route::post('examinations', 'storeExamination')->middleware('throttle:30,1')->name('.examinations.store');
     });
     Route::prefix('gradebook')->name('admin.gradebook')->controller(GradebookDeskController::class)->group(function (): void {

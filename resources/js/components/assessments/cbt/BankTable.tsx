@@ -37,7 +37,7 @@ export function BankTable({ rows, author, open, create }: Props) {
                             variant="primary"
                             onClick={create}
                         >
-                            New question
+                            New bank
                         </Action>
                     )}
                 </>

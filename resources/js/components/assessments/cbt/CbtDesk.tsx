@@ -9,7 +9,7 @@ import { BankTable } from './BankTable';
 import { CbtSecurityPanel } from './CbtSecurityPanel';
 import { ExaminationDrawer } from './ExaminationDrawer';
 import { ExamTable } from './ExamTable';
-import { NewQuestionDrawer } from './NewQuestionDrawer';
+import { NewBankDrawer } from './NewBankDrawer';
 import { ScheduleDrawer } from './ScheduleDrawer';
 import type { CbtBank, CbtDeskProps, CbtExam } from '@/types/assessments/cbtDesk';
 
@@ -28,7 +28,7 @@ export function CbtDesk({
     const [tab, setTab] = useState(0);
     const [bank, setBank] = useState<CbtBank | null>(null);
     const [exam, setExam] = useState<CbtExam | null>(null);
-    const [question, setQuestion] = useState(false);
+    const [banking, setBanking] = useState(false);
     const [scheduling, setScheduling] = useState(false);
     const author = capabilities.author;
 
@@ -90,7 +90,7 @@ export function CbtDesk({
                     rows={banks}
                     author={author}
                     open={openBank}
-                    create={() => setQuestion(true)}
+                    create={() => setBanking(true)}
                 />
             )}
             {tab === 1 && <ExamTable rows={exams} open={openExam} />}
@@ -99,10 +99,10 @@ export function CbtDesk({
                 Each attempt keeps the paper that was actually drawn, so a result can be reproduced against the
                 candidate record at any time.
             </Note>
-            {question && (
-                <NewQuestionDrawer
+            {banking && (
+                <NewBankDrawer
                     routes={routes}
-                    close={() => setQuestion(false)}
+                    close={() => setBanking(false)}
                 />
             )}
             {bank && (

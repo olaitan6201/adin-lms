@@ -4,6 +4,7 @@ import { Card } from '@/components/ui/layout/Card';
 import { Table } from '@/components/ui/data-display/Table';
 import { Note } from '@/components/ui/feedback/Note';
 import { Drawer } from '../Drawer';
+import { PromptText } from '../questions/PromptText';
 import { QuestionForm } from '../questions/QuestionForm';
 import { useCbtRecord } from './useCbtRecord';
 import type {
@@ -27,11 +28,13 @@ export function BankDrawer({ bank, routes, canAuthor, close }: Props) {
 
     if (editor === 'new') {
         return (
-            <Drawer title="New question" subtitle={`${bank.topic} · ${bank.course}`} close={close}>
+            <Drawer title="Add question" subtitle={bank.topic} close={close}>
                 <QuestionForm
                     action={routes.questions}
-                    hidden={{ course: data?.courseId ?? '' }}
-                    initial={{ topic: bank.topic }}
+                    bank={bank.id}
+                    bankTopic={bank.topic}
+                    bankCourse={`${bank.course} · ${bank.courseTitle}`}
+                    figures={routes.figures}
                     submitLabel="Add question"
                     cancelHref={routes.page}
                     onSuccess={close}
@@ -43,11 +46,15 @@ export function BankDrawer({ bank, routes, canAuthor, close }: Props) {
 
     if (editor !== null) {
         return (
-            <Drawer title="Revise question" subtitle={`Revision ${editor.revision} · ${bank.topic}`} close={close}>
+            <Drawer title="Revise question" subtitle={bank.topic} close={close}>
                 <QuestionForm
                     action={editor.update}
                     method="put"
                     initial={editor.values}
+                    bankTopic={bank.topic}
+                    bankCourse={`${bank.course} · ${bank.courseTitle}`}
+                    revision={editor.revision}
+                    figures={routes.figures}
                     submitLabel="Save revision"
                     cancelHref={routes.page}
                     onSuccess={close}
@@ -88,12 +95,12 @@ export function BankDrawer({ bank, routes, canAuthor, close }: Props) {
                     </p>
                 ) : (
                     <Table
-                        columns={['Type', 'Prompt', 'Revision', '']}
+                        columns={['Type', 'Question', 'Revision', '']}
                         rowKeys={data.questions.map((question) => question.id)}
                         rows={data.questions.map((question) => [
                             questionKindLabels[question.kind] ?? question.kind,
                             <span key="prompt" className="line-clamp-2 text-[13px] text-ink-700">
-                                {question.prompt}
+                                <PromptText text={question.prompt} />
                             </span>,
                             <span key="revision" className="tnum text-[13px]">
                                 {question.revision}

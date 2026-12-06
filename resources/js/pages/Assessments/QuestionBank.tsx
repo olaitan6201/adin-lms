@@ -8,8 +8,10 @@ import { QuestionRevisions } from '@/components/assessments/questions/QuestionRe
 type Props = Omit<BankFilterProps, 'base'> & {
     offering: string;
     questions: BankQuestion[];
+    /** Where the editor stores a picture attached to a question text. */
+    figures: string;
 };
-export default function QuestionBank({ offering, filters, topics, questions, kinds }: Props) {
+export default function QuestionBank({ offering, filters, topics, questions, kinds, figures }: Props) {
     const base = `/courses/${offering}/question-banks`;
     return (
         <AssessmentWorkspace>
@@ -37,7 +39,12 @@ export default function QuestionBank({ offering, filters, topics, questions, kin
                 <h2 id="author-title" className="text-xl font-semibold">
                     Author a question
                 </h2>
-                <QuestionForm action={base} submitLabel="Create question" cancelHref={base} />
+                <QuestionForm
+                    action={base}
+                    figures={figures}
+                    submitLabel="Create question"
+                    cancelHref={base}
+                />
             </section>
         </AssessmentWorkspace>
     );

@@ -7,10 +7,13 @@ type Props = {
     offering: string;
     question: string;
     topic: string;
+    revision: number;
     values: QuestionFormValues;
+    /** Where the editor stores a picture attached to a question text. */
+    figures: string;
 };
 
-export default function QuestionEdit({ offering, question, topic, values }: Props) {
+export default function QuestionEdit({ offering, question, topic, revision, values, figures }: Props) {
     const bank = `/courses/${offering}/question-banks`;
 
     return (
@@ -24,7 +27,10 @@ export default function QuestionEdit({ offering, question, topic, values }: Prop
             <QuestionForm
                 action={`/courses/${offering}/questions/${question}`}
                 method="put"
-                initial={{ ...values, topic }}
+                initial={values}
+                bankTopic={topic}
+                revision={revision}
+                figures={figures}
                 submitLabel="Save new revision"
                 cancelHref={bank}
             />

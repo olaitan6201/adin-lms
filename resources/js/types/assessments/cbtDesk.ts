@@ -71,6 +71,8 @@ export interface CbtDeskData {
         blueprint: string;
         questions: string;
         examinations: string;
+        /** Multipart upload endpoint for a figure attached to a question text. */
+        figures: string;
     };
 }
 

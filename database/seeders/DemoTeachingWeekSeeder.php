@@ -22,7 +22,8 @@ use LogicException;
 
 /**
  * The demo teaching week. Each demo gradebook is pinned to the A–F scale of the admission sets in
- * its roster, exactly as a real activation writes it; there is no shared course-wide policy.
+ * its roster, exactly as a real activation writes it; there is no shared course-wide policy. The demo
+ * CSC101 gradebook carries the component setup a lecturer would save on it.
  */
 final class DemoTeachingWeekSeeder extends Seeder
 {
@@ -37,6 +38,7 @@ final class DemoTeachingWeekSeeder extends Seeder
             $first = Offering::where('external_offering_id', 'DEMO-CSC101-2026-1')->sole();
             $firstBook = app(DemoGradebookPinning::class)->book($first, $actor);
             $firstAssignment = $this->assignment($first, $firstBook);
+            app(DemoGradebookComponents::class)->configure($firstBook, $firstAssignment);
 
             Forum::firstOrCreate([
                 'offering_id' => $first->id,
@@ -59,26 +61,28 @@ final class DemoTeachingWeekSeeder extends Seeder
 
     private function assignment(Offering $course, Gradebook $book, string $title = 'Computing reflection', string $instructions = 'Choose one everyday task. Describe its inputs, the steps and the result.'): Assignment
     {
-        $item = AssessmentItem::firstOrCreate([
-            'gradebook_id' => $book->id,
-            'title' => $title,
-        ], [
-            'kind' => ItemKind::Assignment,
-            'weight_percent' => 100,
-            'maximum_score' => 10,
-        ]);
+        return AssessmentItem::unguarded(function () use ($book, $title, $instructions): Assignment {
+            $item = AssessmentItem::firstOrCreate([
+                'gradebook_id' => $book->id,
+                'title' => $title,
+            ], [
+                'kind' => ItemKind::Assignment,
+                'weight_percent' => 100,
+                'maximum_score' => 10,
+            ]);
 
-        return Assignment::firstOrCreate(['item_id' => $item->id], [
-            'instructions' => $instructions,
-            'opens_at' => now()->subDay(),
-            'due_at' => now()->addDays(2),
-            'closes_at' => now()->addDays(3),
-            'accepted_formats' => ['txt', 'pdf'],
-            'late_policy' => ['allow' => true, 'penalty_percent' => 10],
-            'max_bytes' => 1048576,
-            'editable' => true,
-            'group_work' => false,
-        ]);
+            return Assignment::firstOrCreate(['item_id' => $item->id], [
+                'instructions' => $instructions,
+                'opens_at' => now()->subDay(),
+                'due_at' => now()->addDays(2),
+                'closes_at' => now()->addDays(3),
+                'accepted_formats' => ['txt', 'pdf'],
+                'late_policy' => ['allow' => true, 'penalty_percent' => 10],
+                'max_bytes' => 1048576,
+                'editable' => true,
+                'group_work' => false,
+            ]);
+        });
     }
 
     /**

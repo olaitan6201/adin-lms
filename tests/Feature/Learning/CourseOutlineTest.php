@@ -27,16 +27,16 @@ class CourseOutlineTest extends LearningTestCase
             'duration_seconds' => 600, 'max_attempts' => 1, 'shuffle_options' => true,
         ]);
         $this->actingAs($this->learner)->get(route('courses.show', $this->offering))->assertInertia(fn (Page $p) => $p
-            ->has('activities', 5)->where('activities.3.type', 'Assignment')
+            ->has('activities', 9)->where('activities.3.type', 'Assignment')
             ->where('activities.3.href', fn ($href) => str_contains($href, '/assignments/'))
-            ->where('activities.4.title', 'Concept check')->where('activities.4.type', 'Quiz')
-            ->where('activities.4.detail', 'Upcoming · 0% of result')
-            ->where('activities.4.href', route('assessment.desk', $this->offering).'#item-'.$item->id)
-            ->missing('activities.4.questions')->missing('activities.4.scores'));
+            ->where('activities.8.title', 'Concept check')->where('activities.8.type', 'Quiz')
+            ->where('activities.8.detail', 'Upcoming · 0% of result')
+            ->where('activities.8.href', route('assessment.desk', $this->offering).'#item-'.$item->id)
+            ->missing('activities.8.questions')->missing('activities.8.scores'));
         $this->post(route('assignments.submit', Assignment::sole()), ['body' => 'First measure the distance.'])
             ->assertSessionHasNoErrors()->assertRedirect();
         $this->get(route('courses.show', $this->offering))->assertInertia(fn (Page $p) => $p
-            ->where('activities.3.detail', 'Submitted · 100% of result')->where('activities.3.actionable', false));
+            ->where('activities.3.detail', 'Submitted · 20% of result')->where('activities.3.actionable', false));
     }
 
     public function test_outline_combines_released_course_work_and_personal_completion(): void

@@ -20,6 +20,18 @@ function typeLabels(types: string) {
         .join(', ');
 }
 
+function scheduleBadge(sittings: number) {
+    if (sittings === 0) {
+        return null;
+    }
+
+    return (
+        <Badge tone="sky">
+            {`On ${sittings} schedule${sittings === 1 ? '' : 's'} · fixed`}
+        </Badge>
+    );
+}
+
 export function BankTable({ rows, author, open, create }: Props) {
     const questions = rows.reduce((sum, row) => sum + row.questions, 0);
 
@@ -59,9 +71,12 @@ export function BankTable({ rows, author, open, create }: Props) {
                     <span key="types" className="text-[13px] text-ink-500">
                         {typeLabels(row.types) || 'No questions yet'}
                     </span>,
-                    <Badge key="access" tone={row.access === 'restricted' ? 'amber' : 'slate'}>
-                        {row.access === 'restricted' ? 'Restricted to officers' : 'Open to lecturer'}
-                    </Badge>,
+                    <div key="access" className="flex flex-col items-start gap-1">
+                        <Badge tone={row.access === 'restricted' ? 'amber' : 'slate'}>
+                            {row.access === 'restricted' ? 'Restricted to officers' : 'Open to lecturer'}
+                        </Badge>
+                        {scheduleBadge(row.sittings)}
+                    </div>,
                     <div key="actions" className="flex justify-end">
                         <Action size="sm" onClick={() => open(row)}>
                             Open bank

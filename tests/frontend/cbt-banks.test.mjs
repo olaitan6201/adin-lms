@@ -29,6 +29,7 @@ const desk = {
             questions: 0,
             types: '',
             access: 'restricted',
+            sittings: 0,
             detail: '/admin/cbt/banks/01972f10-a1c4-7cb1-87e3-d93bc092a2c1',
         },
         {
@@ -39,6 +40,7 @@ const desk = {
             questions: 0,
             types: '',
             access: 'open',
+            sittings: 0,
             detail: '/admin/cbt/banks/01972f10-a1c4-7cb1-87e3-d93bc092a2c2',
         },
     ],

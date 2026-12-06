@@ -34,6 +34,7 @@ export function ExamTable({ rows, open }: Props) {
         >
             <Table
                 columns={['Examination', 'Date', 'Duration', 'Attempts', 'State', 'Result release', '']}
+                empty="No sitting is scheduled here yet. Use Schedule examination to build a paper from a question bank."
                 rowKeys={rows.map((row) => row.id)}
                 rows={rows.map((row) => [
                     <RecordName key="exam" name={row.title} meta={row.course} />,

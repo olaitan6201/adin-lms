@@ -5,7 +5,7 @@ import { Table } from '@/components/ui/data-display/Table';
 import { Note } from '@/components/ui/feedback/Note';
 import { Drawer } from '../Drawer';
 import { PromptText } from '../questions/PromptText';
-import { QuestionForm } from '../questions/QuestionForm';
+import { BankEditor } from './BankEditor';
 import { useCbtRecord } from './useCbtRecord';
 import type {
     CbtBank,
@@ -22,45 +22,27 @@ type Props = {
     close: () => void;
 };
 
+function scheduledCopy(sittings: number) {
+    const plural = sittings === 1 ? 'examination' : 'examinations';
+
+    return `This bank answers for ${sittings} scheduled ${plural}, so its questions are fixed: nothing can `
+        + 'be added, revised or removed. Author the change in a new bank and schedule that instead.';
+}
+
 export function BankDrawer({ bank, routes, canAuthor, close }: Props) {
     const { data, failed } = useCbtRecord<CbtBankDetail>(bank.detail);
     const [editor, setEditor] = useState<'new' | CbtEditableQuestion | null>(null);
-
-    if (editor === 'new') {
-        return (
-            <Drawer title="Add question" subtitle={bank.topic} close={close}>
-                <QuestionForm
-                    action={routes.questions}
-                    bank={bank.id}
-                    bankTopic={bank.topic}
-                    bankCourse={`${bank.course} · ${bank.courseTitle}`}
-                    figures={routes.figures}
-                    submitLabel="Add question"
-                    cancelHref={routes.page}
-                    onSuccess={close}
-                />
-                <Action onClick={() => setEditor(null)}>Back to bank</Action>
-            </Drawer>
-        );
-    }
+    const sittings = bank.sittings;
 
     if (editor !== null) {
         return (
-            <Drawer title="Revise question" subtitle={bank.topic} close={close}>
-                <QuestionForm
-                    action={editor.update}
-                    method="put"
-                    initial={editor.values}
-                    bankTopic={bank.topic}
-                    bankCourse={`${bank.course} · ${bank.courseTitle}`}
-                    revision={editor.revision}
-                    figures={routes.figures}
-                    submitLabel="Save revision"
-                    cancelHref={routes.page}
-                    onSuccess={close}
-                />
-                <Action onClick={() => setEditor(null)}>Back to bank</Action>
-            </Drawer>
+            <BankEditor
+                bank={bank}
+                routes={routes}
+                question={editor === 'new' ? null : editor}
+                close={close}
+                back={() => setEditor(null)}
+            />
         );
     }
 
@@ -116,13 +98,17 @@ export function BankDrawer({ bank, routes, canAuthor, close }: Props) {
                     />
                 )}
             </Card>
-            <Note amber>
-                Question text is only visible to roles the bank permits. A restricted bank keeps its row on this
-                desk and withholds its questions.
-            </Note>
+            {sittings > 0
+                ? <Note tone="rose">{scheduledCopy(sittings)}</Note>
+                : (
+                    <Note amber>
+                        Question text is only visible to roles the bank permits. A restricted bank keeps its
+                        row on this desk and withholds its questions.
+                    </Note>
+                )}
             <div className="flex justify-end gap-2">
                 <Action onClick={close}>Close</Action>
-                {canAuthor && (
+                {canAuthor && sittings === 0 && (
                     <Action variant="primary" disabled={data === null} onClick={() => setEditor('new')}>
                         Add question
                     </Action>

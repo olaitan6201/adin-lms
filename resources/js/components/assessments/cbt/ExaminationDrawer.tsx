@@ -1,6 +1,7 @@
 import { Action } from '@/components/ui/controls/Action';
 import { Badge } from '@/components/ui/data-display/Badge';
 import { Table } from '@/components/ui/data-display/Table';
+import { Note } from '@/components/ui/feedback/Note';
 import { Section } from '@/components/registry/Section';
 import { Drawer } from '../Drawer';
 import { Details } from '../RecordDetails';
@@ -8,6 +9,28 @@ import { BlueprintSections } from './BlueprintSections';
 import { SittingConfiguration } from './SittingConfiguration';
 import { useCbtRecord } from './useCbtRecord';
 import type { CbtExam, CbtExamDetail } from '@/types/assessments/cbtDesk';
+
+/**
+ * The banks this sitting has a claim on. A sitting must reproduce the paper it drew, so each of these banks
+ * is closed to edits for as long as the sitting stands; the desk hides their write controls for the same reason.
+ */
+function BankLocks({ blueprint }: { blueprint: CbtExamDetail }) {
+    const banks = blueprint.sections.map((section) => section.section);
+
+    if (banks.length === 0) {
+        return (
+            <Note>
+                This sitting carries no blueprint rows, so no question bank is fixed by it yet.
+            </Note>
+        );
+    }
+
+    return (
+        <Note amber>
+            {`Questions in ${banks.join(', ')} can no longer be added to, revised or removed while this sitting stands.`}
+        </Note>
+    );
+}
 
 export function ExaminationDrawer({ exam, close }: { exam: CbtExam; close: () => void }) {
     const { data, failed } = useCbtRecord<CbtExamDetail>(exam.detail);
@@ -25,6 +48,7 @@ export function ExaminationDrawer({ exam, close }: { exam: CbtExam; close: () =>
             ) : (
                 <>
                     <BlueprintSections blueprint={data} />
+                    <BankLocks blueprint={data} />
                     <SittingConfiguration blueprint={data} />
                     <Section title="Access and release" defaultOpen>
                         <Details

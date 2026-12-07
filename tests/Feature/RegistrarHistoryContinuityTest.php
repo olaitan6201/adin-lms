@@ -49,7 +49,7 @@ class RegistrarHistoryContinuityTest extends TestCase
                 ->where('records.0.status', 'withdrawn')->where('records.0.result.grade', 'A')->where('records.1.status', 'registered'));
         }
 
-        $this->get(route('courses.show', $course))->assertNotFound();
+        $this->get(route('student.courses.play', $course))->assertNotFound();
         $this->assertSame($submission->receipt, $submission->fresh()->receipt);
         $this->assertSame($enrolment->id, $submission->fresh()->submission->enrolment_id);
         $this->assertSame($enrolment->id, $grade->fresh()->enrolment_id);

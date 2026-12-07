@@ -48,8 +48,8 @@ def learner(name, course, exam, barrier):
     barrier.wait(timeout=10)
     hit("login form", "GET", "/login", 200)
     hit("sign in", "POST", "/login", 302, {"email": f"{name}@demo.example.test", "password": "password"})
-    page = hit("course", "GET", f"/courses/{course}", 200)
-    require(page["props"]["course"]["id"] == course, "wrong course")
+    page = hit("course", "GET", f"/student/courses/{course}", 200)
+    require(page["props"]["base"].endswith(f"/student/courses/{course}"), "wrong course")
     barrier.wait(timeout=10)
     start = f"/examinations/{exam}/start"
     with ThreadPoolExecutor(2) as retry:

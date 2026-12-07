@@ -21,9 +21,6 @@ export default function Catalogue({
     return (
         <main className="w-full min-w-0 space-y-5 wrap-anywhere">
             <Head title="Curriculum catalogue" />
-            <Link href="/courses" className="text-primary underline underline-offset-4">
-                My courses
-            </Link>
             <DeskHeading area="Academic registry" title="Curriculum catalogue">
                 Select a curriculum version to inspect course requirements, academic levels and outcome coverage.
             </DeskHeading>

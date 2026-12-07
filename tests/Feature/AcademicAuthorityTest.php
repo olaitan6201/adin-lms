@@ -41,7 +41,7 @@ class AcademicAuthorityTest extends TestCase
             default => 'institution',
         };
         $this->academicUser($role, $scope);
-        $this->get('/courses')->assertInertia(
+        $this->get('/dashboard')->assertInertia(
             fn (AssertableInertia $p) => $p->where(
                 'academicLinks',
                 function ($links) use ($labels, $manage): bool {
@@ -90,7 +90,7 @@ class AcademicAuthorityTest extends TestCase
     {
         $this->academicUser('super_admin');
 
-        $this->get('/courses')->assertInertia(fn (AssertableInertia $page) => $page->where(
+        $this->get('/dashboard')->assertInertia(fn (AssertableInertia $page) => $page->where(
             'academicLinks',
             fn ($links): bool => $this->pickered($links, 'Content library', 'offering', '/admin/content', '/admin/content/{offering}', '/admin/offerings')
                 && $this->pickered($links, 'Course overview', 'course', '/admin/course', '/admin/course/{course}', '/admin/course/options')
@@ -101,14 +101,14 @@ class AcademicAuthorityTest extends TestCase
         ));
 
         $this->academicUser('institutional_admin');
-        $this->get('/courses')->assertInertia(fn (AssertableInertia $page) => $page->where(
+        $this->get('/dashboard')->assertInertia(fn (AssertableInertia $page) => $page->where(
             'academicLinks',
             fn ($links): bool => $this->pickered($links, 'Live classroom', 'offering', '/admin/classroom', '/admin/classroom/{offering}', '/admin/offerings')
                 && $this->pickered($links, 'Attendance', 'session', '/admin/attendance', '/admin/attendance/{session}/register', '/admin/attendance/sessions'),
         ));
 
         $this->academicUser('examination_officer');
-        $this->get('/courses')->assertInertia(fn (AssertableInertia $page) => $page->where(
+        $this->get('/dashboard')->assertInertia(fn (AssertableInertia $page) => $page->where(
             'academicLinks',
             fn ($links): bool => $this->pickered($links, 'Attendance', 'session', '/admin/attendance', '/admin/attendance/{session}/register', '/admin/attendance/sessions'),
         ));

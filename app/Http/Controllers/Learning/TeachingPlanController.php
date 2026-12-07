@@ -29,7 +29,7 @@ final class TeachingPlanController
         return Inertia::render('Learning/TeachingPlan', [
             'shell' => $offering->external_offering_id,
             'base' => route('learning.plan', $offering),
-            'back' => $reviewer ? route('academics.delivery') : route('courses.show', $offering),
+            'back' => $reviewer ? route('academics.delivery') : route('lecturer.courses.show', $offering),
             'canSubmit' => $teacher && $plans->available($offering)
                 && (! $history->first() || $history->first()->status === TeachingPlanStatus::Rejected),
             'history' => $history->map(fn ($p) => [

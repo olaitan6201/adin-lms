@@ -17,9 +17,7 @@
     </header>
     <nav class="border-b border-rule bg-white" aria-label="Course navigation">
         <div class="mx-auto max-w-6xl px-4 sm:px-8 flex flex-wrap items-center gap-x-3 text-sm">
-            <a class="inline-flex min-h-11 items-center font-medium text-forest underline underline-offset-4" href="{{ route('courses.index') }}">My courses</a>
-            <span aria-hidden="true">/</span>
-            <a class="inline-flex min-h-11 items-center font-medium text-forest underline underline-offset-4" href="{{ route('courses.show', $offering) }}">{{ $offering->external_offering_id }}</a>
+            <a class="inline-flex min-h-11 items-center font-medium text-forest underline underline-offset-4" href="{{ route('scorm.index', $offering) }}">{{ $offering->external_offering_id }}</a>
             <span aria-hidden="true">/</span>
             @yield('location')
         </div>

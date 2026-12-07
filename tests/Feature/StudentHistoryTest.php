@@ -49,6 +49,6 @@ class StudentHistoryTest extends TestCase
                     ->where('records.0.result.grade', 'A')
                     ->where('records.0.status', 'withdrawn'),
             );
-        $this->get(route('courses.show', $entry->offering_id))->assertNotFound();
+        $this->get(route('student.courses.play', $entry->offering_id))->assertNotFound();
     }
 }

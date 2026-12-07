@@ -45,7 +45,7 @@ export default function CourseSearch(props: SearchProps) {
                 title="Search my courses"
                 description={<p>Find a published course in your current registrations.</p>}
                 actions={
-                    <Link href="/courses" className="course-action">
+                    <Link href="/student/courses" className="course-action">
                         ← My courses
                     </Link>
                 }
@@ -88,7 +88,7 @@ export default function CourseSearch(props: SearchProps) {
                     <li key={course.id}>
                         <Card>
                             <CardContent className="space-y-1">
-                                <Link href={`/courses/${course.id}`} className="underline">
+                                <Link href={`/student/courses/${course.id}`} className="underline">
                                     {course.code} · {course.title}
                                 </Link>
                                 {course.external_offering_id && <p>{course.external_offering_id}</p>}

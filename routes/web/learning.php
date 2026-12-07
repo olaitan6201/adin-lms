@@ -1,6 +1,5 @@
 <?php
 
-use App\Http\Controllers\CourseController;
 use App\Http\Controllers\CourseSearchController;
 use App\Http\Controllers\Learning\ClassQuestionController;
 use App\Http\Controllers\Learning\ClassroomController;
@@ -18,11 +17,6 @@ use Illuminate\Support\Facades\Route;
  * own screens — the register, the player, the downloads — are registered in routes/web/student.php.
  */
 Route::middleware('auth')->group(function (): void {
-    Route::prefix('courses')->controller(CourseController::class)->name('courses.')->group(function (): void {
-        Route::get('/', 'index')->name('index');
-        Route::get('{offering}', 'show')->whereUuid('offering')->name('show');
-    });
-
     Route::get('offerings/{offering}/roster', OfferingRosterController::class)
         ->whereUuid('offering')->name('offerings.roster');
     Route::get('search', CourseSearchController::class)->name('mobile.search');

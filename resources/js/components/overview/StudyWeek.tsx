@@ -64,7 +64,7 @@ export function StudyWeek({
                         <p className="card-subtitle">Your courses appear here after registration is updated.</p>
                     )}
                     <Button asChild className="mt-4">
-                        <Link href={featured?.href ?? '/courses'}>
+                        <Link href={featured?.href ?? '/student/courses'}>
                             {featured ? 'Open course workspace' : 'View my courses'}
                         </Link>
                     </Button>
@@ -94,7 +94,7 @@ export function StudyWeek({
                         ))}
                     </ul>
                     <Button asChild variant="outline" className="mt-3">
-                        <Link href="/courses">Browse my courses</Link>
+                        <Link href="/student/courses">Browse my courses</Link>
                     </Button>
                 </InsightPanel>
                 <ReleasedWork releases={releases} />

@@ -10,7 +10,7 @@ final class OwnerHistoryTest extends TestCase
         $this->withoutVite();
         $student = Student::where('external_student_id', 'DEMO-TUNDE')->sole();
         $withdrawn = $student->enrolments()->where('status', 'withdrawn')->sole();
-        $this->actingAs($student->user)->get(route('courses.show', $withdrawn->offering_id))->assertNotFound();
+        $this->actingAs($student->user)->get(route('student.courses.play', $withdrawn->offering_id))->assertNotFound();
         $response = $this->get(route('students.history', $student))->assertOk();
         $rows = collect($response->viewData('page')['props']['records']);
         $pending = $rows->firstWhere('id', $withdrawn->id)['result'];

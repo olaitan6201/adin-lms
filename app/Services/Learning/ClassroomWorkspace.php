@@ -47,7 +47,9 @@ final class ClassroomWorkspace
         return [
             'base' => route('learning.index', $offering),
             'title' => $offering->curriculumCourse?->title ?? $offering->external_offering_id,
-            'overview' => route('courses.show', $offering),
+            // The retired course overview now lives with each audience: staff keep the authoring desk, a
+            // learner returns to the player that carries their own released lessons.
+            'overview' => $staff ? route('learning.index', $offering) : route('student.courses.play', $offering),
             'board' => route('community.board', $offering),
             'staff' => $staff,
             'classStatuses' => array_column(ClassStatus::cases(), 'value'),

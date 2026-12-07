@@ -38,10 +38,14 @@ final class DashboardWorkspace
             $audience === ReportAudience::Lecturer => $this->marking->forScope(clone $scope),
             default => $this->agenda->forUser($user, clone $scope),
         };
-        $courses = (clone $scope)->limit(6)->get()->map(fn ($c) => [
+        $courses = (clone $scope)->limit(6)->get()->map(fn ($c): array => [
             'title' => $c->title ?? $c->external_offering_id,
             'code' => $c->external_offering_id,
-            'href' => $management ? route('insights.reports', ['offering' => $c->id], false) : route('courses.show', $c->id, false),
+            'href' => match (true) {
+                $management => route('insights.reports', ['offering' => $c->id], false),
+                $audience === ReportAudience::Lecturer => route('lecturer.courses.show', $c->id, false),
+                default => route('student.courses.play', $c->id, false),
+            },
         ]);
 
         return [

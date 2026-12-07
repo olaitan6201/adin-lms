@@ -26,7 +26,7 @@ class PrivilegedSessionTest extends TestCase
         app(ChangeRoleGrant::class)->apply($user->id, 'ict_admin', 'institution', false);
         $this->post('/login', ['email' => $user->email, 'password' => 'not-the-password'])->assertSessionHasErrors('email');
         $this->login($user);
-        $this->get('/courses')->assertRedirect(route('security.challenge'));
+        $this->get('/dashboard')->assertRedirect(route('security.challenge'));
         $this->get('/security/login-events')->assertRedirect(route('security.challenge'));
         $this->post('/security/challenge', ['code' => '000000', 'secret' => 'client-supplied'])->assertSessionHasErrors('code');
         $this->assertDatabaseMissing('credentials', ['user_id' => $user->id, 'kind' => 'totp']);
@@ -35,7 +35,7 @@ class PrivilegedSessionTest extends TestCase
         $factor = Credential::where('user_id', $user->id)->sole();
         $this->assertStringNotContainsString($secret, $factor->protected_value);
         $this->get('/security/challenge')->assertOk()->assertDontSee($secret);
-        $this->get('/courses')->assertRedirect(route('security.challenge'));
+        $this->get('/dashboard')->assertRedirect(route('security.challenge'));
         $code = $this->code($secret);
         $this->post('/security/challenge', ['code' => $code])->assertSessionHasNoErrors()->assertRedirect(route('insights.dashboard'));
         $this->assertNull($factor->fresh()->expires_at);
@@ -45,7 +45,7 @@ class PrivilegedSessionTest extends TestCase
         $this->post('/logout');
         $this->login($user);
         $this->post('/security/challenge', ['code' => $code])->assertSessionHasErrors('code');
-        $this->get('/courses')->assertRedirect(route('security.challenge'));
+        $this->get('/dashboard')->assertRedirect(route('security.challenge'));
         $this->travel(60)->seconds();
         $this->post('/security/challenge', ['code' => $this->code($secret)])->assertSessionHasNoErrors();
         foreach (['password.failed', 'password.accepted', 'mfa.failed', 'mfa.enrolled', 'mfa.accepted'] as $outcome) {
@@ -71,11 +71,11 @@ class PrivilegedSessionTest extends TestCase
         $user = User::factory()->create();
         $this->login($user);
         $this->travel(9)->minutes();
-        $this->get('/courses')->assertOk();
+        $this->get('/dashboard')->assertOk();
         $this->travel(9)->minutes();
-        $this->get('/courses')->assertOk();
+        $this->get('/dashboard')->assertOk();
         $this->travel(10)->minutes();
-        $this->get('/courses')->assertRedirect(route('login'));
+        $this->get('/dashboard')->assertRedirect(route('login'));
         $this->assertGuest();
         $this->assertDatabaseHas('login_events', ['user_id' => $user->id, 'outcome' => 'session.expired']);
     }
@@ -88,12 +88,12 @@ class PrivilegedSessionTest extends TestCase
         $sessionId = AuthSession::sole()->id;
         $this->artisan('security:revoke-sessions', ['user' => User::factory()->create()->id, '--session' => $sessionId])->assertSuccessful();
         $this->get('/security/login-events')->assertForbidden();
-        $this->get('/courses')->assertOk();
+        $this->get('/dashboard')->assertOk();
         $this->artisan('security:revoke-sessions', ['user' => $user->id, '--session' => $sessionId])->assertSuccessful();
-        $this->get('/courses')->assertRedirect(route('login'));
+        $this->get('/dashboard')->assertRedirect(route('login'));
         $this->assertGuest();
         $this->login($user);
-        $this->get('/courses')->assertOk();
+        $this->get('/dashboard')->assertOk();
         $this->assertTrue(LoginEvent::where('outcome', 'session.revoked')->exists());
     }
 

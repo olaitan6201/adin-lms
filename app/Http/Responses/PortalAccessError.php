@@ -2,6 +2,7 @@
 
 namespace App\Http\Responses;
 
+use App\Services\Identity\WorkspaceLanding;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\Response;
@@ -27,7 +28,9 @@ final class PortalAccessError
 
         $response = Inertia::render('Errors/AccessError', [
             'status' => $status,
-            'returnTo' => $request->user() ? route('courses.index', absolute: false) : route('home', absolute: false),
+            'returnTo' => $request->user()
+                ? route(app(WorkspaceLanding::class)->routeName($request->user()), absolute: false)
+                : route('home', absolute: false),
         ])->toResponse($request);
         $response->setStatusCode($status);
         $response->headers->set('Cache-Control', 'private, no-store');

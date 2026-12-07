@@ -51,7 +51,7 @@ class AccountLifecycleTest extends TestCase
         $this->assertDatabaseHas('users', ['id' => $user->id, 'status' => 'suspended']);
         $this->assertDatabaseMissing('auth_sessions', ['user_id' => $user->id, 'revoked_at' => null]);
         $this->artisan('identity:account', ['action' => 'reactivate', 'target' => $user->id, '--actor' => $admin->id])->assertSuccessful();
-        $this->get('/courses')->assertRedirect(route('login'));
+        $this->get('/student/courses')->assertRedirect(route('login'));
         $this->assertGuest();
         $this->post('/login', ['email' => $user->email, 'password' => 'password'])->assertRedirect(route('student.overview'));
         $this->assertDatabaseHas('students', ['id' => $student->id, 'user_id' => $user->id]);
@@ -76,7 +76,7 @@ class AccountLifecycleTest extends TestCase
     {
         $user = User::factory()->create();
         $this->withSession([Auth::guard('web')->getName() => $user->id])
-            ->get('/courses')->assertRedirect(route('login'));
+            ->get('/dashboard')->assertRedirect(route('login'));
         $this->assertGuest();
     }
 

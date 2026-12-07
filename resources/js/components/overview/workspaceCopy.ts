@@ -7,7 +7,7 @@ export const workspaceCopy = {
         empty: 'No assignments, exams or scheduled classes to show.',
         side: 'My course shelf',
         action: 'Browse my courses',
-        url: '/courses',
+        url: '/student/courses',
     },
     teaching: {
         title: 'Teaching desk',

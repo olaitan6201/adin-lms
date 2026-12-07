@@ -26,9 +26,6 @@ export function CommunityPage({
                 description={description}
                 actions={
                     <nav className="flex flex-wrap gap-2" aria-label="Learning community">
-                        <Link className="btn btn-outline btn-sm" href="/courses">
-                            My courses
-                        </Link>
                         <Link className="btn btn-outline btn-sm" href="/community">
                             Inbox
                         </Link>

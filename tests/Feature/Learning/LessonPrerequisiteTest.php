@@ -36,8 +36,8 @@ class LessonPrerequisiteTest extends LearningTestCase
         $this->actingAs($this->learner)->get($this->play)->assertInertia(fn (Page $p) => $p
             ->where('lessons.1.title', 'Fieldwork')->where('lessons.1.locked', true)
             ->where('lessons.1.prerequisite_id', $prior->id)->where('lessons.1.body', null)->has('lessons.1.materials', 0));
-        $this->get(route('courses.show', $this->offering))->assertInertia(fn (Page $p) => $p
-            ->where('activities.1.readingPreview', null)->where('activities.1.detail', 'Complete the prerequisite lesson first'));
+        $this->get($this->play.'?lesson='.$lesson->id)->assertInertia(fn (Page $p) => $p
+            ->where('player.currentId', $lesson->id)->where('lessons.1.body', null)->has('player.resources', 0));
         $this->get(route('learning.classes', $this->offering))->assertInertia(fn (Page $p) => $p->where('sessions.0.recording_material_id', null));
         $this->get($file)->assertNotFound();
         $this->get('/reports?offering='.$this->offering->id)->assertOk()->assertDontSee('Field appendix');

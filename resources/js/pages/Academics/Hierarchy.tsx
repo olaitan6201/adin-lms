@@ -2,7 +2,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { Button } from '@/components/ui/button';
 import { HierarchyForms } from '../../components/academics/HierarchyForms';
 import { ConfirmDialog } from '@/components/ui/overlays/ConfirmDialog';
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 import { useState } from 'react';
 import { type Choice } from '../../components/academics/RecordForm';
 import { DeskHeading } from '../../components/academics/DeskHeading';
@@ -67,9 +67,6 @@ export default function Hierarchy({ manage, faculties, departments, programmes, 
     return (
         <main className="w-full min-w-0 space-y-5 wrap-anywhere">
             <Head title="Academic organisation" />
-            <Link className="text-primary underline underline-offset-4" href="/courses">
-                My courses
-            </Link>
             <DeskHeading area="Academic registry" title="Academic organisation">
                 Browse faculties, departments and programmes alongside the institutional calendar.
             </DeskHeading>

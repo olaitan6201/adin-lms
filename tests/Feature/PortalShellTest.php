@@ -21,14 +21,14 @@ class PortalShellTest extends TestCase
 
         $this->academicUser();
         $this->withSession(['security.mfa_user' => 'another-account']);
-        $this->get('/courses')->assertRedirectToRoute('security.challenge');
+        $this->get('/dashboard')->assertRedirectToRoute('security.challenge');
         $this->get('/security/challenge')->assertInertia($hidden);
     }
 
     public function test_verified_admin_receives_granted_role_and_authorized_destinations(): void
     {
         $user = $this->academicUser();
-        $this->get('/courses')->assertInertia(fn (AssertableInertia $page) => $page
+        $this->get('/dashboard')->assertInertia(fn (AssertableInertia $page) => $page
             ->where('portalIdentity.name', $user->full_name)->where('portalIdentity.role', 'Institutional Admin')
             ->where('academicLinks', fn ($links) => $links->pluck('href')->contains('/admin/overview')
                 && $links->pluck('href')->contains('/admin/people') && ! $links->pluck('href')->contains('/guardian')
@@ -41,7 +41,7 @@ class PortalShellTest extends TestCase
     {
         $user = User::factory()->create();
         Student::factory()->for($user)->create();
-        $this->actingAs($user->fresh())->get('/courses')->assertInertia(fn (AssertableInertia $page) => $page
+        $this->actingAs($user->fresh())->get('/student/courses')->assertInertia(fn (AssertableInertia $page) => $page
             ->reloadOnly('signedIn', fn (AssertableInertia $partial) => $partial
                 ->where('portalIdentity.name', $user->full_name)->where('portalIdentity.role', 'Student')
                 ->where('academicLinks', fn ($links) => $links->pluck('href')->contains('/calendar')
@@ -62,7 +62,7 @@ class PortalShellTest extends TestCase
     public function test_quality_review_link_requires_compliance_permission(): void
     {
         $this->academicUser('quality_assurance_officer');
-        $this->get('/courses')->assertInertia(fn (AssertableInertia $page) => $page
+        $this->get('/dashboard')->assertInertia(fn (AssertableInertia $page) => $page
             ->where('academicLinks', fn ($links) => $links->pluck('href')->contains('/admin/qa')));
         $this->get('/admin/qa')->assertOk();
     }

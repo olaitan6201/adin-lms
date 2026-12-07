@@ -26,9 +26,6 @@ export default function StaffDirectory({
     return (
         <main className="w-full min-w-0 space-y-5 wrap-anywhere">
             <Head title="Lecturer directory" />
-            <Link href="/courses" className="text-primary underline underline-offset-4">
-                My courses
-            </Link>
             <DeskHeading area="People and roles" title="Lecturer directory">
                 Review teaching records, update departments and manage class allocations.
             </DeskHeading>

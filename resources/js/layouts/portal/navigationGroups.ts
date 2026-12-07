@@ -99,7 +99,7 @@ export function navigationGroups(
               {
                   label: 'Learning',
                   links: [
-                      { label: 'My courses', href: supplied('/lecturer/courses') ?? routes.courses, Icon: BookOpen },
+                      { label: 'My courses', href: supplied('/lecturer/courses'), Icon: BookOpen },
                       { label: 'Search courses', href: routes.search, Icon: Search },
                       { label: 'Downloads', href: supplied('/student/downloads'), Icon: Download },
                   ],

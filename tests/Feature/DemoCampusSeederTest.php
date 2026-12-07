@@ -34,10 +34,11 @@ class DemoCampusSeederTest extends TestCase
         }
 
         $this->post('/login', ['email' => 'tunde@demo.example.test', 'password' => 'password'])->assertRedirect(route('student.overview'));
-        $this->get('/courses')->assertInertia(fn (AssertableInertia $page) => $page
-            ->has('courses', 1)->where('courses.0.external_offering_id', 'DEMO-CSC101-2026-1'));
+        $registered = Offering::where('external_offering_id', 'DEMO-CSC101-2026-1')->sole();
+        $this->get('/student/courses')->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('Student/Courses')->has('courses.courses', 1)->where('courses.courses.0.id', $registered->id));
         $withdrawn = Offering::where('external_offering_id', 'DEMO-CSC102-2026-1')->sole();
-        $this->get(route('courses.show', $withdrawn))->assertNotFound();
+        $this->get(route('student.courses.play', $withdrawn))->assertNotFound();
     }
 
     public function test_production_seed_does_not_create_demo_accounts(): void

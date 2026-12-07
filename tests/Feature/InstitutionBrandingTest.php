@@ -37,7 +37,7 @@ class InstitutionBrandingTest extends TestCase
         $url = route('branding.logo', $event->details['logo'], false);
         $this->get(route('branding.logo', $actor->id))->assertNotFound();
         $this->signIn(RoleCode::Student);
-        $this->get('/courses')->assertInertia(fn (Page $page) => $page->where('branding', [
+        $this->get('/dashboard')->assertInertia(fn (Page $page) => $page->where('branding', [
             'institution' => 'North & East College', 'logoWhite' => $url, 'logoFull' => $url,
         ]));
         $response = $this->get($url)->assertOk()->assertHeader('Content-Type', 'image/png');

@@ -33,7 +33,7 @@ final class CoursePlayerController
         return Inertia::render('Student/CoursePlayer', [
             'base' => route('student.courses.play', $offering),
             'title' => $offering->curriculumCourse?->title ?? $offering->external_offering_id,
-            'overview' => route('courses.show', $offering),
+            'overview' => route('student.courses.play', $offering),
             'lessons' => $lessons,
             'player' => $player->build($request, $request->user(), $offering, $enrolment, $lessons),
         ]);

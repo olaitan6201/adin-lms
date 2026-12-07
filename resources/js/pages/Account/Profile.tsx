@@ -66,9 +66,6 @@ export default function Profile({ profile, sharedProgressUrl, guardianPermission
                             Manage guardian permissions
                         </Link>
                     )}
-                    <Link className="font-medium text-primary underline underline-offset-4" href="/courses">
-                        My courses
-                    </Link>
                 </RecordPanel>
             </div>
             {activeSessions && (

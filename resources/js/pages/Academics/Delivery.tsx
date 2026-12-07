@@ -21,9 +21,6 @@ export default function Delivery({
     return (
         <main className="w-full min-w-0 space-y-5 wrap-anywhere">
             <Head title="Offering delivery" />
-            <Link href="/courses" className="text-primary underline underline-offset-4">
-                My courses
-            </Link>
             <DeskHeading area="Course delivery" title="Offering delivery">
                 Prepare a section, assign its lecturer in the staff directory, then publish.
             </DeskHeading>

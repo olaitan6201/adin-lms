@@ -48,7 +48,7 @@ final class ContentController
         return Inertia::render('Learning/Content', [
             'base' => route('learning.index', $offering),
             'title' => $offering->curriculumCourse?->title ?? $offering->external_offering_id,
-            'overview' => route('courses.show', $offering),
+            'overview' => route('learning.index', $offering),
             'staff' => $authoring,
             'preview' => $preview,
             'canTeach' => $staff,
@@ -75,7 +75,7 @@ final class ContentController
     {
         $outline->reorder($offering, $request->user(), $request->validated('activities'));
 
-        return to_route('courses.show', $offering);
+        return to_route('learning.index', $offering);
     }
 
     public function complete(

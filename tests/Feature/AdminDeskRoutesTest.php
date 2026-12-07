@@ -156,7 +156,7 @@ class AdminDeskRoutesTest extends TestCase
     {
         $this->academicUser('institutional_admin');
 
-        $this->get('/courses')->assertInertia(fn (AssertableInertia $page) => $page
+        $this->get('/dashboard')->assertInertia(fn (AssertableInertia $page) => $page
             ->where('academicLinks', fn ($links): bool => $links->firstWhere('label', 'Curriculum catalogue')['href'] === '/admin/curriculum'
             && $links->firstWhere('label', 'Reports and analytics')['href'] === '/admin/reports'
             && $links->firstWhere('href', '/admin/academic-core') === null

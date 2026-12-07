@@ -46,14 +46,11 @@ class OfferingDeliveryTest extends TestCase
             'position' => 3,
             'opens_at' => now()->addWeek(),
         ]);
-        $url = "/courses/$course->id";
+        $url = "/student/courses/$course->id";
+        $desk = "/courses/$course->id/learning";
         $path = "/academics/delivery/$course->id";
-        $this->actingAs($student)
-            ->get($url)
-            ->assertInertia(
-                fn (AssertableInertia $p) => $p->where('course.status', 'draft')->has('modules', 0),
-            );
-        $this->get("/courses/$sibling->id")->assertNotFound();
+        $this->actingAs($student)->get($url)->assertNotFound();
+        $this->actingAs($student)->get("/student/courses/$sibling->id")->assertNotFound();
         $this->post("$path/publish")->assertForbidden();
         $this->actingAs($manager->fresh())->withSession(['security.mfa_user' => $manager->id]);
         $this->post("$path/publish")->assertSessionHasErrors('status');
@@ -80,23 +77,14 @@ class OfferingDeliveryTest extends TestCase
                 ->withSession(['security.mfa_user' => $manager->id])
                 ->post("$path/$action")
                 ->assertSessionHasNoErrors();
-            $this->actingAs($student)
-                ->get($url)
-                ->assertInertia(
-                    fn (AssertableInertia $p) => $p
-                        ->where('course.status', $state)
-                        ->has('modules', $state === 'published' ? 1 : 0),
-                );
+            $learner = $this->actingAs($student)->get($url);
+            $state === 'published' ? $learner->assertInertia(fn (AssertableInertia $p) => $p->has('lessons', 1))
+                : $learner->assertNotFound();
             $this->actingAs($teacher->fresh())
                 ->withSession(['security.mfa_user' => $teacher->id])
-                ->get($url)
-                ->assertInertia(
-                    fn (AssertableInertia $p) => $p
-                        ->where('teaching', true)
-                        ->where('course.status', $state)
-                        ->has('modules', 3),
-                );
-            $this->get("/courses/$sibling->id")->assertNotFound();
+                ->get($desk)
+                ->assertInertia(fn (AssertableInertia $p) => $p->where('staff', true)->has('lessons', 3));
+            $this->actingAs($student)->get("/student/courses/$sibling->id")->assertNotFound();
         }
 
         $registration->forceFill(['status' => 'withdrawn'])->save();

@@ -42,7 +42,7 @@ export function ClassReportView({ report }: { report: ClassReport }) {
             <section className="course-panel course-pad">
                 <h2 className="text-xl font-semibold tracking-tight">My teaching activity this month</h2>
                 <TeachingFigures row={report.activity ?? { registers: 0, uploads: 0, marks: 0 }} />
-                <Link className="font-medium text-primary underline underline-offset-4" href={`/courses/${report.class.id}`}>
+                <Link className="font-medium text-primary underline underline-offset-4" href={`/lecturer/courses/${report.class.id}`}>
                     Open course workspace
                 </Link>
             </section>

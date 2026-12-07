@@ -28,7 +28,7 @@ final class LibraryController
                 'href' => route('integrations.launch', [$offering, $key]),
             ])->values(),
             'course' => $offering->external_offering_id,
-            'back' => route('courses.show', $offering),
+            'back' => route('learning.index', $offering),
             'links' => $links,
         ]);
     }

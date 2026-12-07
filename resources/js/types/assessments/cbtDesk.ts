@@ -1,4 +1,4 @@
-import type { BankQuestion, QuestionFormValues } from '@/components/assessments/contracts';
+import type { QuestionFormValues } from '@/components/assessments/contracts';
 import type { ReferenceOption } from '@/components/forms/referenceOptions';
 import type { LogEntry } from './cbt';
 
@@ -62,20 +62,37 @@ export interface CbtDeskData {
     };
     defaults: {
         durationSeconds: number;
-        maxAttempts: number;
+        /**
+         * The suggested window. The drawer shows it on the reader's own clock and posts an ISO instant,
+         * so the server has to send one; a wall time without an offset arrives as local time.
+         */
         opensAt: string;
         closesAt: string;
     };
     routes: {
         page: string;
         courses: string;
+        /** GET ?q= — the offerings this lecturer delivers, as the `{options}` envelope. */
+        offerings: string;
+        /** GET ?q=&offering= — the examination items of one offering that have no sitting yet. */
         items: string;
+        /** GET ?q=&offering= — the banks of one offering's course, as the `{options}` envelope. */
+        banks: string;
         blueprint: string;
         questions: string;
         examinations: string;
         /** Multipart upload endpoint for a figure attached to a question text. */
         figures: string;
+        /** POST ?from_bank, offering, title? — duplicates a bank's questions into a new bank. */
+        copyBank: string;
+        /** POST ?from_exam, item? — the timing and order a previous sitting was scheduled with. */
+        copyConfig: string;
     };
+}
+
+/** The answer every scoped desk lookup gives. */
+export interface CbtChoices {
+    options: ReferenceOption[];
 }
 
 export interface CbtDeskProps extends CbtDeskData {
@@ -119,15 +136,37 @@ export interface CbtBankDetail {
     questions: CbtBankQuestion[];
 }
 
+/** One bank the item's course holds, and what a draw from it can yield. */
+export interface CbtBlueprintBank {
+    id: string;
+    title: string;
+    items: number;
+    types: string;
+}
+
 export interface CbtBlueprint {
     item: string;
     title: string;
     maximum: string;
-    questions: BankQuestion[];
-    topics: {
-        id: string;
-        topic: string;
-    }[];
+    banks: CbtBlueprintBank[];
+}
+
+/** What the bank copy answers with: the new row of the target course, or null when it is not listed. */
+export interface CbtCopiedBank {
+    bank: CbtBlueprintBank | null;
+}
+
+/**
+ * What the configuration copy answers with. The keys are the controller's wire names: a previous
+ * sitting reports the length of its window rather than its times, so the drawer can keep the Opens
+ * value the lecturer chose.
+ */
+export interface CbtCopiedConfig {
+    item: string;
+    window_seconds: number;
+    duration_seconds: number;
+    shuffle_choices: boolean;
+    shuffle_questions: boolean;
 }
 
 export interface CbtExamDetail {

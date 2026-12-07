@@ -1,28 +1,42 @@
 import { PortalField } from '@/components/forms/PortalForm';
-import { ExamWindowControls } from '@/components/assessments/exams/ExamWindowControls';
-import { FixedQuestionSelections } from '@/components/assessments/questions/FixedQuestionSelections';
-import { RandomTopicSlots, type DrawRow } from '@/components/assessments/questions/RandomTopicSlots';
-import type { CbtBlueprint, CbtDeskData } from '@/types/assessments/cbtDesk';
+import { ExamWindowControls, type SittingSettings } from '@/components/assessments/exams/ExamWindowControls';
+import type { ExamWindowBounds } from '@/components/assessments/exams/localClock';
+import type { ReferenceOption } from '@/components/forms/referenceOptions';
+import type { CbtBlueprint } from '@/types/assessments/cbtDesk';
+import { BankSelection } from './BankSelection';
+import type { ChoiceStatus } from './useCbtChoices';
 
+type Props = {
+    blueprint: CbtBlueprint;
+    errors: Record<string, string>;
+    /** The banks of the chosen course, from the offering-scoped lookup. */
+    choices: ReferenceOption[];
+    status: ChoiceStatus;
+    retry: () => void;
+    onBanks: (chosen: ReferenceOption[]) => void;
+    bounds: ExamWindowBounds;
+    onBounds: (bounds: ExamWindowBounds) => void;
+    settings: SittingSettings;
+    /** A copied sitting's timing and order, so the seeded fields restart on those values. */
+    revision: number;
+};
+
+/**
+ * What a lecturer sets on an examination item: its name, the banks it draws from, when it runs, how
+ * long a candidate has and which orders are shuffled. The attempt is a single sitting and is not asked.
+ */
 export function ExaminationFields({
     blueprint,
-    defaults,
-    points,
-    setPoints,
-    draws,
-    setDraws,
-    total,
     errors,
-}: {
-    blueprint: CbtBlueprint;
-    defaults: CbtDeskData['defaults'];
-    points: Record<string, string>;
-    setPoints: React.Dispatch<React.SetStateAction<Record<string, string>>>;
-    draws: DrawRow[];
-    setDraws: (values: DrawRow[]) => void;
-    total: string | null;
-    errors: Record<string, string>;
-}) {
+    choices,
+    status,
+    retry,
+    onBanks,
+    bounds,
+    onBounds,
+    settings,
+    revision,
+}: Props) {
     return (
         <>
             <PortalField
@@ -33,26 +47,24 @@ export function ExaminationFields({
                 defaultValue={blueprint.title}
                 error={errors.title}
             />
-            <ExamWindowControls
-                errors={errors}
-                defaults={{
-                    opens: defaults.opensAt,
-                    closes: defaults.closesAt,
-                    durationSeconds: defaults.durationSeconds,
-                    maxAttempts: defaults.maxAttempts,
-                }}
-            />
-            <FixedQuestionSelections
-                questions={blueprint.questions}
-                points={points}
-                setPoints={setPoints}
-            />
-            <RandomTopicSlots topics={blueprint.topics} draws={draws} setDraws={setDraws} />
-            <p role="status" aria-atomic="true">
-                {total === null
-                    ? 'Enter points greater than zero and at most 1000000, with up to 8 decimal places.'
-                    : `Selected total: ${total} / ${blueprint.maximum} points`}
+            <p role="status" className="text-sm text-ink-500">
+                The item is worth {blueprint.maximum} marks. The drawn paper has to reach that total.
             </p>
+            <BankSelection
+                choices={choices}
+                status={status}
+                blueprint={blueprint.banks ?? []}
+                error={errors.banks ?? errors['banks.0']}
+                onChange={onBanks}
+                retry={retry}
+            />
+            <ExamWindowControls
+                key={revision}
+                errors={errors}
+                bounds={bounds}
+                onBounds={onBounds}
+                settings={settings}
+            />
         </>
     );
 }

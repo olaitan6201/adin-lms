@@ -1,47 +1,81 @@
-import { useState } from 'react';
-import { PortalField } from '@/components/forms/PortalForm';
+import { useId } from 'react';
+import { Field, FieldError, FieldLabel } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
+import { postedInstant, type ExamWindowBounds } from './localClock';
 
-export function ExamWindow({
-    errors = {},
-    defaults,
-}: {
-    errors?: Record<string, string>;
-    defaults?: { opens: string; closes: string };
-}) {
-    const [opens, setOpens] = useState(defaults?.opens ?? '');
-    const [closes, setCloses] = useState(defaults?.closes ?? '');
-    const formatter = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'long' });
-    const preview = (value: string) => formatter.format(new Date(`${value}Z`));
+type MomentProps = {
+    id: string;
+    label: string;
+    value: string;
+    error?: string;
+    change: (value: string) => void;
+};
+
+function Moment({ id, label, value, error, change }: MomentProps) {
     return (
-        <fieldset className="grid min-w-0 gap-3">
-            <legend className="font-semibold">Examination window</legend>
-            <p>Enter both times in UTC (UTC+00:00).</p>
-            <PortalField
-                label="Opens (UTC)"
+        <Field data-invalid={error ? true : undefined}>
+            <FieldLabel htmlFor={id} data-required="true">
+                {label}
+            </FieldLabel>
+            <Input
+                id={id}
                 type="datetime-local"
+                value={value}
                 required
-                value={opens}
-                onChange={(event) => setOpens(event.target.value)}
-                error={errors.opens_at}
+                aria-invalid={error ? true : undefined}
+                aria-describedby={error ? `${id}-error` : undefined}
+                onChange={(event) => change(event.target.value)}
             />
-            <input type="hidden" name="opens_at" value={opens ? `${opens}Z` : ''} />
-            <PortalField
-                label="Closes (UTC)"
-                type="datetime-local"
-                required
-                value={closes}
-                onChange={(event) => setCloses(event.target.value)}
-                error={errors.closes_at}
-            />
-            <input type="hidden" name="closes_at" value={closes ? `${closes}Z` : ''} />
-            <p role="status">
-                {opens &&
-                closes &&
-                Number.isFinite(Date.parse(`${opens}Z`)) &&
-                Number.isFinite(Date.parse(`${closes}Z`))
-                    ? `On this device (${formatter.resolvedOptions().timeZone}): ${preview(opens)} – ${preview(closes)}.`
-                    : 'Enter both times to preview the window in your device time zone.'}
-            </p>
+            <FieldError id={`${id}-error`} role={undefined}>
+                {error}
+            </FieldError>
+        </Field>
+    );
+}
+
+type Props = {
+    errors?: Record<string, string>;
+    /** The draft's window, owned by the drawer so a copied sitting can rewrite it. */
+    bounds: ExamWindowBounds;
+    onBounds: (bounds: ExamWindowBounds) => void;
+};
+
+/**
+ * The window a sitting is open, shown on the reader's own clock. The visible fields carry wall times and
+ * the hidden fields post ISO instants, which the server converts to its own zone when it saves.
+ */
+export function ExamWindow({ errors = {}, bounds, onBounds }: Props) {
+    const id = useId();
+
+    function openAt(value: string) {
+        onBounds({ opens: value, closes: bounds.closes });
+    }
+
+    function closeAt(value: string) {
+        onBounds({ opens: bounds.opens, closes: value });
+    }
+
+    return (
+        <fieldset className="grid min-w-0 gap-3 rounded-lg border p-4">
+            <legend className="px-1 text-base font-semibold">Examination window</legend>
+            <div className="grid gap-3 md:grid-cols-2">
+                <Moment
+                    id={`${id}-opens`}
+                    label="Opens"
+                    value={bounds.opens}
+                    error={errors.opens_at}
+                    change={openAt}
+                />
+                <Moment
+                    id={`${id}-closes`}
+                    label="Closes"
+                    value={bounds.closes}
+                    error={errors.closes_at}
+                    change={closeAt}
+                />
+            </div>
+            <input type="hidden" name="opens_at" value={postedInstant(bounds.opens)} />
+            <input type="hidden" name="closes_at" value={postedInstant(bounds.closes)} />
         </fieldset>
     );
 }

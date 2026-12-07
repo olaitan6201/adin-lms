@@ -118,6 +118,8 @@ export function CbtDesk({
                 <ScheduleDrawer
                     routes={routes}
                     defaults={defaults}
+                    banks={banks}
+                    exams={exams}
                     close={() => setScheduling(false)}
                 />
             )}

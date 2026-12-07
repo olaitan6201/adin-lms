@@ -32,13 +32,11 @@ function submittedNames(html) {
 const positionalKey = /key=\{(?:index|i|criterionIndex|levelIndex|`\$\{index[^`]*\}`|`[a-z-]+\$\{index\}`)\}/;
 const rowLists = [
     'components/assessments/grading/PolicyBoundaries',
-    'components/assessments/questions/RandomTopicSlots',
     'components/assessments/assignments/RubricEditor',
     'components/learning/TeachingProposalForm',
 ];
 const positionalNames = {
     'components/assessments/grading/PolicyBoundaries': 'boundaries[${index}][minimum]',
-    'components/assessments/questions/RandomTopicSlots': 'draws[${i}][bank_id]',
     'components/assessments/assignments/RubricEditor': 'criteria[${criterionIndex}][title]',
     'components/learning/TeachingProposalForm': 'weeks[${i}][title]',
 };
@@ -72,29 +70,6 @@ test('policy rows keep positional input names while identity follows the row', a
     ]);
     assert.match(html, /value="70"/);
     assert.match(html, /value="0"/);
-    assert.doesNotMatch(html, /clientKey/);
-});
-
-test('random draw rows keep positional names and follow their own points value', async () => {
-    const html = await renderComponent(
-        'components/assessments/questions/RandomTopicSlots',
-        'RandomTopicSlots',
-        {
-            topics: [{ id: 'bank-1', topic: 'Algebra' }],
-            draws: [
-                { clientKey: 'd-high', points: '4' },
-                { clientKey: 'd-low', points: '1' },
-            ],
-            setDraws: () => {},
-        },
-    );
-    assert.deepEqual(submittedNames(html), [
-        'draws[0][bank_id]',
-        'draws[0][points]',
-        'draws[1][bank_id]',
-        'draws[1][points]',
-    ]);
-    assert.match(html, /value="4"[\s\S]*value="1"/);
     assert.doesNotMatch(html, /clientKey/);
 });
 

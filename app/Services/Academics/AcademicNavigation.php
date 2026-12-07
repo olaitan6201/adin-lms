@@ -68,6 +68,11 @@ class AcademicNavigation
         return array_values(
             array_filter([
                 $this->link('Dashboard', 'lecturer.overview', $isLecturer),
+                $this->link('Dashboard', 'student.overview', $student),
+                $this->link('My courses', 'student.courses', $student),
+                $this->link('Assignments', 'student.assignments', $student),
+                $this->link('Exam hall', 'student.exams', $student),
+                $this->link('Results', 'student.results', $student),
                 $this->link('My courses', 'lecturer.courses', $isLecturer),
                 $this->adminNavigation->pickerLink(
                     'Live classroom',

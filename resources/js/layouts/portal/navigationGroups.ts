@@ -2,75 +2,30 @@ import {
     Bell,
     BookOpen,
     Building2,
-    CalendarCheck,
     CalendarDays,
     ChartNoAxesCombined,
-    ClipboardList,
     Download,
-    FileText,
     Home,
     Layers,
     LayoutDashboard,
     LogIn,
     Mail,
-    MessageSquare,
     Search,
-    Settings,
     ShieldCheck,
-    Timer,
     UserRound,
-    Video,
     type LucideIcon,
 } from 'lucide-react';
 
 import type { LinkPicker } from '@/types/navigation/shell';
+import { deskLinks, isDeskLink } from './adminDeskLinks';
 import { lecturerNavigationGroups } from './lecturerNavigation';
+import { studentNavigationGroups } from './studentNavigation';
 
 export type Destination = {
     label: string;
     href: string;
     picker?: LinkPicker;
 };
-
-const deskSections: Record<string, string> = {
-    '/admin/academic-core': 'Academic',
-    '/admin/curriculum': 'Academic',
-    '/admin/delivery': 'Academic',
-    '/admin/content': 'Content',
-    '/admin/classroom': 'Content',
-    '/admin/assignments': 'Assessment',
-    '/admin/cbt': 'Assessment',
-    '/admin/gradebook': 'Assessment',
-    '/admin/grade-boundaries': 'Assessment',
-    '/admin/attendance': 'Assessment',
-    '/admin/communication': 'Engagement',
-    '/admin/calendar': 'Engagement',
-    '/admin/reports': 'Engagement',
-    '/operations': 'System',
-};
-
-const deskIcons: Record<string, LucideIcon> = {
-    '/admin/academic-core': Layers,
-    '/admin/curriculum': Layers,
-    '/admin/delivery': BookOpen,
-    '/admin/content': FileText,
-    '/admin/classroom': Video,
-    '/admin/assignments': ClipboardList,
-    '/admin/cbt': Timer,
-    '/admin/gradebook': ChartNoAxesCombined,
-    '/admin/grade-boundaries': ChartNoAxesCombined,
-    '/admin/attendance': CalendarCheck,
-    '/admin/communication': MessageSquare,
-    '/admin/calendar': CalendarDays,
-    '/admin/reports': ChartNoAxesCombined,
-    '/operations': Settings,
-};
-
-function deskLinks(links: Destination[], section: string) {
-    return links
-        .filter(link => deskSections[link.href] === section)
-        .map(link => ({ ...link, Icon: deskIcons[link.href] }));
-}
 
 export type NavigationGroup = {
     label: string;
@@ -86,12 +41,18 @@ export function navigationGroups(
     const supplied = (path: string) => academicLinks.find(link => link.href === path)?.href;
     const registrarHome = supplied('/admin/placements');
     const lecturerHome = supplied('/lecturer/overview');
+    const studentHome = supplied('/student/overview');
     const overviewHome = lecturerHome ?? home;
-    const academic = academicLinks.filter(link => !(link.href in deskSections));
+    const academic = academicLinks.filter(link => !isDeskLink(link.href));
     const grouped = new Set([
         '/calendar',
         '/student/check-in',
         '/student/downloads',
+        '/student/overview',
+        '/student/courses',
+        '/student/assignments',
+        '/student/exams',
+        '/student/results',
         '/admin/qa',
         '/admin/settings/notifications',
         '/community/notification-settings',
@@ -112,6 +73,21 @@ export function navigationGroups(
             academicLinks.find(link => link.href === '/lecturer/gradebook'),
             supplied('/calendar'),
             routes.reports,
+            supplied('/community/notification-settings'),
+        );
+    }
+
+    if (signedIn && studentHome) {
+        return studentNavigationGroups(
+            studentHome,
+            supplied('/student/courses'),
+            supplied('/student/check-in'),
+            supplied('/student/downloads'),
+            supplied('/student/assignments'),
+            supplied('/student/exams'),
+            supplied('/student/results'),
+            routes.inbox,
+            supplied('/calendar'),
             supplied('/community/notification-settings'),
         );
     }

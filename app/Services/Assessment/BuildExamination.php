@@ -6,10 +6,9 @@ use App\Models\AssessmentItem;
 use App\Models\Examination;
 use Brick\Math\BigDecimal;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
 
 /**
- * Opens a sitting on an unconfigured examination item and composes its paper from the chosen banks.
+ * Opens a sitting on an unconfigured examination item and files the paper its author built.
  *
  * A sitting is attempted once. The `max_attempts` column stays because every attempt check already reads
  * it, but the desk no longer asks the lecturer for a number: one sitting, one paper, and an accommodation
@@ -20,10 +19,10 @@ class BuildExamination
     /** A sitting is attempted once: an approved accommodation is the only way a candidate goes again. */
     private const ATTEMPTS = 1;
 
-    public function __construct(private BankDrawSlots $slots) {}
+    public function __construct(private ChosenPaper $paper) {}
 
     /**
-     * @param  array{opens_at: mixed, closes_at: mixed, duration_seconds: mixed, shuffle?: mixed, shuffle_questions?: mixed, banks?: mixed}  $data
+     * @param  array{opens_at: mixed, closes_at: mixed, duration_seconds: mixed, shuffle?: mixed, shuffle_questions?: mixed, banks?: mixed, obtainable: mixed, paper?: mixed}  $data
      */
     public function run(AssessmentItem $item, array $data): void
     {
@@ -31,12 +30,27 @@ class BuildExamination
             AssessmentItem::lockForUpdate()->findOrFail($item->id);
             abort_if(Examination::where('item_id', $item->id)->exists(), 409);
             $exam = Examination::forceCreate($this->sitting($item, $data));
-            $maximum = BigDecimal::of((string) $item->maximum_score);
-            $marks = $this->slots->compose($exam, (string) $item->courseId(), array_values((array) ($data['banks'] ?? [])), $maximum);
-            if (! $marks->isEqualTo($maximum)) {
-                throw ValidationException::withMessages(['banks' => 'The drawn paper must add up to the item maximum.']);
-            }
+            $this->paper->compose(
+                $exam,
+                (string) $item->courseId(),
+                array_values((array) ($data['banks'] ?? [])),
+                $this->rows($data),
+                BigDecimal::of((string) $data['obtainable']),
+            );
         }, 3);
+    }
+
+    /**
+     * The chosen questions in the order the desk listed them, each with the mark its author set.
+     *
+     * @return list<array{question: string, points: string}>
+     */
+    private function rows(array $data): array
+    {
+        return array_values(array_map(
+            fn (array $row): array => ['question' => (string) $row['question'], 'points' => (string) $row['points']],
+            (array) ($data['paper'] ?? []),
+        ));
     }
 
     /**

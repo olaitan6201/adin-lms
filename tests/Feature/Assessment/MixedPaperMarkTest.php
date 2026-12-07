@@ -8,18 +8,20 @@ use App\Models\AttemptQuestion;
 use App\Models\Examination;
 use App\Models\ExaminationAttempt;
 use App\Models\ExamSlot;
+use App\Models\Question;
 use App\Models\QuestionBank;
 use Brick\Math\BigDecimal;
 use Inertia\Testing\AssertableInertia as Page;
 
 /**
- * The objective mark comes from the share the bank slots were composed with, the two prose marks from the
- * marker. One score revision carries all three, and a correction is versioned over it rather than rewritten.
+ * The objective mark comes from the mark the author set on the paper, the two prose marks from the marker.
+ * One score revision carries all three, and a correction is versioned over it rather than rewritten.
  */
 class MixedPaperMarkTest extends AssessmentCase
 {
     /**
-     * The paper's banks in slot order: one fill-the-gap question, then the two a marker grades by hand.
+     * The paper's banks in slot order: one fill-the-gap question, then the two a marker grades by hand. Each
+     * bank holds that single question, so the paper is the three of them at five marks apiece.
      *
      * @var array<string, array<string, mixed>>
      */
@@ -29,19 +31,28 @@ class MixedPaperMarkTest extends AssessmentCase
         'Lab' => ['kind' => 'programming', 'prompt' => 'Write a loop'],
     ];
 
-    public function test_two_subjective_awards_and_the_drawn_objective_share_are_versioned_together(): void
+    public function test_two_subjective_awards_and_the_named_objective_mark_are_versioned_together(): void
     {
-        // Three banks holding one question each: the fifteen-mark item pays every slot five whole marks.
         $this->makeBook([['title' => 'exam', 'kind' => 'exam', 'maximum' => '15']]);
         $this->authorTheBankedQuestions();
         $item = AssessmentItem::sole();
+        $paper = [];
+
+        foreach (array_keys(self::BANKS) as $topic) {
+            $paper[] = ['question' => $this->questionId($topic), 'points' => '5'];
+        }
 
         $this->as($this->marker)->post('/lecturer/cbt/examinations', [
             'item' => $item->id,
             'title' => $item->title,
-            'opens_at' => now()->subHour(), 'closes_at' => now()->addHour(),
-            'duration_seconds' => 600, 'shuffle_choices' => false, 'shuffle_questions' => false,
+            'opens_at' => now()->subHour(),
+            'closes_at' => now()->addHour(),
+            'duration_seconds' => 600,
+            'shuffle_choices' => false,
+            'shuffle_questions' => false,
             'banks' => array_map($this->bankId(...), array_keys(self::BANKS)),
+            'obtainable' => '15',
+            'paper' => $paper,
         ])->assertSessionHasNoErrors();
         $this->assertSame([5, 5, 5], $this->slotMarks(Examination::sole()));
 
@@ -76,7 +87,7 @@ class MixedPaperMarkTest extends AssessmentCase
         $this->assertNotNull(AssessmentScore::where('revision', 2)->sole()->released_at);
     }
 
-    /** The three banks of the paper, each holding the one question its slot draws. */
+    /** The three banks of the paper, each holding the one question it carries. */
     private function authorTheBankedQuestions(): void
     {
         foreach (self::BANKS as $topic => $question) {
@@ -90,6 +101,11 @@ class MixedPaperMarkTest extends AssessmentCase
     private function bankId(string $topic): string
     {
         return (string) QuestionBank::where('topic', $topic)->sole()->id;
+    }
+
+    private function questionId(string $topic): string
+    {
+        return (string) Question::whereHas('bank', fn ($bank) => $bank->where('topic', $topic))->sole()->id;
     }
 
     /** What the composed blueprint pays each slot, in paper order. */

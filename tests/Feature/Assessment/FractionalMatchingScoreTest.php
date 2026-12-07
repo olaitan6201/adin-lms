@@ -8,15 +8,15 @@ use App\Models\AttemptQuestion;
 use App\Models\Examination;
 use App\Models\ExaminationAttempt;
 use App\Models\ExamSlot;
-use App\Models\QuestionBank;
+use App\Models\Question;
 use Brick\Math\BigDecimal;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\BuildsCbtDesk;
 
 /**
- * A paper whose questions are not worth whole marks. Nobody types a slot weight any more: the bank draw
- * shares the item maximum out in hundredths, and those fractions survive objective scoring, the wait for a
- * subjective script and the marker's review.
+ * A paper whose questions are not worth whole marks. The author shares the total out themselves, to the
+ * hundredth, and those fractions survive objective scoring, the wait for a subjective script and the
+ * marker's review.
  */
 final class FractionalMatchingScoreTest extends AssessmentCase
 {
@@ -54,12 +54,17 @@ final class FractionalMatchingScoreTest extends AssessmentCase
             'duration_seconds' => 600,
             'shuffle_choices' => false,
             'shuffle_questions' => false,
-            'banks' => [$numerals, $notation],
+            'banks' => [$numerals->bank_id, $notation->bank_id],
+            'obtainable' => '2.5',
+            'paper' => [
+                ['question' => $numerals->id, 'points' => '1.25'],
+                ['question' => $notation->id, 'points' => '1.25'],
+            ],
         ])->assertSessionHasNoErrors();
 
         $exam = Examination::sole();
         $drawn = ExamSlot::where('exam_id', $exam->id)->orderBy('position')->get();
-        $this->assertSame([$numerals, $notation], $drawn->pluck('draw_from_bank_id')->all());
+        $this->assertSame([$numerals->id, $notation->id], $drawn->pluck('question_id')->all());
         foreach ($drawn as $slot) {
             $this->assertTrue(BigDecimal::of((string) $slot->points)->isEqualTo('1.25'));
         }
@@ -83,7 +88,7 @@ final class FractionalMatchingScoreTest extends AssessmentCase
         $this->assertTrue(BigDecimal::of((string) AssessmentScore::sole()->points)->isEqualTo($total));
     }
 
-    /** The examination item the draw has to pay out in quarters: a maximum of 2.5 over two slots. */
+    /** The examination item the paper has to pay out in quarters: 2.5 over two slots. */
     private function quarterPointItem(): AssessmentItem
     {
         $this->makeBook([['title' => 'exam', 'kind' => 'exam', 'maximum' => '2.5']]);
@@ -93,18 +98,18 @@ final class FractionalMatchingScoreTest extends AssessmentCase
     }
 
     /**
-     * File one question in a bank of its own. A bank that holds a single question makes the draw give the
-     * paper exactly one slot for it, which is how a fraction of the item maximum reaches a question.
+     * File one question in a bank of its own, so the paper carries a single question at a fraction of the
+     * item maximum.
      *
      * @param  array<string, mixed>  $question
      */
-    private function fileIntoBank(string $topic, array $question): string
+    private function fileIntoBank(string $topic, array $question): Question
     {
         $this->as($this->marker)->post('/lecturer/cbt/questions', [
             'course' => $this->offering->curriculumCourse->course_id,
             'topic' => $topic,
         ] + $question)->assertSessionHasNoErrors();
 
-        return (string) QuestionBank::where('topic', $topic)->sole()->id;
+        return Question::whereHas('bank', fn ($bank) => $bank->where('topic', $topic))->sole();
     }
 }

@@ -17,8 +17,8 @@ class QuestionBankBrowser
     ) {}
 
     /**
-     * The latest revision of every question this reader may open on a course. A bank a scheduled sitting
-     * draws on is marked frozen, because editing it would rewrite the paper that sitting already issued.
+     * The latest revision of every question this reader may open on a course. A bank whose questions a
+     * scheduled paper carries is marked frozen, because editing it would rewrite the paper that sitting already issued.
      */
     public function latest(User $reader, string $course): Collection
     {

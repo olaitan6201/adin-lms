@@ -11,6 +11,9 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Schedules a sitting on an unconfigured examination item and records who did it.
+ *
+ * The total the lecturer set as obtainable becomes the item's maximum, which is what every reader of the
+ * gradebook divides by: marks scored over marks obtainable, times the weight the item carries.
  */
 final class ScheduleExamination
 {
@@ -20,7 +23,10 @@ final class ScheduleExamination
     {
         return DB::transaction(function () use ($item, $data, $actor): Examination {
             $item = AssessmentItem::lockForUpdate()->findOrFail($item->id);
-            $item->forceFill(['title' => $data['title']])->save();
+            $item->forceFill([
+                'title' => $data['title'],
+                'maximum_score' => (string) $data['obtainable'],
+            ])->save();
             $this->build->run($item, $data);
             $exam = Examination::where('item_id', $item->id)->firstOrFail();
             AuditLog::forceCreate([
@@ -31,6 +37,8 @@ final class ScheduleExamination
                 'details' => [
                     'item' => $item->id,
                     'title' => $item->title,
+                    'obtainable' => (string) $item->maximum_score,
+                    'questions' => $exam->slots()->count(),
                     'opens_at' => $exam->opens_at->toIso8601String(),
                     'closes_at' => $exam->closes_at->toIso8601String(),
                 ],

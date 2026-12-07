@@ -8,19 +8,18 @@ use App\Models\AttemptQuestion;
 use App\Models\ExaminationAttempt;
 use App\Models\ExaminationResponse;
 use App\Models\ExamSlot;
-use App\Models\QuestionBank;
 use App\Models\QuestionVersion;
 use Brick\Math\BigDecimal;
 use Illuminate\Support\Collection;
 
 /**
- * Draws a sitting's paper and marks it.
+ * Builds a sitting's paper from the questions its author filed and marks it.
  *
- * The blueprint is the bank list the sitting was scheduled against, so opening an attempt picks a fresh
- * question from each bank, at its newest revision, and keeps the paper by writing the picked revision id
- * onto `attempt_questions.version_id`. That record is what a result is reproduced against: a later read
- * renders the stored paper instead of drawing again, and a bank edited afterwards cannot reach a sitting
- * that already answered from it.
+ * The blueprint is the question list the lecturer scheduled, so opening an attempt takes each question at
+ * its newest revision and keeps the paper by writing the picked revision id onto
+ * `attempt_questions.version_id`. That record is what a result is reproduced against: a later read renders
+ * the stored paper instead of taking a revision again, and a question revised afterwards cannot reach a
+ * sitting that already met it.
  */
 class ExamPaper
 {
@@ -32,9 +31,9 @@ class ExamPaper
     public function generate(ExaminationAttempt $attempt): void
     {
         $exam = $attempt->exam;
-        $slots = ExamSlot::with('drawFromBank')->where('exam_id', $exam->id)->orderBy('position')->get();
+        $slots = ExamSlot::where('exam_id', $exam->id)->orderBy('position')->get();
         abort_if($slots->isEmpty(), 422, 'No paper available.');
-        $paper = $this->draw($slots, (string) $exam->item->courseId());
+        $paper = $this->named($slots);
         if ($exam->shuffle_questions) {
             shuffle($paper);
         }
@@ -77,19 +76,18 @@ class ExamPaper
     }
 
     /**
-     * One unrepeated newest revision per slot, with the marks the blueprint carries for that slot.
+     * The newest revision of each question the paper carries, with the marks its author set for it.
      *
      * @param  Collection<int, ExamSlot>  $slots
      * @return list<array{version: QuestionVersion, points: string}>
      */
-    private function draw(Collection $slots, string $course): array
+    private function named(Collection $slots): array
     {
-        $used = [];
+        $versions = $this->newestRevisions($slots->pluck('question_id')->map(fn ($id): string => (string) $id)->all());
         $paper = [];
         foreach ($slots as $slot) {
-            $version = $this->newestOf($slot, $course, $used);
-            abort_unless($version !== null, 422, 'Question pool exhausted.');
-            $used[] = $version->question_id;
+            $version = $versions->get((string) $slot->question_id);
+            abort_if($version === null, 422, 'A question on this paper is no longer filed.');
             $paper[] = ['version' => $version, 'points' => (string) $slot->points];
         }
 
@@ -97,21 +95,21 @@ class ExamPaper
     }
 
     /**
-     * @param  list<string>  $used  Questions this paper already carries, so one question is never asked twice.
+     * One revision per question on the paper, in a single read: a sitting asks a question once, so the
+     * newest wording is the one its candidates meet.
+     *
+     * @param  list<string>  $questionIds
+     * @return Collection<string, QuestionVersion>
      */
-    private function newestOf(ExamSlot $slot, string $course, array $used): ?QuestionVersion
+    private function newestRevisions(array $questionIds): Collection
     {
-        $bank = QuestionBank::where('course_id', $course)->find((string) $slot->draw_from_bank_id);
-        if ($bank === null) {
-            return null;
-        }
-
-        return QuestionVersion::whereHas('question', fn ($query) => $query->where('bank_id', $bank->id)->whereNotIn('question_id', $used))
+        return QuestionVersion::query()
+            ->whereIn('question_id', $questionIds)
             ->where('revision', fn ($query) => $query->from('question_versions as v')
                 ->selectRaw('max(v.revision)')
                 ->whereColumn('v.question_id', 'question_versions.question_id'))
-            ->inRandomOrder()
-            ->first();
+            ->get()
+            ->keyBy(fn (QuestionVersion $version): string => (string) $version->question_id);
     }
 
     /**

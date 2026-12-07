@@ -81,7 +81,7 @@ class AttemptRaceTest extends TestCase
             ExamSlot::forceCreate([
                 'exam_id' => $exam->id,
                 'position' => 1,
-                'draw_from_bank_id' => $bank->id,
+                'question_id' => $question->id,
                 'points' => 10,
             ]);
             DB::purge('race');

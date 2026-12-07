@@ -7,12 +7,12 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * A question bank stops being writable the moment an examination sitting is built on it.
+ * A question bank stops being writable the moment an examination sitting carries one of its questions.
  *
- * The sitting must reproduce the exact paper it drew, so a bank that answers for one is closed: nothing
- * added, no revision filed, nothing removed. The association is a single edge — every `exam_slots` row
- * names the bank its question is drawn from. That column is the whole predicate, so the freeze is derived
- * here rather than stored; it cannot drift from the sittings it describes.
+ * The sitting must reproduce the exact paper it was built from, so a bank whose question is on one is
+ * closed: nothing added, no revision filed, nothing removed. The association is a single edge — a paper
+ * names its questions, and a question names its bank. That join is the whole predicate, so the freeze is
+ * derived here rather than stored; it cannot drift from the sittings it describes.
  *
  * Attaching a bank to another sitting stays allowed: that reads the bank, it does not change it. Both sides
  * take the bank's row lock first, so the count and the write decide against one committed state.
@@ -20,7 +20,7 @@ use Illuminate\Validation\ValidationException;
 final class ScheduledBanks
 {
     /**
-     * How many scheduled sittings each bank answers for.
+     * How many scheduled sittings carry a question of each bank.
      *
      * @param  list<string>  $bankIds
      * @return array<string, int>
@@ -32,9 +32,10 @@ final class ScheduledBanks
         }
 
         return DB::table('exam_slots')
-            ->whereIn('draw_from_bank_id', $bankIds)
-            ->groupBy('draw_from_bank_id')
-            ->selectRaw('draw_from_bank_id as bank, count(distinct exam_id) as sittings')
+            ->join('questions as question', 'question.id', '=', 'exam_slots.question_id')
+            ->whereIn('question.bank_id', $bankIds)
+            ->groupBy('question.bank_id')
+            ->selectRaw('question.bank_id as bank, count(distinct exam_slots.exam_id) as sittings')
             ->get()
             ->mapWithKeys(fn (object $row): array => [(string) $row->bank => (int) $row->sittings])
             ->all();
@@ -55,7 +56,7 @@ final class ScheduledBanks
 
         throw ValidationException::withMessages([
             $field => sprintf(
-                '"%s" is drawn on by %d scheduled %s, so its questions can no longer be added to, revised or removed.',
+                '"%s" is used by %d scheduled %s, so its questions can no longer be added to, revised or removed.',
                 $bank->topic,
                 $sittings,
                 $sittings === 1 ? 'examination' : 'examinations',

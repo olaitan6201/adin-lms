@@ -172,7 +172,7 @@ class MatchingCreditTest extends AssessmentCase
             ->post('/lecturer/cbt/examinations', $this->bankedSitting($item->id, [$version->question->bank_id], $item->title))
             ->assertSessionHasNoErrors();
         $exam = Examination::sole();
-        $this->assertSame($version->question->bank_id, ExamSlot::where('exam_id', $exam->id)->sole()->draw_from_bank_id);
+        $this->assertSame($version->question_id, ExamSlot::where('exam_id', $exam->id)->sole()->question_id);
         $this->as($this->member->student->user)->post("/examinations/$exam->id/start")->assertRedirect();
         $attempt = ExaminationAttempt::sole();
         $question = AttemptQuestion::sole();

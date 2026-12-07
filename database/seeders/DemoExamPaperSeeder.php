@@ -3,7 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\Examination;
-use App\Services\Assessment\BankDrawSlots;
+use App\Services\Assessment\ChosenPaper;
 use Brick\Math\BigDecimal;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
@@ -11,18 +11,21 @@ use Illuminate\Support\Str;
 use LogicException;
 
 /**
- * The objective bank the prototype mid-term draws on and the blueprint that sitting keeps.
+ * The objective bank the prototype mid-term was written from and the paper that sitting keeps.
  *
- * A sitting has to reproduce the paper it drew, so these rows are what closes a question bank to every
- * authoring door. Seeding them means the desk shows the freeze as soon as the demo campus exists, instead
- * of only after somebody schedules a sitting by hand. The bank and the slots are both read back before
- * they are written, so replaying the demo completes a half-built campus rather than doubling it.
+ * A sitting has to reproduce the paper its questions were chosen for, so these rows are what closes a
+ * question bank to every authoring door. Seeding them means the desk shows the freeze as soon as the demo
+ * campus exists, instead of only after somebody schedules a sitting by hand. The bank and the slots are both
+ * read back before they are written, so replaying the demo completes a half-built campus rather than doubling it.
  */
 final class DemoExamPaperSeeder extends Seeder
 {
     private const BANK = 'Mid-term objective bank';
 
     private const SITTING = 'ACC301 mid-term';
+
+    /** How many questions the demo paper carries. */
+    private const PAPER = 20;
 
     /** @var list<array{kind: string, count: int}> Each authored kind and how many questions the bank keeps of it. */
     private const KINDS = [
@@ -97,9 +100,9 @@ final class DemoExamPaperSeeder extends Seeder
     }
 
     /**
-     * The blueprint a scheduled sitting keeps: every slot draws from the chosen bank and the slots pay the
-     * item maximum out in whole hundredths. Composed through the drawing service rather than hand-written
-     * rows, so the demo paper holds the shape the desk actually produces.
+     * The blueprint a scheduled sitting keeps: the questions the paper carries and the mark each one pays
+     * out of the item maximum. Composed through the paper service rather than hand-written rows, so the demo
+     * paper holds the shape the desk actually produces.
      */
     private function slots(string $exam, string $bank, string $course, string $maximum): void
     {
@@ -107,8 +110,31 @@ final class DemoExamPaperSeeder extends Seeder
             return;
         }
 
-        $sitting = Examination::findOrFail($exam);
-        app(BankDrawSlots::class)->compose($sitting, $course, [$bank], BigDecimal::of($maximum));
+        $chosen = DB::table('questions')->where('bank_id', $bank)->orderBy('id')->limit(self::PAPER)->pluck('id')->all();
+        $hundredths = (int) round((float) $maximum * 100);
+        $chosen = array_slice($chosen, 0, max(1, min(count($chosen), $hundredths)));
+        if ($chosen === []) {
+            return;
+        }
+
+        $rows = array_map(
+            fn (string $question): array => ['question' => $question, 'points' => self::share($hundredths, count($chosen))],
+            $chosen,
+        );
+
+        app(ChosenPaper::class)->compose(
+            Examination::findOrFail($exam),
+            $course,
+            [$bank],
+            $rows,
+            BigDecimal::of($maximum),
+        );
+    }
+
+    /** Each question's mark, in whole hundredths, so the paper never pays out more than the item reaches. */
+    private static function share(int $hundredths, int $count): string
+    {
+        return sprintf('%.2F', intdiv($hundredths, $count) / 100);
     }
 
     /** @param array<string, mixed> $attributes */

@@ -115,7 +115,7 @@ class CbtGapFillCreditTest extends AssessmentCase
         $this->assertSame(1, Examination::count());
         $exam = Examination::sole();
         $slot = ExamSlot::where('exam_id', $exam->id)->sole();
-        $this->assertSame($version->question->bank_id, $slot->draw_from_bank_id);
+        $this->assertSame($version->question_id, $slot->question_id);
         $this->assertTrue(BigDecimal::of((string) $slot->points)->isEqualTo((string) $item->maximum_score));
         $this->as($this->member->student->user)->post("/examinations/{$exam->id}/start")->assertRedirect();
         $attempt = ExaminationAttempt::where('exam_id', $exam->id)->latest('id')->sole();

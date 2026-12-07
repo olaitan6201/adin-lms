@@ -42,13 +42,14 @@ type MeterProps = {
 };
 
 export function Meter({ value, label, showValue, tone }: MeterProps) {
+    const percent = Math.max(0, Math.min(100, value));
     const color = tone === 'sky' ? 'bg-sky-500' : tone === 'amber' ? 'bg-amber-500' : 'bg-brand-500';
     return (
         <div className="space-y-1.5">
             {(label || showValue) && (
                 <div className="flex items-center justify-between gap-3">
                     {label && <span className="text-xs font-medium text-ink-500">{label}</span>}
-                    {showValue && <span className="tnum text-xs font-semibold text-ink-700">{value}%</span>}
+                    {showValue && <span className="tnum text-xs font-semibold text-ink-700">{percent}%</span>}
                 </div>
             )}
             <div
@@ -57,9 +58,9 @@ export function Meter({ value, label, showValue, tone }: MeterProps) {
                 aria-label={label ?? 'Progress'}
                 aria-valuemin={0}
                 aria-valuemax={100}
-                aria-valuenow={value}
+                aria-valuenow={percent}
             >
-                <div className={`prog-fill ${color}`} style={{ width: `${value}%` }} />
+                <div className={`prog-fill ${color}`} style={{ width: `${percent}%` }} />
             </div>
         </div>
     );

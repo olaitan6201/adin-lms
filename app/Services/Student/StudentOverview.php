@@ -51,7 +51,7 @@ final class StudentOverview
             'upcomingSubtitle' => 'Deadlines and sessions in the next two weeks',
             'courses' => $courses['rows'],
             'coursesSubtitle' => $this->coursesSubtitle(count($courses['rows'])),
-            'coursesHref' => $courses['rows'] === [] ? null : route('courses.index', [], false),
+            'coursesHref' => $courses['rows'] === [] ? null : route('student.courses', [], false),
             'pending' => $pending['rows'],
             'pendingCount' => $pending['count'],
             'results' => $this->results->build($courses),

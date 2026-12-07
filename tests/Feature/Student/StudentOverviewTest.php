@@ -52,7 +52,7 @@ final class StudentOverviewTest extends StudentOverviewCase
         $this->assertSame([100, 0], array_column($overview['courses'], 'progress'));
         $this->assertSame([1, 0], array_column($overview['courses'], 'lessonsCompleted'));
         $this->assertSame('2 registered courses this semester', $overview['coursesSubtitle']);
-        $this->assertSame(route('courses.index', [], false), $overview['coursesHref']);
+        $this->assertSame(route('student.courses', [], false), $overview['coursesHref']);
         $this->get($overview['courses'][0]['href'])->assertOk();
 
         $this->assertSame(['code', 'title', 'summary', 'progress', 'href', 'offlineHref', 'figures'], array_keys($overview['study']));

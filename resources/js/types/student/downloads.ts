@@ -12,12 +12,18 @@ export type StudentDownloadFile = {
     course: string;
     filename: string;
     bytes: number;
+    /**
+     * `material_versions.revision`. A saved copy carries the revision it was taken at, so the page can
+     * tell a replaced file from a current one without downloading either. Replacing a file never
+     * changes the bytes already on the device.
+     */
+    revision: number;
     download: string;
 };
 
 /**
- * The two counts behind the KPI tile. Both are read off the authorised rows server-side and are
- * `0` for an empty library, so the page never counts `materials` itself.
+ * The two counts behind the `Available to save` tile. Both are read off the authorised rows
+ * server-side and are `0` for an empty library, so the page never counts `materials` itself.
  */
 export type StudentDownloadsSummary = {
     fileCount: number;
@@ -37,4 +43,22 @@ export type StudentClaimState = 'Available' | 'Where available' | 'Device depend
 export type StudentClaimRow = {
     label: string;
     state: StudentClaimState;
+};
+
+/**
+ * The state of a `Download all available` run. `failures` names each file the device could not keep,
+ * so a partial run is reported instead of swallowed.
+ */
+export type SaveBatch = {
+    done: number;
+    total: number;
+    current: string;
+    failures: string[];
+    finished: boolean;
+};
+
+/** The one file the screen is writing to, or deleting from, the device library right now. */
+export type PendingMaterial = {
+    id: string;
+    action: 'save' | 'remove';
 };

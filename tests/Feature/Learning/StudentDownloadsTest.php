@@ -14,8 +14,12 @@ use Inertia\Testing\AssertableInertia as Page;
 
 class StudentDownloadsTest extends LearningTestCase
 {
-    /** The frozen row contract the downloads table is built against. */
-    private const ROW = ['id', 'title', 'courseCode', 'course', 'filename', 'bytes', 'download'];
+    /**
+     * The frozen row contract the downloads table is built against. `revision` is what the device
+     * library stamps on a saved copy and `materialId` is the stable file behind a replaced version, so
+     * the browser can tell its copy of an older revision from the file the course now offers.
+     */
+    private const ROW = ['id', 'materialId', 'title', 'courseCode', 'course', 'filename', 'bytes', 'revision', 'download'];
 
     /** The two counts behind the "Available to save" tile. */
     private const SUMMARY = ['fileCount', 'courseCount'];
@@ -54,6 +58,7 @@ class StudentDownloadsTest extends LearningTestCase
         $this->actingAs($this->learner)->get('/student/downloads')->assertInertia(fn (Page $p) => $p
             ->component('Student/Downloads')->has('materials', 1)
             ->where('materials.0.download', $url)->where('materials.0.filename', 'lab.py')
+            ->where('materials.0.materialId', $version->material_id)->where('materials.0.revision', 1)
             ->where('materials.0.courseCode', 'DEMO-CSC101')
             ->where('materials.0.course', 'DEMO-CSC101 · Introduction to Computing')
             ->has('summary', fn (Page $s) => $s->hasAll(...self::SUMMARY))

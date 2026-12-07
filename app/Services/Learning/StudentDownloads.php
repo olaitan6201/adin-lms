@@ -39,11 +39,17 @@ final class StudentDownloads
 
                 return [
                     'id' => $version->id,
+                    // The material behind this version. A replacement gets a new version id, so this is
+                    // what lets a saved copy be recognised as an older revision of the same file.
+                    'materialId' => (string) $version->material_id,
                     'title' => $version->material->title,
                     'courseCode' => $courseCode,
                     'course' => $courseCode.' · '.$curriculum->title,
                     'filename' => $version->file->filename,
                     'bytes' => (int) $version->file->size_bytes,
+                    // The device library stamps this on a saved copy, so a replaced file is detectable
+                    // without downloading either version.
+                    'revision' => (int) $version->revision,
                     'download' => route('learning.download', [$offering, $version]),
                 ];
             })->values();

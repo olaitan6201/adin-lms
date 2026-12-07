@@ -43,7 +43,7 @@ class AccountLifecycleTest extends TestCase
         $student = Student::factory()->create();
         $user = $student->user;
         $token = Password::createToken($user);
-        $this->post('/login', ['email' => $user->email, 'password' => 'password'])->assertRedirect(route('insights.dashboard'));
+        $this->post('/login', ['email' => $user->email, 'password' => 'password'])->assertRedirect(route('student.overview'));
         $this->artisan('identity:account', ['action' => 'suspend', 'target' => $user->id, '--actor' => $user->id])->assertFailed();
         $this->assertTrue(Password::tokenExists($user, $token));
         $this->artisan('identity:account', ['action' => 'suspend', 'target' => $user->id, '--actor' => $admin->id])->assertSuccessful();
@@ -53,7 +53,7 @@ class AccountLifecycleTest extends TestCase
         $this->artisan('identity:account', ['action' => 'reactivate', 'target' => $user->id, '--actor' => $admin->id])->assertSuccessful();
         $this->get('/courses')->assertRedirect(route('login'));
         $this->assertGuest();
-        $this->post('/login', ['email' => $user->email, 'password' => 'password'])->assertRedirect(route('insights.dashboard'));
+        $this->post('/login', ['email' => $user->email, 'password' => 'password'])->assertRedirect(route('student.overview'));
         $this->assertDatabaseHas('students', ['id' => $student->id, 'user_id' => $user->id]);
     }
 

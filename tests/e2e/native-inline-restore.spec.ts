@@ -69,7 +69,7 @@ test('a restored image appears once between the authored paragraphs for a target
     const reader = await browser.newPage({ baseURL: info.project.use.baseURL, viewport: info.project.use.viewport });
     try {
         await login(reader, learner);
-        await expect(reader).toHaveURL(/dashboard$/);
+        await expect(reader).toHaveURL(/\/student\/overview$/);
         await reader.goto(`/courses/${target}/learning`);
         const image = reader.getByRole('img', { name: 'Sample image' });
         await expect(image).toHaveCount(1);

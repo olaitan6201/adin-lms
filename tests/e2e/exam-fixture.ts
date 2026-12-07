@@ -49,7 +49,7 @@ export async function loginWithPassword(page: Page, login: string) {
 
 export async function openPaper(page: Page, login: string, attempt: string) {
     await loginWithPassword(page, login);
-    await expect(page).toHaveURL(/\/dashboard$/);
+    await expect(page).toHaveURL(/\/student\/overview$/);
     await page.goto(`/attempts/${attempt}`);
     await expect(page.getByLabel('Exam conditions')).toContainText('records when the page becomes hidden');
 }

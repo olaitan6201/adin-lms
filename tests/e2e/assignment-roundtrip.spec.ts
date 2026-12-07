@@ -18,7 +18,7 @@ async function login(page: Page, account: string) {
         await page.getByLabel('Authenticator code').fill(otp);
         await page.getByRole('button', { name: /verify code/i }).press('Enter');
     }
-    await expect(page).toHaveURL(/\/dashboard$/);
+    await expect(page).toHaveURL(account.startsWith('assignment-author') ? /\/dashboard$/ : /\/student\/overview$/);
 }
 
 test('assignment opens, accepts a revision, and returns the lecturer’s mark', async ({ page, browser }, info) => {

@@ -39,7 +39,7 @@ async function learnerDesk(page: Page, email: string): Promise<Page> {
     await page.locator('[name=email]').fill(email);
     await page.locator('[name=password]').fill('password');
     await page.locator('button[type=submit]').press('Enter');
-    await page.waitForURL(/\/dashboard$/, { timeout: 30_000 });
+    await page.waitForURL(/\/student\/overview$/, { timeout: 30_000 });
     await page.goto('/student/check-in');
     await expect(page.getByRole('heading', { name: 'Check in to class', exact: true })).toBeVisible();
 

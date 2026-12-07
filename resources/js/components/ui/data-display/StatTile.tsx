@@ -47,11 +47,11 @@ export function StatTile({
                         {delta}
                     </span>
                 )}
-                {deltaLabel && <span className="text-xs text-ink-400">{deltaLabel}</span>}
+                {deltaLabel && <span className="text-xs text-ink-500">{deltaLabel}</span>}
                 {figure != null && (
                     <span className="whitespace-nowrap text-xs font-semibold text-ink-800">{figure}</span>
                 )}
-                {figureLabel != null && <span className="text-xs text-ink-400">{figureLabel}</span>}
+                {figureLabel != null && <span className="text-xs text-ink-500">{figureLabel}</span>}
             </div>
             {children && <div className="mt-3">{children}</div>}
         </article>

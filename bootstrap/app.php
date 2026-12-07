@@ -5,6 +5,7 @@ use App\Http\Middleware\EnsureActiveAccount;
 use App\Http\Middleware\EnsureAdminAccess;
 use App\Http\Middleware\EnsureLecturerAccess;
 use App\Http\Middleware\EnsureSessionSecurity;
+use App\Http\Middleware\EnsureStudentAccess;
 use App\Http\Responses\PortalAccessError;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -32,6 +33,7 @@ return Application::configure(basePath: dirname(__DIR__))
             __DIR__.'/../routes/web/lecturer-cbt.php',
             __DIR__.'/../routes/web/operations.php',
             __DIR__.'/../routes/web/people.php',
+            __DIR__.'/../routes/web/student.php',
         ],
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
@@ -40,6 +42,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'admin' => EnsureAdminAccess::class,
             'lecturer' => EnsureLecturerAccess::class,
+            'student' => EnsureStudentAccess::class,
         ]);
         $middleware->web(append: [
             ClearHistoryAtSessionBoundary::class,

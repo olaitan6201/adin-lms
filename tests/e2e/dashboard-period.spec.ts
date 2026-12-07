@@ -50,7 +50,8 @@ for (const role of ['learner', 'officer', 'lecturer']) {
             await expect(page.getByRole('heading', { name: 'My recent file uploads' })).toBeVisible();
             await expect(page.getByText('Enrolled students', { exact: true })).toBeVisible();
         } else {
-            await expect(page).toHaveURL(/\/dashboard$/);
+            await expect(page).toHaveURL(/\/student\/overview$/);
+            await page.goto('/dashboard');
             await expect(page.getByRole('heading', { name: 'Available lecture materials' })).toBeVisible();
             await expect(page.getByRole('link', { name: 'First reading' }).first()).toBeVisible();
             await expect(page.getByRole('link', { name: 'Read the field guide before Friday.' })).toBeVisible();

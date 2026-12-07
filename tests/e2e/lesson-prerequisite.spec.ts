@@ -45,7 +45,7 @@ test('a learner follows the prerequisite link and unlocks the next reading', asy
         await student.locator('[name=email]').fill(`${learner}@demo.example.test`);
         await student.locator('[name=password]').fill('password');
         await student.locator('[name=password]').press('Enter');
-        await expect(student).toHaveURL(/dashboard$/);
+        await expect(student).toHaveURL(/\/student\/overview$/);
         await student.goto(content);
         const section = (title: string) => student.locator('section').filter({ has: student.getByRole('heading', { name: new RegExp(title) }) });
         const locked = section(next);

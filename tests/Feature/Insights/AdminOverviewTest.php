@@ -58,7 +58,7 @@ final class AdminOverviewTest extends InsightCase
 
         $this->get(route('admin.overview'))->assertRedirectToRoute('login');
         $this->post(route('login.store'), ['email' => $student->email, 'password' => 'password'])
-            ->assertRedirectToRoute('insights.dashboard');
+            ->assertRedirectToRoute('student.overview');
         $this->get(route('admin.overview'))->assertForbidden();
     }
 

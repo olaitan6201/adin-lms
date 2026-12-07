@@ -44,6 +44,10 @@ final class WorkspaceLanding
             return 'lecturer.overview';
         }
 
+        if ($user->student !== null) {
+            return 'student.overview';
+        }
+
         return 'insights.dashboard';
     }
 

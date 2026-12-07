@@ -24,7 +24,8 @@ test('a registered learner can find a course and submit a persisted revision', a
     await expect(password).toBeFocused();
     await password.fill('password');
     await password.press('Enter');
-    await expect(page).toHaveURL(/\/dashboard$/);
+    await expect(page).toHaveURL(/\/student\/overview$/);
+    await page.goto('/dashboard');
     await expect(page.getByRole('heading', { name: 'My study desk' })).toBeVisible();
     const week = page.getByRole('list', { name: 'This week, Monday through Sunday' });
     await expect(week.getByRole('listitem')).toHaveCount(7);

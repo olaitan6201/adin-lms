@@ -78,7 +78,7 @@ test('attendance desk: a saved mark reaches that learner on their classroom page
         await learnerPage.locator('[name=email]').fill('ada@demo.example.test');
         await learnerPage.locator('[name=password]').fill('password');
         await learnerPage.locator('button[type=submit]').press('Enter');
-        await learnerPage.waitForURL(/\/dashboard$/, { timeout: 30_000 });
+        await learnerPage.waitForURL(/\/student\/overview$/, { timeout: 30_000 });
         await learnerPage.goto(`/courses/${demoOfferingId()}/learning/classes`);
         await expect(learnerPage.getByRole('heading', { name: 'Classroom and attendance' })).toBeVisible();
 

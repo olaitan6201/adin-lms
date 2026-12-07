@@ -5,18 +5,13 @@ namespace App\Services\Assessment;
 use App\Enums\Assessment\AssessmentEvent;
 use App\Models\AssessmentComponent;
 use App\Models\AssessmentItem;
-use App\Models\AssessmentScore;
-use App\Models\Examination;
-use App\Models\ExamSlot;
 use App\Models\Gradebook;
 use App\Models\GradingPolicy;
 use App\Models\GradingPolicyItem;
 use App\Models\Offering;
 use App\Models\User;
-use Brick\Math\BigDecimal;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
 
 class ActivateGradebook
 {
@@ -32,71 +27,28 @@ class ActivateGradebook
         $actor ??= Auth::user();
         DB::transaction(function () use ($actor, $data, $offering): void {
             $offering = Offering::lockForUpdate()->findOrFail($offering->id);
-            $book = Gradebook::where('offering_id', $offering->id)->lockForUpdate()->first();
-            $this->access->assertAllows($actor, $offering, $book);
-            $policy = AssessmentPolicy::normalize($data, $this->setScales->forActivation($offering), $book);
-            if ($book === null) {
-                $this->activate($offering, $policy, $actor);
-            } else {
-                $this->amend($offering, $book, $policy, $data['reason'] ?? '', $actor);
-            }
+            $this->access->assertAllows(
+                $actor,
+                $offering,
+                Gradebook::where('offering_id', $offering->id)->lockForUpdate()->first(),
+            );
+            $this->activate($offering, AssessmentPolicy::normalize($data, $this->setScales->forActivation($offering)), $actor);
         }, 3);
     }
 
     private function activate(Offering $offering, array $data, User $actor): void
     {
-        if (collect($data['items'])->contains(fn (array $item): bool => $item['id'] !== null)) {
-            throw ValidationException::withMessages(['items' => 'A new gradebook cannot reference existing items.']);
-        }
-
-        $policy = $this->policies->write($offering, $data, null, $actor, 'Offering '.$offering->id);
+        $policy = $this->policies->write($offering, $data, $actor, 'Offering '.$offering->id);
         $book = Gradebook::forceCreate(['offering_id' => $offering->id, 'policy_id' => $policy->id]);
-        $components = $this->createComponents($book, $data['components'] ?? []);
+        $components = $this->createComponents($book, $data['components']);
         foreach ($data['items'] as $position => $row) {
-            $item = $this->createItem($book, $row, $components[$row['component']['title'] ?? ''] ?? null);
+            $item = $this->createItem($book, $row, $components[$row['component']['title']] ?? null);
             $this->snapshot($policy, $item, $row, $position);
         }
 
         $this->ledger->audit(AssessmentEvent::GradebookActivated, $book, $actor->id, [
             'policy_id' => $policy->id,
             'version' => $policy->version,
-        ]);
-    }
-
-    private function amend(Offering $offering, Gradebook $book, array $data, string $reason, User $actor): void
-    {
-        if (blank($reason)) {
-            throw ValidationException::withMessages(['reason' => 'Explain why the approved policy is being amended.']);
-        }
-
-        $previous = GradingPolicy::lockForUpdate()->findOrFail($book->policy_id);
-        $items = AssessmentItem::where('gradebook_id', $book->id)->lockForUpdate()->get()->keyBy('id');
-        $ids = collect($data['items'])->pluck('id')->filter()->values();
-        if ($ids->duplicates()->isNotEmpty()
-            || $items->keys()->diff($ids)->isNotEmpty()
-            || $ids->diff($items->keys())->isNotEmpty()) {
-            throw ValidationException::withMessages(['items' => 'Include every current item exactly once.']);
-        }
-
-        $name = $previous->offering_id === $offering->id ? $previous->name : 'Offering '.$offering->id;
-        $policy = $this->policies->write($offering, $data, $previous, $actor, $name, $reason);
-        foreach ($data['items'] as $position => $row) {
-            $item = $items->get($row['id']);
-            if ($item === null) {
-                $item = $this->createItem($book, $row);
-            } else {
-                $this->assertCompatible($item, $row);
-                $item->forceFill($this->attributes($row))->save();
-            }
-
-            $this->snapshot($policy, $item, $row, $position);
-        }
-        $book->forceFill(['policy_id' => $policy->id])->save();
-        $this->ledger->audit(AssessmentEvent::PolicyAmended, $book, $actor->id, [
-            'previous_policy_id' => $previous->id,
-            'policy_id' => $policy->id,
-            'version' => $policy->version,
-            'reason' => $reason,
         ]);
     }
 
@@ -136,24 +88,6 @@ class ActivateGradebook
             'maximum_score' => $row['maximum_score'],
             'rubric' => $row['rubric'],
         ];
-    }
-
-    private function assertCompatible(AssessmentItem $item, array $row): void
-    {
-        $changesMaximum = ! BigDecimal::of((string) $item->maximum_score)->isEqualTo($row['maximum_score']);
-        if ($item->component_id !== null
-            && ($changesMaximum || ! BigDecimal::of((string) $item->weight_percent)->isEqualTo($row['weight_percent']))) {
-            throw ValidationException::withMessages([
-                'items' => 'A component item keeps the weight and maximum recorded when the gradebook was activated.',
-            ]);
-        }
-
-        $hasScores = AssessmentScore::where('item_id', $item->id)->exists();
-        $exam = Examination::where('item_id', $item->id)->first();
-        $hasSlotMaxima = $exam !== null && ExamSlot::where('exam_id', $exam->id)->exists();
-        if ($item->kind !== $row['kind'] || ($changesMaximum && ($hasScores || $hasSlotMaxima))) {
-            throw ValidationException::withMessages(['items' => 'An item cannot change kind or its scored/configured maximum.']);
-        }
     }
 
     private function snapshot(GradingPolicy $policy, AssessmentItem $item, array $row, int $position): void

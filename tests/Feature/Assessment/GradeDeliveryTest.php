@@ -24,9 +24,6 @@ class GradeDeliveryTest extends AssessmentCase
     {
         $this->setupItems(['manual']);
         $item = AssessmentItem::sole();
-        $this->as($this->officer)->get($this->desk)->assertInertia(fn (Page $page) => $page
-            ->where('teacher', false)->where('officer', true));
-        $this->as($this->member->student->user)->get($this->desk)->assertInertia(fn (Page $page) => $page->where('learner', true));
         $this->as($this->marker);
         $this->post("/assessment-items/$item->id/score", [
             'enrolment' => $this->member->id, 'points' => 8, 'reason' => 'Verified answer',
@@ -42,19 +39,8 @@ class GradeDeliveryTest extends AssessmentCase
         $this->as($this->member->student->user)->get("/grades/$grade->id/sheet")->assertNotFound();
     }
 
-    public function test_weight_validation_published_boundary_and_regrade_evidence(): void
+    public function test_published_boundary_and_regrade_evidence_are_enforced(): void
     {
-        $this->as($this->officer)->post($this->desk, [
-            'rounding' => 'half_up',
-            'items' => [[
-                'kind' => 'manual',
-                'title' => 'mark',
-                'weight' => '99.99999999',
-                'maximum' => 10,
-            ]],
-            'boundaries' => [['minimum' => 0, 'grade' => 'F']],
-        ])->assertSessionHasErrors('items');
-        $this->assertDatabaseCount('gradebooks', 0);
         $this->setupItems(['manual', 'attendance']);
         $items = AssessmentItem::orderBy('id')->get();
         $score = function (int $i, string $points) use ($items) {
@@ -81,7 +67,6 @@ class GradeDeliveryTest extends AssessmentCase
         $this->as($this->member->student->user)->get($sheet)->assertNotFound();
         $this->get($pdf)->assertNotFound();
         $this->get("/grades/$grade->id/evidence")->assertNotFound();
-        $this->get($this->desk)->assertInertia(fn (Page $p) => $p->has('grades', 0));
         $this->as($this->marker)->post($review, $decision('approve'))->assertForbidden();
         $this->get("/grades/$grade->id/evidence")->assertNotFound();
         $this->as($this->officer)->get("/grades/$grade->id/evidence")->assertInertia(fn (Page $p) => $p
@@ -98,7 +83,6 @@ class GradeDeliveryTest extends AssessmentCase
             ->assertOk()
             ->assertJsonPath('inputs.0.points', fn (string $v) => BigDecimal::of($v)->isEqualTo('7.125'))
             ->getContent();
-        $this->get($this->desk)->assertInertia(fn (Page $p) => $p->has('grades', 1));
         $outsider = Enrolment::factory()->create(['offering_id' => $this->offering->id]);
         $this->as($outsider->student->user)->get($sheet)->assertNotFound();
         $this->get($pdf)->assertNotFound();

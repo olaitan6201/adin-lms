@@ -136,26 +136,4 @@ class GradebookComponentWeightsTest extends AssessmentCase
 
         $this->assertSame(0, Gradebook::count());
     }
-
-    public function test_an_amendment_cannot_move_a_component_items_weight_or_maximum(): void
-    {
-        $this->as($this->marker)->post($this->desk, $this->fullSetup())->assertSessionHasNoErrors();
-        $items = AssessmentItem::orderBy('id')->get()->map(fn (AssessmentItem $item): array => [
-            'id' => $item->id,
-            'title' => $item->title,
-            'kind' => $item->kind->value,
-            'weight' => (string) $item->weight_percent,
-            'maximum' => (string) $item->maximum_score,
-        ])->all();
-        $items[0]['weight'] = '5';
-        $items[1]['weight'] = '3';
-
-        $this->as($this->officer)->post($this->desk, [
-            'reason' => 'Rebalance the assignment component',
-            'rounding' => 'half_up',
-            'boundaries' => [['minimum' => '0', 'grade' => 'F'], ['minimum' => '70', 'grade' => 'A']],
-            'items' => $items,
-        ])->assertSessionHasErrors('items');
-        $this->assertSame(1, Gradebook::count());
-    }
 }

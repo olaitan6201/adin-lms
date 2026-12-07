@@ -19,8 +19,8 @@ use App\Services\Assessment\GradeBoundaryScale;
 final class DemoGradebookPinning
 {
     /**
-     * A course-wide policy is not a predecessor: the offering-scoped policy replaces it rather
-     * than succeeding it.
+     * Only a policy already scoped to the offering can be reused; a course-wide one is replaced by
+     * the pinned offering policy.
      */
     public function book(Offering $course, User $actor): Gradebook
     {
@@ -34,10 +34,8 @@ final class DemoGradebookPinning
             : app(GradebookPolicyWriter::class)->write(
                 $course,
                 ['rounding' => RoundingRule::HalfUp, 'boundary_groups' => $groups],
-                $previous,
                 $actor,
                 'Offering '.$course->id,
-                $current === null ? null : 'Pinned to the admission set scale.',
             );
 
         if ($book === null) {

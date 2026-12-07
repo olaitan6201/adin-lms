@@ -14,15 +14,9 @@ use App\Models\User;
  */
 final class GradebookPolicyWriter
 {
-    public function write(
-        Offering $offering,
-        array $data,
-        ?GradingPolicy $previous,
-        User $actor,
-        string $name,
-        ?string $reason = null,
-    ): GradingPolicy {
-        $version = 1 + max((int) $previous?->version, (int) GradingPolicy::where('name', $name)->max('version'));
+    public function write(Offering $offering, array $data, User $actor, string $name): GradingPolicy
+    {
+        $version = 1 + (int) GradingPolicy::where('name', $name)->max('version');
         $groups = $data['boundary_groups'] ?? [[
             'cohort_id' => null,
             'version' => $data['grade_scale_version'] ?? null,
@@ -43,10 +37,8 @@ final class GradebookPolicyWriter
             'scale_versions' => $scaleVersions === [] ? null : $scaleVersions,
             'rounding_rule' => $data['rounding']->value,
             'offering_id' => $offering->id,
-            'supersedes_id' => $previous?->id,
             'created_by' => $actor->id,
             'created_at' => now(),
-            'amendment_reason' => $reason,
         ]);
         foreach ($groups as $group) {
             foreach ($group['boundaries'] as $boundary) {

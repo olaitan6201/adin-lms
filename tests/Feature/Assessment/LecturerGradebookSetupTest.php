@@ -28,7 +28,7 @@ class LecturerGradebookSetupTest extends AssessmentCase
             ['A' => '70 - 100', 'B' => '60 - 69', 'C' => '50 - 59', 'D' => '45 - 49', 'E' => '40 - 44', 'F' => '0 - 39'],
             array_column($before['setup']['boundaries'], 'range', 'grade'),
         );
-        $this->assertSame("/courses/{$offering}/assessments", $before['routes']['activate']);
+        $this->assertSame("/lecturer/gradebook/{$offering}/setup", $before['routes']['activate']);
 
         $this->as($this->marker)->post($this->desk, $this->fullSetup())->assertSessionHasNoErrors();
         $after = $this->as($this->marker)->get("/lecturer/gradebook/{$offering}")->assertOk()->inertiaProps();
@@ -94,7 +94,7 @@ class LecturerGradebookSetupTest extends AssessmentCase
             'rounding' => 'half_up',
             'boundaries' => [['minimum' => '0', 'grade' => 'F']],
             'items' => [['title' => 'Manual mark', 'kind' => 'manual', 'weight' => '100', 'maximum' => '10']],
-        ])->assertSessionHasErrors('components');
+        ])->assertSessionHasErrors(['items', 'boundaries', 'rounding']);
         $this->assertSame(0, Gradebook::count());
     }
 

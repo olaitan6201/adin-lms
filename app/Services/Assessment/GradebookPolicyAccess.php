@@ -11,17 +11,14 @@ final class GradebookPolicyAccess
 {
     public function __construct(private AssessmentItemPolicy $access) {}
 
+    /**
+     * The gradebook policy is written once, by the lecturer who teaches the course, before the course has
+     * a gradebook. An activated gradebook keeps its policy, so nobody — the examination officer included —
+     * opens the door a second time.
+     */
     public function allows(?User $user, Offering $offering, ?Gradebook $book): bool
     {
-        if ($user === null) {
-            return false;
-        }
-
-        if ($this->access->examOfficer($user)) {
-            return true;
-        }
-
-        return $book === null && $this->access->teaches($user, $offering);
+        return $user !== null && $book === null && $this->access->teaches($user, $offering);
     }
 
     public function assertAllows(?User $user, Offering $offering, ?Gradebook $book): void

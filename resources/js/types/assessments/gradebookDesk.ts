@@ -67,35 +67,6 @@ export interface GradebookBoundarySet {
     bands: { grade: string; range: string; points: string }[];
 }
 
-export interface GradebookPolicyLevel {
-    label: string;
-    points: string;
-    description: string;
-}
-
-export interface GradebookPolicyCriterion {
-    title: string;
-    description: string;
-    levels: GradebookPolicyLevel[];
-}
-
-export interface GradebookPolicyItem {
-    id: string;
-    title: string;
-    kind: string;
-    weight: string;
-    maximum: string;
-    rubric: string;
-    criteria: GradebookPolicyCriterion[];
-}
-
-export interface GradebookPolicyConfiguration {
-    id: string;
-    rounding: string;
-    boundaries: { minimum: string; grade: string }[];
-    items: GradebookPolicyItem[];
-}
-
 export interface GradebookPolicy {
     version: string;
     rounding: string;
@@ -104,7 +75,6 @@ export interface GradebookPolicy {
     boundaries: GradebookBoundary[];
     /** Non-empty when the policy is pinned to admission sets; the boundaries then read per set. */
     sets: GradebookBoundarySet[];
-    configuration: GradebookPolicyConfiguration;
 }
 
 export interface GradebookCourse {

@@ -2,16 +2,23 @@
 
 namespace Tests\Feature\Assessment;
 
+use App\Enums\Assessment\ItemKind;
+use App\Enums\Assessment\RoundingRule;
 use App\Models\AcademicSession;
 use App\Models\AssessmentItem;
 use App\Models\CurriculumCourse;
 use App\Models\Enrolment;
 use App\Models\EntryCohort;
+use App\Models\Gradebook;
+use App\Models\GradingPolicyItem;
 use App\Models\Lecturer;
 use App\Models\Offering;
 use App\Models\TeachingAllocation;
 use App\Models\User;
+use App\Services\Assessment\AssessmentPolicy;
 use App\Services\Assessment\ComponentPresets;
+use App\Services\Assessment\GradebookPolicyWriter;
+use App\Services\Assessment\GradebookSetScales;
 use App\Services\Assessment\GradeBoundaryScale;
 use Database\Seeders\AuthoritySeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -65,7 +72,7 @@ abstract class AssessmentCase extends TestCase
         $this->session = AcademicSession::factory()->create(['label' => '2026 intake']);
         $this->placeInSet($this->member, $this->set, $this->officer, 1, null, $this->session);
         app(GradeBoundaryScale::class)->saveSet($this->officer, $this->session, ComponentPresets::boundaries());
-        $this->desk = "/courses/{$this->offering->id}/assessments";
+        $this->desk = "/lecturer/gradebook/{$this->offering->id}/setup";
     }
 
     protected function as(User $user): static
@@ -79,20 +86,76 @@ abstract class AssessmentCase extends TestCase
         return ['components' => [['key' => 'exam', 'weight' => '100']]];
     }
 
+    /**
+     * The course's grading policy and its assessment records written straight to the tables. Each door
+     * validates the shape it owns, so a fixture states the record instead of replaying a form. The
+     * boundaries are the ones an activation pins, never a scale invented for the fixture.
+     *
+     * @param  list<array{title: string, kind: string, weight?: string, maximum?: string, guide?: string, criteria?: list<array<string, mixed>>}>  $items
+     */
+    protected function makeBook(array $items): void
+    {
+        $policy = app(GradebookPolicyWriter::class)->write(
+            $this->offering,
+            ['rounding' => RoundingRule::HalfUp] + $this->pinnedScales(),
+            $this->officer,
+            "Offering {$this->offering->id}",
+        );
+        $book = Gradebook::forceCreate(['offering_id' => $this->offering->id, 'policy_id' => $policy->id]);
+        foreach ($items as $position => $row) {
+            $maximum = $row['maximum'] ?? '10';
+            $kind = ItemKind::from($row['kind']);
+            $record = [
+                'title' => $row['title'],
+                'kind' => $kind,
+                'weight_percent' => $row['weight'] ?? (string) (100 / count($items)),
+                'maximum_score' => $maximum,
+                'rubric' => AssessmentPolicy::rubric([
+                    'rubric' => $row['guide'] ?? '',
+                    'criteria' => $row['criteria'] ?? [],
+                    'maximum' => $maximum,
+                ], $kind),
+            ];
+            $item = AssessmentItem::forceCreate(['gradebook_id' => $book->id] + $record);
+            GradingPolicyItem::forceCreate([
+                'policy_id' => $policy->id,
+                'assessment_item_id' => $item->id,
+                'position' => $position,
+            ] + $record);
+        }
+    }
+
+    /**
+     * The boundaries the gradebook is graded against: the versioned scale of every admission set in the
+     * roster, exactly as ActivateGradebook pins them. A roster without sets keeps the institutional A–F
+     * scale ungrouped.
+     *
+     * @return array<string, mixed>
+     */
+    private function pinnedScales(): array
+    {
+        $scales = app(GradebookSetScales::class)->forActivation($this->offering);
+        if ($scales === null) {
+            return ['boundaries' => ComponentPresets::boundaries(), 'grade_scale_version' => null];
+        }
+
+        $groups = [];
+        foreach ($scales as $cohortId => $scale) {
+            $groups[] = [
+                'cohort_id' => $cohortId,
+                'version' => $scale['version'],
+                'boundaries' => $scale['boundaries'],
+            ];
+        }
+
+        return ['boundary_groups' => $groups];
+    }
+
+    /** @param list<string> $kinds */
     protected function setupItems(array $kinds): void
     {
-        $items = array_map(fn ($kind) => [
-            'kind' => $kind,
-            'title' => $kind,
-            'weight' => 100 / count($kinds),
-            'maximum' => '10',
-        ], $kinds);
-        $this->as($this->officer)->post($this->desk, [
-            'rounding' => 'half_up',
-            'items' => $items,
-            'boundaries' => [['minimum' => '0', 'grade' => 'F'], ['minimum' => '75', 'grade' => 'A']],
-        ])->assertSessionHasNoErrors()->assertRedirect();
+        $this->makeBook(array_map(fn (string $kind): array => ['title' => $kind, 'kind' => $kind], $kinds));
         $this->as($this->marker);
-        $this->assertSame(count($items), AssessmentItem::count());
+        $this->assertSame(count($kinds), AssessmentItem::count());
     }
 }

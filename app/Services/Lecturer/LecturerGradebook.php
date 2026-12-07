@@ -50,7 +50,7 @@ final class LecturerGradebook
                 'save' => route('lecturer.gradebook.save', ['offering' => $offering->id], absolute: false),
                 'import' => route('lecturer.gradebook.import', ['offering' => $offering->id], absolute: false),
                 'activate' => $book === null && $canMark
-                    ? route('assessment.activate', ['offering' => $offering->id], absolute: false)
+                    ? route('lecturer.gradebook.setup', ['offering' => $offering->id], absolute: false)
                     : null,
             ],
         ];

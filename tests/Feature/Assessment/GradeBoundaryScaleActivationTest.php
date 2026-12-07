@@ -142,16 +142,8 @@ final class GradeBoundaryScaleActivationTest extends AssessmentCase
         $this->as($this->marker)->post($this->desk, $this->components() + ['boundaries' => [
             ['minimum' => '0', 'grade' => 'F', 'points' => '0'],
             ['minimum' => '10', 'grade' => 'A', 'points' => '99'],
-        ]])->assertSessionHasNoErrors();
+        ]])->assertSessionHasErrors('boundaries');
 
-        $book = Gradebook::firstOrFail();
-        $this->assertSame(
-            ['A' => '70', 'B' => '60', 'C' => '50', 'D' => '45', 'E' => '40', 'F' => '0'],
-            $this->storedBands($book->policy_id),
-        );
-        $this->assertSame(
-            ['A' => '5', 'B' => '4', 'C' => '3', 'D' => '2', 'E' => '1', 'F' => '0'],
-            $this->storedPoints($book->policy_id),
-        );
+        $this->assertSame(0, Gradebook::count());
     }
 }

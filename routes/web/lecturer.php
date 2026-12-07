@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Assessment\AssessmentSetupController;
 use App\Http\Controllers\Lecturer\AllocationRequestController;
 use App\Http\Controllers\Lecturer\AttendanceController;
 use App\Http\Controllers\Lecturer\AttendanceLookupController;
@@ -173,6 +174,11 @@ Route::middleware(['auth', 'lecturer'])->prefix('lecturer')->name('lecturer.')->
             ->whereUuid('offering')
             ->middleware('cache.headers:private;no_store')
             ->name('show');
+        // The component percentages are set once, here, before the gradebook exists.
+        Route::post('{offering}/setup', [AssessmentSetupController::class, 'book'])
+            ->whereUuid('offering')
+            ->middleware('throttle:10,1')
+            ->name('setup');
         Route::post('{offering}/items/{item}/score', [GradebookController::class, 'score'])
             ->whereUuid(['offering', 'item'])
             ->middleware('throttle:60,1')

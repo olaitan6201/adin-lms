@@ -55,6 +55,27 @@ final class CbtBankRows
     }
 
     /**
+     * The banks a paper is picked out of: what each is called, how many questions it holds and which kinds
+     * those are. Both scheduling desks answer their blueprint with this list, so a bank reads the same on
+     * either door.
+     *
+     * @param  list<string>  $courseIds
+     * @return list<array{id: string, title: string, items: int, types: string}>
+     */
+    public function picks(array $courseIds, string $detailRoute): array
+    {
+        return array_map(
+            fn (array $row): array => [
+                'id' => $row['id'],
+                'title' => $row['topic'],
+                'items' => $row['questions'],
+                'types' => $row['types'],
+            ],
+            $this->rows($courseIds, $detailRoute),
+        );
+    }
+
+    /**
      * The questions of one bank, each with the values a desk would save back to its update route. A bank
      * whose questions a scheduled paper carries is frozen, so its rows carry no revise address and no answer fields to revise.
      *

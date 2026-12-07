@@ -33,14 +33,6 @@ final class CbtDeskPage
      */
     public function banks(string $courseId): array
     {
-        return array_map(
-            fn (array $row): array => [
-                'id' => $row['id'],
-                'title' => $row['topic'],
-                'items' => $row['questions'],
-                'types' => $row['types'],
-            ],
-            $this->rows->rows([$courseId], 'lecturer.cbt.banks.show'),
-        );
+        return $this->rows->picks([$courseId], 'lecturer.cbt.banks.show');
     }
 }

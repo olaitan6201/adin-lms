@@ -163,7 +163,6 @@ Route::prefix('admin')->middleware(['auth', 'cache.headers:private;no_store', 'c
         Route::get('{session}/register', 'register')->whereUuid('session')->name('.register');
         Route::get('{session}/register-data', 'data')->whereUuid('session')->middleware('throttle:60,1')->name('.data');
         Route::post('{session}/register', 'store')->whereUuid('session')->middleware('throttle:30,1')->name('.store');
-        Route::post('{session}/code', 'rotateCode')->whereUuid('session')->middleware('throttle:30,1')->name('.code');
     });
     Route::prefix('assignments')->name('admin.assignments')->controller(AssignmentDeskController::class)->group(function (): void {
         Route::get('/', 'index')->name('');

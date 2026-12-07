@@ -26,7 +26,7 @@ function cells(rows: readonly AttendanceRegisterRow[], open: (row: AttendanceReg
                 {row.course} · {row.date} · {row.time}
             </p>
         </div>,
-        <Badge key="method" tone={row.methodTone === 'qr' ? 'sky' : 'slate'}>
+        <Badge key="method" tone="slate">
             {row.method}
         </Badge>,
         <span key="present" className="tnum text-[13px] text-brand-700">{row.present}</span>,

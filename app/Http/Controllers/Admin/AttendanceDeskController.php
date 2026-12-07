@@ -6,7 +6,6 @@ use App\Http\Requests\Admin\SaveClassRegisterRequest;
 use App\Models\ClassSession;
 use App\Services\Admin\AttendanceDeskPage;
 use App\Services\Learning\RegisterSaver;
-use App\Services\Learning\SessionCodes;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -25,13 +24,6 @@ final class AttendanceDeskController
         return response()
             ->json($page->registerData($session))
             ->header('Cache-Control', 'private, no-store');
-    }
-
-    public function rotateCode(Request $request, ClassSession $session, SessionCodes $codes): RedirectResponse
-    {
-        $codes->rotate($session, $request->user());
-
-        return $this->afterRegister($request, $session);
     }
 
     public function store(

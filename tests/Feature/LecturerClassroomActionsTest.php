@@ -100,7 +100,7 @@ class LecturerClassroomActionsTest extends TestCase
 
         $this->assertCount(3, $data['participants']);
         $this->assertSame('/lecturer/classroom/sessions/'.$live->id.'/register', $data['store']);
-        $this->assertSame('/lecturer/classroom/sessions/'.$live->id.'/register/code', $data['code']);
+        $this->assertArrayNotHasKey('code', $data);
 
         $marks = $data['participants'];
         $this->post('/lecturer/classroom/sessions/'.$live->id.'/register', [
@@ -112,7 +112,6 @@ class LecturerClassroomActionsTest extends TestCase
 
         $hidden = ClassSession::query()->where('title', 'Hidden seminar')->firstOrFail();
         $this->get('/lecturer/classroom/sessions/'.$hidden->id.'/register-data')->assertForbidden();
-        $this->post('/lecturer/classroom/sessions/'.$hidden->id.'/register/code')->assertForbidden();
     }
 
     public function test_lookups_are_scoped_to_the_lecturers_allocations(): void

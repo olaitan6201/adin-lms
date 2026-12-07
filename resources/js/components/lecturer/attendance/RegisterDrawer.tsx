@@ -5,7 +5,6 @@ import { Note } from '@/components/ui/feedback/Note';
 import { Card } from '@/components/ui/layout/Card';
 import type { AttendanceRegisterRow } from '@/types/lecturer/attendance';
 import { MarkRow } from './MarkRow';
-import { VerificationCard } from './VerificationCard';
 import { useAttendanceRegister } from './useAttendanceRegister';
 
 /** The desk's register drawer, kept on the desk so the register never navigates away. */
@@ -70,11 +69,6 @@ export function RegisterDrawer({ row, close }: { row: AttendanceRegisterRow; clo
                             ))}
                         </div>
                     </Card>
-                    <VerificationCard
-                        code={data.session.code ?? null}
-                        busy={busy}
-                        rotate={register.rotateCode}
-                    />
                     <Note tone="sky">
                         A student marked excused keeps the session in their history but it does not count
                         against their percentage. Late is not recorded by this attendance source.

@@ -120,10 +120,6 @@ Route::middleware(['auth', 'lecturer'])->prefix('lecturer')->name('lecturer.')->
             ->whereUuid('session')
             ->middleware('throttle:30,1')
             ->name('register.store');
-        Route::post('sessions/{session}/register/code', [ClassroomAttendanceController::class, 'code'])
-            ->whereUuid('session')
-            ->middleware('throttle:30,1')
-            ->name('register.code');
         Route::post('{offering}/{session?}', [ClassroomController::class, 'store'])
             ->whereUuid(['offering', 'session'])
             ->middleware('throttle:30,1')
@@ -155,10 +151,6 @@ Route::middleware(['auth', 'lecturer'])->prefix('lecturer')->name('lecturer.')->
                 ->whereUuid('session')
                 ->middleware('throttle:30,1')
                 ->name('store');
-            Route::post('code', 'code')
-                ->whereUuid('session')
-                ->middleware('throttle:30,1')
-                ->name('code');
         });
     });
 

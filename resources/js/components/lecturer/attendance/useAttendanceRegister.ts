@@ -98,28 +98,6 @@ export function useAttendanceRegister(row: AttendanceRegisterRow) {
         );
     }
 
-    function rotateCode() {
-        if (!data || busy) {
-            return;
-        }
-
-        const message = data.session.code === null ? 'Session code issued.' : 'Session code refreshed.';
-        router.post(
-            data.code,
-            {},
-            {
-                preserveScroll: true,
-                preserveState: true,
-                onStart: () => setBusy(true),
-                onFinish: () => setBusy(false),
-                onSuccess: () => {
-                    notify(message);
-                    refresh();
-                },
-            },
-        );
-    }
-
     return {
         data,
         initial,
@@ -133,6 +111,5 @@ export function useAttendanceRegister(row: AttendanceRegisterRow) {
         changeMark,
         explainMark,
         save,
-        rotateCode,
     };
 }

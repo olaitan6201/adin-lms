@@ -5,18 +5,14 @@ import { Card } from '@/components/ui/layout/Card';
 import type { RegisterStatus, RosterLearner, Session } from '@/types/assessments/attendance';
 import { Drawer } from '../Drawer';
 import { RegisterRoster } from './RegisterRoster';
-import { SessionVerification } from './SessionVerification';
 import type { Marks, Reasons } from './registerMarks';
 
 interface RegisterProps {
     session: Session;
     roster: RosterLearner[];
-    codeSuffix?: string;
     initial: Marks;
-    persisted?: boolean;
     busy?: boolean;
     errors?: Record<string, string>;
-    rotateCode?: () => void;
     close: () => void;
     save: (marks: Marks, reasons: Reasons) => void;
 }
@@ -24,12 +20,9 @@ interface RegisterProps {
 export function RegisterEditor({
     session,
     roster,
-    codeSuffix,
     initial,
-    persisted = false,
     busy = false,
     errors = {},
-    rotateCode,
     close,
     save,
 }: RegisterProps) {
@@ -89,26 +82,10 @@ export function RegisterEditor({
                     explain={explainMark}
                 />
             </Card>
-            {!(persisted && session.state === 'cancelled') && (
-                <SessionVerification
-                    course={session.course}
-                    code={persisted ? (session.code ?? null) : `${session.course}-${codeSuffix ?? ''}`}
-                    persisted={persisted}
-                    rotate={rotateCode}
-                    busy={busy}
-                />
-            )}
-            {persisted ? (
-                <Note tone="sky">
-                    Saving records each change against this class with your name and the time, and correcting a
-                    marked learner requires a reason.
-                </Note>
-            ) : (
-                <Note tone="sky">
-                    A student marked excused keeps the session in their history but it does not count against
-                    their percentage.
-                </Note>
-            )}
+            <Note tone="sky">
+                Saving records each change against this class with your name and the time, and correcting a
+                marked learner requires a reason.
+            </Note>
             <div className="flex justify-end gap-2">
                 <Action onClick={close}>Close</Action>
                 <Action variant="primary" disabled={busy} onClick={saveRegister}>

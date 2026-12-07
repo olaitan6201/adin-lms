@@ -78,28 +78,6 @@ export function ClassroomRegister({ session, close }: { session: ClassSession; c
         );
     }
 
-    function rotateCode() {
-        if (!data || busy) {
-            return;
-        }
-
-        const message = data.session.code === null ? 'Session code issued.' : 'Session code refreshed.';
-        router.post(
-            data.code,
-            {},
-            {
-                preserveScroll: true,
-                preserveState: true,
-                onStart: () => setBusy(true),
-                onFinish: () => setBusy(false),
-                onSuccess: () => {
-                    notify(message);
-                    refresh();
-                },
-            },
-        );
-    }
-
     if (!url) {
         return null;
     }
@@ -127,10 +105,8 @@ export function ClassroomRegister({ session, close }: { session: ClassSession; c
             session={data.session}
             roster={data.participants}
             initial={initialMarks(data.session, data.participants)}
-            persisted
             busy={busy}
             errors={errors}
-            rotateCode={rotateCode}
             close={close}
             save={save}
         />

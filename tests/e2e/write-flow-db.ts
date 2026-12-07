@@ -114,12 +114,6 @@ export function attendanceRows(session: string) {
     );
 }
 
-export function sessionCode(session: string): string | null {
-    const value = one('select session_code from classes where id = ?', session);
-
-    return value === 'null' ? null : value;
-}
-
 /** ClassRegister writes one AuditLog per stored mark with details.before/after as status strings. */
 export function attendanceAuditRows(session: string) {
     return dbAll(

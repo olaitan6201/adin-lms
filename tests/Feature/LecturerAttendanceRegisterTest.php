@@ -30,7 +30,7 @@ final class LecturerAttendanceRegisterTest extends TestCase
 
         $this->assertSame('open', $data['session']['state']);
         $this->assertSame('/lecturer/attendance/sessions/'.$live->id, $data['store']);
-        $this->assertSame('/lecturer/attendance/sessions/'.$live->id.'/code', $data['code']);
+        $this->assertArrayNotHasKey('code', $data);
         $this->assertCount(3, $data['participants']);
 
         $learner = collect($data['participants'])->firstWhere('name', 'Learner 3');
@@ -66,18 +66,6 @@ final class LecturerAttendanceRegisterTest extends TestCase
         ])->assertUnprocessable()->assertJsonValidationErrors('marks');
     }
 
-    public function test_the_session_code_is_issued_and_rotated_without_leaving_the_desk(): void
-    {
-        $fixture = $this->classroomFixture();
-        $this->signIn($fixture);
-        $live = $fixture['live'];
-
-        $response = $this->postJson('/lecturer/attendance/sessions/'.$live->id.'/code')->assertOk();
-
-        $this->assertSame($live->fresh()->session_code, $response->json('code'));
-        $this->assertNotNull($live->fresh()->session_code);
-    }
-
     public function test_a_foreign_class_is_refused_for_every_register_endpoint(): void
     {
         $fixture = $this->classroomFixture();
@@ -86,7 +74,6 @@ final class LecturerAttendanceRegisterTest extends TestCase
         $learner = $this->learnerId($fixture['live']);
 
         $this->getJson('/lecturer/attendance/sessions/'.$hidden->id.'/data')->assertForbidden();
-        $this->postJson('/lecturer/attendance/sessions/'.$hidden->id.'/code')->assertForbidden();
         $this->postJson('/lecturer/attendance/sessions/'.$hidden->id, [
             'marks' => [$learner => ['status' => 'present']],
         ])->assertForbidden();
@@ -95,8 +82,6 @@ final class LecturerAttendanceRegisterTest extends TestCase
     public function test_a_guest_is_sent_to_sign_in_and_an_unknown_class_is_not_found(): void
     {
         $this->getJson('/lecturer/attendance/sessions/00000000-0000-7000-8000-000000000000/data')
-            ->assertUnauthorized();
-        $this->postJson('/lecturer/attendance/sessions/00000000-0000-7000-8000-000000000000/code')
             ->assertUnauthorized();
     }
 

@@ -35,13 +35,12 @@ final class AttendanceDeskPage
     }
 
     /** @return array<string, mixed> */
-    public function registerData(ClassSession $session, ?string $store = null, ?string $code = null): array
+    public function registerData(ClassSession $session, ?string $store = null): array
     {
         return [
             'session' => $this->row($this->withCourse($session), $this->tally($session)),
             'participants' => $this->participants($session),
             'store' => $store ?? route('admin.attendance.store', ['session' => $session->id], absolute: false),
-            'code' => $code ?? route('admin.attendance.code', ['session' => $session->id], absolute: false),
         ];
     }
 
@@ -83,7 +82,6 @@ final class AttendanceDeskPage
             'time' => $starts->format('H:i').' - '.$ends->format('H:i'),
             'method' => $this->method($tally),
             'state' => $this->state($session),
-            'code' => $session->session_code,
             'present' => $tally['present'],
             'absent' => $tally['absent'],
             'excused' => $tally['excused'],
@@ -97,21 +95,20 @@ final class AttendanceDeskPage
     }
 
     /**
-     * @param  array{present: int, absent: int, excused: int, manual: int, provider: int, checkin: int}  $tally
+     * @param  array{present: int, absent: int, excused: int, manual: int, provider: int}  $tally
      */
     private function method(array $tally): string
     {
         $sources = array_filter([
             'Manual' => $tally['manual'] > 0,
             'Provider' => $tally['provider'] > 0,
-            'Check-in' => $tally['checkin'] > 0,
         ]);
 
         return $sources === [] ? 'No marks' : implode(' + ', array_keys($sources));
     }
 
     /**
-     * @return array{present: int, absent: int, excused: int, manual: int, provider: int, checkin: int}
+     * @return array{present: int, absent: int, excused: int, manual: int, provider: int}
      */
     private function tally(ClassSession $session): array
     {
@@ -123,7 +120,6 @@ final class AttendanceDeskPage
             'excused' => $marks->where('status', AttendanceStatus::Excused)->count(),
             'manual' => $marks->where('method', AttendanceMethod::Manual)->count(),
             'provider' => $marks->where('method', AttendanceMethod::Provider)->count(),
-            'checkin' => $marks->where('method', AttendanceMethod::CheckIn)->count(),
         ];
     }
 

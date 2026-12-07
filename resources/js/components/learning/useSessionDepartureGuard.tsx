@@ -2,7 +2,7 @@ import { router } from '@inertiajs/react';
 import type { PendingVisit } from '@inertiajs/core';
 import { useEffect, useRef, useState } from 'react';
 
-/** Same-page saves (schedule, register, code) are not departures; only a new screen or sign-out is. */
+/** Same-page saves (schedule, register) are not departures; only a new screen or sign-out is. */
 function leavesPage(visit: PendingVisit): boolean {
     if (visit.method === 'get') {
         return visit.url.pathname !== window.location.pathname;

@@ -91,7 +91,6 @@ final class AttendanceRegisters
             'date' => $starts->format('d M Y'),
             'time' => $starts->format('H:i').' - '.$ends->format('H:i'),
             'method' => $this->method($marks),
-            'methodTone' => $marks->where('method', AttendanceMethod::CheckIn)->isNotEmpty() ? 'qr' : 'manual',
             'present' => $marks->where('status', AttendanceStatus::Present)->count(),
             'absent' => $marks->where('status', AttendanceStatus::Absent)->count(),
             'state' => $state,
@@ -106,7 +105,6 @@ final class AttendanceRegisters
         $sources = array_filter([
             'Manual' => $marks->where('method', AttendanceMethod::Manual)->isNotEmpty(),
             'Provider' => $marks->where('method', AttendanceMethod::Provider)->isNotEmpty(),
-            'Check-in' => $marks->where('method', AttendanceMethod::CheckIn)->isNotEmpty(),
         ]);
 
         return $sources === [] ? 'No marks' : implode(' + ', array_keys($sources));

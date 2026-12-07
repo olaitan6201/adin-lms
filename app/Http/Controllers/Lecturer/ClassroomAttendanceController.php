@@ -9,7 +9,6 @@ use App\Models\User;
 use App\Policies\LearningPolicy;
 use App\Services\Admin\AttendanceDeskPage;
 use App\Services\Learning\RegisterSaver;
-use App\Services\Learning\SessionCodes;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,10 +19,9 @@ final class ClassroomAttendanceController extends Controller
     {
         $this->authoriseAllocation($request->user(), $session);
         $store = route('lecturer.classroom.register.store', ['session' => $session->id], absolute: false);
-        $code = route('lecturer.classroom.register.code', ['session' => $session->id], absolute: false);
 
         return response()
-            ->json($page->registerData($session, $store, $code))
+            ->json($page->registerData($session, $store))
             ->header('Cache-Control', 'private, no-store');
     }
 
@@ -33,14 +31,6 @@ final class ClassroomAttendanceController extends Controller
         RegisterSaver $saver,
     ): RedirectResponse {
         $saver->save($session, $request->user(), $request->marks());
-
-        return to_route('lecturer.classroom', ['offering' => $session->offering_id]);
-    }
-
-    public function code(Request $request, ClassSession $session, SessionCodes $codes): RedirectResponse
-    {
-        $this->authoriseAllocation($request->user(), $session);
-        $codes->rotate($session, $request->user());
 
         return to_route('lecturer.classroom', ['offering' => $session->offering_id]);
     }

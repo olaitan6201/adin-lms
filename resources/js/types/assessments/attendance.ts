@@ -6,7 +6,6 @@ export interface Session {
     time: string;
     method: string;
     state: string;
-    code?: string | null;
     present: number;
     absent: number;
     excused: number;
@@ -45,5 +44,4 @@ export type Register = {
     session: Session;
     participants: RosterLearner[];
     store: string;
-    code: string;
 };

@@ -65,7 +65,7 @@ final class AdminAttendanceDeskTest extends TestCase
         $response->assertJsonPath('session.title', 'Programming lab')
             ->assertJsonPath('session.state', 'closed')
             ->assertJsonPath('store', "/admin/attendance/{$class->id}/register")
-            ->assertJsonPath('code', "/admin/attendance/{$class->id}/code")
+            ->assertJsonMissingPath('code')
             ->assertJsonMissingPath('close')
             ->assertJsonCount(1, 'participants')
             ->assertJsonPath('participants.0.value', $this->ada->id)

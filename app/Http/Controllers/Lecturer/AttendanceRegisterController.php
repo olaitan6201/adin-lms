@@ -9,13 +9,12 @@ use App\Models\User;
 use App\Policies\LearningPolicy;
 use App\Services\Admin\AttendanceDeskPage;
 use App\Services\Learning\RegisterSaver;
-use App\Services\Learning\SessionCodes;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * The Attendance desk's register: the drawer reads, saves and rotates the class code without
+ * The Attendance desk's register: the drawer reads and saves the class register without
  * leaving the desk.
  */
 final class AttendanceRegisterController extends Controller
@@ -24,10 +23,9 @@ final class AttendanceRegisterController extends Controller
     {
         $this->authoriseAllocation($request->user(), $session);
         $store = route('lecturer.attendance.register.store', ['session' => $session->id], absolute: false);
-        $code = route('lecturer.attendance.register.code', ['session' => $session->id], absolute: false);
 
         return response()
-            ->json($page->registerData($session, $store, $code))
+            ->json($page->registerData($session, $store))
             ->header('Cache-Control', 'private, no-store');
     }
 
@@ -39,17 +37,6 @@ final class AttendanceRegisterController extends Controller
         $saver->save($session, $request->user(), $request->marks());
 
         return $this->afterSave($request, $session, ['saved' => true]);
-    }
-
-    public function code(
-        Request $request,
-        ClassSession $session,
-        SessionCodes $codes,
-    ): JsonResponse|RedirectResponse {
-        $this->authoriseAllocation($request->user(), $session);
-        $code = $codes->rotate($session, $request->user());
-
-        return $this->afterSave($request, $session, ['code' => $code]);
     }
 
     /** @param  array<string, mixed>  $payload */

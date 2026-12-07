@@ -7,7 +7,6 @@ export type AttendanceRegisterRow = {
     date: string;
     time: string;
     method: string;
-    methodTone: 'qr' | 'manual';
     present: number;
     absent: number;
     state: AttendanceState;

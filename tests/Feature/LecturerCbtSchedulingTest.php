@@ -10,13 +10,14 @@ use App\Models\ExamSlot;
 use App\Models\Gradebook;
 use App\Models\QuestionBank;
 use App\Models\QuestionVersion;
+use Brick\Math\BigDecimal;
 use Tests\Feature\Assessment\AssessmentCase;
 use Tests\Support\BuildsCbtDesk;
 
 /**
- * The lecturer scheduling door as the redesigned drawer posts it: the course's banks and a window, with no
- * attempt count, no question list and no hand-weighted paper. The stored sitting shows what the desk refused
- * to ask for.
+ * The lecturer scheduling door as the redesigned drawer posts it: a named paper, a window, and nothing the
+ * desk no longer asks for. The attempt count, the question text and a hand-weighted draw are refused here,
+ * and the stored sitting shows what the author actually sent.
  */
 class LecturerCbtSchedulingTest extends AssessmentCase
 {
@@ -24,7 +25,7 @@ class LecturerCbtSchedulingTest extends AssessmentCase
 
     public function test_a_sitting_stores_one_attempt_the_two_shuffles_and_the_sent_window(): void
     {
-        $bank = $this->authorQuestion()->question->bank;
+        $question = $this->authorQuestion()->question;
         $item = $this->examItem();
 
         $this->as($this->marker)->post('/lecturer/cbt/examinations', [
@@ -35,7 +36,9 @@ class LecturerCbtSchedulingTest extends AssessmentCase
             'duration_seconds' => 5400,
             'shuffle_choices' => true,
             'shuffle_questions' => true,
-            'banks' => [$bank->id],
+            'banks' => [$question->bank_id],
+            'obtainable' => '10',
+            'paper' => [['question' => $question->id, 'points' => '10']],
         ])->assertSessionHasNoErrors()->assertRedirect('/lecturer/cbt');
 
         $exam = Examination::sole();
@@ -46,7 +49,10 @@ class LecturerCbtSchedulingTest extends AssessmentCase
         $this->assertTrue((bool) $exam->shuffle_options);
         $this->assertTrue((bool) $exam->shuffle_questions);
         $this->assertSame('Mid-term, rescheduled', $exam->item->fresh()->title);
-        $this->assertSame([$bank->id], ExamSlot::where('exam_id', $exam->id)->pluck('draw_from_bank_id')->unique()->all());
+        $slot = ExamSlot::where('exam_id', $exam->id)->sole();
+        $this->assertSame($question->id, $slot->question_id);
+        $this->assertTrue(BigDecimal::of((string) $slot->points)->isEqualTo('10'));
+        $this->assertSame(1, (int) $slot->position);
         $this->assertSame(
             'examinations:'.$exam->id,
             AuditLog::where('action', 'examination.scheduled')->sole()->subject_key,
@@ -99,25 +105,35 @@ class LecturerCbtSchedulingTest extends AssessmentCase
         $this->assertSame(0, Examination::count());
     }
 
-    public function test_only_a_course_bank_holding_questions_can_fill_a_sitting(): void
+    public function test_assigning_more_marks_than_the_paper_can_reach_blocks_the_sitting(): void
     {
-        $this->authorQuestion();
+        $question = $this->authorQuestion()->question;
         $item = $this->examItem();
-        $outside = $this->outsideTheDesk();
-        $barren = QuestionBank::forceCreate([
-            'course_id' => $this->offering->curriculumCourse->course_id,
-            'topic' => 'Written next term',
+
+        $this->as($this->marker)->postJson('/lecturer/cbt/examinations', [
+            'obtainable' => '7.5',
+            'paper' => [['question' => $question->id, 'points' => '9']],
+        ] + $this->bankedSitting($item->id, [$question->bank_id]))->assertStatus(422)->assertJsonValidationErrors([
+            'paper' => 'The marks assigned (9) are more than the 7.5 marks this paper can reach. Reduce a mark or raise the total.',
         ]);
 
-        $this->as($this->marker)->postJson('/lecturer/cbt/examinations', $this->bankedSitting($item->id, [$outside->bank->id]))
-            ->assertStatus(422)
-            ->assertJsonValidationErrors('banks');
-        $this->assertSame(0, Examination::where('item_id', $item->id)->count());
+        $this->assertSame(0, Examination::count());
+        $this->assertTrue(BigDecimal::of((string) $item->fresh()->maximum_score)->isEqualTo('10'));
+    }
 
-        $this->as($this->marker)->postJson('/lecturer/cbt/examinations', $this->bankedSitting($item->id, [$barren->id]))
-            ->assertStatus(422)
-            ->assertJsonValidationErrors('banks');
-        $this->assertSame(0, Examination::where('item_id', $item->id)->count());
+    public function test_a_paper_shorter_than_its_total_is_scheduled_and_the_item_takes_that_total(): void
+    {
+        $question = $this->authorQuestion()->question;
+        $item = $this->examItem();
+
+        $this->as($this->marker)->post('/lecturer/cbt/examinations', [
+            'obtainable' => '20',
+            'paper' => [['question' => $question->id, 'points' => '12.5']],
+        ] + $this->bankedSitting($item->id, [$question->bank_id]))->assertSessionHasNoErrors();
+
+        $this->assertTrue(BigDecimal::of((string) $item->fresh()->maximum_score)->isEqualTo('20'));
+        $this->assertTrue(BigDecimal::of((string) ExamSlot::sole()->points)->isEqualTo('12.5'));
+        $this->assertSame(1, AuditLog::where('action', 'examination.scheduled')->sole()->details['questions']);
     }
 
     public function test_an_item_the_desk_may_not_open_is_answered_as_absent_or_taken(): void
@@ -140,7 +156,7 @@ class LecturerCbtSchedulingTest extends AssessmentCase
         $this->assertSame(0, Examination::whereIn('item_id', [$item->id, $lab->id])->count());
 
         $this->scheduleThroughLecturer($item);
-        $this->as($this->marker)->post('/lecturer/cbt/examinations', $this->bankedSitting($item->id, [$outside->bank->id]))
+        $this->as($this->marker)->post('/lecturer/cbt/examinations', $this->bankedSitting($item->id))
             ->assertSessionHasErrors('item');
         $this->assertSame(1, Examination::where('item_id', $item->id)->count());
     }

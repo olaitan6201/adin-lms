@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Lecturer\CbtDeskController;
+use App\Http\Controllers\Lecturer\CbtLookupController;
 use App\Http\Controllers\Lecturer\CbtSchedulingController;
 use Illuminate\Support\Facades\Route;
 
@@ -37,15 +38,16 @@ Route::middleware(['auth', 'lecturer'])->prefix('lecturer')->name('lecturer.')->
         Route::post('figures', 'storeFigure')->middleware('throttle:30,1')->name('figures');
     });
 
-    Route::prefix('cbt')->name('cbt.')->controller(CbtSchedulingController::class)->group(function (): void {
+    Route::prefix('cbt')->name('cbt.')->controller(CbtLookupController::class)->group(function (): void {
         Route::get('offerings', 'offerings')->middleware('throttle:60,1')->name('offerings');
         Route::get('items', 'items')->middleware('throttle:60,1')->name('items');
         Route::get('banks', 'banks')->middleware('throttle:60,1')->name('banks');
+        Route::get('paper', 'paper')->middleware('throttle:60,1')->name('paper');
+    });
+
+    Route::prefix('cbt')->name('cbt.')->controller(CbtSchedulingController::class)->group(function (): void {
         Route::get('blueprint', 'blueprint')->middleware('throttle:60,1')->name('blueprint');
         Route::post('banks/copy', 'copyBank')->middleware('throttle:10,1')->name('banks.copy');
         Route::post('examinations', 'storeExamination')->middleware('throttle:30,1')->name('examinations.store');
-        Route::post('examinations/copy-config', 'copyConfig')
-            ->middleware('throttle:30,1')
-            ->name('examinations.copy-config');
     });
 });

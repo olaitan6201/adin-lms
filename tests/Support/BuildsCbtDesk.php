@@ -17,13 +17,15 @@ use App\Models\TeachingAllocation;
 use App\Models\User;
 
 /**
- * The question, examination item and sitting payload the admin CBT desk authors and reads, plus the
- * lecturer desk's out-of-scope record.
+ * The question and examination item the CBT desks author and read, plus the lecturer desk's out-of-scope
+ * record and the actors each door answers to. The scheduling payload lives in {@see BuildsCbtPaper}.
  * Use inside a class that extends Tests\Feature\Assessment\AssessmentCase, which supplies
  * the taught offering and the officer, marker and member actors.
  */
 trait BuildsCbtDesk
 {
+    use BuildsCbtPaper;
+
     private function authorQuestion(): QuestionVersion
     {
         $this->as($this->officer)->post('/admin/cbt/questions', [
@@ -58,33 +60,6 @@ trait BuildsCbtDesk
     }
 
     /**
-     * The scheduling drawer's payload: the course banks the paper draws from, the window and the two
-     * shuffle choices. The times are posted in the device zone, which is how a browser sends them.
-     *
-     * @param  list<string>|null  $banks  Defaults to every bank the taught course holds.
-     * @return array<string, mixed>
-     */
-    private function bankedSitting(string $item, ?array $banks = null, string $title = 'Mid-term'): array
-    {
-        return [
-            'item' => $item,
-            'title' => $title,
-            'opens_at' => now()->timezone('Africa/Lagos')->subHour()->toIso8601String(),
-            'closes_at' => now()->timezone('Africa/Lagos')->addHour()->toIso8601String(),
-            'duration_seconds' => 600,
-            'shuffle_choices' => true,
-            'shuffle_questions' => true,
-            'banks' => $banks ?? $this->courseBanks(),
-        ];
-    }
-
-    /** @return list<string> */
-    private function courseBanks(): array
-    {
-        return QuestionBank::where('course_id', $this->offering->curriculumCourse->course_id)->pluck('id')->all();
-    }
-
-    /**
      * The desk's own multiple-choice row, aimed at the bank `authorQuestion` files.
      *
      * @return array<string, mixed>
@@ -97,28 +72,6 @@ trait BuildsCbtDesk
             'prompt' => $prompt,
             'options' => ['Unsafe', 'Safe'],
             'accepted' => 'Safe',
-        ];
-    }
-
-    /**
-     * The officer desk's scheduling payload: the same window and the same bank list, posted with the keys
-     * the officer form uses. Question rows, weights and an attempt count belong to the retired form, so
-     * a test that wants them refused adds them to this payload.
-     *
-     * @param  list<string>  $banks
-     * @return array<string, mixed>
-     */
-    private function officerSitting(string $item, array $banks, string $title = 'Mid-term'): array
-    {
-        return [
-            'item' => $item,
-            'title' => $title,
-            'opens_at' => now()->subHour(),
-            'closes_at' => now()->addHour(),
-            'duration_seconds' => 600,
-            'shuffle' => false,
-            'shuffle_questions' => false,
-            'banks' => $banks,
         ];
     }
 

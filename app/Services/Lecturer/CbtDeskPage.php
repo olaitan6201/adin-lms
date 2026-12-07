@@ -7,9 +7,9 @@ use App\Services\Admin\CbtBankRows;
 use App\Services\Assessment\DeskPoints;
 
 /**
- * The scheduling blueprint for one examination item: what the item is called, what it is worth, and the
- * banks its course holds. The lecturer chooses banks; which questions each bank contributes is the
- * drawing service's decision, so the blueprint reports the source rather than a question list.
+ * The scheduling blueprint for one examination item: what the item is called, what it can reach and the
+ * banks its course holds. The lecturer names the questions and their marks, so the blueprint reports the
+ * palette a paper is picked out of rather than the paper itself.
  */
 final class CbtDeskPage
 {
@@ -27,7 +27,7 @@ final class CbtDeskPage
     }
 
     /**
-     * The banks a sitting may draw from, with what each one holds.
+     * The banks this item's course holds, which the lecturer names a paper out of.
      *
      * @return list<array{id: string, title: string, items: int, types: string}>
      */

@@ -6,13 +6,15 @@ use App\Enums\Assessment\ItemKind;
 use App\Models\AssessmentItem;
 use App\Models\Examination;
 use App\Models\Gradebook;
+use App\Models\Question;
 use Tests\Feature\Assessment\AssessmentCase;
 use Tests\Support\BuildsCbtDesk;
 
 /**
  * The scheduling drawer's reads, in the order the drawer asks them: the offering this lecturer delivers,
- * the unscheduled examination items of that offering, the banks its course holds, and the blueprint of the
- * item picked. No read answers past the taught offerings, and none offers the estate for an unchosen course.
+ * the unscheduled examination items of that offering, the banks its course holds, the questions those banks
+ * carry, and the blueprint of the item picked. No read answers past the taught offerings, and none offers
+ * the estate for an unchosen course.
  */
 class LecturerCbtLookupsTest extends AssessmentCase
 {
@@ -57,7 +59,7 @@ class LecturerCbtLookupsTest extends AssessmentCase
 
     public function test_the_item_and_bank_lookups_follow_the_chosen_offering(): void
     {
-        $this->authorQuestion();
+        $version = $this->authorQuestion();
         $item = $this->examItem();
         $outside = $this->outsideTheDesk();
 
@@ -81,6 +83,13 @@ class LecturerCbtLookupsTest extends AssessmentCase
             ->assertOk()
             ->assertJsonCount(0, 'options');
         $this->as($this->marker)->getJson("/lecturer/cbt/banks?offering={$outside->offering->id}")
+            ->assertOk()
+            ->assertJsonCount(0, 'options');
+        $this->as($this->marker)->getJson('/lecturer/cbt/banks?course='.$this->offering->curriculumCourse->course_id)
+            ->assertOk()
+            ->assertJsonPath('options.0.value', $version->question->bank_id)
+            ->assertJsonPath('options.0.description', $this->offering->curriculumCourse->course->code);
+        $this->as($this->marker)->getJson('/lecturer/cbt/banks?course='.$outside->bank->course_id)
             ->assertOk()
             ->assertJsonCount(0, 'options');
 
@@ -138,5 +147,47 @@ class LecturerCbtLookupsTest extends AssessmentCase
 
         $this->assertSame(0, Examination::where('item_id', $draft->id)->count());
         $this->assertSame([$outside->exam->id], Examination::pluck('id')->all());
+    }
+
+    public function test_the_paper_picker_lists_the_questions_of_the_named_banks_of_the_offering(): void
+    {
+        $version = $this->authorQuestion();
+        $basics = $version->question->bank;
+        $this->as($this->marker)->post('/lecturer/cbt/questions', [
+            'course' => $this->offering->curriculumCourse->course_id,
+            'topic' => 'Advanced',
+        ] + $this->revision('Asked from the second shelf'))->assertSessionHasNoErrors();
+        $offering = $this->offering->id;
+
+        $this->as($this->marker)->getJson("/lecturer/cbt/paper?offering=$offering&banks[]={$basics->id}")
+            ->assertOk()
+            ->assertJsonCount(1, 'questions')
+            ->assertJsonPath('questions.0.id', $version->question_id)
+            ->assertJsonPath('questions.0.prompt', 'Original prompt')
+            ->assertJsonPath('questions.0.kind', 'mcq')
+            ->assertJsonPath('questions.0.bank', 'Basics')
+            ->assertJsonPath('truncated', false);
+        $this->as($this->marker)->getJson("/lecturer/cbt/paper?offering=$offering")->assertStatus(422);
+        $this->as($this->marker)->getJson("/lecturer/cbt/paper?banks[]={$basics->id}")->assertStatus(422);
+        $this->as($this->officer)->getJson("/lecturer/cbt/paper?offering=$offering&banks[]={$basics->id}")->assertForbidden();
+
+        $this->as($this->marker)->put("/lecturer/cbt/questions/{$version->question_id}", $this->revision('Revised for the picker'))
+            ->assertSessionHasNoErrors();
+        $this->as($this->marker)->getJson("/lecturer/cbt/paper?offering=$offering&banks[]={$basics->id}")
+            ->assertOk()
+            ->assertJsonPath('questions.0.prompt', 'Revised for the picker');
+        $shelves = $this->as($this->marker)->getJson(
+            "/lecturer/cbt/paper?offering=$offering&banks[]={$basics->id}&banks[]=".Question::where('bank_id', '!=', $basics->id)->sole()->bank_id
+        )->assertOk()->json('questions');
+        $this->assertSame(['Basics', 'Advanced'], array_column($shelves, 'bank'));
+        $this->assertSame(['Revised for the picker', 'Asked from the second shelf'], array_column($shelves, 'prompt'));
+
+        $outside = $this->outsideTheDesk();
+        $this->as($this->marker)->getJson("/lecturer/cbt/paper?offering=$offering&banks[]={$outside->bank->id}")
+            ->assertOk()
+            ->assertJsonCount(0, 'questions');
+        $this->as($this->marker)->getJson("/lecturer/cbt/paper?offering={$outside->offering->id}&banks[]={$basics->id}")
+            ->assertOk()
+            ->assertJsonCount(0, 'questions');
     }
 }

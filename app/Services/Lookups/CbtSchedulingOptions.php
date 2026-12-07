@@ -45,14 +45,14 @@ final class CbtSchedulingOptions
     }
 
     /**
-     * A course may hold several banks, so this is the multi-select source a sitting draws from.
+     * A course may hold several banks, so this is the multi-select source a sitting picks its questions from.
      *
+     * @param  string|null  $courseId  The course whose banks may be named, or null when none was chosen.
+     * @param  string|null  $reference  What the desk calls the record the course was reached through.
      * @return list<array{value: string, label: string, description: string|null}>
      */
-    public function banks(string $query, ?Offering $offering): array
+    public function banks(string $query, ?string $courseId, ?string $reference = null): array
     {
-        $courseId = $offering?->curriculumCourse?->course_id;
-
         if ($courseId === null) {
             return [];
         }
@@ -66,7 +66,7 @@ final class CbtSchedulingOptions
             ->map(fn (QuestionBank $bank): array => [
                 'value' => $bank->id,
                 'label' => $bank->topic,
-                'description' => $offering->external_offering_id,
+                'description' => $reference,
             ])
             ->all();
     }

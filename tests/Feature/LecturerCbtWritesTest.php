@@ -51,8 +51,8 @@ class LecturerCbtWritesTest extends AssessmentCase
 
         $this->assertSame(1, Examination::count());
         $this->assertSame(
-            [$authored->question->bank_id],
-            ExamSlot::where('exam_id', Examination::sole()->id)->pluck('draw_from_bank_id')->unique()->all(),
+            [$authored->question->id],
+            ExamSlot::where('exam_id', Examination::sole()->id)->pluck('question_id')->all(),
         );
         $this->assertSame(
             'examinations:'.Examination::sole()->id,

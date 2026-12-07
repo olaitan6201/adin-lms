@@ -56,12 +56,12 @@ final class LecturerCbtDesk
                 'offerings' => route('lecturer.cbt.offerings', absolute: false),
                 'items' => route('lecturer.cbt.items', absolute: false),
                 'banks' => route('lecturer.cbt.banks', absolute: false),
+                'paper' => route('lecturer.cbt.paper', absolute: false),
                 'blueprint' => route('lecturer.cbt.blueprint', absolute: false),
                 'questions' => route('lecturer.cbt.questions.store', absolute: false),
                 'figures' => route('lecturer.cbt.figures', absolute: false),
                 'examinations' => route('lecturer.cbt.examinations.store', absolute: false),
                 'copyBank' => route('lecturer.cbt.banks.copy', absolute: false),
-                'copyConfig' => route('lecturer.cbt.examinations.copy-config', absolute: false),
             ],
         ];
     }

@@ -12,8 +12,9 @@ use Illuminate\Support\Collection;
 use Illuminate\Validation\Validator;
 
 /**
- * Scheduling a sitting from the lecturer desk. The lecturer names the course banks and the window; the
- * questions, the attempt count and the paper's shape follow from that choice, so the row payload the
+ * Scheduling a sitting from the lecturer desk. The lecturer names the course banks the paper was built
+ * from, the questions taken from them with their marks, the total obtainable and the window. The attempt
+ * count and the revision each question is answered at follow from that choice, so the row payload the
  * officer desk posts is refused here. The controller confirms the item belongs to an offering this
  * lecturer teaches, which is the same ownership the examination office acts under for that offering.
  */
@@ -41,36 +42,16 @@ final class StoreLecturerExaminationRequest extends DeskScheduleRequest
         return true;
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * The desk's scheduling rules, which the officer desk posts under `shuffle` and this door under
+     * `shuffle_choices` because that is what the control calls the setting.
+     *
+     * @return array<string, mixed>
+     */
     public function rules(): array
     {
-        return [
-            'item' => ['required', 'uuid', 'exists:assessment_items,id'],
-            'title' => ['required', 'string', 'max:191'],
-            'opens_at' => ['required', 'date'],
-            'closes_at' => ['required', 'date', 'after:opens_at'],
-            'duration_seconds' => ['required', 'integer', 'between:1,86400'],
+        return parent::rules() + [
             'shuffle_choices' => ['nullable', 'boolean'],
-            'shuffle_questions' => ['nullable', 'boolean'],
-            'banks' => ['required', 'array', 'min:1', 'max:200'],
-            'banks.*' => ['required', 'uuid', 'distinct'],
-            'max_attempts' => ['prohibited'],
-            'questions' => ['prohibited'],
-            'selections' => ['prohibited'],
-            'slots' => ['prohibited'],
-            'draws' => ['prohibited'],
-        ];
-    }
-
-    /** @return array<string, string> */
-    public function messages(): array
-    {
-        return [
-            'max_attempts.prohibited' => 'A scheduled sitting is attempted once.',
-            'questions.prohibited' => 'Choose the course banks to draw from; the desk picks the questions.',
-            'selections.prohibited' => 'Choose the course banks to draw from; the desk picks the questions.',
-            'slots.prohibited' => 'Choose the course banks to draw from; the desk fills the paper.',
-            'draws.prohibited' => 'Choose the course banks to draw from; the desk weights the paper.',
         ];
     }
 
@@ -120,7 +101,7 @@ final class StoreLecturerExaminationRequest extends DeskScheduleRequest
 
     /**
      * The payload the scheduling service writes. One attempt is the service's rule rather than a choice,
-     * and the banks are handed over unweighed: the drawing service decides how each fills the paper.
+     * and the questions carry the marks the lecturer set: nothing is picked or weighed on their behalf.
      *
      * @return array<string, mixed>
      */
@@ -134,7 +115,23 @@ final class StoreLecturerExaminationRequest extends DeskScheduleRequest
             'shuffle' => $this->boolean('shuffle_choices'),
             'shuffle_questions' => $this->boolean('shuffle_questions'),
             'banks' => array_map(fn (mixed $id): string => (string) $id, (array) $this->validated('banks')),
+            'obtainable' => (string) $this->validated('obtainable'),
+            'paper' => $this->paper(),
         ];
+    }
+
+    /**
+     * @return list<array{question: string, points: string}>
+     */
+    private function paper(): array
+    {
+        return array_values(array_map(
+            fn (array $row): array => [
+                'question' => (string) $row['question'],
+                'points' => (string) $row['points'],
+            ],
+            (array) $this->validated('paper'),
+        ));
     }
 
     /**
@@ -153,8 +150,8 @@ final class StoreLecturerExaminationRequest extends DeskScheduleRequest
     }
 
     /**
-     * A bank the item's course does not hold is another lecturer's paper; whether a held bank can fill a
-     * sitting is the drawing service's decision.
+     * A bank the item's course does not hold is another lecturer's paper. Which questions a held bank may
+     * carry is decided where the paper is written, not here.
      *
      * @param  list<string>  $chosen
      */

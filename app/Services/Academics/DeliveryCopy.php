@@ -78,7 +78,9 @@ class DeliveryCopy
             ]);
             foreach ($items as $original => $copied) {
                 $activityMap[$original] = $copied;
-                $quizLinks["/courses/$sourceId/assessments#item-$original"] = "/courses/$target->id/assessments#item-$copied";
+                $quizLinks["/courses/$sourceId/learning#item-$original"] = "/courses/$target->id/learning#item-$copied";
+                // Manuscripts authored while the assessment desk existed still carry that path.
+                $quizLinks["/courses/$sourceId/assessments#item-$original"] = "/courses/$target->id/learning#item-$copied";
                 $assignments = $this->copyRows('assignments', 'item_id', $original, $copied, days: $days);
                 foreach ($assignments as $before => $after) {
                     $this->copyRows('assignment_references', 'assignment_id', $before, $after);

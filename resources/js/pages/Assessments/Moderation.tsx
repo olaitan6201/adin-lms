@@ -5,7 +5,7 @@ import { Label } from '@/components/ui/label';
 import { Head, Link } from '@inertiajs/react';
 import { Post } from '@/components/assessments/Post';
 import { Field } from '@/components/assessments/Fields';
-import type { Grade } from '@/components/assessments/grading/ResultRevisions';
+import type { Grade } from '@/types/assessments/gradebook';
 import {
     ModerationEvidence,
     type ModerationEvidenceProps,
@@ -13,7 +13,7 @@ import {
 import { ModerationHistory, type ModerationEvent } from '@/components/assessments/grading/ModerationHistory';
 
 type Props = ModerationEvidenceProps & {
-    desk: string;
+    gradebook: string;
     learner: string;
     grade: Grade;
     superseded: boolean;
@@ -21,7 +21,7 @@ type Props = ModerationEvidenceProps & {
 };
 
 export default function Moderation({
-    desk,
+    gradebook,
     learner,
     grade,
     superseded,
@@ -35,8 +35,8 @@ export default function Moderation({
     return (
         <AssessmentWorkspace>
             <Head title="Moderation evidence" />
-            <Link className="text-primary underline underline-offset-4" href={desk}>
-                Back to assessments
+            <Link className="text-primary underline underline-offset-4" href={gradebook}>
+                Back to the gradebook desk
             </Link>
             <header className="space-y-3 border-b pb-5">
                 <p className="text-sm font-medium text-muted-foreground">

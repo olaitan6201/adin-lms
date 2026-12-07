@@ -42,15 +42,15 @@ class MixedPaperMarkTest extends AssessmentCase
         $this->assertNull(AttemptQuestion::findOrFail($essay)->awarded_points);
         $this->assertDatabaseCount('assessment_scores', 0);
         $this->post($mark, $base + ['awards' => [$essay => '2.5', $lab => '4']])->assertSessionHasNoErrors();
-        $this->assertTrue(BigDecimal::of((string) AssessmentScore::sole()->points)->isEqualTo('8.5'));
+        $this->assertTrue(BigDecimal::of((string) AssessmentScore::where('revision', 1)->sole()->points)->isEqualTo('8.5'));
         $this->post($mark, $base + ['awards' => [$essay => '1']])->assertConflict();
-        $this->as($user)->get($this->desk)->assertInertia(fn (Page $p) => $p->where('items.0.returned', null));
+        $this->assertNull(AssessmentScore::where('revision', 1)->sole()->released_at);
         $this->as($this->marker)->post($mark, [
             'base_revision' => 1, 'reason' => 'Corrected essay award', 'awards' => [$essay => 3], 'release' => 1,
         ])->assertSessionHasNoErrors();
         $this->get($mark)->assertInertia(fn (Page $p) => $p->where('revision', 2)->has('history', 2)
             ->where('history.0.awards.1.points', '3')->where('history.1.awards.1.points', '2.5'));
-        $this->as($user)->get($this->desk)->assertInertia(fn (Page $p) => $p
-            ->where('items.0.returned', fn ($v) => BigDecimal::of((string) $v)->isEqualTo(9)));
+        $this->assertTrue(BigDecimal::of((string) AssessmentScore::where('revision', 2)->sole()->points)->isEqualTo('9'));
+        $this->assertNotNull(AssessmentScore::where('revision', 2)->sole()->released_at);
     }
 }

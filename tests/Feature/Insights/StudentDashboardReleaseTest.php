@@ -74,7 +74,7 @@ final class StudentDashboardReleaseTest extends InsightCase
         $this->loginAs('tunde');
         $open = $examTask();
         $this->assertSame('Open exam · closes', $open['kind']);
-        $this->assertSame(route('assessment.desk', $course, false).'#item-'.$exam->item_id, $open['href']);
+        $this->assertSame(route('learning.index', $course, false).'#item-'.$exam->item_id, $open['href']);
         $this->get(strtok($open['href'], '#'))->assertOk();
         $this->assertDatabaseCount('examination_attempts', 1);
         $this->loginAs('ada');

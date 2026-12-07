@@ -87,7 +87,7 @@ class LecturerOverviewTest extends TestCase
         foreach ($overview['courses'] as $course) {
             $this->assertSame(route('lecturer.courses.show', $course['id'], false), $course['openHref']);
             $this->assertSame(route('learning.index', $course['id'], false), $course['learningHref']);
-            $this->assertSame(route('assessment.desk', $course['id'], false), $course['assessmentHref']);
+            $this->assertSame(route('lecturer.courses.assignments.index', $course['id'], false), $course['assessmentHref']);
         }
         foreach ($overview['marking'] as $row) {
             $this->assertNull($row['markHref']);

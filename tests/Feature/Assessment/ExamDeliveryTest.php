@@ -8,7 +8,6 @@ use App\Models\AttemptQuestion;
 use App\Models\Enrolment;
 use App\Models\Examination;
 use App\Models\ExaminationAttempt;
-use Brick\Math\BigDecimal;
 use Inertia\Testing\AssertableInertia as Page;
 
 class ExamDeliveryTest extends AssessmentCase
@@ -71,15 +70,11 @@ class ExamDeliveryTest extends AssessmentCase
             'attempt_id' => $attempt->id,
         ]);
         $this->assertSame(1, AssessmentScore::count());
-        $this->get($this->desk)->assertInertia(fn (Page $p) => $p->where('items.0.returned', null));
         $this->as($this->marker)->post("$paper/review", [
             'base_revision' => 1,
             'reason' => 'Verified',
             'release' => 1,
         ])->assertRedirect();
-        $this->as($this->member->student->user)
-            ->get($this->desk)
-            ->assertInertia(fn (Page $p) => $p
-                ->where('items.0.returned', fn ($value) => BigDecimal::of((string) $value)->isEqualTo(10)));
+        $this->assertNotNull(AssessmentScore::where('revision', 2)->sole()->released_at);
     }
 }

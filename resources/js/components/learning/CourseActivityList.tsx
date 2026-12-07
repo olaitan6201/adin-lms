@@ -9,7 +9,7 @@ export function CourseActivityList({ activities }: { activities: Activity[] }) {
             {activities.map((a) => {
                 const Icon = a.complete ? Check : a.locked ? LockKeyhole : FileText;
                 return (
-                    <li key={a.id} className="course-module">
+                    <li className="course-module scroll-mt-6" id={`item-${a.id}`} key={a.id}>
                         <Icon aria-hidden />
                         <div className="grid min-w-0 gap-1">
                             <small className="course-code">

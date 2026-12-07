@@ -32,3 +32,15 @@ export interface GradePolicy {
     rubric: [string, string][];
     gradeWeights: Weight[];
 }
+
+/** One learner's result revision as the moderation screen reads it. */
+export interface Grade {
+    id: string;
+    revision: number;
+    enrolment_id: string;
+    grade: string;
+    total_percent: string;
+    moderation_status: 'pending' | 'approved' | 'correction_requested';
+    published_at: string | null;
+    moderation_note: string | null;
+}

@@ -1,6 +1,5 @@
 <?php
 
-use App\Http\Controllers\Assessment\AssessmentDeskController;
 use App\Http\Controllers\Assessment\AssessmentSetupController;
 use App\Http\Controllers\Assessment\AssignmentController;
 use App\Http\Controllers\Assessment\AssignmentInstructionsController;
@@ -13,16 +12,12 @@ use App\Http\Controllers\Assessment\ModerationEvidenceController;
 use Illuminate\Support\Facades\Route;
 
 /**
- * Course assessment records: the desk a learner and a marker reach for one offering, the assignment and
- * exam session writes, and the grade evidence rows. Question bank authoring, examination assembly and the
- * office register live behind the role doors in routes/web/admin.php and routes/web/lecturer-cbt.php.
+ * Course assessment records: the assignment and exam session writes, and the grade evidence rows. The
+ * gradebook the learner's assessments come from is set behind the lecturer door, and question bank
+ * authoring, examination assembly and the office register live behind the role doors in
+ * routes/web/admin.php and routes/web/lecturer-cbt.php.
  */
 Route::middleware('auth')->group(function (): void {
-    Route::prefix('courses/{offering}/assessments')->group(function (): void {
-        Route::get('/', AssessmentDeskController::class)->name('assessment.desk');
-        Route::post('/', [AssessmentSetupController::class, 'book'])->name('assessment.activate');
-    });
-
     Route::prefix('assessment-items/{item}')->group(function (): void {
         Route::post('assignment', [AssessmentSetupController::class, 'assignment'])->name('assessment.assignment.create');
         Route::post('score', [GradebookController::class, 'score'])->name('assessment.score.record');

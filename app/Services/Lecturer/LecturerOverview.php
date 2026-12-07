@@ -26,7 +26,7 @@ final class LecturerOverview
         $rows = array_map(
             fn (array $row): array => $row + [
                 'learningHref' => route('learning.index', $row['id'], false),
-                'assessmentHref' => route('assessment.desk', $row['id'], false),
+                'assessmentHref' => route('lecturer.courses.assignments.index', $row['id'], false),
             ],
             $courses['rows'],
         );

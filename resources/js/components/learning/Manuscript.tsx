@@ -6,7 +6,7 @@ function inline(text: string) {
         .split(/(\[[^\]\n]+\]\([^\s)]+\)|~~[^~\n]+~~|`[^`\n]+`|\*\*[^*\n]+\*\*|\*[^*\n]+\*)/g)
         .map((part, index) => {
             const link =
-                /^\[([^\]]+)\]\((https:\/\/[^\s)]+|\/courses\/[a-f0-9-]+\/assessments(?:#item-[a-f0-9-]+)?)\)$/.exec(part);
+                /^\[([^\]]+)\]\((https:\/\/[^\s)]+|\/courses\/[a-f0-9-]+\/learning(?:#item-[a-f0-9-]+)?)\)$/.exec(part);
             if (link) {
                 return (
                     <a className="underline" key={index} href={link[2]}>

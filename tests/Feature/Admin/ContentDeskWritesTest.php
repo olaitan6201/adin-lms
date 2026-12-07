@@ -83,8 +83,8 @@ final class ContentDeskWritesTest extends TestCase
         $foreignQuiz = $this->quizFor($foreign);
 
         $body = "Read this.\n\n"
-            ."[Week quiz](/courses/{$this->empty->id}/assessments#item-{$quiz->id})\n\n"
-            ."[Other quiz](/courses/{$foreign->id}/assessments#item-{$foreignQuiz->id})";
+            ."[Week quiz](/courses/{$this->empty->id}/learning#item-{$quiz->id})\n\n"
+            ."[Other quiz](/courses/{$foreign->id}/learning#item-{$foreignQuiz->id})";
 
         $this->post("/admin/content/{$this->empty->id}/lessons", [
             'title' => 'Week one seminar',

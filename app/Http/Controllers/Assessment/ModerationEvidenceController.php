@@ -29,7 +29,7 @@ class ModerationEvidenceController
         $scores = $inputs->pluck('score');
         app(SubmissionVisibility::class)->criterionFeedback($scores);
         $response = Inertia::render('Assessments/Moderation', [
-            'desk' => route('assessment.desk', $enrolment->offering_id, false),
+            'gradebook' => route('admin.gradebook', ['offering' => $enrolment->offering_id], false),
             'learner' => $enrolment->student->matric_number,
             'grade' => $grade->only('id', 'revision', 'grade', 'moderation_status', 'total_percent', 'published_at'),
             'superseded' => Grade::where('enrolment_id', $grade->enrolment_id)->where('revision', '>', $grade->revision)->exists(),

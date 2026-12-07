@@ -85,7 +85,7 @@ export function CoursePlan({ outcomes, structure, policy, content, qa }: CourseP
             {policy === null ? (
                 <Note amber>
                     No grading policy is attached to an offering of this course, so there is no assessment plan to
-                    show. Policies are recorded by the marker on the course assessment desk.
+                    show. Policies are recorded by the marker on the course gradebook desk.
                 </Note>
             ) : (
                 <Records

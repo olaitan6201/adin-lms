@@ -8,7 +8,7 @@ use Illuminate\Support\Str;
 
 /**
  * Keeps the quizzes a lesson's manuscript links to. The manuscript editor writes
- * `` /assessments#item-<uuid> `` links into the body, so the lesson body is the source and the
+ * `` /courses/{offering}/learning#item-<uuid> `` links into the body, so the lesson body is the source and the
  * link table is rebuilt on every save. Only quiz items (exam-backed) of the same offering count.
  */
 final class ModuleQuizLinks

@@ -40,7 +40,7 @@ final class ContentController
             'canTeach' => $staff,
             'startOverview' => $authoring && $request->query('compose') === 'overview',
             'quizzes' => $authoring ? $assessments->rows($offering, true, null)->where('type', 'Quiz')
-                ->values()->map(fn ($row) => ['id' => parse_url($row['href'], PHP_URL_PATH).'#item-'.$row['id'], 'title' => $row['title']]) : [],
+                ->values()->map(fn ($row) => ['id' => "/courses/{$offering->id}/learning#item-{$row['id']}", 'title' => $row['title']]) : [],
             'lessonKinds' => array_column(LessonKind::cases(), 'value'),
             'lessons' => $preview && ! $policy->published($offering) ? [] : $catalogue->lessons(
                 $offering,

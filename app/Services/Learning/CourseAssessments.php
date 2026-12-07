@@ -47,7 +47,7 @@ final class CourseAssessments
             $finished = $submitted->has($assignment?->id) || $attempt?->submitted_at !== null;
             $resume = $attempt && ! $attempt->submitted_at;
             $href = $assignment && ($staff || ! $scheduled) ? route('assignments.show', $assignment)
-                : route('assessment.desk', $offering).'#item-'.$item->id;
+                : route('learning.index', $offering).'#item-'.$item->id;
 
             return [
                 'id' => $item->id,

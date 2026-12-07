@@ -31,7 +31,7 @@ class CourseOutlineTest extends LearningTestCase
             ->where('activities.3.href', fn ($href) => str_contains($href, '/assignments/'))
             ->where('activities.8.title', 'Concept check')->where('activities.8.type', 'Quiz')
             ->where('activities.8.detail', 'Upcoming · 0% of result')
-            ->where('activities.8.href', route('assessment.desk', $this->offering).'#item-'.$item->id)
+            ->where('activities.8.href', route('learning.index', $this->offering).'#item-'.$item->id)
             ->missing('activities.8.questions')->missing('activities.8.scores'));
         $this->post(route('assignments.submit', Assignment::sole()), ['body' => 'First measure the distance.'])
             ->assertSessionHasNoErrors()->assertRedirect();

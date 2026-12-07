@@ -88,9 +88,9 @@ final class TeachingSnapshot
     private function upcomingExams(Builder $items): Collection
     {
         return $items->join('examinations as ex', 'ex.item_id', '=', 'i.id')->where('ex.opens_at', '>', now())
-            ->orderBy('ex.opens_at')->orderBy('ex.id')->limit(5)->select('i.title', 'o.external_offering_id', 'o.id', 'i.id as item', 'ex.opens_at')->get()
+            ->orderBy('ex.opens_at')->orderBy('ex.id')->limit(5)->select('i.title', 'o.external_offering_id', 'o.id', 'ex.opens_at')->get()
             ->map(fn ($r) => [
-                'title' => $r->title, 'context' => $r->external_offering_id, 'href' => route('assessment.desk', $r->id, false).'#item-'.$r->item,
+                'title' => $r->title, 'context' => $r->external_offering_id, 'href' => route('lecturer.gradebook.show', $r->id, false),
                 'at' => Carbon::parse($r->opens_at)->toIso8601String(),
             ]);
     }

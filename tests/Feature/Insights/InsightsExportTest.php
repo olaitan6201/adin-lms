@@ -53,10 +53,15 @@ final class InsightsExportTest extends InsightCase
             $this->placeInSet($enrolment, $set, $officer);
         }
         app(GradeBoundaryScale::class)->saveSet($officer, $this->sessionOf($set), [['minimum' => 0, 'grade' => 'RESULT-MERIT']]);
-        $this->post("/courses/$course->id/assessments", ['rounding' => 'half_up',
-            'items' => [['kind' => 'manual', 'title' => 'Portfolio', 'weight' => 100, 'maximum' => 10]],
-            'boundaries' => [['minimum' => 0, 'grade' => 'RESULT-MERIT']],
-        ])->assertSessionHasNoErrors()->assertRedirect();
+        $policy = $this->record('grading_policies', [
+            'name' => 'Portfolio', 'version' => 1, 'rounding_rule' => 'half_up', 'offering_id' => $course->id,
+        ]);
+        $book = $this->record('gradebooks', ['offering_id' => $course->id, 'policy_id' => $policy]);
+        $this->record('grade_boundaries', ['policy_id' => $policy, 'minimum_percent' => 0, 'grade' => 'RESULT-MERIT']);
+        $this->record('assessment_items', [
+            'gradebook_id' => $book, 'title' => 'Portfolio', 'kind' => 'manual',
+            'weight_percent' => 100, 'maximum_score' => 10,
+        ]);
         $student = $this->loginAs('ada');
         $this->post(route('learning.complete', [$course, $lesson]))->assertRedirect();
         $member = $course->enrolments()->where('student_id', $student->student->id)->sole();

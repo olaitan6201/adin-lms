@@ -44,7 +44,7 @@ final class StudentExamWindows
                 'kind' => $scheduled ? 'Exam opens' : 'Open exam · closes',
                 'at' => ($scheduled ? $opens : $closes)->utc()->toIso8601String(),
                 'action' => $scheduled ? 'View scheduled exam' : 'Go to exam',
-                'href' => route('assessment.desk', $exam->id, false).'#item-'.$exam->item,
+                'href' => route('learning.index', $exam->id, false).'#item-'.$exam->item,
             ]);
             if ($rows->count() >= 24) {
                 $rows = DashboardWorkspace::chronological($rows);

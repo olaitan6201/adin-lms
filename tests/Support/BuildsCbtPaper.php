@@ -20,7 +20,8 @@ use Brick\Math\RoundingMode;
 trait BuildsCbtPaper
 {
     /**
-     * The lecturer door's payload: the window posted in the device zone, which is how a browser sends it.
+     * The sitting both doors post: the window in the device zone, which is how a browser sends it, and the
+     * shuffle keys the shared control names them by.
      *
      * @param  list<string>|null  $banks  Defaults to every bank the taught course holds.
      * @return array<string, mixed>
@@ -38,30 +39,6 @@ trait BuildsCbtPaper
             'duration_seconds' => 600,
             'shuffle_choices' => true,
             'shuffle_questions' => true,
-            'banks' => $banks,
-            'obtainable' => $obtainable,
-            'paper' => $this->paperRows($banks, $obtainable),
-        ];
-    }
-
-    /**
-     * The officer door's payload: the same paper and window, posted with the keys the officer form uses.
-     *
-     * @param  list<string>  $banks
-     * @return array<string, mixed>
-     */
-    private function officerSitting(string $item, array $banks, string $title = 'Mid-term'): array
-    {
-        $obtainable = $this->itemMaximum($item);
-
-        return [
-            'item' => $item,
-            'title' => $title,
-            'opens_at' => now()->subHour(),
-            'closes_at' => now()->addHour(),
-            'duration_seconds' => 600,
-            'shuffle' => false,
-            'shuffle_questions' => false,
             'banks' => $banks,
             'obtainable' => $obtainable,
             'paper' => $this->paperRows($banks, $obtainable),

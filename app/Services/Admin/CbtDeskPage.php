@@ -2,12 +2,8 @@
 
 namespace App\Services\Admin;
 
-use App\Enums\Assessment\ItemKind;
 use App\Models\AssessmentItem;
-use App\Models\QuestionBank;
-use App\Models\User;
 use App\Services\Assessment\DeskPoints;
-use App\Services\Assessment\QuestionBankBrowser;
 
 /**
  * Admin CBT desk payload: bank and sitting tables, the integrity log and the scheduling blueprint.
@@ -15,16 +11,15 @@ use App\Services\Assessment\QuestionBankBrowser;
 final class CbtDeskPage
 {
     public function __construct(
-        private CbtBankRows $banks,
+        private CbtBankRows $rows,
         private CbtExamRows $exams,
         private CbtIntegrityLog $log,
-        private QuestionBankBrowser $browser,
     ) {}
 
     /** @return array<string, mixed> */
     public function read(): array
     {
-        $banks = $this->banks->rows();
+        $banks = $this->rows->rows();
         $exams = $this->exams->rows();
 
         return [
@@ -44,31 +39,43 @@ final class CbtDeskPage
             'routes' => [
                 'page' => route('admin.cbt', absolute: false),
                 'courses' => route('admin.cbt.courses', absolute: false),
+                'offerings' => route('admin.cbt.offerings', absolute: false),
                 'items' => route('admin.cbt.items', absolute: false),
+                'banks' => route('admin.cbt.banks', absolute: false),
+                'paper' => route('admin.cbt.paper', absolute: false),
                 'blueprint' => route('admin.cbt.blueprint', absolute: false),
                 'questions' => route('admin.cbt.questions.store', absolute: false),
                 'figures' => route('admin.cbt.figures', absolute: false),
                 'examinations' => route('admin.cbt.examinations.store', absolute: false),
+                'copyBank' => route('admin.cbt.banks.copy', absolute: false),
             ],
         ];
     }
 
-    /** @return array<string, mixed> */
-    public function blueprint(User $reader, AssessmentItem $item): array
+    /**
+     * The scheduling blueprint for one examination item: what it is called, what it can reach and the banks
+     * its course holds. The officer names the questions and their marks, so this reports the palette a paper
+     * is picked out of rather than the paper itself — the same read the lecturer desk is given.
+     *
+     * @return array<string, mixed>
+     */
+    public function blueprint(AssessmentItem $item): array
     {
-        abort_unless($item->kind === ItemKind::Exam, 404);
-        $course = $item->courseId();
-
         return [
             'item' => $item->id,
             'title' => $item->title,
             'maximum' => DeskPoints::show((string) $item->maximum_score),
-            'questions' => $this->browser->latest($reader, $course)->all(),
-            'topics' => QuestionBank::where('course_id', $course)
-                ->orderBy('topic')
-                ->get(['id', 'topic'])
-                ->map(fn (QuestionBank $bank): array => ['id' => $bank->id, 'topic' => $bank->topic])
-                ->all(),
+            'banks' => $this->banks((string) $item->courseId()),
         ];
+    }
+
+    /**
+     * The banks this item's course holds, which the officer names a paper out of.
+     *
+     * @return list<array{id: string, title: string, items: int, types: string}>
+     */
+    public function banks(string $courseId): array
+    {
+        return $this->rows->picks([$courseId], 'admin.cbt.banks.show');
     }
 }

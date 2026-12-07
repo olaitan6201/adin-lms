@@ -11,6 +11,8 @@ use App\Http\Controllers\Admin\AttendanceDeskController;
 use App\Http\Controllers\Admin\AttendanceSessionOptions;
 use App\Http\Controllers\Admin\CalendarDeskController;
 use App\Http\Controllers\Admin\CbtDeskController;
+use App\Http\Controllers\Admin\CbtLookupController;
+use App\Http\Controllers\Admin\CbtSchedulingController;
 use App\Http\Controllers\Admin\ClassroomDeskController;
 use App\Http\Controllers\Admin\ClassroomOfferingOptions;
 use App\Http\Controllers\Admin\ClassroomRecordingController;
@@ -176,13 +178,22 @@ Route::prefix('admin')->middleware(['auth', 'cache.headers:private;no_store', 'c
     Route::prefix('cbt')->name('admin.cbt')->controller(CbtDeskController::class)->group(function (): void {
         Route::get('/', 'index')->name('');
         Route::get('courses', 'courses')->middleware('throttle:60,1')->name('.courses');
-        Route::get('items', 'items')->middleware('throttle:60,1')->name('.items');
-        Route::get('blueprint', 'blueprint')->middleware('throttle:60,1')->name('.blueprint');
         Route::get('banks/{bank}', 'bank')->whereUuid('bank')->middleware('throttle:60,1')->name('.banks.show');
         Route::get('examinations/{examination}', 'examination')->whereUuid('examination')->middleware('throttle:60,1')->name('.examinations.show');
         Route::post('questions', 'storeQuestion')->middleware('throttle:30,1')->name('.questions.store');
         Route::put('questions/{question}', 'updateQuestion')->whereUuid('question')->middleware('throttle:30,1')->name('.questions.update');
         Route::post('figures', 'storeFigure')->middleware('throttle:30,1')->name('.figures');
+    });
+    // The scheduling drawer's reads, in the order its choices depend on each other.
+    Route::prefix('cbt')->name('admin.cbt')->controller(CbtLookupController::class)->group(function (): void {
+        Route::get('offerings', 'offerings')->middleware('throttle:60,1')->name('.offerings');
+        Route::get('items', 'items')->middleware('throttle:60,1')->name('.items');
+        Route::get('banks', 'banks')->middleware('throttle:60,1')->name('.banks');
+        Route::get('paper', 'paper')->middleware('throttle:60,1')->name('.paper');
+    });
+    Route::prefix('cbt')->name('admin.cbt')->controller(CbtSchedulingController::class)->group(function (): void {
+        Route::get('blueprint', 'blueprint')->middleware('throttle:60,1')->name('.blueprint');
+        Route::post('banks/copy', 'copyBank')->middleware('throttle:10,1')->name('.banks.copy');
         Route::post('examinations', 'storeExamination')->middleware('throttle:30,1')->name('.examinations.store');
     });
     Route::prefix('gradebook')->name('admin.gradebook')->controller(GradebookDeskController::class)->group(function (): void {

@@ -1,0 +1,74 @@
+/**
+ * The learner's assignment register: every assignment in their registered courses, stated in the
+ * learner's own submission terms. The page never formats or derives — the server owns every string,
+ * the same rule `StudentOverviewPending` follows.
+ */
+
+/** The badge tones the portal already defines; wider than the dashboard tile's two words. */
+export type StudentAssignmentTone = 'amber' | 'emerald' | 'rose' | 'sky' | 'slate';
+
+export type StudentAssignmentRow = {
+    id: string;
+    title: string;
+    /** The offering's course code, from the register scope the dashboard already builds. */
+    code: string;
+    /** `assignments.due_at` in the house `j M, H:i` form, app timezone, no suffix. */
+    due: string;
+    /** The learner-scoped state word; `Graded` is never emitted. */
+    state: string;
+    tone: StudentAssignmentTone;
+    /** A released score only — `null` means nothing was released, and the cell shows absence. */
+    score: string | null;
+    /** `null` before `opens_at`: the flow 404s, so the control is absent rather than disabled. */
+    href: string | null;
+    /** The prototype's own row button words, chosen from this learner's state: `null` leaves the cell empty. */
+    actionLabel: string | null;
+};
+
+/** Marked work returned to this learner. The register table is the only door, so this row carries none. */
+export type StudentFeedbackRow = {
+    id: string;
+    title: string;
+    code: string;
+    feedback: string;
+    score: string;
+};
+
+/** The soonest open assignment's own rules; the card is absent when no assignment is open. */
+export type StudentAssignmentRules = {
+    title: string;
+    formats: string;
+    maxSize: string;
+    late: string;
+    revision: string;
+    individualOrGroup: string;
+};
+
+/** The learner's own latest hand-in, stated with the same state word the register row above it carries. */
+export type StudentSubmissionRow = {
+    /** The submission version id, so the key is this upload and not the assignment behind it. */
+    id: string;
+    title: string;
+    /** `null` when the version carries no file: the work was typed, so nothing is named. */
+    filename: string | null;
+    /** `null` with no file to weigh — never `0 B` for a hand-in that uploaded nothing. */
+    size: string | null;
+    submitted: string;
+    /** The stored receipt, which is nullable: `null` renders no receipt line. */
+    receipt: string | null;
+    state: string;
+    tone: StudentAssignmentTone;
+};
+
+export type StudentAssignmentsData = {
+    description: string;
+    rows: StudentAssignmentRow[];
+    /** Counted over every row, never over a visible slice. */
+    outstanding: number;
+    outstandingLabel: string;
+    rules: StudentAssignmentRules | null;
+    submissions: StudentSubmissionRow[];
+    feedback: StudentFeedbackRow[];
+    note: string;
+    calendarHref: string | null;
+};

@@ -52,7 +52,7 @@ class StudentDownloadsTest extends LearningTestCase
         $version = $this->upload();
         $url = route('learning.download', [$this->offering, $version]);
         $this->actingAs($this->learner)->get('/student/downloads')->assertInertia(fn (Page $p) => $p
-            ->component('Learning/Downloads')->has('materials', 1)
+            ->component('Student/Downloads')->has('materials', 1)
             ->where('materials.0.download', $url)->where('materials.0.filename', 'lab.py')
             ->where('materials.0.courseCode', 'DEMO-CSC101')
             ->where('materials.0.course', 'DEMO-CSC101 · Introduction to Computing')

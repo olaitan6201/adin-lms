@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\Learning;
+namespace App\Http\Controllers\Student;
 
 use App\Http\Requests\Learning\CheckInRequest;
 use App\Models\ClassSession;
@@ -23,7 +23,7 @@ final class CheckInController
     {
         abort_unless($policy->learner($request->user()), 403);
 
-        return Inertia::render('Learning/CheckIn', [
+        return Inertia::render('Student/CheckIn', [
             'store' => route('student.check-in.store', [], false),
             ...$this->desk->read($request->user()),
             'flash' => $request->session()->get('status'),

@@ -23,7 +23,7 @@ class StudentCheckInTest extends LearningTestCase
     {
         $class = $this->open('Week 5 seminar');
         $this->actingAs($this->learner)->get('/student/check-in')->assertInertia(fn (Page $page) => $page
-            ->component('Learning/CheckIn')
+            ->component('Student/CheckIn')
             ->where('store', '/student/check-in')
             ->where('open.0.title', 'Week 5 seminar')
             ->where('open.0.marked', null)

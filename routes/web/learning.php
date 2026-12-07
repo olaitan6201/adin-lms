@@ -2,28 +2,21 @@
 
 use App\Http\Controllers\CourseController;
 use App\Http\Controllers\CourseSearchController;
-use App\Http\Controllers\Learning\CheckInController;
 use App\Http\Controllers\Learning\ClassQuestionController;
 use App\Http\Controllers\Learning\ClassroomController;
 use App\Http\Controllers\Learning\ContentController;
 use App\Http\Controllers\Learning\RegisterController;
 use App\Http\Controllers\Learning\RevisionController;
-use App\Http\Controllers\Learning\StudentDownloadsController;
 use App\Http\Controllers\Learning\TeachingPlanController;
 use App\Http\Controllers\OfferingRosterController;
 use App\Http\Controllers\ScormRuntime\ReadingController;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\Route;
 
-Route::get('student/downloads', StudentDownloadsController::class)
-    ->middleware(['auth', 'cache.headers:private;no_store'])->name('student.downloads');
-
-// A check-in code is a six-character shared secret, so redemption is rate limited.
-Route::middleware('auth')->prefix('student/check-in')->name('student.check-in.')->controller(CheckInController::class)->group(function (): void {
-    Route::get('/', 'index')->name('index');
-    Route::post('/', 'store')->middleware('throttle:10,1')->name('store');
-});
-
+/**
+ * The course content desk, shared by the staff who publish it and the learners who read it. A learner's
+ * own screens — the register, the downloads, the check-in — are registered in routes/web/student.php.
+ */
 Route::middleware('auth')->group(function (): void {
     Route::prefix('courses')->controller(CourseController::class)->name('courses.')->group(function (): void {
         Route::get('/', 'index')->name('index');

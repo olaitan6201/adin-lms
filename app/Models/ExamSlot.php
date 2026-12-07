@@ -5,11 +5,12 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * One question a sitting's paper takes from a scheduled question bank.
+ * One question the sitting carries, at the position and for the marks the lecturer set.
  *
- * The slot is the blueprint's only shape: position in the paper, the bank to draw from, the marks that
- * question is worth. Which revision answers the slot is decided when the attempt opens and is recorded
- * on the attempt, never here.
+ * The slot is the blueprint's only shape: position in the paper, the question that answers it, the marks
+ * that question is worth. Which revision answers the slot is decided when the attempt opens and is recorded
+ * on the attempt, never here. The bank is not stored: it is the course's shelf the question came from and
+ * is read through the question.
  */
 class ExamSlot extends DomainModel
 {
@@ -20,8 +21,8 @@ class ExamSlot extends DomainModel
         return $this->belongsTo(Examination::class, 'exam_id');
     }
 
-    public function drawFromBank(): BelongsTo
+    public function question(): BelongsTo
     {
-        return $this->belongsTo(QuestionBank::class, 'draw_from_bank_id');
+        return $this->belongsTo(Question::class, 'question_id');
     }
 }

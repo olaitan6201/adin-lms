@@ -13,7 +13,15 @@ final class StudentDownloadsController
     {
         $student = $request->user()->student;
         abort_unless($student, 403);
+        $materials = $downloads->forStudent($student);
 
-        return Inertia::render('Learning/Downloads', ['materials' => $downloads->forStudent($student)]);
+        // The counts are read off the authorised rows so the list and the KPI can never disagree.
+        return Inertia::render('Learning/Downloads', [
+            'materials' => $materials,
+            'summary' => [
+                'fileCount' => $materials->count(),
+                'courseCount' => $materials->pluck('courseCode')->unique()->count(),
+            ],
+        ]);
     }
 }

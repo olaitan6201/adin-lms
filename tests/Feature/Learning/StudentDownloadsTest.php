@@ -2,19 +2,49 @@
 
 namespace Tests\Feature\Learning;
 
+use App\Models\Course;
 use App\Models\LearningMaterial;
 use App\Models\MaterialVersion;
 use App\Models\Module;
+use App\Models\Offering;
+use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Page;
 
 class StudentDownloadsTest extends LearningTestCase
 {
+    /** The frozen row contract the downloads table is built against. */
+    private const ROW = ['id', 'title', 'courseCode', 'course', 'filename', 'bytes', 'download'];
+
+    /** The two counts behind the "Available to save" tile. */
+    private const SUMMARY = ['fileCount', 'courseCount'];
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Storage::fake('academic');
+    }
+
     public function test_guest_and_non_student_cannot_open_the_student_library(): void
     {
         $this->get('/student/downloads')->assertRedirect(route('login'));
         $this->actingAs($this->teacher)->get('/student/downloads')->assertForbidden();
+
+        $officer = User::where('email', 'officer@demo.example.test')->firstOrFail();
+        $this->actingAs($officer)->get('/student/downloads')->assertForbidden();
+
+        $plain = User::factory()->create();
+        $this->actingAs($plain)->get('/student/downloads')->assertForbidden();
+    }
+
+    public function test_the_library_is_served_private_and_never_stored(): void
+    {
+        $this->upload();
+        $headers = $this->actingAs($this->learner)->get('/student/downloads')->assertOk()->headers;
+
+        $this->assertStringContainsString('private', (string) $headers->get('Cache-Control'));
+        $this->assertStringContainsString('no-store', (string) $headers->get('Cache-Control'));
     }
 
     public function test_current_file_uses_authorized_route_and_disappears_after_withdrawal(): void
@@ -24,12 +54,71 @@ class StudentDownloadsTest extends LearningTestCase
         $this->actingAs($this->learner)->get('/student/downloads')->assertInertia(fn (Page $p) => $p
             ->component('Learning/Downloads')->has('materials', 1)
             ->where('materials.0.download', $url)->where('materials.0.filename', 'lab.py')
+            ->where('materials.0.courseCode', 'DEMO-CSC101')
             ->where('materials.0.course', 'DEMO-CSC101 · Introduction to Computing')
+            ->has('summary', fn (Page $s) => $s->hasAll(...self::SUMMARY))
+            ->where('summary.fileCount', 1)->where('summary.courseCount', 1)
             ->missing('materials.0.object_key'));
+        $props = $this->props();
+        $this->assertSame(self::ROW, array_keys($props['materials'][0]));
+        $this->assertSame(self::SUMMARY, array_keys($props['summary']));
         $this->get($url)->assertDownload('lab.py');
         $this->withdraw();
         $this->assertEmptyLibrary();
         $this->get($url)->assertNotFound();
+    }
+
+    public function test_the_counts_cover_files_and_distinct_courses_not_lessons_or_versions(): void
+    {
+        $second = Offering::whereExternalOfferingId('DEMO-CSC102-2026-1')->firstOrFail();
+        $this->upload();
+        $this->upload(title: 'Lab sheet', filename: 'sheet.py');
+        $this->upload($second, 'Data notes', 'data.py');
+        $this->actingAs($this->learner);
+        $props = $this->props();
+        $codesByFile = array_column($props['materials'], 'courseCode', 'filename');
+        ksort($codesByFile);
+
+        $this->assertCount(3, $props['materials']);
+        $this->assertSame([
+            'data.py' => $this->courseCode($second),
+            'lab.py' => $this->courseCode($this->offering),
+            'sheet.py' => $this->courseCode($this->offering),
+        ], $codesByFile);
+        $this->assertSame(2, Course::whereIn('code', array_values($codesByFile))->count());
+        $this->assertSame(3, $props['summary']['fileCount']);
+        $this->assertSame(2, $props['summary']['courseCount']);
+        $this->assertNotSame($props['summary']['fileCount'], $props['summary']['courseCount']);
+        $this->assertNotSame($props['summary']['courseCount'], count($props['materials']));
+    }
+
+    public function test_a_course_leaves_the_count_when_its_only_file_stops_being_downloadable(): void
+    {
+        $second = Offering::whereExternalOfferingId('DEMO-CSC102-2026-1')->firstOrFail();
+        $this->upload();
+        $this->upload(title: 'Lab sheet', filename: 'sheet.py');
+        $this->upload($second, 'Data notes', 'data.py');
+        $this->actingAs($this->learner);
+        $csc101 = $this->courseCode($this->offering);
+        $data = LearningMaterial::whereTitle('Data notes')->sole();
+        $lesson = Module::whereOfferingId($second->id)->sole();
+
+        $before = $this->props();
+        $this->assertSame(3, $before['summary']['fileCount']);
+        $this->assertSame(2, $before['summary']['courseCount']);
+
+        $data->forceFill(['download_allowed' => false])->save();
+        $withoutFlag = $this->props();
+        $this->assertSame(2, $withoutFlag['summary']['fileCount']);
+        $this->assertSame(1, $withoutFlag['summary']['courseCount']);
+        $this->assertSame([$csc101], array_unique(array_column($withoutFlag['materials'], 'courseCode')));
+
+        $data->forceFill(['download_allowed' => true])->save();
+        $lesson->forceFill(['kind' => 'draft:chapter'])->save();
+        $unreleased = $this->props();
+        $this->assertSame(2, $unreleased['summary']['fileCount']);
+        $this->assertSame(1, $unreleased['summary']['courseCount']);
+        $this->assertSame([$csc101], array_unique(array_column($unreleased['materials'], 'courseCode')));
     }
 
     public function test_student_cannot_discover_locked_restricted_or_unpublished_materials(): void
@@ -70,20 +159,36 @@ class StudentDownloadsTest extends LearningTestCase
         $this->assertEmptyLibrary();
     }
 
-    private function upload(): MaterialVersion
+    /** Posts a downloadable file to the sole lesson of an offering. */
+    private function upload(?Offering $offering = null, string $title = 'Lab notes', string $filename = 'lab.py'): MaterialVersion
     {
-        Storage::fake('academic');
-        $lesson = Module::whereOfferingId($this->offering->id)->sole();
-        $this->actingAs($this->teacher)->post(route('learning.revisions.store', [$this->offering, $lesson]), [
-            'title' => 'Lab notes', 'download_allowed' => 1,
-            'file' => UploadedFile::fake()->createWithContent('lab.py', "print('lab')"),
+        $offering ??= $this->offering;
+        $lesson = Module::whereOfferingId($offering->id)->sole();
+        $this->actingAs($this->teacher)->post(route('learning.revisions.store', [$offering, $lesson]), [
+            'title' => $title, 'download_allowed' => 1,
+            'file' => UploadedFile::fake()->createWithContent($filename, "print('lab')"),
         ])->assertSessionHasNoErrors()->assertRedirect();
 
-        return MaterialVersion::whereMaterialId(LearningMaterial::whereTitle('Lab notes')->sole()->id)->sole();
+        return MaterialVersion::whereMaterialId(LearningMaterial::whereTitle($title)->sole()->id)->sole();
+    }
+
+    /** @return array<string, mixed> */
+    private function props(): array
+    {
+        return $this->get('/student/downloads')->assertOk()->viewData('page')['props'];
+    }
+
+    /** The code the courses table holds for the course behind an offering. */
+    private function courseCode(Offering $offering): string
+    {
+        return $offering->load('curriculumCourse.course')->curriculumCourse->course->code;
     }
 
     private function assertEmptyLibrary(): void
     {
-        $this->get('/student/downloads')->assertInertia(fn (Page $p) => $p->has('materials', 0));
+        $this->get('/student/downloads')->assertInertia(fn (Page $p) => $p
+            ->has('materials', 0)
+            ->has('summary', fn (Page $s) => $s->hasAll(...self::SUMMARY))
+            ->where('summary.fileCount', 0)->where('summary.courseCount', 0));
     }
 }

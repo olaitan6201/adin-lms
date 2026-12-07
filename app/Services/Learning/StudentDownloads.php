@@ -35,11 +35,13 @@ final class StudentDownloads
             ->map(function (MaterialVersion $version): array {
                 $offering = $version->material->module->offering;
                 $curriculum = $offering->curriculumCourse;
+                $courseCode = $curriculum->course->code;
 
                 return [
                     'id' => $version->id,
                     'title' => $version->material->title,
-                    'course' => $curriculum->course->code.' · '.$curriculum->title,
+                    'courseCode' => $courseCode,
+                    'course' => $courseCode.' · '.$curriculum->title,
                     'filename' => $version->file->filename,
                     'bytes' => (int) $version->file->size_bytes,
                     'download' => route('learning.download', [$offering, $version]),

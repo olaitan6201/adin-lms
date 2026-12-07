@@ -7,6 +7,7 @@ use App\Http\Controllers\Student\DownloadsController;
 use App\Http\Controllers\Student\ExamsController;
 use App\Http\Controllers\Student\OverviewController;
 use App\Http\Controllers\Student\ResultsController;
+use App\Http\Controllers\Student\ResultSheetController;
 use Illuminate\Support\Facades\Route;
 
 /**
@@ -38,6 +39,10 @@ Route::middleware(['auth', 'student'])->prefix('student')->name('student.')->gro
     Route::get('results', ResultsController::class)
         ->middleware('cache.headers:private;no_store')
         ->name('results');
+    // The header's Download result sheet control: the learner's own aggregate sheet, released rows only.
+    Route::get('results/sheet', ResultSheetController::class)
+        ->middleware('cache.headers:private;no_store')
+        ->name('results.sheet');
     Route::get('downloads', DownloadsController::class)
         ->middleware('cache.headers:private;no_store')
         ->name('downloads');

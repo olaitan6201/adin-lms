@@ -1,66 +1,57 @@
+import type { ReactNode } from 'react';
 import { Head } from '@inertiajs/react';
-import { ResultsQuery } from '@/components/student/ResultsQuery';
+import { ResultsPolicyCard } from '@/components/student/ResultsPolicyCard';
+import { ResultsSessionHistory } from '@/components/student/ResultsSessionHistory';
+import { ResultsSheetLink } from '@/components/student/ResultsSheetLink';
+import { ResultsStandingBand } from '@/components/student/ResultsStandingBand';
 import { ResultsTable } from '@/components/student/ResultsTable';
-import { StatTile } from '@/components/ui/data-display/StatTile';
 import { Note } from '@/components/ui/feedback/Note';
 import { PageHeader } from '@/components/ui/layout/PageHeader';
 import type { StudentResultsData } from '@/types/student/results';
 
-const UNITS_LABEL = 'Units registered';
-/** The prototype's required-units tail needs a quota column that does not exist, so the hint states the scope instead. */
-const UNITS_HINT = 'Across your registered courses';
 /** Both sentences are the platform's own release rule: approval and publication gate every row above. */
 const RELEASED_NOTE = 'Only released results appear here. A result under moderation stays hidden until it is approved and published.';
 
-/**
- * The prototype's four-track band is kept, and only the backed figure is painted. The cap on the tile is
- * what stops one card reading as three that failed to arrive; deleting `max-w-sm` restores the four-up
- * band exactly once the other measures exist.
- */
-function unitsBand(units: string) {
-    return (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <div className="max-w-sm min-w-0">
-                <StatTile
-                    deltaLabel={UNITS_HINT}
-                    label={UNITS_LABEL}
-                    value={units}
-                />
-            </div>
-        </div>
-    );
-}
-
-/** Nothing has been released, so there is no score to question and the card is absent rather than inert. */
-function queryCard(queryHref: string, released: number) {
-    if (released === 0) {
-        return null;
+/** Nothing published means nothing to export, so the header carries no control rather than a dead one. */
+function sheetAction(sheet: string | null): ReactNode {
+    if (sheet === null) {
+        return undefined;
     }
 
-    return (
-        <ResultsQuery href={queryHref} />
-    );
+    return <ResultsSheetLink href={sheet} />;
 }
 
 /**
- * The learner's results sheet. Every figure on it is a string the examination officer published, and the
- * prototype's unbacked measures and transcript control stay omitted — see `.agent-work/student-results`.
+ * The learner's standing result sheet: the four measures of the session, every released course, the
+ * sessions behind it and the policy that produced the numbers. Every figure on it is a string the
+ * examination officer published, so an unmeasured value arrives as the server's own `—`.
  */
 export default function Results({ results }: { results: StudentResultsData }) {
-    const { description, queryHref, rows, units } = results;
+    const { description, history, pending, policy, queryHref, released, rows, sheet, tiles } = results;
 
     return (
         <main>
             <Head title="Results" />
             <PageHeader
+                actions={sheetAction(sheet)}
                 description={description}
                 eyebrow="Assessment"
                 title="Results"
             />
             <div className="space-y-5">
-                {unitsBand(units)}
-                <ResultsTable rows={rows} />
-                {queryCard(queryHref, rows.length)}
+                <ResultsStandingBand tiles={tiles} />
+                <ResultsTable
+                    pending={pending}
+                    released={released}
+                    rows={rows}
+                />
+                <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+                    <ResultsSessionHistory entries={history} />
+                    <ResultsPolicyCard
+                        href={queryHref}
+                        policy={policy}
+                    />
+                </div>
                 <Note tone="amber">
                     {RELEASED_NOTE}
                 </Note>

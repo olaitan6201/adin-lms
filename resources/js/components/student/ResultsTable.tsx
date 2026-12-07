@@ -2,7 +2,6 @@ import type { ReactNode } from 'react';
 import { Section } from '@/components/overview/AdminOverviewSection';
 import { Badge } from '@/components/ui/data-display/Badge';
 import { Table } from '@/components/ui/data-display/Table';
-import { Card } from '@/components/ui/layout/Card';
 import { EmptyState } from '@/components/ui/feedback/EmptyState';
 import type { StudentResultsRow } from '@/types/student/results';
 
@@ -72,19 +71,42 @@ function resultCells(rows: readonly StudentResultsRow[]): ReactNode[][] {
     ]);
 }
 
-/** No published revision yet: the honest empty card replaces the table shell, and its own padding is the card interior. */
-function emptyScoresCard() {
+/**
+ * The two counts the sheet is measured by. Both are the server's tallies of the learner's own results, so
+ * the card still names a pending revision when no row has been released to the table yet.
+ */
+function countBadges(released: number, pending: number): ReactNode {
     return (
-        <Card
-            bodyClassName="p-0"
-            title={SCORES_TITLE}
-        >
+        <>
+            <Badge tone="emerald">
+                {`${released} released`}
+            </Badge>
+            <Badge tone="amber">
+                {`${pending} pending`}
+            </Badge>
+        </>
+    );
+}
+
+function scoresBody(rows: readonly StudentResultsRow[]): ReactNode {
+    if (rows.length === 0) {
+        return (
             <EmptyState
                 description={EMPTY_BODY}
                 icon="award"
                 title={EMPTY_TITLE}
             />
-        </Card>
+        );
+    }
+
+    return (
+        <Table
+            caption={TABLE_LABEL}
+            columns={COLUMNS}
+            rowKeys={rows.map((row) => row.id)}
+            rows={resultCells(rows)}
+            scrollLabel={TABLE_LABEL}
+        />
     );
 }
 
@@ -93,28 +115,18 @@ function emptyScoresCard() {
  * shared read returns them. Nothing is counted, averaged or reconciled here — every figure is a string
  * the gradebook published.
  */
-export function ResultsTable({ rows }: { rows: readonly StudentResultsRow[] }) {
-    if (rows.length === 0) {
-        return emptyScoresCard();
-    }
-
+export function ResultsTable({ pending, released, rows }: {
+    pending: number;
+    released: number;
+    rows: readonly StudentResultsRow[];
+}) {
     return (
         <Section
-            actions={
-                <Badge tone="emerald">
-                    {`${rows.length} released`}
-                </Badge>
-            }
+            actions={countBadges(released, pending)}
             subtitle={SCORES_SUBTITLE}
             title={SCORES_TITLE}
         >
-            <Table
-                caption={TABLE_LABEL}
-                columns={COLUMNS}
-                rowKeys={rows.map((row) => row.id)}
-                rows={resultCells(rows)}
-                scrollLabel={TABLE_LABEL}
-            />
+            {scoresBody(rows)}
         </Section>
     );
 }

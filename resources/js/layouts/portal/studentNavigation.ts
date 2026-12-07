@@ -6,7 +6,6 @@ import {
     ClipboardList,
     Download,
     LayoutDashboard,
-    LogIn,
     MessageSquare,
     Timer,
 } from 'lucide-react';
@@ -20,7 +19,6 @@ import type { NavigationGroup } from './navigationGroups';
 export function studentNavigationGroups(
     dashboardHref: string,
     coursesHref: string | undefined,
-    checkInHref: string | undefined,
     downloadsHref: string | undefined,
     assignmentsHref: string | undefined,
     examsHref: string | undefined,
@@ -37,7 +35,6 @@ export function studentNavigationGroups(
         group('Overview', [{ label: 'Dashboard', href: dashboardHref, Icon: LayoutDashboard }]),
         group('Learning', [
             ...row('My courses', coursesHref, BookOpen),
-            ...row('Check in', checkInHref, LogIn),
             ...row('Offline downloads', downloadsHref, Download),
         ]),
         group('Assessment', [

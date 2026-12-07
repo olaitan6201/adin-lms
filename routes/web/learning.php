@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Route;
 
 /**
  * The course content desk, shared by the staff who publish it and the learners who read it. A learner's
- * own screens — the register, the downloads, the check-in — are registered in routes/web/student.php.
+ * own screens — the register, the player, the downloads — are registered in routes/web/student.php.
  */
 Route::middleware('auth')->group(function (): void {
     Route::prefix('courses')->controller(CourseController::class)->name('courses.')->group(function (): void {

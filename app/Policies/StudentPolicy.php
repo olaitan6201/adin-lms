@@ -17,14 +17,6 @@ class StudentPolicy
         return $student->user_id === $user->id || $this->authority->institutionAllows($user, PermissionCode::RosterRead);
     }
 
-    /**
-     * Only a registered learner redeems a session code: staff record the same fact from the register.
-     */
-    public function learner(User $user): bool
-    {
-        return Student::where('user_id', $user->id)->exists();
-    }
-
     public function viewCompletedLessons(User $user, Student $student): bool
     {
         return $this->authority->institutionAllows($user, PermissionCode::ProgressReadApproved)

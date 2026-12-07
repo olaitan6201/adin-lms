@@ -10,7 +10,7 @@ use App\Services\Academics\AcademicNavigation;
 final class StudentNavigationTest extends StudentOverviewCase
 {
     private const LEARNER_LINKS = ['/student/overview', '/student/courses', '/student/assignments',
-        '/student/exams', '/student/results', '/student/check-in', '/student/downloads'];
+        '/student/exams', '/student/results', '/student/downloads'];
 
     public function test_a_registered_learner_is_offered_every_learner_screen_the_app_serves(): void
     {

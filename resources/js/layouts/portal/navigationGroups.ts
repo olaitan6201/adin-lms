@@ -46,7 +46,6 @@ export function navigationGroups(
     const academic = academicLinks.filter(link => !isDeskLink(link.href));
     const grouped = new Set([
         '/calendar',
-        '/student/check-in',
         '/student/downloads',
         '/student/overview',
         '/student/courses',
@@ -81,7 +80,6 @@ export function navigationGroups(
         return studentNavigationGroups(
             studentHome,
             supplied('/student/courses'),
-            supplied('/student/check-in'),
             supplied('/student/downloads'),
             supplied('/student/assignments'),
             supplied('/student/exams'),
@@ -103,7 +101,6 @@ export function navigationGroups(
                   links: [
                       { label: 'My courses', href: supplied('/lecturer/courses') ?? routes.courses, Icon: BookOpen },
                       { label: 'Search courses', href: routes.search, Icon: Search },
-                      { label: 'Check in', href: supplied('/student/check-in'), Icon: LogIn },
                       { label: 'Downloads', href: supplied('/student/downloads'), Icon: Download },
                   ],
               },

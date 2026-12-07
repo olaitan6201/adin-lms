@@ -1,7 +1,6 @@
 <?php
 
 use App\Http\Controllers\Student\AssignmentsController;
-use App\Http\Controllers\Student\CheckInController;
 use App\Http\Controllers\Student\CoursePlayerController;
 use App\Http\Controllers\Student\CoursesController;
 use App\Http\Controllers\Student\DownloadsController;
@@ -42,10 +41,4 @@ Route::middleware(['auth', 'student'])->prefix('student')->name('student.')->gro
     Route::get('downloads', DownloadsController::class)
         ->middleware('cache.headers:private;no_store')
         ->name('downloads');
-
-    // A check-in code is a six-character shared secret, so redemption is rate limited.
-    Route::prefix('check-in')->name('check-in.')->controller(CheckInController::class)->group(function (): void {
-        Route::get('/', 'index')->name('index');
-        Route::post('/', 'store')->middleware('throttle:10,1')->name('store');
-    });
 });

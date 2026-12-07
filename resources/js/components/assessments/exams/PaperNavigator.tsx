@@ -1,67 +1,84 @@
-import { useEffect, useState } from 'react';
-import type { Question } from './Answer';
+import { Card } from '@/components/ui/layout/Card';
+import type { PaperQuestion, QuestionProgress } from './paperProps';
+
+const CHIP_BASE = 'flex h-9 items-center justify-center rounded-lg text-[13px] font-semibold transition-colors';
 
 type Props = {
-    expires: string;
-    active: boolean;
-    questions: Question[];
-    progress: Record<string, {
-        answered: boolean;
-        dirty: boolean;
-    }>;
+    questions: PaperQuestion[];
+    progress: Record<string, QuestionProgress>;
+    /** Which question the page has revealed, so its chip reads as the current one. */
+    revealed: number;
+    onReveal: (index: number) => void;
 };
 
-function RemainingTime({ expires }: { expires: string }) {
-    const [now, setNow] = useState(Date.now);
-    useEffect(() => {
-        const timer = window.setInterval(() => setNow(Date.now()), 1000);
-        return () => window.clearInterval(timer);
-    }, []);
-    const seconds = Math.max(0, Math.ceil((Date.parse(expires) - now) / 1000));
+/**
+ * The paper's index: one button per question, filled when the server has accepted an answer for it.
+ *
+ * The count is the acknowledged one, so a half-typed answer with a save still in flight, or one that
+ * failed, is not counted until the server says it holds it.
+ */
+export function PaperNavigator({ questions, progress, revealed, onReveal }: Props) {
+    const saved = questions.filter((question) => progress[question.id]?.answered).length;
 
     return (
-        <div className="rounded-xl bg-slate-900 p-4 text-white">
-            <p className="text-xs font-semibold uppercase tracking-wider">Time remaining</p>
-            <p role="timer" className="mt-1 font-mono text-3xl tabular-nums">
-                {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}
+        <Card
+            title="Question palette"
+            subtitle="Answered and current"
+        >
+            <div className="grid grid-cols-6 gap-2">
+                {questions.map((question, index) => (
+                    <Chip
+                        key={question.id}
+                        answered={Boolean(progress[question.id]?.answered)}
+                        current={index === revealed}
+                        index={index}
+                        total={questions.length}
+                        onReveal={onReveal}
+                    />
+                ))}
+            </div>
+            <p className="mt-4 text-[13px] text-ink-600">
+                Saved answers: {saved} of {questions.length}
             </p>
-        </div>
+            <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 border-t border-ink-100 pt-3 text-[11px] text-ink-500">
+                <span className="flex items-center gap-1.5">
+                    <span className="h-3 w-3 rounded bg-brand-700" />
+                    Answered
+                </span>
+                <span className="flex items-center gap-1.5">
+                    <span className="h-3 w-3 rounded border border-ink-300 bg-white" />
+                    Not answered
+                </span>
+            </div>
+        </Card>
     );
 }
 
-export function PaperNavigator({ expires, active, questions, progress }: Props) {
+type ChipProps = {
+    answered: boolean;
+    current: boolean;
+    index: number;
+    total: number;
+    onReveal: (index: number) => void;
+};
+
+/** Fill means saved and outline means not, so the two states survive a greyscale render as well. */
+function Chip({ answered, current, index, total, onReveal }: ChipProps) {
+    const state = answered ? 'Answered' : 'Not answered';
+    const tone = answered
+        ? 'bg-brand-700 text-white'
+        : 'border border-ink-200 bg-white text-ink-600 hover:border-ink-300';
+    const ring = current ? ' ring-2 ring-brand-500 ring-offset-2' : '';
+
     return (
-        <>
-            <section className="assessment-panel">
-                <h2 className="font-semibold">Access window</h2>
-                {active && <RemainingTime expires={expires} />}
-                <p className="mt-3">
-                    Deadline: <time dateTime={expires}>{new Date(expires).toLocaleString()}</time>
-                </p>
-            </section>
-            <nav aria-label="Question palette" className="assessment-panel question-palette">
-                <h2 className="font-semibold">Question palette</h2>
-                <p>
-                    Saved answers: {questions.filter((q) => progress[q.id]?.answered).length} of{' '}
-                    {questions.length}
-                </p>
-                <div className="mt-3 flex flex-wrap gap-2">
-                    {questions.map(({ id }, i) => {
-                        const answered = progress[id]?.answered;
-                        return (
-                            <a
-                                key={id}
-                                href={`#question-${id}`}
-                                aria-label={`Question ${i + 1}, ${answered ? 'answered' : 'unanswered'}`}
-                                className={`inline-flex min-h-9 min-w-9 items-center justify-center gap-1 rounded-lg border px-1 font-semibold ${answered ? 'bg-brand-700 text-white' : 'bg-card'}`}
-                            >
-                                {i + 1}
-                                {answered && <span aria-hidden="true">✓</span>}
-                            </a>
-                        );
-                    })}
-                </div>
-            </nav>
-        </>
+        <button
+            type="button"
+            aria-current={current ? 'true' : undefined}
+            aria-label={`Question ${index + 1} of ${total}, ${state}`}
+            className={`${CHIP_BASE} ${tone}${ring}`}
+            onClick={() => onReveal(index)}
+        >
+            {index + 1}
+        </button>
     );
 }

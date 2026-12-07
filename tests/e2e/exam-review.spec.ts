@@ -13,7 +13,7 @@ test('only an explicit online confirmation submits the saved paper', async ({ pa
                 VALUES (?,?,?,?,'[]',5)`).run(randomUUID(), attempt, index + 1, version);
         });
         await openPaper(page, learner, attempt);
-        const review = page.getByRole('button', { name: 'Review final submission' });
+        const review = page.getByRole('button', { name: 'Submit examination' });
         const confirm = page.getByRole('button', { name: 'Submit final answers' });
         const dialog = page.getByRole('dialog');
         const draft = page.getByLabel('First prompt');
@@ -59,7 +59,7 @@ test('deadline reached during review blocks confirmation; server closes expired 
     try {
         await page.clock.install();
         await openPaper(page, learner, attempt);
-        await page.getByRole('button', { name: 'Review final submission' }).click();
+        await page.getByRole('button', { name: 'Submit examination' }).click();
         await page.clock.fastForward('11:00');
         await expect(page.getByRole('dialog')).toContainText('deadline has passed');
         await expect(page.getByText('Submit final answers')).toBeDisabled();

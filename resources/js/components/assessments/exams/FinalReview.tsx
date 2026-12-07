@@ -1,3 +1,4 @@
+import { Icon } from '@/components/icons/Icon';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -90,7 +91,13 @@ export function FinalReview({ attempt, expires, answered, total, pending }: Prop
             }}
         >
             <DialogTrigger asChild>
-                <Button type="button">Review final submission</Button>
+                <Button type="button">
+                    <Icon
+                        name="check"
+                        className="h-4 w-4"
+                    />
+                    <span>Submit examination</span>
+                </Button>
             </DialogTrigger>
             <DialogContent
                 showCloseButton={false}

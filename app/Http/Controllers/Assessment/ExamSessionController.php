@@ -9,6 +9,7 @@ use App\Models\Examination;
 use App\Models\ExaminationAttempt;
 use App\Services\Assessment\ExamSession;
 use App\Services\Assessment\StartAttempt;
+use App\Services\Student\ExamPaperChrome;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -30,7 +31,7 @@ class ExamSessionController
         return to_route('assessment.paper', $attempt);
     }
 
-    public function show(Request $request, ExaminationAttempt $attempt, ExamSession $sessions): Response
+    public function show(Request $request, ExaminationAttempt $attempt, ExamSession $sessions, ExamPaperChrome $chrome): Response
     {
         $sessions->authorize($request->user(), $attempt);
         if (! $attempt->submitted_at && now()->gte($attempt->expires_at)) {
@@ -44,8 +45,9 @@ class ExamSessionController
             ->get();
 
         return Inertia::render('Assessments/Paper', [
-            'attempt' => $attempt->only('id', 'expires_at') + ['state' => $attempt->state->value],
-            'questions' => CandidateQuestionResource::collection($questions)->resolve($request),
+            'attempt' => $attempt->only('id', 'expires_at') + ['state' => $attempt->state->value]
+                + $chrome->attempt($attempt, $questions),
+            'questions' => $chrome->questions($questions, CandidateQuestionResource::collection($questions)->resolve($request)),
             'title' => $attempt->exam->item->title,
             'integrity' => [
                 'observe_visibility' => (bool) ($attempt->exam->security_policy['observe_visibility'] ?? false),

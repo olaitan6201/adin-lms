@@ -13,6 +13,7 @@ use App\Services\Learning\CourseOutline;
 use App\Services\Learning\LessonCatalogue;
 use App\Services\Learning\LessonCompletion;
 use App\Services\Learning\LessonWriter;
+use App\Services\Student\StudentCoursePlayer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -26,10 +27,29 @@ final class ContentController
         LearningPolicy $policy,
         LessonCatalogue $catalogue,
         CourseAssessments $assessments,
+        StudentCoursePlayer $player,
     ): Response {
         $staff = $policy->audience($request->user(), $offering);
         $preview = $staff && $request->boolean('preview');
         $authoring = $staff && ! $preview;
+        $enrolment = $policy->enrolment($request->user()->id, $offering);
+        $lessons = $preview && ! $policy->published($offering) ? [] : $catalogue->lessons(
+            $offering,
+            $authoring,
+            $enrolment,
+        );
+
+        // A learner gets the player at the URL the app already owns for course content; the desk keeps this
+        // render for the staff and staff-preview branches it was written for.
+        if (! $staff) {
+            return Inertia::render('Student/CoursePlayer', [
+                'base' => route('learning.index', $offering),
+                'title' => $offering->curriculumCourse?->title ?? $offering->external_offering_id,
+                'overview' => route('courses.show', $offering),
+                'lessons' => $lessons,
+                'player' => $player->build($request, $request->user(), $offering, $enrolment, $lessons),
+            ]);
+        }
 
         return Inertia::render('Learning/Content', [
             'base' => route('learning.index', $offering),
@@ -42,11 +62,7 @@ final class ContentController
             'quizzes' => $authoring ? $assessments->rows($offering, true, null)->where('type', 'Quiz')
                 ->values()->map(fn ($row) => ['id' => "/courses/{$offering->id}/learning#item-{$row['id']}", 'title' => $row['title']]) : [],
             'lessonKinds' => array_column(LessonKind::cases(), 'value'),
-            'lessons' => $preview && ! $policy->published($offering) ? [] : $catalogue->lessons(
-                $offering,
-                $authoring,
-                $policy->enrolment($request->user()->id, $offering),
-            ),
+            'lessons' => $lessons,
         ]);
     }
 

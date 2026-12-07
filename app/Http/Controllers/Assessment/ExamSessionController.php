@@ -12,14 +12,22 @@ use App\Services\Assessment\StartAttempt;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class ExamSessionController
 {
     public function start(Request $request, Examination $exam, StartAttempt $start): RedirectResponse
     {
-        return to_route('assessment.paper', $start->run($request->user(), $exam));
+        try {
+            $attempt = $start->run($request->user(), $exam);
+        } catch (HttpException $refused) {
+            throw ValidationException::withMessages(['form' => $refused->getMessage()]);
+        }
+
+        return to_route('assessment.paper', $attempt);
     }
 
     public function show(Request $request, ExaminationAttempt $attempt, ExamSession $sessions): Response

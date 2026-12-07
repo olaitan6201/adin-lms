@@ -58,7 +58,7 @@ class ExamDeliveryTest extends AssessmentCase
             ->assertConflict();
         $this->artisan('assessments:expire')->assertSuccessful();
         $this->artisan('assessments:expire')->assertSuccessful();
-        $this->post($start)->assertConflict();
+        $this->post($start)->assertRedirect()->assertSessionHasErrors(['form' => 'Attempt limit reached.']);
         $this->assertDatabaseHas('assessment_scores', [
             'points' => 10,
             'released_at' => null,

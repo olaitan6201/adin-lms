@@ -52,14 +52,16 @@ class AccommodationTest extends AssessmentCase
             'max_attempts' => 2,
         ];
         $this->post("$url/accommodations", $data)->assertForbidden();
-        $this->as($this->member->student->user)->post("$url/start")->assertUnprocessable();
+        $this->as($this->member->student->user)->post("$url/start")
+            ->assertRedirect()->assertSessionHasErrors(['form' => 'Exam is closed.']);
         $this->as($this->officer)->post(
             "$url/accommodations",
             array_merge($data, ['enrolment' => Enrolment::factory()->create()->id]),
         )->assertNotFound();
         $this->post("$url/accommodations", $data)->assertRedirect();
         $other = Enrolment::factory()->create(['offering_id' => $this->offering->id]);
-        $this->as($other->student->user)->post("$url/start")->assertUnprocessable();
+        $this->as($other->student->user)->post("$url/start")
+            ->assertRedirect()->assertSessionHasErrors(['form' => 'Exam is closed.']);
         $this->as($this->member->student->user)->post("$url/start")->assertRedirect();
         $attempt = ExaminationAttempt::firstOrFail();
         $this->assertEquals(600, $attempt->started_at->diffInSeconds($attempt->expires_at));

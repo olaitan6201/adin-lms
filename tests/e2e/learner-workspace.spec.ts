@@ -34,7 +34,7 @@ test('a registered learner can find a course and submit a persisted revision', a
 
     const due = await page.locator('li').filter({ has: page.getByRole('heading', { name: assignment }) })
         .locator('time').innerText();
-    expect(due).toMatch(/GMT[+-]\d\d:\d\d/);
+    expect(due).toMatch(/\d{1,2}:\d{2}\s?(AM|PM)/);
     if (info.project.name === 'phone') {
         await page.getByRole('button', { name: 'Menu', exact: true }).press('Enter');
     }
@@ -60,7 +60,9 @@ test('a registered learner can find a course and submit a persisted revision', a
     await expect(activity.locator('time')).toHaveText(due);
     await activity.getByRole('link', { name: assignment }).press('Enter');
     await expect(page.getByText('Due', { exact: true }).locator('..').locator('time')).toHaveText(due);
-    await expect(page.getByText('Submissions close', { exact: true }).locator('..').locator('time')).toContainText('GMT');
+    const closing = page.getByText('Submissions close', { exact: true }).locator('..').locator('time');
+    await expect(closing).toContainText(/\d{1,2}:\d{2}\s?(AM|PM)/);
+    await expect(closing).not.toContainText(/GMT|UTC/);
     await expect(page.getByText(/Maximum 1 MiB \(1,048,576 bytes\)/)).toBeVisible();
     await page.getByLabel('Answer', { exact: true }).fill(reflection);
     await page.getByRole('button', { name: /submit revision/i }).press('Enter');

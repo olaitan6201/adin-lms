@@ -24,7 +24,7 @@ export function ClassScheduleForm({
                     <Input name="title" required defaultValue={session?.title} />
                 </Label>
                 <Label className="grid gap-2">
-                    Starts (local time)
+                    Starts
                     <Input
                         type="datetime-local"
                         name="starts_at"
@@ -33,7 +33,7 @@ export function ClassScheduleForm({
                     />
                 </Label>
                 <Label className="grid gap-2">
-                    Ends (local time)
+                    Ends
                     <Input
                         type="datetime-local"
                         name="ends_at"

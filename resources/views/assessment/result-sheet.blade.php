@@ -10,7 +10,7 @@
     <p><strong>Learner:</strong> {{ $learner }}</p>
     @if ($course)<p><strong>Course:</strong> {{ $course }}</p>@endif
     <p><strong>Offering:</strong> {{ $offering }}</p>
-    <p>Revision {{ $grade->revision }} · Published {{ $grade->published_at->utc()->format('d M Y H:i') }} UTC</p>
+    <p>Revision {{ $grade->revision }} · Published {{ $grade->published_at->timezone(config('app.timezone'))->format('d M Y H:i') }}</p>
     <h2>Final grade: {{ $grade->grade }}</h2>
     <p>Total: {{ $grade->total_percent }}%</p>
     <h2>Assessment breakdown</h2>

@@ -182,7 +182,7 @@ final class AdminOverviewTest extends InsightCase
         $this->assertSame([[
             'id' => DB::table('examinations')->value('id'),
             'title' => 'Exam One',
-            'meta' => 'DEMO-CSC101-2026-1 · Closes 27 Nov 2026, 12:00 UTC · 2 candidates',
+            'meta' => 'DEMO-CSC101-2026-1 · Closes 27 Nov 2026, 12:00 · 2 candidates',
             'status' => 'Open',
         ]], $examinations['exams']);
         $this->assertStringNotContainsString('private-key', json_encode($examinations, JSON_THROW_ON_ERROR));

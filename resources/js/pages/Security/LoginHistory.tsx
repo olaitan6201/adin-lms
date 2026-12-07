@@ -43,7 +43,7 @@ export default function LoginHistory({ events, sessionsUrl, previous, next }: Lo
                     )
                 }
             />
-            <RecordPanel title="Authentication events" description="Newest first. Times are shown in your local time zone.">
+            <RecordPanel title="Authentication events" description="Newest first.">
                 {!events.length ? (
                     <p className="py-4 text-sm text-muted-foreground">No authentication events recorded on this page.</p>
                 ) : (

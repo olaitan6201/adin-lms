@@ -46,7 +46,7 @@ export default function Calendar({ events, terms }: {
                                 {heading}
                             </h2>
                             <p className="card-subtitle">
-                                Current agenda and semester dates · Times shown in your time zone
+                                Current agenda and semester dates
                             </p>
                         </div>
                         <Button size="sm" variant="outline" onClick={() => setOffset(0)}>

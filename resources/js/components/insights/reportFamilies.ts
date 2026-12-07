@@ -10,7 +10,7 @@ export const names = {
 };
 export const descriptions = {
     'institution-usage':
-        'Current institution-wide populations and recorded activity over the past seven days (UTC, start exclusive and end inclusive). A zero means no matching record; credential acceptances are not a measure of time spent learning.',
+        'Current institution-wide populations and recorded activity over the past seven days (start exclusive and end inclusive). A zero means no matching record; credential acceptances are not a measure of time spent learning.',
     completion:
         'Completed registrations divided by current registrations. The total is weighted by registrations. A dash means there is no denominator.',
     engagement:

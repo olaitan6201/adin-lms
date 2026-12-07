@@ -30,7 +30,7 @@ final class InsightsExportTest extends InsightCase
             DB::statement("SET LOCAL TIME ZONE 'America/New_York'");
         }
 
-        $expected = '2027-01-15 23:45:00 UTC – 2027-01-16 00:15:00 UTC';
+        $expected = '2027-01-15 23:45:00 – 2027-01-16 00:15:00';
         $row = [$course->external_offering_id, 'Exam window', 'Exam One', $expected];
         $query = '?offering='.$course->id;
         $this->assertContains($row, $this->data('/reports'.$query)['table']['rows']);

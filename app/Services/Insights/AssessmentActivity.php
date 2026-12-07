@@ -58,7 +58,7 @@ final class AssessmentActivity
             }
 
             $opens = CarbonImmutable::parse($exam->opens_at, 'UTC')->utc();
-            $window = $opens->format('Y-m-d H:i:s T').' – '.$closes->format('Y-m-d H:i:s T');
+            $window = $opens->format('Y-m-d H:i:s').' – '.$closes->format('Y-m-d H:i:s');
             $table->add($courses[$exam->offering_id]->label, 'Exam window', $exam->title, $window);
         }
 

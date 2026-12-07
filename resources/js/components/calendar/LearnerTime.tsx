@@ -4,7 +4,6 @@ const fields: Intl.DateTimeFormatOptions = {
     day: 'numeric',
     hour: 'numeric',
     minute: '2-digit',
-    timeZoneName: 'longOffset',
 };
 const minutes = new Intl.DateTimeFormat(undefined, fields);
 const seconds = new Intl.DateTimeFormat(undefined, { ...fields, second: '2-digit' });

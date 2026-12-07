@@ -26,14 +26,14 @@ final class InstitutionUsage
         abort_if($filters !== [], 422, 'Institution usage is institution-wide; remove course, semester and session filters.');
         $end = now('UTC')->startOfSecond();
         $start = $end->copy()->subDays(7);
-        $period = $start->toDateTimeString().' to '.$end->toDateTimeString().' UTC';
-        $table = new InsightTable(['Measure', 'Count', 'Period (UTC)', 'Counting rule']);
+        $period = $start->toDateTimeString().' to '.$end->toDateTimeString();
+        $table = new InsightTable(['Measure', 'Count', 'Period', 'Counting rule']);
         $rules = [
             'Student profiles' => 'All student records, including unlinked profiles and those without registrations.',
             'Lecturer profiles' => 'All lecturer records, including staff without teaching allocations.',
             'Catalogue courses' => 'Distinct course records; not offerings or curriculum versions.',
             'Departments' => 'All department records, including units without offerings.',
-            'Active academic sessions' => 'Sessions whose inclusive start and end dates cover today (UTC).',
+            'Active academic sessions' => 'Sessions whose inclusive start and end dates cover today.',
         ];
         foreach ($this->population($end) as $label => $count) {
             $table->rows[] = [$label, $count, 'As of '.$end->toDateTimeString(), $rules[$label]];

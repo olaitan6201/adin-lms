@@ -7,7 +7,7 @@ export function EventDetail({ event }: { event: CalendarEvent }) {
         <>
             <Badge>{event.kind}</Badge>
             <p>
-                {event.date} · {event.time} WAT
+                {event.date} · {event.time}
             </p>
             <p>
                 {event.course} · {event.owner}

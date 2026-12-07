@@ -11,11 +11,11 @@ export function AvailabilityFields({ item }: { item?: AvailabilityWindow }) {
     return (
         <>
             <Label className="grid gap-2">
-                Available from (local time)
+                Available from
                 <Input name="opens_at" type="datetime-local" defaultValue={localInput(item?.opens_at)} />
             </Label>
             <Label className="grid gap-2">
-                Available until (local time)
+                Available until
                 <Input name="closes_at" type="datetime-local" defaultValue={localInput(item?.closes_at)} />
             </Label>
         </>

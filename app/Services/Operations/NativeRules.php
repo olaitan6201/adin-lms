@@ -42,6 +42,6 @@ final class NativeRules
         self::check(is_string($value));
         $date = \DateTimeImmutable::createFromFormat('!Y-m-d\TH:i:s\Z', $value, new \DateTimeZone('UTC'));
         self::check($date && $date->format('Y-m-d\TH:i:s\Z') === $value && $date->format('Y') >= 1970 && $date->format('Y') <= 2037,
-            'Assessment windows must contain portable UTC dates (1970–2037).');
+            'Assessment windows must be written as 2026-12-07T14:30:00Z (years 1970–2037).');
     }
 }

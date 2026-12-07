@@ -68,7 +68,7 @@ final class AdminOverviewResource extends JsonResource
         $scheduled = $asOf->lt($opens);
         $boundary = $scheduled ? $opens : Carbon::parse($row->closes_at, 'UTC');
         $time = $boundary->utc()->format('j M Y, H:i');
-        $timing = $scheduled ? "Opens {$time} UTC" : "Closes {$time} UTC";
+        $timing = $scheduled ? "Opens {$time}" : "Closes {$time}";
         $candidates = "{$row->candidates} candidates";
         $meta = $row->external_offering_id
             ? "{$row->external_offering_id} · {$timing} · {$candidates}"

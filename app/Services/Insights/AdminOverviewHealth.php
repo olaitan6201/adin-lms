@@ -98,7 +98,7 @@ final class AdminOverviewHealth
             $at = Carbon::parse($latest['time'], 'UTC')->format('j M Y, H:i');
             $verdict = $latest['outcome'] === BackupOutcome::Failed->value ? 'verification failed' : 'verification passed';
 
-            return ['title' => 'Nightly backup', 'note' => "Last recorded run {$at} UTC, {$verdict}."];
+            return ['title' => 'Nightly backup', 'note' => "Last recorded run {$at}, {$verdict}."];
         }
 
         $note = match ($reading['state']) {
@@ -115,6 +115,6 @@ final class AdminOverviewHealth
         $at = Carbon::parse($reading['finished_at'], 'UTC')->utc()->format('j M Y, H:i');
         $suffix = ($reading['overdue'] ?? false) ? ' Overdue against the backup target.' : '';
 
-        return "Last verified snapshot {$at} UTC.{$suffix}";
+        return "Last verified snapshot {$at}.{$suffix}";
     }
 }

@@ -10,7 +10,7 @@ function utcStamp(date: Date) {
 }
 
 function eventRecord(event: CalendarEvent) {
-    const startsAt = new Date(`${event.date}T${event.time}:00+01:00`);
+    const startsAt = new Date(`${event.date}T${event.time}:00Z`);
     return [
         'BEGIN:VEVENT',
         `UID:${event.id}@adin-lms`,

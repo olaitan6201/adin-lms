@@ -20,7 +20,7 @@ export function EventEditor({ action, kinds, defaultDate, defaultTime, reference
     const fields: Field[] = [
         { ...field('title', 'Title'), maxLength: 191 },
         { ...field('date', 'Date'), type: 'date', initial: defaultDate },
-        { ...field('time', 'Time (WAT, UTC+01:00)'), type: 'time', initial: defaultTime },
+        { ...field('time', 'Time'), type: 'time', initial: defaultTime },
         {
             ...field('kind', 'Event type'),
             options: kinds.map(({ kind }) => ({ id: kind, name: kind })),

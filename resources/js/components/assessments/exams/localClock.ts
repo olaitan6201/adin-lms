@@ -27,13 +27,3 @@ export function postedInstant(local: string): string {
 
     return date.toISOString();
 }
-
-/** The same wall time some seconds later, which is how a copied window length is carried over. */
-export function shiftLocal(local: string, seconds: number): string {
-    const date = new Date(local);
-    if (local === '' || Number.isNaN(date.getTime())) {
-        return '';
-    }
-
-    return localValue(new Date(date.getTime() + seconds * 1000).toISOString());
-}

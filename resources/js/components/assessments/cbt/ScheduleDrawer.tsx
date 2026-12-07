@@ -7,11 +7,13 @@ import type { SittingSettings } from '@/components/assessments/exams/ExamWindowC
 import type { ReferenceOption } from '@/components/forms/referenceOptions';
 import { Drawer } from '../Drawer';
 import { ExaminationFields } from './ExaminationFields';
+import { paperGuidance } from './paperGuidance';
 import { SittingSubject } from './SittingSubject';
 import {
     assignsTooMuch,
     assignedMarks,
-    isMarked,
+    carriedRows,
+    unmarkedRows,
     usePaperRows,
 } from './usePaperRows';
 import { paperQuestionsHref, usePaperQuestions } from './usePaperQuestions';
@@ -61,15 +63,14 @@ export function ScheduleDrawer({ routes, defaults, close }: Props) {
     const choices = useCbtChoices(scoped(routes.banks, offering));
     const blueprintUrl = item === '' ? null : `${routes.blueprint}?item=${item}`;
     const { data: blueprint, failed } = useCbtRecord<CbtBlueprint>(blueprintUrl);
-    const paper = usePaperQuestions(
-        paperQuestionsHref(routes.paper, offeringId(offering), chosen.map((bank) => bank.value)),
-    );
-    const rows = paper.status === 'ready'
-        ? draft.rows.filter((row) => paper.questions.some((question) => question.id === row.question))
-        : draft.rows;
+    const banks = chosen.map((bank) => bank.value);
+    const paper = usePaperQuestions(paperQuestionsHref(routes.paper, offeringId(offering), banks));
+    const listed = paper.status === 'ready';
+    const rows = carriedRows(draft.rows, paper.questions, banks, listed);
     const obtainable = seeded ?? blueprint?.maximum ?? '';
     const over = assignsTooMuch(rows, obtainable);
-    const ready = item !== '' && chosen.length > 0 && rows.some(isMarked) && !over;
+    const missing = unmarkedRows(rows);
+    const ready = item !== '' && banks.length > 0 && rows.length > 0 && missing === 0 && !over;
 
     function chooseOffering(option: ReferenceOption | null) {
         setOffering(option);
@@ -123,16 +124,16 @@ export function ScheduleDrawer({ routes, defaults, close }: Props) {
                                 bankStatus={choices.status}
                                 retryBanks={choices.reload}
                                 onBanks={setChosen}
+                                chosen={chosen}
                                 paper={{
                                     status: paper.status,
-                                    questions: paper.questions,
+                                    palette: paper.questions,
                                     truncated: paper.truncated,
                                     rows,
                                     assigned: assignedMarks(rows),
                                     over,
-                                    add: draft.add,
                                     mark: draft.mark,
-                                    remove: draft.remove,
+                                    toggle: draft.toggle,
                                     retry: paper.reload,
                                 }}
                                 obtainable={obtainable}
@@ -144,8 +145,14 @@ export function ScheduleDrawer({ routes, defaults, close }: Props) {
                         )}
                         {!ready && (
                             <p role="status" className="text-sm text-ink-500">
-                                Choose the course, its examination item, at least one bank and the mark of one
-                                question to schedule the sitting.
+                                {paperGuidance({
+                                    hasOffering: offering !== null,
+                                    hasItem: item !== '',
+                                    banks: banks.length,
+                                    questions: rows.length,
+                                    unmarked: missing,
+                                    over,
+                                })}
                             </p>
                         )}
                         <div className="flex justify-end gap-2">

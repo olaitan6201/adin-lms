@@ -13,11 +13,13 @@ type Props = {
     /** The item's own fields, plus the marks the paper can reach. */
     blueprint: CbtBlueprint;
     errors: Record<string, string>;
-    /** The banks of the chosen course, from the offering-scoped lookup. */
+    /** The banks of the course, from the offering-scoped lookup. */
     choices: ReferenceOption[];
     bankStatus: ChoiceStatus;
     retryBanks: () => void;
     onBanks: (chosen: ReferenceOption[]) => void;
+    /** The banks the lecturer picked above, which are the only ones this paper is built from. */
+    chosen: ReferenceOption[];
     /** The paper being built: its questions, their marks and the running total. */
     paper: PaperProps;
     obtainable: string;
@@ -30,14 +32,14 @@ type Props = {
 /** What the paper section reads, held by the drawer that posts it. */
 export type PaperProps = {
     status: PaperStatus;
-    questions: CbtPaperQuestion[];
+    /** The questions of the chosen banks, which each bank's dialog is configured out of. */
+    palette: CbtPaperQuestion[];
     truncated: boolean;
     rows: PaperRow[];
     assigned: string;
     over: boolean;
-    add: (question: CbtPaperQuestion) => void;
     mark: (question: string, points: string) => void;
-    remove: (question: string) => void;
+    toggle: (question: CbtPaperQuestion) => void;
     retry: () => void;
 };
 
@@ -53,6 +55,7 @@ export function ExaminationFields({
     bankStatus,
     retryBanks,
     onBanks,
+    chosen,
     paper,
     obtainable,
     onObtainable,
@@ -80,17 +83,17 @@ export function ExaminationFields({
             />
             <PaperBuilder
                 status={paper.status}
-                questions={paper.questions}
+                banks={chosen}
+                blueprint={blueprint.banks ?? []}
+                palette={paper.palette}
                 truncated={paper.truncated}
                 error={errors.paper}
-                errors={errors}
                 rows={paper.rows}
                 assigned={paper.assigned}
                 obtainable={obtainable}
                 over={paper.over}
-                add={paper.add}
                 mark={paper.mark}
-                remove={paper.remove}
+                toggle={paper.toggle}
                 retry={paper.retry}
             />
             <PortalField

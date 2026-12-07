@@ -166,6 +166,7 @@ class LecturerCbtLookupsTest extends AssessmentCase
             ->assertJsonPath('questions.0.prompt', 'Original prompt')
             ->assertJsonPath('questions.0.kind', 'mcq')
             ->assertJsonPath('questions.0.bank', 'Basics')
+            ->assertJsonPath('questions.0.bankId', $basics->id)
             ->assertJsonPath('truncated', false);
         $this->as($this->marker)->getJson("/lecturer/cbt/paper?offering=$offering")->assertStatus(422);
         $this->as($this->marker)->getJson("/lecturer/cbt/paper?banks[]={$basics->id}")->assertStatus(422);
@@ -176,10 +177,12 @@ class LecturerCbtLookupsTest extends AssessmentCase
         $this->as($this->marker)->getJson("/lecturer/cbt/paper?offering=$offering&banks[]={$basics->id}")
             ->assertOk()
             ->assertJsonPath('questions.0.prompt', 'Revised for the picker');
+        $advanced = Question::where('bank_id', '!=', $basics->id)->sole()->bank_id;
         $shelves = $this->as($this->marker)->getJson(
-            "/lecturer/cbt/paper?offering=$offering&banks[]={$basics->id}&banks[]=".Question::where('bank_id', '!=', $basics->id)->sole()->bank_id
+            "/lecturer/cbt/paper?offering=$offering&banks[]={$basics->id}&banks[]=$advanced"
         )->assertOk()->json('questions');
         $this->assertSame(['Basics', 'Advanced'], array_column($shelves, 'bank'));
+        $this->assertSame([$basics->id, $advanced], array_column($shelves, 'bankId'));
         $this->assertSame(['Revised for the picker', 'Asked from the second shelf'], array_column($shelves, 'prompt'));
 
         $outside = $this->outsideTheDesk();

@@ -161,13 +161,14 @@ export interface CbtCopiedBank {
 
 /**
  * One question a chosen bank holds on the chosen course, newest revision. `bank` is the topic the
- * question came from, which is how the paper tells the lecturer where a mark was placed.
+ * question came from and `bankId` the record of it, which is how the paper groups its questions by bank.
  */
 export interface CbtPaperQuestion {
     id: string;
     prompt: string;
     kind: string;
     bank: string;
+    bankId: string;
 }
 
 /** What the paper lookup answers with. The list is capped, and `truncated` says that it was. */

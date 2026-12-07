@@ -26,7 +26,7 @@ final class PaperQuestions
 
     /**
      * @param  list<string>  $bankIds
-     * @return array{questions: list<array{id: string, prompt: string, kind: string, bank: string}>, truncated: bool}
+     * @return array{questions: list<array{id: string, prompt: string, kind: string, bank: string, bankId: string}>, truncated: bool}
      */
     public function list(string $courseId, array $bankIds): array
     {
@@ -48,6 +48,7 @@ final class PaperQuestions
                 'prompt' => $this->figures->signed($version->prompt),
                 'kind' => $version->kind->value,
                 'bank' => (string) $banks[$version->question->bank_id],
+                'bankId' => (string) $version->question->bank_id,
             ])->all(),
             'truncated' => $versions->count() > self::LIMIT,
         ];

@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Services\Lecturer;
+namespace App\Services\Assessment;
 
 use App\Models\Question;
 use App\Models\QuestionBank;

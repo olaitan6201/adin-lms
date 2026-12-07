@@ -1,20 +1,18 @@
 <?php
 
-namespace App\Services\Lecturer;
+namespace App\Services\Assessment;
 
 use App\Models\Question;
 use App\Models\QuestionBank;
 use App\Models\QuestionVersion;
-use App\Services\Assessment\ChosenPaper;
-use App\Services\Assessment\PrivateFigures;
 use Illuminate\Support\Collection;
 
 /**
- * The questions a scheduling lecturer may put on a paper: the newest state of every question held by the
- * banks they picked, of the course the sitting belongs to.
+ * The questions a sitting's author may put on a paper: the newest state of every question held by the banks
+ * they picked, of the course the sitting belongs to. Both CBT desks read this list.
  *
  * The list is the palette rather than the paper. Nothing here decides marks, order or how many questions a
- * sitting asks; the lecturer chooses those, and {@see ChosenPaper} writes what they
+ * sitting asks; the author chooses those, and {@see ChosenPaper} writes what they
  * chose. The ceiling keeps a paper inside the length the desk and the exchange package carry.
  */
 final class PaperQuestions

@@ -4,25 +4,20 @@ namespace App\Http\Controllers\Lecturer;
 
 use App\Enums\QuestionBankAccess;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Lecturer\StoreLecturerExaminationRequest;
 use App\Http\Requests\Lecturer\StoreLecturerFigureRequest;
 use App\Http\Requests\Lecturer\StoreLecturerQuestionRequest;
 use App\Http\Requests\Lecturer\UpdateLecturerQuestionRequest;
-use App\Models\AssessmentItem;
 use App\Models\Examination;
 use App\Models\Question;
 use App\Models\QuestionBank;
 use App\Models\User;
 use App\Policies\AssessmentItemPolicy;
 use App\Services\Admin\CbtBankRows;
-use App\Services\Admin\CbtDeskPage;
 use App\Services\Admin\CbtExaminationView;
 use App\Services\Assessment\PrivateFigures;
 use App\Services\Assessment\QuestionAuthoring;
-use App\Services\Assessment\ScheduleExamination;
 use App\Services\Lecturer\LecturerCbtDesk;
 use App\Services\Lecturer\LecturerCbtScope;
-use App\Services\Lookups\AssessmentOptions;
 use App\Services\Lookups\ReferenceOptions;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -31,9 +26,10 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * The lecturer CBT desk: the admin desk's reads and writes narrowed to the courses and offerings this
- * lecturer is allocated to. A record outside that scope is refused, and an officer-restricted bank stays
- * closed to a lecturer without the examination permission.
+ * The lecturer CBT desk: the bank and question reads and writes narrowed to the courses and offerings
+ * this lecturer is allocated to. A record outside that scope is refused, and an officer-restricted bank
+ * stays closed to a lecturer without the examination permission. Scheduling a sitting is its own door:
+ * see CbtSchedulingController.
  */
 final class CbtDeskController extends Controller
 {
@@ -56,24 +52,6 @@ final class CbtDeskController extends Controller
             $request,
             fn (string $query): array => $options->courses($query, $this->scope->courseIds($request->user())),
         );
-    }
-
-    public function items(Request $request, AssessmentOptions $options): JsonResponse
-    {
-        return $this->options(
-            $request,
-            fn (string $query): array => $options->examItems($query, $this->scope->offeringIds($request->user())),
-        );
-    }
-
-    public function blueprint(Request $request, CbtDeskPage $page): JsonResponse
-    {
-        $request->validate(['item' => ['required', 'uuid', 'exists:assessment_items,id']]);
-        $item = AssessmentItem::findOrFail((string) $request->input('item'));
-        abort_unless($this->teaches($request->user(), $item), 404);
-        abort_if(Examination::where('item_id', $item->id)->exists(), 404);
-
-        return response()->json($page->blueprint($request->user(), $item))->header('Cache-Control', 'private, no-store');
     }
 
     /**
@@ -141,25 +119,6 @@ final class CbtDeskController extends Controller
         $authoring->update($question, (string) $question->bank->course_id, $request->validated());
 
         return to_route('lecturer.cbt');
-    }
-
-    public function storeExamination(
-        StoreLecturerExaminationRequest $request,
-        ScheduleExamination $action,
-    ): RedirectResponse {
-        $item = AssessmentItem::findOrFail((string) $request->validated('item'));
-        abort_unless($this->teaches($request->user(), $item), 404);
-        abort_unless($this->access->administers($request->user(), $item), 403);
-        $action->run($item, $request->validated(), $request->user());
-
-        return to_route('lecturer.cbt');
-    }
-
-    private function teaches(User $user, AssessmentItem $item): bool
-    {
-        $offeringId = $item->gradebook?->offering_id;
-
-        return $offeringId !== null && $this->scope->teaches($user, (string) $offeringId);
     }
 
     /** The bank a payload files into, or null when it names a topic for a new one. */

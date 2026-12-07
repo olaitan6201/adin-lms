@@ -103,14 +103,11 @@ final class NativeAssessmentSnapshot
         NativeRules::check(! $exam->security_policy, 'Custom exam security policies are not portable.');
         $slots = [];
         foreach (ExamSlot::where('exam_id', $exam->id)->orderBy('position')->limit(201)->cursor() as $slot) {
-            NativeRules::check((bool) $slot->fixed_version_id !== (bool) $slot->draw_from_bank_id);
-            NativeRules::check($slot->fixed_version_id ? isset($banks->versionIndex[$slot->fixed_version_id]) : isset($banks->bankIndex[$slot->draw_from_bank_id]),
-                'Exam slot references a different course.');
-            $slots[] = ['points' => (string) $slot->points, 'fixed' => $banks->versionIndex[$slot->fixed_version_id] ?? null,
-                'draw' => $banks->bankIndex[$slot->draw_from_bank_id] ?? null];
+            NativeRules::check(isset($banks->bankIndex[$slot->draw_from_bank_id]), 'Exam slot references a different course.');
+            $slots[] = ['points' => (string) $slot->points, 'draw' => $banks->bankIndex[$slot->draw_from_bank_id]];
         }
 
-        return [...$exam->only('duration_seconds', 'max_attempts', 'shuffle_options'), 'slots' => $slots,
+        return [...$exam->only('duration_seconds', 'max_attempts', 'shuffle_options', 'shuffle_questions'), 'slots' => $slots,
             'opens_at' => $exam->opens_at->utc()->format('Y-m-d\TH:i:s\Z'), 'closes_at' => $exam->closes_at->utc()->format('Y-m-d\TH:i:s\Z')];
     }
 }

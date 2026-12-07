@@ -15,6 +15,7 @@ class Examination extends DomainModel
             'opens_at' => 'immutable_datetime',
             'closes_at' => 'immutable_datetime',
             'shuffle_options' => 'boolean',
+            'shuffle_questions' => 'boolean',
             'security_policy' => 'array',
         ];
     }

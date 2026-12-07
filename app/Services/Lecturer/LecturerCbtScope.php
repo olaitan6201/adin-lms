@@ -2,6 +2,7 @@
 
 namespace App\Services\Lecturer;
 
+use App\Models\AssessmentItem;
 use App\Models\Examination;
 use App\Models\QuestionBank;
 use App\Models\User;
@@ -48,8 +49,16 @@ final class LecturerCbtScope
 
     public function teachesSitting(User $user, Examination $exam): bool
     {
-        $exam->loadMissing('item.gradebook:id,offering_id');
-        $offeringId = $exam->item?->gradebook?->offering_id;
+        $exam->loadMissing('item:id,gradebook_id');
+        $item = $exam->item;
+
+        return $item !== null && $this->teachesItem($user, $item);
+    }
+
+    public function teachesItem(User $user, AssessmentItem $item): bool
+    {
+        $item->loadMissing('gradebook:id,offering_id');
+        $offeringId = $item->gradebook?->offering_id;
 
         return $offeringId !== null && $this->teaches($user, (string) $offeringId);
     }

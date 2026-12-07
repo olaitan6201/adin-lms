@@ -7,6 +7,7 @@ use App\Enums\Assessment\RoundingRule;
 use App\Models\AssessmentItem;
 use App\Models\CurriculumCourse;
 use App\Models\Examination;
+use App\Models\ExamSlot;
 use App\Models\Gradebook;
 use App\Models\GradingPolicy;
 use App\Models\Lecturer;
@@ -17,6 +18,7 @@ use App\Models\QuestionVersion;
 use App\Models\TeachingAllocation;
 use App\Models\User;
 use Database\Seeders\AuthoritySeeder;
+use Tests\Support\BuildsCbtDesk;
 use Tests\Support\GateBank;
 use Tests\TestCase;
 
@@ -28,6 +30,7 @@ use Tests\TestCase;
  */
 class BankFreezeLockTest extends TestCase
 {
+    use BuildsCbtDesk;
     use GateBank;
 
     private User $lecturer;
@@ -92,16 +95,18 @@ class BankFreezeLockTest extends TestCase
     public function test_scheduling_a_sitting_waits_for_the_bank_row_it_claims(): void
     {
         $bank = $this->bank('Claims');
-        $version = $this->version($bank);
-        $item = $this->examItem();
+        // The bank has to hold a question: a barren one is refused before the sitting is written.
+        $this->version($bank);
+        $item = $this->gateItem();
         $door = '/lecturer/cbt/examinations';
         $this->holdBankRow($bank);
 
-        $this->assertWaitsForTheBankRow(fn () => $this->as($this->lecturer)->post($door, $this->sitting($item, $version->id)));
+        $this->assertWaitsForTheBankRow(fn () => $this->as($this->lecturer)->post($door, $this->bankedSitting($item->id, [$bank->id])));
         $this->assertSame(0, Examination::count());
 
         $this->releaseBankRow();
-        $this->as($this->lecturer)->post($door, $this->sitting($item, $version->id))->assertSessionHasNoErrors();
+        $this->as($this->lecturer)->post($door, $this->bankedSitting($item->id, [$bank->id]))->assertSessionHasNoErrors();
+        $this->assertSame(1, ExamSlot::where('exam_id', Examination::sole()->id)->count());
         $this->as($this->lecturer)->post('/lecturer/cbt/questions', $this->mcq('Claims', 'Added after the claim', 'One') + [
             'bank' => $bank->id,
         ])->assertSessionHasErrors('topic');
@@ -145,7 +150,7 @@ class BankFreezeLockTest extends TestCase
         ]);
     }
 
-    private function examItem(): AssessmentItem
+    private function gateItem(): AssessmentItem
     {
         return AssessmentItem::forceCreate([
             'gradebook_id' => $this->book->id,
@@ -165,21 +170,6 @@ class BankFreezeLockTest extends TestCase
             'prompt' => $prompt,
             'options' => ['One', 'Two'],
             'accepted' => $accepted,
-        ];
-    }
-
-    /** @return array<string, mixed> */
-    /** @return array<string, mixed> */
-    private function sitting(AssessmentItem $item, string $version): array
-    {
-        return [
-            'item' => $item->id,
-            'title' => $item->title,
-            'opens_at' => now()->subHour(),
-            'closes_at' => now()->addHour(),
-            'duration_seconds' => 600,
-            'max_attempts' => 1,
-            'selections' => [['version_id' => $version, 'points' => '10']],
         ];
     }
 

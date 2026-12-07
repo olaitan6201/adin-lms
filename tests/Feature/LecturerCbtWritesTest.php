@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\QuestionBankAccess;
 use App\Models\AuditLog;
 use App\Models\Examination;
+use App\Models\ExamSlot;
 use App\Models\QuestionBank;
 use App\Models\QuestionVersion;
 use Tests\Feature\Assessment\AssessmentCase;
@@ -44,11 +45,15 @@ class LecturerCbtWritesTest extends AssessmentCase
         $this->assertSame(2, $revised->revision);
 
         $item = $this->examItem();
-        $this->as($this->marker)->post('/lecturer/cbt/examinations', $this->sitting($item->id, $revised->id))
+        $this->as($this->marker)->post('/lecturer/cbt/examinations', $this->bankedSitting($item->id, [$authored->question->bank_id]))
             ->assertSessionHasNoErrors()
             ->assertRedirect('/lecturer/cbt');
 
         $this->assertSame(1, Examination::count());
+        $this->assertSame(
+            [$authored->question->bank_id],
+            ExamSlot::where('exam_id', Examination::sole()->id)->pluck('draw_from_bank_id')->unique()->all(),
+        );
         $this->assertSame(
             'examinations:'.Examination::sole()->id,
             AuditLog::where('action', 'examination.scheduled')->sole()->subject_key,
@@ -69,12 +74,12 @@ class LecturerCbtWritesTest extends AssessmentCase
         ])->assertSessionHasNoErrors()->assertRedirect('/lecturer/cbt');
 
         $bank = QuestionBank::sole();
-        $version = QuestionVersion::sole();
         $this->assertSame($this->offering->curriculumCourse->course_id, $bank->course_id);
         $this->assertSame('Lecturer basics', $bank->topic);
+        $this->assertSame($bank->id, QuestionVersion::sole()->question->bank_id);
 
         $item = $this->examItem();
-        $this->as($officer)->post('/lecturer/cbt/examinations', $this->sitting($item->id, $version->id))
+        $this->as($officer)->post('/lecturer/cbt/examinations', $this->bankedSitting($item->id, [$bank->id]))
             ->assertSessionHasNoErrors()
             ->assertRedirect('/lecturer/cbt');
         $this->assertSame(
@@ -82,7 +87,7 @@ class LecturerCbtWritesTest extends AssessmentCase
             AuditLog::where('action', 'examination.scheduled')->sole()->subject_key,
         );
 
-        $this->as($officer)->post('/lecturer/cbt/examinations', $this->sitting($item->id, $version->id))
+        $this->as($officer)->post('/lecturer/cbt/examinations', $this->bankedSitting($item->id, [$bank->id]))
             ->assertSessionHasErrors('item');
         $this->assertSame(1, Examination::count());
     }

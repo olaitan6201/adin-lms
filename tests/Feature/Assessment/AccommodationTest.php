@@ -3,45 +3,45 @@
 namespace Tests\Feature\Assessment;
 
 use App\Enums\Assessment\AttemptState;
-use App\Models\AssessmentItem;
 use App\Models\AssessmentScore;
 use App\Models\AttemptQuestion;
 use App\Models\Enrolment;
 use App\Models\Examination;
 use App\Models\ExaminationAttempt;
+use App\Models\QuestionBank;
 use Inertia\Testing\AssertableInertia as Page;
+use Tests\Support\BuildsCbtDesk;
 
 class AccommodationTest extends AssessmentCase
 {
+    use BuildsCbtDesk;
+
     public function test_only_an_officer_can_extend_an_individual_window_and_subjective_work_is_not_auto_scored(): void
     {
-        $this->setupItems(['exam']);
-        $item = AssessmentItem::firstOrFail();
-        $this->post('/lecturer/cbt/examinations', [
-            'item' => $item->id,
-            'title' => $item->title,
+        $course = $this->offering->curriculumCourse->course_id;
+        $this->as($this->marker)->post('/lecturer/cbt/questions', [
+            'course' => $course,
+            'topic' => 'Development',
+            'kind' => 'programming',
+            'prompt' => 'Review the code',
+        ])->assertSessionHasNoErrors();
+        $this->as($this->marker)->post('/lecturer/cbt/questions', [
+            'course' => $course,
+            'topic' => 'Basics',
+            'kind' => 'mcq',
+            'prompt' => 'Choose one',
+            'options' => ['First', 'Second'],
+            'accepted' => 'Second',
+        ])->assertSessionHasNoErrors();
+        $banks = QuestionBank::where('course_id', $course)->pluck('id', 'topic');
+        $item = $this->examItem();
+        $this->as($this->marker)->post('/lecturer/cbt/examinations', [
             'opens_at' => now()->subDays(2),
             'closes_at' => now()->subDay(),
             'duration_seconds' => 30,
-            'max_attempts' => 1,
-            'shuffle' => 1,
-            'questions' => [
-                [
-                    'topic' => 'Development',
-                    'prompt' => 'Review the code',
-                    'kind' => 'programming',
-                    'points' => '5',
-                ],
-                [
-                    'topic' => 'Basics',
-                    'prompt' => 'Choose one',
-                    'kind' => 'mcq',
-                    'options' => ['First', 'Second'],
-                    'accepted' => 'Second',
-                    'points' => '5',
-                ],
-            ],
-        ])->assertRedirect()->assertSessionHasNoErrors();
+            'shuffle_questions' => false,
+        ] + $this->bankedSitting($item->id, [$banks['Development'], $banks['Basics']]))
+            ->assertRedirect()->assertSessionHasNoErrors();
         $exam = Examination::firstOrFail();
         $url = "/examinations/$exam->id";
         $data = [

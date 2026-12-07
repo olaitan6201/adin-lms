@@ -4,27 +4,25 @@ namespace Tests\Feature\Assessment;
 
 use App\Enums\Assessment\IntegrityEvent;
 use App\Enums\EnrolmentStatus;
-use App\Models\AssessmentItem;
 use App\Models\AuditLog;
 use App\Models\Enrolment;
 use App\Models\Examination;
 use App\Models\ExaminationAttempt;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Page;
+use Tests\Support\BuildsCbtDesk;
 
 class ExamIntegrityTest extends AssessmentCase
 {
+    use BuildsCbtDesk;
+
+    /** A sitting on the taught item, its paper drawn from the single bank the course holds. */
     private function exam(): Examination
     {
-        $this->setupItems(['exam']);
-        $item = AssessmentItem::sole();
-        $this->post('/lecturer/cbt/examinations', [
-            'item' => $item->id,
-            'title' => $item->title,
-            'opens_at' => now()->subHour(), 'closes_at' => now()->addHour(),
-            'duration_seconds' => 600, 'max_attempts' => 1,
-            'questions' => [['topic' => 'Lab', 'prompt' => 'Describe the sample.', 'kind' => 'essay', 'points' => 10]],
-        ])->assertSessionHasNoErrors();
+        $bank = $this->authorQuestion()->question->bank;
+        $item = $this->examItem();
+        $this->as($this->marker)->post('/lecturer/cbt/examinations', $this->bankedSitting($item->id, [$bank->id]))
+            ->assertSessionHasNoErrors();
 
         return Examination::sole();
     }

@@ -112,33 +112,25 @@ final class NativeAssessmentRules
 
     private function exam(mixed $row, array $banks, BigDecimal $maximum): void
     {
-        NativeRules::fields($row, ['opens_at', 'closes_at', 'duration_seconds', 'max_attempts', 'shuffle_options', 'slots']);
+        NativeRules::fields($row, ['opens_at', 'closes_at', 'duration_seconds', 'max_attempts', 'shuffle_options', 'shuffle_questions', 'slots']);
         NativeRules::stamp($row['opens_at']);
         NativeRules::stamp($row['closes_at']);
-        NativeRules::check($row['opens_at'] < $row['closes_at'] && is_bool($row['shuffle_options']));
+        NativeRules::check($row['opens_at'] < $row['closes_at'] && is_bool($row['shuffle_options']) && is_bool($row['shuffle_questions']));
         NativeRules::check(is_int($row['duration_seconds']) && $row['duration_seconds'] >= 1 && $row['duration_seconds'] <= 86400);
         NativeRules::check(is_int($row['max_attempts']) && $row['max_attempts'] >= 1 && $row['max_attempts'] <= 100);
         NativeRules::rows($row['slots'], 200, 1);
         $sum = BigDecimal::zero();
-        $used = [];
         $draws = [];
         foreach ($row['slots'] as $slot) {
-            NativeRules::fields($slot, ['points', 'fixed', 'draw']);
+            NativeRules::fields($slot, ['points', 'draw']);
             $sum = $sum->plus(NativeRules::number($slot['points'], 1000000));
-            if ($slot['fixed'] !== null) {
-                NativeRules::rows($slot['fixed'], 3, 3);
-                [$b, $q, $v] = $slot['fixed'];
-                NativeRules::check($slot['draw'] === null && is_int($b) && is_int($q) && is_int($v) && isset($banks[$b]['questions'][$q][$v]));
-                $used[$b][$q] = true;
-            } else {
-                $b = $slot['draw'];
-                NativeRules::check(is_int($b) && isset($banks[$b]));
-                $draws[$b] = ($draws[$b] ?? 0) + 1;
-            }
+            $b = $slot['draw'];
+            NativeRules::check(is_int($b) && isset($banks[$b]), 'A paper slot draws from a bank this package does not carry.');
+            $draws[$b] = ($draws[$b] ?? 0) + 1;
         }
 
         foreach ($draws as $b => $needed) {
-            NativeRules::check(count($banks[$b]['questions']) >= $needed + count($used[$b] ?? []), 'Random question pool is too small.');
+            NativeRules::check(count($banks[$b]['questions']) >= $needed, 'Random question pool is too small.');
         }
 
         NativeRules::check($sum->isEqualTo($maximum), 'Exam slots must total the maximum score.');

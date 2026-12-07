@@ -85,31 +85,23 @@ class CbtQuestionRevisionTest extends AssessmentCase
     }
 
     /**
-     * The sitting pins a revision taken from this bank, so the bank is closed to authoring from then on. What
-     * the freeze protects is the paper itself: the candidate keeps the wording the sitting handed over.
+     * The sitting draws from this bank, so the bank is closed to authoring from then on. What the freeze
+     * protects is the paper each candidate already holds: the attempt keeps the wording written on its own
+     * record even when the bank carries a newer revision.
      */
     public function test_a_running_attempt_keeps_the_wording_it_started_on_and_its_bank_stays_closed(): void
     {
         $this->setupItems(['exam']);
         $first = $this->authorQuestion();
         $this->revise($first->question_id, 'Second prompt');
-        $pinned = $this->latestVersion($first->question_id);
-        $item = AssessmentItem::sole();
-        $this->as($this->marker)->post('/lecturer/cbt/examinations', [
-            'item' => $item->id,
-            'title' => $item->title,
-            'opens_at' => now()->subHour(),
-            'closes_at' => now()->addHour(),
-            'duration_seconds' => 600,
-            'max_attempts' => 1,
-            'selections' => [['version_id' => $pinned->id, 'points' => '10']],
-        ])->assertSessionHasNoErrors();
+        $drawn = $this->latestVersion($first->question_id);
+        $this->scheduleThroughLecturer(AssessmentItem::sole());
         $this->as($this->member->student->user)
             ->post('/examinations/'.Examination::sole()->id.'/start')
             ->assertRedirect();
         $attempt = ExaminationAttempt::sole();
         $question = AttemptQuestion::where('attempt_id', $attempt->id)->sole();
-        $this->assertSame($pinned->id, $question->version_id);
+        $this->assertSame($drawn->id, $question->version_id);
 
         $this->as($this->officer)->put("/admin/cbt/questions/{$first->question_id}", [
             'kind' => 'mcq',
@@ -119,11 +111,28 @@ class CbtQuestionRevisionTest extends AssessmentCase
         ])->assertSessionHasErrors('topic');
 
         $this->assertSame([1, 2], $this->revisionsOf($first->question_id));
-        $this->assertSame($pinned->id, $question->fresh()->version_id);
         $this->assertSame('Original prompt', $first->fresh()->prompt);
+        $this->fileRevision($drawn, 'Third prompt the door refused');
+        $this->assertSame($drawn->id, $question->fresh()->version_id);
         $this->as($this->member->student->user)->get("/attempts/{$attempt->id}")->assertInertia(
             fn (Page $page) => $page->where('questions.0.prompt', 'Second prompt'),
         );
+    }
+
+    /**
+     * A revision reaching the bank without the authoring door, which is how a restored package writes one.
+     * The sitting must not follow it.
+     */
+    private function fileRevision(QuestionVersion $base, string $prompt): void
+    {
+        QuestionVersion::forceCreate([
+            'question_id' => $base->question_id,
+            'revision' => 1 + (int) QuestionVersion::where('question_id', $base->question_id)->max('revision'),
+            'kind' => $base->kind,
+            'prompt' => $prompt,
+            'options' => $base->options,
+            'marking_key' => $base->marking_key,
+        ]);
     }
 
     private function revise(string $questionId, string $prompt): void

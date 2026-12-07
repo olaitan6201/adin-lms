@@ -48,7 +48,7 @@ class CbtDeskWritesTest extends AssessmentCase
     {
         $version = $this->authorQuestion();
         $item = $this->examItem();
-        $payload = $this->sitting($item->id, $version->id);
+        $payload = $this->officerSitting($item->id, [$version->question->bank_id]);
 
         $this->as($this->officer)->post('/admin/cbt/examinations', $payload)
             ->assertSessionHasNoErrors()
@@ -68,7 +68,7 @@ class CbtDeskWritesTest extends AssessmentCase
             'maximum_score' => '10',
             'rubric' => null,
         ]);
-        $this->as($this->officer)->post('/admin/cbt/examinations', $this->sitting($assignment->id, $version->id))
+        $this->as($this->officer)->post('/admin/cbt/examinations', $this->officerSitting($assignment->id, [$version->question->bank_id]))
             ->assertSessionHasErrors('item');
         $this->assertSame(1, Examination::count());
 
@@ -76,7 +76,8 @@ class CbtDeskWritesTest extends AssessmentCase
             ->assertOk()
             ->assertJsonPath('title', 'Mid-term')
             ->assertJsonPath('maximum', '10')
-            ->assertJsonPath('slots.0.kind', 'Fixed question')
+            ->assertJsonPath('draws', 1)
+            ->assertJsonPath('slots.0.kind', 'Bank draw')
             ->assertJsonPath('slots.0.points', '10')
             ->assertJsonPath('attempts', [])
             ->assertJsonPath('policy.Observe visibility', false);

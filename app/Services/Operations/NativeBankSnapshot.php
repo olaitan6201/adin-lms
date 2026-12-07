@@ -12,8 +12,6 @@ final class NativeBankSnapshot
 
     public array $bankIndex = [];
 
-    public array $versionIndex = [];
-
     public function __construct(?string $course)
     {
         $size = 0;
@@ -32,7 +30,6 @@ final class NativeBankSnapshot
                     $size += strlen(json_encode($row, JSON_THROW_ON_ERROR));
                     NativeRules::check($size <= 1048576, 'Question banks exceed the manifest limit.');
                     $versions[] = $row;
-                    $this->versionIndex[$version->id] = [$b, $q, $v];
                 }
 
                 $questions[] = $versions;

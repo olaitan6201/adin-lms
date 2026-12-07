@@ -63,12 +63,14 @@ class NativeAssessmentPackageTest extends AssessmentCase
                 ],
             ]],
         ])->assertSessionHasNoErrors();
+        foreach ([
+            ['Soils', ['kind' => 'gap_fill', 'prompt' => 'Name the texture: {{a}}', 'gaps' => [['PRIVATE_KEY']]]],
+            ['Fieldwork', ['kind' => 'essay', 'prompt' => 'Describe the site.']],
+        ] as [$topic, $question]) {
+            $this->post('/lecturer/cbt/questions', ['course' => $this->offering->curriculumCourse->course_id, 'topic' => $topic] + $question)->assertSessionHasNoErrors();
+        }
         app(BuildExamination::class)->run($exam, $window + [
-            'duration_seconds' => 1200, 'max_attempts' => 2, 'shuffle' => true,
-            'questions' => [
-                ['topic' => 'Soils', 'prompt' => 'Name the texture: {{a}}', 'kind' => 'gap_fill', 'gaps' => [['PRIVATE_KEY']], 'points' => '6.25'],
-                ['topic' => 'Soils', 'prompt' => 'Describe the site.', 'kind' => 'essay', 'points' => '3.75', 'draw' => true],
-            ],
+            'duration_seconds' => 1200, 'shuffle' => true, 'banks' => QuestionBank::orderBy('id')->pluck('id')->all(),
         ]);
         $assignment = Assignment::sole();
         $this->as($this->member->student->user)->post("/assignments/$assignment->id", ['body' => 'PRIVATE_SCRIPT'])->assertRedirect();
@@ -112,7 +114,7 @@ class NativeAssessmentPackageTest extends AssessmentCase
         $zip->close();
         $this->as($this->marker)->postJson("/operations/courses/$target->id/import", ['package' => $package])->assertForbidden();
         $this->authorizeTarget($target);
-        $this->postJson("/operations/courses/$target->id/import", ['package' => $package])->assertCreated()->assertJsonPath('imported', 4);
+        $this->postJson("/operations/courses/$target->id/import", ['package' => $package])->assertCreated()->assertJsonPath('imported', 5);
         $book = Gradebook::where('offering_id', $target->id)->sole();
         $this->assertEquals(
             ['A' => '5', 'B' => '4', 'C' => '3', 'D' => '2', 'E' => '1', 'F' => '0'],
@@ -135,10 +137,9 @@ class NativeAssessmentPackageTest extends AssessmentCase
         $source = Assignment::whereKeyNot($assignment->id)->sole();
         $this->assertEquals($source->due_at, $assignment->due_at);
         $exam = Examination::where('item_id', AssessmentItem::where('gradebook_id', $book->id)->where('kind', 'exam')->sole()->id)->sole();
-        $slots = ExamSlot::with('fixedVersion.question.bank')->where('exam_id', $exam->id)->orderBy('position')->get();
-        $this->assertSame($target->curriculumCourse->course_id, $slots[0]->fixedVersion->question->bank->course_id);
-        $this->assertSame([['slot' => 'a', 'accepted' => ['PRIVATE_KEY']]], $slots[0]->fixedVersion->marking_key['gaps']);
-        $this->assertSame($slots[0]->fixedVersion->question->bank_id, $slots[1]->draw_from_bank_id);
+        $slots = ExamSlot::with('drawFromBank')->where('exam_id', $exam->id)->orderBy('position')->get();
+        $this->assertSame([$target->curriculumCourse->course_id], $slots->pluck('drawFromBank.course_id')->unique()->values()->all());
+        $this->assertSame(2, $slots->pluck('draw_from_bank_id')->unique()->count());
         foreach (['submissions', 'submission_versions', 'examination_responses', 'examination_attempts', 'enrolments', 'grades'] as $table) {
             $this->assertDatabaseCount($table, 1);
         }
@@ -148,7 +149,10 @@ class NativeAssessmentPackageTest extends AssessmentCase
         $this->as($newMember->student->user)->post("/examinations/$exam->id/start")->assertRedirect();
         $attempt = ExaminationAttempt::where('exam_id', $exam->id)->sole();
         $this->get("/attempts/$attempt->id")->assertOk()->assertDontSee('PRIVATE_KEY');
-        $this->assertSame(2, AttemptQuestion::where('attempt_id', $attempt->id)->count());
+        $drawn = AttemptQuestion::with('version.question')->where('attempt_id', $attempt->id)->orderBy('position')->get();
+        $this->assertSame(2, $drawn->count());
+        $this->assertSame($slots[0]->draw_from_bank_id, $drawn[0]->version->question->bank_id);
+        $this->assertSame([['slot' => 'a', 'accepted' => ['PRIVATE_KEY']]], $drawn[0]->version->marking_key['gaps']);
     }
 
     public function test_cross_course_slot_is_rejected_and_bank_conflict_cannot_mutate_destination(): void
@@ -168,7 +172,7 @@ class NativeAssessmentPackageTest extends AssessmentCase
         $manifest = json_decode($zip->getFromName('backup.json'), true, flags: JSON_THROW_ON_ERROR);
         foreach ($manifest['assessment']['items'] as &$item) {
             if ($item['kind'] === 'exam') {
-                $item['definition']['slots'][0]['fixed'] = [0, 500, 0];
+                $item['definition']['slots'][0]['fixed'] = [0, 500, 0]; // a slot names a bank draw and its marks, never a pinned revision
             }
         }
 

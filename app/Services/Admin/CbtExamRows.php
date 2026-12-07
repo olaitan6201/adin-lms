@@ -54,7 +54,6 @@ final class CbtExamRows
             ->pluck('total', 'exam_id');
         $draws = ExamSlot::query()
             ->whereIn('exam_id', $exams->pluck('id'))
-            ->whereNotNull('draw_from_bank_id')
             ->selectRaw('exam_id, count(*) as total')
             ->groupBy('exam_id')
             ->pluck('total', 'exam_id');

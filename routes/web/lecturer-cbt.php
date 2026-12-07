@@ -1,11 +1,13 @@
 <?php
 
 use App\Http\Controllers\Lecturer\CbtDeskController;
+use App\Http\Controllers\Lecturer\CbtSchedulingController;
 use Illuminate\Support\Facades\Route;
 
 /**
- * The lecturer CBT examinations desk: the banks, examinations, blueprint, integrity log and the
- * question and schedule writes a lecturer reaches through the offerings they actually deliver.
+ * The lecturer CBT examinations desk: the banks, sittings, integrity log and the question writes a
+ * lecturer reaches through the offerings they actually deliver, and the scheduling drawer that opens a
+ * sitting on one of them.
  *
  * Split from routes/web/lecturer.php to keep that module inside the review length limit. The
  * surrounding gate, naming, throttle and private no-store conventions are unchanged, so every
@@ -19,8 +21,6 @@ Route::middleware(['auth', 'lecturer'])->prefix('lecturer')->name('lecturer.')->
 
     Route::prefix('cbt')->name('cbt.')->controller(CbtDeskController::class)->group(function (): void {
         Route::get('courses', 'courses')->middleware('throttle:60,1')->name('courses');
-        Route::get('items', 'items')->middleware('throttle:60,1')->name('items');
-        Route::get('blueprint', 'blueprint')->middleware('throttle:60,1')->name('blueprint');
         Route::get('banks/{bank}', 'bank')
             ->whereUuid('bank')
             ->middleware('cache.headers:private;no_store')
@@ -35,6 +35,17 @@ Route::middleware(['auth', 'lecturer'])->prefix('lecturer')->name('lecturer.')->
             ->middleware('throttle:30,1')
             ->name('questions.update');
         Route::post('figures', 'storeFigure')->middleware('throttle:30,1')->name('figures');
+    });
+
+    Route::prefix('cbt')->name('cbt.')->controller(CbtSchedulingController::class)->group(function (): void {
+        Route::get('offerings', 'offerings')->middleware('throttle:60,1')->name('offerings');
+        Route::get('items', 'items')->middleware('throttle:60,1')->name('items');
+        Route::get('banks', 'banks')->middleware('throttle:60,1')->name('banks');
+        Route::get('blueprint', 'blueprint')->middleware('throttle:60,1')->name('blueprint');
+        Route::post('banks/copy', 'copyBank')->middleware('throttle:10,1')->name('banks.copy');
         Route::post('examinations', 'storeExamination')->middleware('throttle:30,1')->name('examinations.store');
+        Route::post('examinations/copy-config', 'copyConfig')
+            ->middleware('throttle:30,1')
+            ->name('examinations.copy-config');
     });
 });

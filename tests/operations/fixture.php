@@ -50,11 +50,11 @@ $ids = DB::transaction(function (): array {
     ]);
     $bank = QuestionBank::forceCreate(['course_id' => $course->curriculumCourse->course_id, 'topic' => 'QA']);
     $question = Question::forceCreate(['bank_id' => $bank->id]);
-    $version = QuestionVersion::forceCreate([
+    QuestionVersion::forceCreate([
         'question_id' => $question->id, 'revision' => 1, 'kind' => 'gap_fill',
         'prompt' => 'Type your fixture name', 'marking_key' => ['accepted' => $learners],
     ]);
-    ExamSlot::forceCreate(['exam_id' => $exam->id, 'position' => 1, 'fixed_version_id' => $version->id, 'points' => 1]);
+    ExamSlot::forceCreate(['exam_id' => $exam->id, 'position' => 1, 'draw_from_bank_id' => $bank->id, 'points' => 1]);
 
     return [$course->id, $exam->id, $learners];
 });

@@ -2,6 +2,9 @@
 
 namespace Database\Seeders;
 
+use App\Models\Examination;
+use App\Services\Assessment\BankDrawSlots;
+use Brick\Math\BigDecimal;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -31,13 +34,6 @@ final class DemoExamPaperSeeder extends Seeder
         ['kind' => 'essay', 'count' => 24],
     ];
 
-    /** @var list<array{kind: string, count: int, points: string}> Pinned revisions, then the slots that draw at random. */
-    private const SLOTS = [
-        ['kind' => 'mcq', 'count' => 48, 'points' => '1'],
-        ['kind' => 'essay', 'count' => 4, 'points' => '10'],
-        ['kind' => 'draw', 'count' => 2, 'points' => '6'],
-    ];
-
     public function run(): void
     {
         if (! app()->environment('local')) {
@@ -51,8 +47,8 @@ final class DemoExamPaperSeeder extends Seeder
         }
 
         DB::transaction(function () use ($item, $exam): void {
-            $bank = $this->bank($item->gradebook_id);
-            $this->slots($exam, $bank, $this->filed($bank));
+            $course = $this->course($item->gradebook_id);
+            $this->slots($exam, $this->bank($course), $course, (string) $item->maximum_score);
         });
     }
 
@@ -61,9 +57,8 @@ final class DemoExamPaperSeeder extends Seeder
      * is kept as it stands: its questions are already the paper's, and rewriting them would be the very
      * change the freeze exists to prevent.
      */
-    private function bank(string $gradebook): string
+    private function bank(string $course): string
     {
-        $course = $this->course($gradebook);
         $existing = DB::table('question_banks')->where('course_id', $course)->where('topic', self::BANK)->value('id');
 
         if ($existing !== null) {
@@ -102,59 +97,18 @@ final class DemoExamPaperSeeder extends Seeder
     }
 
     /**
-     * The first revision of every question in the bank, filed by kind.
-     *
-     * @return array<string, list<string>>
+     * The blueprint a scheduled sitting keeps: every slot draws from the chosen bank and the slots pay the
+     * item maximum out in whole hundredths. Composed through the drawing service rather than hand-written
+     * rows, so the demo paper holds the shape the desk actually produces.
      */
-    private function filed(string $bank): array
-    {
-        $rows = DB::table('question_versions as v')
-            ->join('questions as q', 'q.id', '=', 'v.question_id')
-            ->where('q.bank_id', $bank)
-            ->where('v.revision', 1)
-            ->orderBy('v.id')
-            ->get(['v.id', 'v.kind']);
-
-        $versions = [];
-        foreach ($rows as $row) {
-            $versions[$row->kind][] = $row->id;
-        }
-
-        return $versions;
-    }
-
-    /**
-     * Fifty-four slots adding up to the item's hundred marks: fifty-two pinned questions and two that draw
-     * from the bank at random. The pinned rows take the bank in order, so the paper is the same on a reseed.
-     *
-     * @param  array<string, list<string>>  $versions
-     */
-    private function slots(string $exam, string $bank, array $versions): void
+    private function slots(string $exam, string $bank, string $course, string $maximum): void
     {
         if (DB::table('exam_slots')->where('exam_id', $exam)->exists()) {
             return;
         }
 
-        $taken = [];
-        $position = 0;
-
-        foreach (self::SLOTS as $slot) {
-            $draw = $slot['kind'] === 'draw';
-
-            foreach (range(1, $slot['count']) as $ignored) {
-                $this->insert('exam_slots', [
-                    'exam_id' => $exam,
-                    'position' => ++$position,
-                    'points' => $slot['points'],
-                    'fixed_version_id' => $draw ? null : $versions[$slot['kind']][$taken[$slot['kind']] ?? 0],
-                    'draw_from_bank_id' => $draw ? $bank : null,
-                ]);
-
-                if (! $draw) {
-                    $taken[$slot['kind']] = ($taken[$slot['kind']] ?? 0) + 1;
-                }
-            }
-        }
+        $sitting = Examination::findOrFail($exam);
+        app(BankDrawSlots::class)->compose($sitting, $course, [$bank], BigDecimal::of($maximum));
     }
 
     /** @param array<string, mixed> $attributes */

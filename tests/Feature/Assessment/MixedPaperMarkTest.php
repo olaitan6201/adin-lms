@@ -7,42 +7,64 @@ use App\Models\AssessmentScore;
 use App\Models\AttemptQuestion;
 use App\Models\Examination;
 use App\Models\ExaminationAttempt;
+use App\Models\ExamSlot;
+use App\Models\QuestionBank;
 use Brick\Math\BigDecimal;
 use Inertia\Testing\AssertableInertia as Page;
 
+/**
+ * The objective mark comes from the share the bank slots were composed with, the two prose marks from the
+ * marker. One score revision carries all three, and a correction is versioned over it rather than rewritten.
+ */
 class MixedPaperMarkTest extends AssessmentCase
 {
-    public function test_two_subjective_awards_and_fixed_objective_points_are_versioned_together(): void
+    /**
+     * The paper's banks in slot order: one fill-the-gap question, then the two a marker grades by hand.
+     *
+     * @var array<string, array<string, mixed>>
+     */
+    private const BANKS = [
+        'Basics' => ['kind' => 'gap_fill', 'prompt' => 'Fill {{a}}', 'gaps' => [['four']]],
+        'Theory' => ['kind' => 'essay', 'prompt' => 'Explain'],
+        'Lab' => ['kind' => 'programming', 'prompt' => 'Write a loop'],
+    ];
+
+    public function test_two_subjective_awards_and_the_drawn_objective_share_are_versioned_together(): void
     {
-        $this->setupItems(['exam']);
+        // Three banks holding one question each: the fifteen-mark item pays every slot five whole marks.
+        $this->makeBook([['title' => 'exam', 'kind' => 'exam', 'maximum' => '15']]);
+        $this->authorTheBankedQuestions();
         $item = AssessmentItem::sole();
-        $this->post('/lecturer/cbt/examinations', [
+
+        $this->as($this->marker)->post('/lecturer/cbt/examinations', [
             'item' => $item->id,
             'title' => $item->title,
             'opens_at' => now()->subHour(), 'closes_at' => now()->addHour(),
-            'duration_seconds' => 600, 'max_attempts' => 1,
-            'questions' => [
-                ['kind' => 'gap_fill', 'topic' => 'Basics', 'prompt' => 'Fill {{a}}', 'gaps' => [['four']], 'points' => 2],
-                ['kind' => 'essay', 'topic' => 'Theory', 'prompt' => 'Explain', 'points' => 3],
-                ['kind' => 'programming', 'topic' => 'Lab', 'prompt' => 'Write a loop', 'points' => 5],
-            ],
+            'duration_seconds' => 600, 'shuffle_choices' => false, 'shuffle_questions' => false,
+            'banks' => array_map($this->bankId(...), array_keys(self::BANKS)),
         ])->assertSessionHasNoErrors();
+        $this->assertSame([5, 5, 5], $this->slotMarks(Examination::sole()));
+
         $user = $this->member->student->user;
         $this->as($user)->post('/examinations/'.Examination::sole()->id.'/start')->assertRedirect();
         $attempt = ExaminationAttempt::sole();
         $paper = "/attempts/$attempt->id";
-        [$objective, $essay, $lab] = AttemptQuestion::orderBy('position')->pluck('id')->all();
+        $drawn = AttemptQuestion::orderBy('position')->get();
+        $this->assertSame([5, 5, 5], $drawn->map(fn (AttemptQuestion $q): int => (int) $q->possible_points)->all());
+        [$objective, $essay, $lab] = $drawn->pluck('id')->all();
         $this->putJson("$paper/answers/$objective", ['revision' => 0, 'answer' => ['a' => 'four']])->assertOk();
         $this->post("$paper/finish")->assertRedirect();
+        $this->assertTrue(BigDecimal::of((string) AttemptQuestion::findOrFail($objective)->awarded_points)->isEqualTo('5'));
+
         $mark = "$paper/review";
         $base = ['base_revision' => 0, 'reason' => 'Checked against solutions'];
-        $this->as($this->marker)->postJson($mark, $base + ['awards' => [$essay => 2]])->assertUnprocessable();
-        $this->postJson($mark, $base + ['awards' => [$essay => 2, $lab => 6]])->assertUnprocessable();
-        $this->postJson($mark, $base + ['awards' => [$essay => 2, $lab => 4, $objective => 0]])->assertUnprocessable();
+        $this->as($this->marker)->postJson($mark, $base + ['awards' => [$essay => 2]])->assertUnprocessable()->assertJsonValidationErrors('awards');
+        $this->postJson($mark, $base + ['awards' => [$essay => 2, $lab => 6]])->assertUnprocessable()->assertJsonValidationErrors("awards.$lab");
+        $this->postJson($mark, $base + ['awards' => [$essay => 2, $lab => 4, $objective => 0]])->assertUnprocessable()->assertJsonValidationErrors('awards');
         $this->assertNull(AttemptQuestion::findOrFail($essay)->awarded_points);
         $this->assertDatabaseCount('assessment_scores', 0);
         $this->post($mark, $base + ['awards' => [$essay => '2.5', $lab => '4']])->assertSessionHasNoErrors();
-        $this->assertTrue(BigDecimal::of((string) AssessmentScore::where('revision', 1)->sole()->points)->isEqualTo('8.5'));
+        $this->assertTrue(BigDecimal::of((string) AssessmentScore::where('revision', 1)->sole()->points)->isEqualTo('11.5'));
         $this->post($mark, $base + ['awards' => [$essay => '1']])->assertConflict();
         $this->assertNull(AssessmentScore::where('revision', 1)->sole()->released_at);
         $this->as($this->marker)->post($mark, [
@@ -50,7 +72,29 @@ class MixedPaperMarkTest extends AssessmentCase
         ])->assertSessionHasNoErrors();
         $this->get($mark)->assertInertia(fn (Page $p) => $p->where('revision', 2)->has('history', 2)
             ->where('history.0.awards.1.points', '3')->where('history.1.awards.1.points', '2.5'));
-        $this->assertTrue(BigDecimal::of((string) AssessmentScore::where('revision', 2)->sole()->points)->isEqualTo('9'));
+        $this->assertTrue(BigDecimal::of((string) AssessmentScore::where('revision', 2)->sole()->points)->isEqualTo('12'));
         $this->assertNotNull(AssessmentScore::where('revision', 2)->sole()->released_at);
+    }
+
+    /** The three banks of the paper, each holding the one question its slot draws. */
+    private function authorTheBankedQuestions(): void
+    {
+        foreach (self::BANKS as $topic => $question) {
+            $this->as($this->marker)->post('/lecturer/cbt/questions', [
+                'course' => $this->offering->curriculumCourse->course_id,
+                'topic' => $topic,
+            ] + $question)->assertSessionHasNoErrors();
+        }
+    }
+
+    private function bankId(string $topic): string
+    {
+        return (string) QuestionBank::where('topic', $topic)->sole()->id;
+    }
+
+    /** What the composed blueprint pays each slot, in paper order. */
+    private function slotMarks(Examination $exam): array
+    {
+        return ExamSlot::where('exam_id', $exam->id)->orderBy('position')->pluck('points')->map(fn ($points): int => (int) $points)->all();
     }
 }

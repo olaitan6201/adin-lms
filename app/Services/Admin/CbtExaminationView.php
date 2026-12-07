@@ -10,17 +10,18 @@ use App\Models\Examination;
 use App\Models\ExaminationAttempt;
 use App\Models\ExamSlot;
 use App\Services\Assessment\DeskPoints;
-use App\Services\Assessment\PrivateFigures;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 /**
  * A sitting's blueprint, attempt papers and access settings for the desk drawer.
+ *
+ * The blueprint is the bank list the sitting was scheduled against, so a section is a bank and a slot is
+ * a draw from it; the question a candidate actually met is read from that candidate's attempt, never here.
  */
 final class CbtExaminationView
 {
-    public function __construct(private readonly PrivateFigures $figures) {}
-
     /**
      * A sitting's blueprint, attempt papers and access settings for the desk drawer. Every reader of this
      * view owns the paper, so the slots carry their question text.
@@ -33,10 +34,8 @@ final class CbtExaminationView
         $offering = $exam->item->gradebook->offering;
         $now = CarbonImmutable::now();
         $policy = $exam->security_policy ?? [];
-        $slots = $exam->slots()->with([
-            'fixedVersion.question.bank:id,topic',
-            'drawFromBank:id,topic',
-        ])->orderBy('position')->get();
+        $slots = $exam->slots()->with('drawFromBank:id,topic')->orderBy('position')->get();
+        $types = $this->types($slots);
 
         return [
             'id' => $exam->id,
@@ -48,8 +47,9 @@ final class CbtExaminationView
             'duration' => intdiv((int) $exam->duration_seconds, 60).' min',
             'maxAttempts' => (int) $exam->max_attempts,
             'shuffle' => $exam->shuffle_options,
+            'shuffleQuestions' => $exam->shuffle_questions,
             'timed' => (int) $exam->duration_seconds > 0,
-            'draws' => $slots->whereNotNull('draw_from_bank_id')->count(),
+            'draws' => $slots->count(),
             'state' => AssessmentWindow::between($exam->opens_at, $exam->closes_at, $now)->value,
             'release' => AssessmentScore::where('item_id', $exam->item_id)->whereNotNull('released_at')->exists()
                 ? 'Released'
@@ -60,7 +60,7 @@ final class CbtExaminationView
             ],
             'candidates' => Enrolment::where('offering_id', $offering->id)->where('status', EnrolmentStatus::Registered->value)->count(),
             'accommodations' => $exam->accommodations()->count(),
-            'sections' => $this->sections($slots),
+            'sections' => $this->sections($slots, $types),
             'slots' => $slots->map(fn (ExamSlot $slot): array => $this->slot($slot))->all(),
             'attempts' => $exam->attempts()
                 ->with([
@@ -76,36 +76,52 @@ final class CbtExaminationView
 
     /**
      * The blueprint grouped the way a paper section reads: the bank a section draws from, how many items
-     * it carries, the marks it is worth and the question kinds it holds.
+     * it carries, the marks it is worth and the kinds that bank holds.
      *
      * @param  Collection<int, ExamSlot>  $slots
+     * @param  array<string, string>  $types
      * @return list<array<string, mixed>>
      */
-    private function sections(Collection $slots): array
+    private function sections(Collection $slots, array $types): array
     {
-        return $slots->groupBy(fn (ExamSlot $slot): string => $this->section($slot))
-            ->map(fn (Collection $group, string $section): array => [
-                'section' => $section,
-                'items' => $group->count(),
-                'marks' => DeskPoints::total($group->pluck('points')->map(fn ($point): string => (string) $point)->all()),
-                'types' => $group->map(fn (ExamSlot $slot): string => $this->kind($slot))->unique()->implode(', '),
-            ])
+        return $slots->groupBy(fn (ExamSlot $slot): string => (string) $slot->draw_from_bank_id)
+            ->map(function (Collection $group, string $bank) use ($types): array {
+                $marks = $group->map(fn (ExamSlot $slot): string => (string) $slot->points)->all();
+
+                return [
+                    'section' => $group->first()?->drawFromBank?->topic ?? 'A removed bank',
+                    'items' => $group->count(),
+                    'marks' => DeskPoints::total($marks),
+                    'types' => $types[$bank] ?? 'No questions yet',
+                ];
+            })
             ->values()
             ->all();
     }
 
-    private function section(ExamSlot $slot): string
+    /**
+     * What each scheduled bank can yield. The paper draws one question per slot, so a section reports the
+     * bank's repertoire rather than a question no author ever named.
+     *
+     * @param  Collection<int, ExamSlot>  $slots
+     * @return array<string, string>
+     */
+    private function types(Collection $slots): array
     {
-        return $slot->fixed_version_id
-            ? $slot->fixedVersion?->question?->bank?->topic ?? 'A removed bank'
-            : $slot->drawFromBank?->topic ?? 'A removed bank';
-    }
+        $banks = $slots->pluck('draw_from_bank_id')->filter()->unique()->values()->all();
+        if ($banks === []) {
+            return [];
+        }
 
-    private function kind(ExamSlot $slot): string
-    {
-        return $slot->fixed_version_id
-            ? $slot->fixedVersion?->kind?->value ?? 'fixed'
-            : 'random draw';
+        $rows = DB::table('questions')
+            ->join('question_versions', 'question_versions.question_id', '=', 'questions.id')
+            ->whereIn('questions.bank_id', $banks)
+            ->orderBy('question_versions.kind')
+            ->get(['questions.bank_id as bank', 'question_versions.kind as kind']);
+
+        return $rows->groupBy('bank')
+            ->map(fn (Collection $group): string => $group->pluck('kind')->unique()->implode(', '))
+            ->all();
     }
 
     /** @return array<string, mixed> */
@@ -113,10 +129,8 @@ final class CbtExaminationView
     {
         return [
             'id' => $slot->id,
-            'kind' => $slot->fixed_version_id ? 'Fixed question' : 'Random draw',
-            'question' => $slot->fixed_version_id
-                ? (string) $this->figures->signed($slot->fixedVersion?->prompt)
-                : 'Draw from '.($slot->drawFromBank?->topic ?? 'a removed bank'),
+            'kind' => 'Bank draw',
+            'question' => 'Draw from '.($slot->drawFromBank?->topic ?? 'a removed bank'),
             'points' => DeskPoints::show((string) $slot->points),
         ];
     }

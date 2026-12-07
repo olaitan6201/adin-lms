@@ -50,11 +50,38 @@ trait BuildsCbtDesk
     private function scheduleThroughLecturer(AssessmentItem $item): Examination
     {
         $this->as($this->marker)
-            ->post('/lecturer/cbt/examinations', $this->sitting($item->id, QuestionVersion::sole()->id))
+            ->post('/lecturer/cbt/examinations', $this->bankedSitting($item->id))
             ->assertSessionHasNoErrors()
             ->assertRedirect('/lecturer/cbt');
 
-        return Examination::sole();
+        return Examination::where('item_id', $item->id)->sole();
+    }
+
+    /**
+     * The scheduling drawer's payload: the course banks the paper draws from, the window and the two
+     * shuffle choices. The times are posted in the device zone, which is how a browser sends them.
+     *
+     * @param  list<string>|null  $banks  Defaults to every bank the taught course holds.
+     * @return array<string, mixed>
+     */
+    private function bankedSitting(string $item, ?array $banks = null, string $title = 'Mid-term'): array
+    {
+        return [
+            'item' => $item,
+            'title' => $title,
+            'opens_at' => now()->timezone('Africa/Lagos')->subHour()->toIso8601String(),
+            'closes_at' => now()->timezone('Africa/Lagos')->addHour()->toIso8601String(),
+            'duration_seconds' => 600,
+            'shuffle_choices' => true,
+            'shuffle_questions' => true,
+            'banks' => $banks ?? $this->courseBanks(),
+        ];
+    }
+
+    /** @return list<string> */
+    private function courseBanks(): array
+    {
+        return QuestionBank::where('course_id', $this->offering->curriculumCourse->course_id)->pluck('id')->all();
     }
 
     /**
@@ -73,17 +100,25 @@ trait BuildsCbtDesk
         ];
     }
 
-    /** @return array<string, mixed> */
-    private function sitting(string $item, string $version): array
+    /**
+     * The officer desk's scheduling payload: the same window and the same bank list, posted with the keys
+     * the officer form uses. Question rows, weights and an attempt count belong to the retired form, so
+     * a test that wants them refused adds them to this payload.
+     *
+     * @param  list<string>  $banks
+     * @return array<string, mixed>
+     */
+    private function officerSitting(string $item, array $banks, string $title = 'Mid-term'): array
     {
         return [
             'item' => $item,
-            'title' => 'Mid-term',
+            'title' => $title,
             'opens_at' => now()->subHour(),
             'closes_at' => now()->addHour(),
             'duration_seconds' => 600,
-            'max_attempts' => 1,
-            'selections' => [['version_id' => $version, 'points' => '10']],
+            'shuffle' => false,
+            'shuffle_questions' => false,
+            'banks' => $banks,
         ];
     }
 

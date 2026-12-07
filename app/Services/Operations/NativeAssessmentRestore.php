@@ -37,16 +37,15 @@ final class NativeAssessmentRestore
     public function store(array $data, Offering $target, User $actor, array $modules, array $entries, array &$written): int
     {
         $banks = [];
-        $versions = [];
         foreach ($data['banks'] as $b => $bank) {
             $banks[$b] = QuestionBank::forceCreate(['course_id' => $target->curriculumCourse->course_id, 'topic' => $bank['topic']])->id;
             foreach ($bank['questions'] as $q => $rows) {
                 $question = Question::forceCreate(['bank_id' => $banks[$b]]);
-                foreach ($rows as $v => $row) {
-                    $versions[$b][$q][$v] = QuestionVersion::forceCreate([
+                foreach ($rows as $row) {
+                    QuestionVersion::forceCreate([
                         'question_id' => $question->id, 'revision' => $row['revision'], 'kind' => $row['kind'],
                         'prompt' => $row['prompt'], 'options' => $row['options'], 'marking_key' => $row['key'],
-                    ])->id;
+                    ]);
                 }
             }
         }
@@ -78,7 +77,7 @@ final class NativeAssessmentRestore
                 if ($row['kind'] === 'assignment') {
                     $this->assignment($item, $row['definition'], $entries, $written);
                 } elseif ($row['kind'] === 'exam') {
-                    $this->exam($item, $row['definition'], $banks, $versions);
+                    $this->exam($item, $row['definition'], $banks);
                 }
             }
         }
@@ -102,7 +101,10 @@ final class NativeAssessmentRestore
         }
     }
 
-    private function exam(AssessmentItem $item, array $definition, array $banks, array $versions): void
+    /**
+     * Rebuilds the blueprint a package describes: a bank draw per slot, with the marks that slot carries.
+     */
+    private function exam(AssessmentItem $item, array $definition, array $banks): void
     {
         $slots = $definition['slots'];
         unset($definition['slots']);
@@ -112,14 +114,8 @@ final class NativeAssessmentRestore
 
         $exam = Examination::forceCreate($definition + ['item_id' => $item->id]);
         foreach ($slots as $i => $slot) {
-            $fixed = null;
-            if ($slot['fixed'] !== null) {
-                [$b, $q, $v] = $slot['fixed'];
-                $fixed = $versions[$b][$q][$v];
-            }
-
             ExamSlot::forceCreate(['exam_id' => $exam->id, 'position' => $i + 1, 'points' => $slot['points'],
-                'fixed_version_id' => $fixed, 'draw_from_bank_id' => $banks[$slot['draw']] ?? null]);
+                'draw_from_bank_id' => $banks[$slot['draw']]]);
         }
     }
 }

@@ -7,6 +7,7 @@ use App\Models\AttemptQuestion;
 use App\Models\Examination;
 use App\Models\ExaminationAttempt;
 use App\Models\ExaminationResponse;
+use App\Models\ExamSlot;
 use App\Models\QuestionVersion;
 use Brick\Math\BigDecimal;
 use Illuminate\Testing\TestResponse;
@@ -90,7 +91,9 @@ class CbtGapFillCreditTest extends AssessmentCase
     }
 
     /**
-     * A one-question gap-fill sitting with an enrolled candidate: the attempt and the question it carries.
+     * A gap-fill sitting whose paper the bank draw composes, with an enrolled candidate: the attempt and the
+     * question it carries. The bank holds exactly this one question, so the draw gives the sitting a single slot
+     * worth the whole item maximum, which is what keeps each of the two gaps worth an exact half.
      *
      * @return array{0: ExaminationAttempt, 1: AttemptQuestion}
      */
@@ -106,19 +109,18 @@ class CbtGapFillCreditTest extends AssessmentCase
             'gaps' => [['insulin'], ['glucagon']],
         ])->assertSessionHasNoErrors();
         $version = QuestionVersion::sole();
-        $this->as($this->marker)->post('/lecturer/cbt/examinations', [
-            'item' => $item->id,
-            'title' => $item->title,
-            'opens_at' => now()->subHour(),
-            'closes_at' => now()->addHour(),
-            'duration_seconds' => 600,
-            'max_attempts' => 1,
-            'selections' => [['version_id' => $version->id, 'points' => '10']],
-        ])->assertSessionHasNoErrors();
+        $this->as($this->marker)
+            ->post('/lecturer/cbt/examinations', $this->bankedSitting($item->id, [$version->question->bank_id], $item->title))
+            ->assertSessionHasNoErrors();
+        $this->assertSame(1, Examination::count());
         $exam = Examination::sole();
+        $slot = ExamSlot::where('exam_id', $exam->id)->sole();
+        $this->assertSame($version->question->bank_id, $slot->draw_from_bank_id);
+        $this->assertTrue(BigDecimal::of((string) $slot->points)->isEqualTo((string) $item->maximum_score));
         $this->as($this->member->student->user)->post("/examinations/{$exam->id}/start")->assertRedirect();
         $attempt = ExaminationAttempt::where('exam_id', $exam->id)->latest('id')->sole();
         $question = AttemptQuestion::where('attempt_id', $attempt->id)->sole();
+        $this->assertSame($version->id, $question->version_id);
 
         return [$attempt, $question];
     }

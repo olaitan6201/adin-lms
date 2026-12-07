@@ -72,7 +72,7 @@ class AttemptRaceTest extends TestCase
                 'topic' => 'Concurrency',
             ]);
             $question = Question::forceCreate(['bank_id' => $bank->id]);
-            $v = QuestionVersion::forceCreate([
+            QuestionVersion::forceCreate([
                 'question_id' => $question->id,
                 'revision' => 1,
                 'kind' => 'essay',
@@ -81,7 +81,7 @@ class AttemptRaceTest extends TestCase
             ExamSlot::forceCreate([
                 'exam_id' => $exam->id,
                 'position' => 1,
-                'fixed_version_id' => $v->id,
+                'draw_from_bank_id' => $bank->id,
                 'points' => 10,
             ]);
             DB::purge('race');

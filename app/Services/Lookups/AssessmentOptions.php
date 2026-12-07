@@ -67,15 +67,14 @@ final class AssessmentOptions
     }
 
     /**
-     * The unconfigured examination items a desk may schedule. Naming offerings narrows the search to the
-     * gradebooks of those courses; an empty list is nobody, so a lecturer without an allocation sees nothing.
+     * The unconfigured examination items an officer's desk may schedule. The lecturer desk narrows the same
+     * records to one taught offering and answers through CbtSchedulingOptions instead.
      *
-     * @param  list<string>|null  $offeringIds
      * @return list<array{value: string, label: string, description: string|null}>
      */
-    public function examItems(string $query, ?array $offeringIds = null): array
+    public function examItems(string $query): array
     {
-        return $this->deskItems(ItemKind::Exam, 'examinations', $query, $offeringIds);
+        return $this->deskItems(ItemKind::Exam, 'examinations', $query);
     }
 
     /**

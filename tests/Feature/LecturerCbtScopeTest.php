@@ -53,7 +53,7 @@ class LecturerCbtScopeTest extends AssessmentCase
             'weight_percent' => '100',
             'maximum_score' => '10',
         ]);
-        $this->as($officer)->post('/lecturer/cbt/examinations', $this->sitting($draft->id, $foreign->id))
+        $this->as($officer)->post('/lecturer/cbt/examinations', $this->bankedSitting($draft->id, [$foreign->question->bank_id]))
             ->assertNotFound();
         $this->as($this->officer)->post('/lecturer/cbt/questions', [
             'course' => $this->offering->curriculumCourse->course_id,

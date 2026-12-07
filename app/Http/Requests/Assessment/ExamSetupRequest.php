@@ -3,29 +3,17 @@
 namespace App\Http\Requests\Assessment;
 
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
+/**
+ * The window a sitting runs in and the question banks its paper draws from.
+ *
+ * Questions are authored in a bank and never on the scheduling form: the drawing service fills the paper
+ * from the named banks and the attempt records what it drew, so a row naming a revision, filling a slot
+ * list, weighting a draw or carrying question text is refused here rather than quietly ignored. The attempt
+ * count belongs to the service for the same reason — a scheduled sitting is attempted once.
+ */
 class ExamSetupRequest extends FormRequest
 {
-    use QuestionPayload;
-
-    /**
-     * The payload sits one level down here, so the figure canonicalisation runs per authored row.
-     */
-    protected function prepareForValidation(): void
-    {
-        $rows = $this->input('questions');
-
-        if (is_array($rows)) {
-            $this->merge([
-                'questions' => array_map(
-                    fn (mixed $row): mixed => is_array($row) ? $this->canonicalFigures($row) : $row,
-                    $rows,
-                ),
-            ]);
-        }
-    }
-
     /** @return array<string, mixed> */
     public function rules(): array
     {
@@ -33,20 +21,30 @@ class ExamSetupRequest extends FormRequest
             'opens_at' => 'required|date',
             'closes_at' => 'required|date|after:opens_at',
             'duration_seconds' => 'required|integer|between:1,86400',
-            'max_attempts' => 'required|integer|between:1,100',
             'shuffle' => 'nullable|boolean',
-            'questions' => ['required_without_all:selections,draws', Rule::prohibitedIf(fn (): bool => $this->hasAny(['selections', 'draws'])), 'array', 'min:1', 'max:200'],
-            'selections' => ['required_without_all:questions,draws', Rule::prohibitedIf(fn (): bool => $this->has('questions')), 'array', 'min:1', 'max:200'],
-            'draws' => 'sometimes|array|min:1|max:200',
-            'draws.*.bank_id' => 'required|uuid',
-            'draws.*.points' => 'required|decimal:0,8|gt:0|max:1000000',
-            'selections.*.version_id' => ['required', 'uuid'],
-            'selections.*.points' => 'required|decimal:0,8|gt:0|max:1000000',
-            'questions.*.topic' => 'required|string|max:191',
-            'questions.*.points' => 'required|decimal:0,8|gt:0|max:1000000',
-            'questions.*.draw' => 'nullable|boolean',
-            // The authored rows only carry payload rules when the setup authors a question rather than
-            // selecting or drawing one; an absent row set must not fail on its kind and text.
-        ] + ($this->filled('questions') ? $this->payloadRules('questions.*.') : []);
+            'shuffle_questions' => 'nullable|boolean',
+            'banks' => 'required|array|min:1|max:200',
+            'banks.*' => 'required|uuid|distinct',
+            'max_attempts' => 'prohibited',
+            'questions' => 'prohibited',
+            'selections' => 'prohibited',
+            'slots' => 'prohibited',
+            'draws' => 'prohibited',
+        ];
+    }
+
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return [
+            'banks.required' => 'Choose the question banks this sitting draws from.',
+            'banks.*.uuid' => 'Choose the question banks this sitting draws from.',
+            'banks.*.distinct' => 'Choose each question bank once.',
+            'max_attempts.prohibited' => 'A scheduled sitting is attempted once.',
+            'questions.prohibited' => 'Author questions in their bank; the sitting draws from it.',
+            'selections.prohibited' => 'Choose the banks to draw from; the desk picks the questions.',
+            'slots.prohibited' => 'Choose the banks to draw from; the desk fills the paper.',
+            'draws.prohibited' => 'Choose the banks to draw from; the desk weights the paper.',
+        ];
     }
 }

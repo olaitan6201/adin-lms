@@ -2,37 +2,32 @@
 
 namespace Tests\Feature\Assessment;
 
-use App\Models\AssessmentItem;
 use App\Models\AssessmentScore;
 use App\Models\AttemptQuestion;
 use App\Models\Enrolment;
 use App\Models\Examination;
 use App\Models\ExaminationAttempt;
+use App\Models\QuestionVersion;
 use Inertia\Testing\AssertableInertia as Page;
+use Tests\Support\BuildsCbtDesk;
 
 class ExamDeliveryTest extends AssessmentCase
 {
+    use BuildsCbtDesk;
+
     public function test_reconnect_stale_autosave_ownership_and_idempotent_expiry(): void
     {
-        $this->setupItems(['exam']);
-        $item = AssessmentItem::firstOrFail();
-        $this->post('/lecturer/cbt/examinations', [
-            'item' => $item->id,
-            'title' => $item->title,
-            'opens_at' => now()->subHour(),
-            'closes_at' => now()->addHour(),
-            'duration_seconds' => 30,
-            'max_attempts' => 1,
-            'shuffle' => 1,
-            'questions' => [[
-                'topic' => 'Topic',
-                'prompt' => 'Fill the gap: {{a}}',
-                'kind' => 'gap_fill',
-                'gaps' => [['KEY_SECRET']],
-                'points' => '10',
-                'draw' => 1,
-            ]],
+        $this->as($this->marker)->post('/lecturer/cbt/questions', [
+            'course' => $this->offering->curriculumCourse->course_id,
+            'topic' => 'Fill the gap',
+            'kind' => 'gap_fill',
+            'prompt' => 'Fill the gap: {{a}}',
+            'gaps' => [['KEY_SECRET']],
         ])->assertSessionHasNoErrors();
+        $item = $this->examItem();
+        $this->as($this->marker)->post('/lecturer/cbt/examinations', [
+            'duration_seconds' => 30,
+        ] + $this->bankedSitting($item->id, [QuestionVersion::sole()->question->bank_id]))->assertSessionHasNoErrors();
         $exam = Examination::firstOrFail();
         $start = "/examinations/$exam->id/start";
         $this->as($this->member->student->user)->post($start)->assertRedirect();

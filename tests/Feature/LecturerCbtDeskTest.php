@@ -45,7 +45,11 @@ class LecturerCbtDeskTest extends AssessmentCase
                 ->has('courses', 1)
                 ->where('courses.0.value', $this->offering->curriculumCourse->course_id)
                 ->where('routes.page', '/lecturer/cbt')
-                ->where('routes.examinations', '/lecturer/cbt/examinations'));
+                ->where('routes.examinations', '/lecturer/cbt/examinations')
+                ->where('routes.offerings', '/lecturer/cbt/offerings')
+                ->where('routes.banks', '/lecturer/cbt/banks')
+                ->where('routes.copyBank', '/lecturer/cbt/banks/copy')
+                ->where('routes.copyConfig', '/lecturer/cbt/examinations/copy-config'));
     }
 
     public function test_a_taught_bank_hands_its_marking_key_to_the_lecturer_who_authors_it(): void
@@ -98,8 +102,8 @@ class LecturerCbtDeskTest extends AssessmentCase
         $this->as($this->marker)->getJson("/lecturer/cbt/examinations/{$exam->id}")
             ->assertOk()
             ->assertJsonPath('title', 'Mid-term')
-            ->assertJsonPath('slots.0.kind', 'Fixed question')
-            ->assertJsonPath('slots.0.question', 'Original prompt')
+            ->assertJsonPath('slots.0.kind', 'Bank draw')
+            ->assertJsonPath('slots.0.question', 'Draw from Basics')
             ->assertJsonPath('sections.0.section', 'Basics')
             ->assertJsonPath('policy.Observe visibility', false);
 

@@ -53,15 +53,13 @@ class CbtBankFreezeTest extends AssessmentCase
             'maximum_score' => '10',
         ]);
 
-        $this->as($this->officer)->post('/admin/cbt/examinations', [
-            'item' => $blueprint->id,
-            'title' => 'Resit',
-            'opens_at' => now()->subHour(),
-            'closes_at' => now()->addHour(),
-            'duration_seconds' => 600,
-            'max_attempts' => 1,
+        $this->as($this->officer)->post('/admin/cbt/examinations', $this->officerSitting($blueprint->id, [$frozen->bank->id], 'Resit') + [
             'questions' => [['topic' => 'Basics', 'points' => '10', ...$this->revision('Authored at scheduling')]],
-        ])->assertSessionHasErrors('topic');
+        ])->assertSessionHasErrors('questions');
+
+        $this->as($this->officer)->post('/admin/cbt/examinations', $this->officerSitting($blueprint->id, [$frozen->bank->id], 'Resit') + [
+            'slots' => [['points' => '10', 'draw_from_bank_id' => $frozen->bank->id]],
+        ])->assertSessionHasErrors('slots');
 
         $this->assertSame(1, Examination::count());
         $this->assertSame(1, Question::count());
@@ -99,6 +97,7 @@ class CbtBankFreezeTest extends AssessmentCase
 
         $this->assertSame([
             'POST admin/cbt/questions',
+            'POST lecturer/cbt/banks/copy',
             'POST lecturer/cbt/questions',
             'PUT admin/cbt/questions/{question}',
             'PUT lecturer/cbt/questions/{question}',

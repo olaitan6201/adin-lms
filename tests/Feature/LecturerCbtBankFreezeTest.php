@@ -41,15 +41,9 @@ class LecturerCbtBankFreezeTest extends AssessmentCase
             'bank' => $version->question->bank_id,
             ...$this->revision('Added by bank into a frozen bank'),
         ])->assertSessionHasErrors('topic');
-        $this->as($this->marker)->post('/lecturer/cbt/examinations', [
-            'item' => $blueprint->id,
-            'title' => $blueprint->title,
-            'opens_at' => now()->subHour(),
-            'closes_at' => now()->addHour(),
-            'duration_seconds' => 600,
-            'max_attempts' => 1,
+        $this->as($this->marker)->post('/lecturer/cbt/examinations', $this->bankedSitting($blueprint->id, [$version->question->bank_id], $blueprint->title) + [
             'questions' => [['topic' => 'Basics', 'points' => '10', ...$this->revision('Authored at scheduling')]],
-        ])->assertSessionHasErrors('topic');
+        ])->assertSessionHasErrors('questions');
 
         $this->assertSame(1, Question::count());
         $this->assertSame(1, QuestionVersion::count());

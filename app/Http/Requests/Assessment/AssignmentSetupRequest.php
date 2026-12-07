@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Assessment;
 
+use App\Services\Assessment\AssessmentPolicy;
 use Carbon\CarbonImmutable;
 use Carbon\Exceptions\InvalidFormatException;
 use Illuminate\Foundation\Http\FormRequest;
@@ -15,7 +16,16 @@ class AssignmentSetupRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'title' => 'sometimes|string|max:191',
             'instructions' => 'required|string|max:30000',
+            'rubric' => 'nullable|string|max:10000',
+            'criteria' => 'nullable|array|min:1|max:'.AssessmentPolicy::MAX_CRITERIA,
+            'criteria.*.title' => 'required|string|max:191',
+            'criteria.*.description' => 'nullable|string|max:5000',
+            'criteria.*.levels' => 'required|array|min:2|max:'.AssessmentPolicy::MAX_LEVELS,
+            'criteria.*.levels.*.label' => 'required|string|max:100',
+            'criteria.*.levels.*.points' => 'required|decimal:0,8|between:0,1000000',
+            'criteria.*.levels.*.description' => 'nullable|string|max:5000',
             'opens_at' => 'required|date',
             'due_at' => 'required|date|after_or_equal:opens_at',
             'closes_at' => 'required|date|after_or_equal:due_at',

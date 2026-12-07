@@ -17,14 +17,24 @@ export type RubricCriterion = {
 };
 export type RubricCriteria = RubricCriterion[];
 
+/** Ceiling the server applies to one rubric: see the rules that normalise an assignment rubric. */
+const MAX_CRITERIA = 50;
+const MAX_LEVELS = 20;
+const MIN_LEVELS = 2;
+
 interface Props {
-    index: number;
     criteria: RubricCriteria;
     maximum: string;
     onChange: (criteria: RubricCriteria) => void;
 }
 
-export function RubricEditor({ index, criteria, maximum, onChange }: Props) {
+/**
+ * The criteria a marker scores an assignment against. Rows are added and removed, so the names follow
+ * the submitted order — `criteria[i][title]` and `criteria[i][levels][j][...]` — while React follows the
+ * row's own client key. Criterion maxima must add up to the item maximum, and every criterion carries
+ * between two and twenty levels.
+ */
+export function RubricEditor({ criteria, maximum, onChange }: Props) {
     const updateCriterion = (criterionIndex: number, patch: Partial<RubricCriterion>) => {
         onChange(
             criteria.map((criterion, i) => (i === criterionIndex ? { ...criterion, ...patch } : criterion)),
@@ -69,7 +79,7 @@ export function RubricEditor({ index, criteria, maximum, onChange }: Props) {
                         Criterion title
                         <ValidatedInput
                             required
-                            name={`items[${index}][criteria][${criterionIndex}][title]`}
+                            name={`criteria[${criterionIndex}][title]`}
                             value={criterion.title}
                             onChange={(event) =>
                                 updateCriterion(criterionIndex, { title: event.target.value })
@@ -79,7 +89,7 @@ export function RubricEditor({ index, criteria, maximum, onChange }: Props) {
                     <Label className="grid min-w-0 gap-2 leading-normal">
                         Criterion guidance
                         <ValidatedTextarea
-                            name={`items[${index}][criteria][${criterionIndex}][description]`}
+                            name={`criteria[${criterionIndex}][description]`}
                             value={criterion.description}
                             onChange={(event) =>
                                 updateCriterion(criterionIndex, { description: event.target.value })
@@ -92,10 +102,10 @@ export function RubricEditor({ index, criteria, maximum, onChange }: Props) {
                             levelIndex={levelIndex}
                             level={level}
                             maximum={maximum}
-                            prefix={`items[${index}][criteria][${criterionIndex}][levels][${levelIndex}]`}
+                            prefix={`criteria[${criterionIndex}][levels][${levelIndex}]`}
                             change={(patch) => updateLevel(criterionIndex, levelIndex, patch)}
                             remove={
-                                criterion.levels.length > 2
+                                criterion.levels.length > MIN_LEVELS
                                     ? () =>
                                           updateCriterion(criterionIndex, {
                                               levels: criterion.levels.filter((_, i) => i !== levelIndex),
@@ -107,7 +117,7 @@ export function RubricEditor({ index, criteria, maximum, onChange }: Props) {
                     <Button
                         variant="outline"
                         type="button"
-                        disabled={criterion.levels.length >= 20}
+                        disabled={criterion.levels.length >= MAX_LEVELS}
                         onClick={() =>
                             updateCriterion(criterionIndex, {
                                 levels: [
@@ -131,10 +141,10 @@ export function RubricEditor({ index, criteria, maximum, onChange }: Props) {
             <Button
                 variant="outline"
                 type="button"
-                disabled={criteria.length >= 50}
+                disabled={criteria.length >= MAX_CRITERIA}
                 onClick={addCriterion}
             >
-                Add criterion to assessment {index + 1}
+                Add criterion
             </Button>
         </fieldset>
     );

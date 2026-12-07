@@ -13,8 +13,8 @@ abstract class ScoredAssignmentCase extends AssessmentCase
     /** @return array{item:AssessmentItem,assignment:Assignment,version:SubmissionVersion,rubric:array} */
     protected function scoredAssignment(bool $groupWork = false, ?StudyGroup $group = null): array
     {
-        $this->as($this->officer)->post($this->desk, $this->scoredPolicy())
-            ->assertSessionHasNoErrors()->assertRedirect();
+        $row = $this->scoredItem();
+        $this->makeBook([$row]);
         $item = AssessmentItem::firstOrFail();
         $this->as($this->marker)->post("/assessment-items/$item->id/assignment", [
             'instructions' => 'Explain the evidence for your argument.',
@@ -25,7 +25,10 @@ abstract class ScoredAssignmentCase extends AssessmentCase
             'max_bytes' => 1000,
             'editable' => 1,
             'group_work' => $groupWork ? 1 : 0,
+            'rubric' => $row['guide'] ?? '',
+            'criteria' => $row['criteria'],
         ])->assertSessionHasNoErrors()->assertRedirect();
+        $item->refresh();
         $assignment = Assignment::firstOrFail();
         if ($groupWork) {
             abort_if($group === null, 500, 'Group work requires a study group.');
@@ -49,28 +52,25 @@ abstract class ScoredAssignmentCase extends AssessmentCase
         ];
     }
 
-    protected function scoredPolicy(): array
+    /** @return array{title: string, kind: string, guide: string, maximum: string, criteria: list<array<string, mixed>>} */
+    protected function scoredItem(): array
     {
         return [
-            'rounding' => 'half_up',
-            'boundaries' => [['minimum' => '0', 'grade' => 'F'], ['minimum' => '70', 'grade' => 'A']],
-            'items' => [[
-                'title' => 'Evidence essay',
-                'kind' => 'assignment',
-                'weight' => '100',
-                'maximum' => '10',
-                'criteria' => [
-                    ['title' => 'Argument', 'description' => 'State a clear claim.', 'levels' => [
-                        ['label' => 'Missing', 'points' => '0', 'description' => 'No claim.'],
-                        ['label' => 'Complete', 'points' => '4', 'description' => 'Clear claim.'],
-                    ]],
-                    ['title' => 'Evidence', 'description' => 'Support the claim.', 'levels' => [
-                        ['label' => 'Missing', 'points' => '0', 'description' => 'No evidence.'],
-                        ['label' => 'Partial', 'points' => '2', 'description' => 'Some evidence.'],
-                        ['label' => 'Complete', 'points' => '6', 'description' => 'Strong evidence.'],
-                    ]],
-                ],
-            ]],
+            'title' => 'Evidence essay',
+            'kind' => 'assignment',
+            'guide' => 'Mark the claim and the sources behind it.',
+            'maximum' => '10',
+            'criteria' => [
+                ['title' => 'Argument', 'description' => 'State a clear claim.', 'levels' => [
+                    ['label' => 'Missing', 'points' => '0', 'description' => 'No claim.'],
+                    ['label' => 'Complete', 'points' => '4', 'description' => 'Clear claim.'],
+                ]],
+                ['title' => 'Evidence', 'description' => 'Support the claim.', 'levels' => [
+                    ['label' => 'Missing', 'points' => '0', 'description' => 'No evidence.'],
+                    ['label' => 'Partial', 'points' => '2', 'description' => 'Some evidence.'],
+                    ['label' => 'Complete', 'points' => '6', 'description' => 'Strong evidence.'],
+                ]],
+            ],
         ];
     }
 

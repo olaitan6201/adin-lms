@@ -27,7 +27,6 @@ use App\Services\Learning\PrivateUpload;
 use Dompdf\Dompdf;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\TestWith;
 use Tests\Feature\Assessment\AssessmentCase;
 use ZipArchive;
@@ -49,18 +48,20 @@ class NativeAssessmentPackageTest extends AssessmentCase
         $file = app(PrivateUpload::class)->store(UploadedFile::fake()->createWithContent('Reading.pdf', $this->pdf));
         MaterialVersion::factory()->create(['material_id' => $material->id, 'file_id' => $file->id]);
         $assignment = AssessmentItem::where('kind', 'assignment')->sole();
-        $assignment->forceFill(['module_id' => $lesson->id, 'rubric' => ['guide' => 'Evidence', 'criteria' => [[
-            'id' => (string) Str::uuid7(), 'title' => 'Analysis', 'description' => null,
-            'levels' => [
-                ['id' => (string) Str::uuid7(), 'label' => 'Absent', 'points' => '0', 'description' => null],
-                ['id' => (string) Str::uuid7(), 'label' => 'Complete', 'points' => '10', 'description' => 'Full evidence'],
-            ],
-        ]]]])->save();
+        $assignment->forceFill(['module_id' => $lesson->id])->save();
         $exam = AssessmentItem::where('kind', 'exam')->sole();
         $window = ['opens_at' => now()->subHour()->startOfSecond(), 'closes_at' => now()->addDay()->startOfSecond()];
         $this->post("/assessment-items/$assignment->id/assignment", $window + [
             'due_at' => now()->addHour(), 'instructions' => 'Summarise the reading.', 'max_bytes' => 20000,
             'formats' => ['txt', 'pdf'], 'reference' => UploadedFile::fake()->createWithContent('Brief.pdf', $this->pdf),
+            'rubric' => 'Evidence',
+            'criteria' => [[
+                'title' => 'Analysis', 'description' => null,
+                'levels' => [
+                    ['label' => 'Absent', 'points' => '0', 'description' => null],
+                    ['label' => 'Complete', 'points' => '10', 'description' => 'Full evidence'],
+                ],
+            ]],
         ])->assertSessionHasNoErrors();
         app(BuildExamination::class)->run($exam, $window + [
             'duration_seconds' => 1200, 'max_attempts' => 2, 'shuffle' => true,

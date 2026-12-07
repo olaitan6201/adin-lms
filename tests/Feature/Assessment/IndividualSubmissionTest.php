@@ -56,10 +56,10 @@ class IndividualSubmissionTest extends AssessmentCase
     {
         $this->setupItems(['assignment']);
         $item = AssessmentItem::sole();
-        $item->forceFill(['rubric' => ['guide' => 'Use evidence', 'criteria' => []]])->save();
         $this->post("/assessment-items/$item->id/assignment", [
             'instructions' => 'Explain your method', 'opens_at' => now()->subHour(), 'due_at' => now()->addHour(),
             'closes_at' => now()->addDay(), 'formats' => ['txt'], 'max_bytes' => 128,
+            'rubric' => 'Use evidence',
             'show_rubric_before_submission' => 0,
         ])->assertSessionHasNoErrors();
         $url = '/assignments/'.Assignment::sole()->id;

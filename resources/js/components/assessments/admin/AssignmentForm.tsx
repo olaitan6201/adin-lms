@@ -2,7 +2,6 @@ import { Form } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
 import { FormFeedback } from '@/components/forms/FormFeedback';
 import { SearchableMultiSelect } from '@/components/forms/SearchableMultiSelect';
-import { SearchableSelect } from '@/components/forms/SearchableSelect';
 import { RichTextField } from '@/components/ui/controls/RichTextField';
 import { Note } from '@/components/ui/feedback/Note';
 import { Drawer } from '../Drawer';
@@ -12,46 +11,34 @@ import { DrawerSection } from './DrawerSection';
 import { FeedbackChecks } from './FeedbackChecks';
 import { FileSizeField } from './FileSizeField';
 import { SubmissionWindow } from './SubmissionWindow';
+import { RubricSection } from '../assignments/RubricSection';
 import type { ReferenceOption } from '@/components/forms/referenceOptions';
 import type {
     AssignmentDefaults,
+    AssignmentSettingsTarget,
     DeskAssignment,
 } from '@/types/assessments/assignments';
 
 type Props = {
-    row: DeskAssignment | 'new';
-    store: string;
-    itemLookup: string;
+    row: AssignmentSettingsTarget;
     defaults: AssignmentDefaults;
     formats: string[];
     close: () => void;
 };
 
+/** An item the door created has no assignment record yet, so it carries no update URL. */
+function isConfigured(row: AssignmentSettingsTarget): row is DeskAssignment {
+    return 'update' in row;
+}
+
 function toFormatOption(format: string): ReferenceOption {
     return { value: format, label: format, description: null };
 }
 
-export function AssignmentForm({ row, store, itemLookup, defaults, formats, close }: Props) {
-    const isNew = row === 'new';
-    const values = isNew
+export function AssignmentForm({ row, defaults, formats, close }: Props) {
+    const configured = isConfigured(row);
+    const values = configured
         ? {
-              title: '',
-              instructions: '',
-              opensAt: defaults.opensAt,
-              dueAt: defaults.closesAt,
-              closesAt: defaults.closesAt,
-              maxBytes: defaults.maxBytes,
-              formats: defaults.formats,
-              editable: defaults.editable,
-              groupWork: defaults.groupWork,
-              allowLate: defaults.allowLate,
-              latePenalty: defaults.latePenalty,
-              issueReceipt: defaults.issueReceipt,
-              returnMarkedScript: defaults.returnMarkedScript,
-              allowCommentThread: defaults.allowCommentThread,
-              showRubricBeforeSubmission: defaults.showRubricBeforeSubmission,
-          }
-        : {
               title: row.title,
               instructions: row.instructions ?? '',
               opensAt: row.opensAt,
@@ -67,45 +54,51 @@ export function AssignmentForm({ row, store, itemLookup, defaults, formats, clos
               returnMarkedScript: row.returnMarkedScript,
               allowCommentThread: row.allowCommentThread,
               showRubricBeforeSubmission: row.showRubricBeforeSubmission,
+          }
+        : {
+              title: row.title,
+              instructions: '',
+              opensAt: defaults.opensAt,
+              dueAt: defaults.closesAt,
+              closesAt: defaults.closesAt,
+              maxBytes: defaults.maxBytes,
+              formats: defaults.formats,
+              editable: defaults.editable,
+              groupWork: defaults.groupWork,
+              allowLate: defaults.allowLate,
+              latePenalty: defaults.latePenalty,
+              issueReceipt: defaults.issueReceipt,
+              returnMarkedScript: defaults.returnMarkedScript,
+              allowCommentThread: defaults.allowCommentThread,
+              showRubricBeforeSubmission: defaults.showRubricBeforeSubmission,
           };
+    const maximum = configured ? String(row.maximum) : row.maximum;
 
     return (
         <Drawer
-            title={isNew ? 'New assignment' : values.title}
-            subtitle={isNew ? 'Settings apply to one unassigned gradebook item' : row.course}
+            title={configured ? values.title : 'Assignment settings'}
+            subtitle={configured ? row.course : `Awaiting settings · maximum ${row.maximum}`}
             icon="clipboard"
-            monoSubtitle
+            monoSubtitle={configured}
             close={close}
         >
             <Form
-                action={isNew ? store : row.update}
-                method={isNew ? 'post' : 'put'}
+                action={configured ? row.update : row.settings}
+                method={configured ? 'put' : 'post'}
                 className="space-y-4"
                 options={{ preserveScroll: true }}
                 onSuccess={() => close()}
             >
                 {({ processing, errors }) => (
                     <FormFeedback errors={errors}>
-                        <div className="grid gap-3">
-                            {isNew && (
-                                <SearchableSelect
-                                    href={itemLookup}
-                                    name="item"
-                                    label="Assessment item"
-                                    hint="Only assignment items without settings are listed."
-                                    required
-                                    error={errors.item}
-                                />
-                            )}
-                            <Field label="Title" name="title" value={values.title} />
-                        </div>
+                        <Field label="Title" name="title" value={values.title} />
                         <RichTextField
                             name="instructions"
                             label="Instructions"
                             value={values.instructions}
                             hint="Shown to learners on the assignment page. Stored as markdown."
                         />
-                        {isNew && (
+                        {!configured && (
                             <Field
                                 name="reference"
                                 type="file"
@@ -119,6 +112,7 @@ export function AssignmentForm({ row, store, itemLookup, defaults, formats, clos
                             closesAt={values.closesAt}
                             errors={errors}
                         />
+                        {!configured && <RubricSection maximum={maximum} />}
                         <DrawerSection title="Submission limits">
                             <FileSizeField maxBytes={values.maxBytes} error={errors.max_bytes} />
                             <SearchableMultiSelect

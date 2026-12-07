@@ -24,7 +24,7 @@ final class StudentExamWindows
             ->where(fn ($q) => $q->where('ex.closes_at', '>', $now)->orWhereNotNull('ac.id'))
             ->whereNotExists(fn ($q) => $q->from('examination_attempts as p')
                 ->whereColumn('p.exam_id', 'ex.id')->whereColumn('p.enrolment_id', 'e.id')->whereNull('p.submitted_at'))
-            ->select('o.id', 'o.external_offering_id', 'i.title', 'i.id as item', 'ex.opens_at', 'ex.closes_at', 'ex.max_attempts', 'ac.overrides')
+            ->select('o.id', 'o.external_offering_id', 'i.title', 'ex.opens_at', 'ex.closes_at', 'ex.max_attempts', 'ac.overrides')
             ->selectSub(fn ($q) => $q->from('examination_attempts as p')->selectRaw('max(p.ordinal)')
                 ->whereColumn('p.exam_id', 'ex.id')->whereColumn('p.enrolment_id', 'e.id'), 'last_attempt')
             ->cursor();
@@ -44,7 +44,7 @@ final class StudentExamWindows
                 'kind' => $scheduled ? 'Exam opens' : 'Open exam · closes',
                 'at' => ($scheduled ? $opens : $closes)->utc()->toIso8601String(),
                 'action' => $scheduled ? 'View scheduled exam' : 'Go to exam',
-                'href' => route('learning.index', $exam->id, false).'#item-'.$exam->item,
+                'href' => route('student.exams', [], false),
             ]);
             if ($rows->count() >= 24) {
                 $rows = DashboardWorkspace::chronological($rows);

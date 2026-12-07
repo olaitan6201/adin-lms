@@ -46,8 +46,10 @@ final class CourseAssessments
             $attempt = $attempts->get($exam?->id);
             $finished = $submitted->has($assignment?->id) || $attempt?->submitted_at !== null;
             $resume = $attempt && ! $attempt->submitted_at;
-            $href = $assignment && ($staff || ! $scheduled) ? route('assignments.show', $assignment)
-                : route('learning.index', $offering).'#item-'.$item->id;
+            $hall = $staff || ! $exam
+                ? route('learning.index', $offering).'#item-'.$item->id
+                : route('student.exams');
+            $href = $assignment && ($staff || ! $scheduled) ? route('assignments.show', $assignment) : $hall;
 
             return [
                 'id' => $item->id,

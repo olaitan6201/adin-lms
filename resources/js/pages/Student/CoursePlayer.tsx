@@ -104,12 +104,26 @@ export default function CoursePlayer({ base, title, overview, lessons, player }:
     const heading = current === null ? title : current.title;
     const eyebrow = current === null ? header.code : `${header.code} · Lesson ${current.position}`;
 
+    /**
+     * The deep-link target is read at the moment the hash changes rather than captured when the listener was
+     * built, so an in-place lesson refresh never re-subscribes. See the listener effect below. Refs are
+     * written from an effect, never during render.
+     */
+    const wantedLesson = useRef({ base, currentId, lessons });
+
+    useEffect(() => {
+        wantedLesson.current = { base, currentId, lessons };
+    }, [base, currentId, lessons]);
+
+    // One listener for the life of the page: its inputs arrive through the ref above, so the prop identity
+    // of the lesson list is never a dependency and a refresh cannot re-run the visit it just answered.
     useEffect(() => {
         function openHashedLesson() {
-            const wanted = hashedLesson(lessons);
+            const { base: path, currentId: open, lessons: listed } = wantedLesson.current;
+            const wanted = hashedLesson(listed);
 
-            if (wanted !== null && wanted !== currentId) {
-                router.visit(`${base}?lesson=${wanted}#lesson-${wanted}`);
+            if (wanted !== null && wanted !== open) {
+                router.visit(`${path}?lesson=${wanted}#lesson-${wanted}`);
             }
         }
 
@@ -119,7 +133,7 @@ export default function CoursePlayer({ base, title, overview, lessons, player }:
         return () => {
             window.removeEventListener('hashchange', openHashedLesson);
         };
-    }, [base, currentId, lessons]);
+    }, []);
 
     useEffect(() => {
         if (!opened.current) {

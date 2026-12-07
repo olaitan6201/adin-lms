@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests\Lecturer;
 
-use App\Models\Offering;
+use App\Models\Course;
 use App\Models\Question;
 use App\Models\QuestionBank;
 use App\Services\Lecturer\LecturerCbtScope;
@@ -10,16 +10,16 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
 
 /**
- * Reusing a bank on another offering. Both records come from a desk lookup, so no identifier is typed
- * from memory and the server revalidates each one. Whether this lecturer teaches either offering is
- * ownership, answered by the controller; what the copy can actually produce is a data question,
- * answered here.
+ * Opening a bank on the questions of one the lecturer already holds, which is the New bank door's way of
+ * avoiding a rewrite. Both records come from a desk lookup, so no identifier is typed from memory and the
+ * server revalidates each one. Whether this lecturer teaches either course is ownership, answered by the
+ * controller; what the copy can actually produce is a data question, answered here.
  */
 final class CopyLecturerBankRequest extends FormRequest
 {
     private ?QuestionBank $source = null;
 
-    private ?Offering $target = null;
+    private ?Course $target = null;
 
     public function authorize(LecturerCbtScope $scope): bool
     {
@@ -35,12 +35,6 @@ final class CopyLecturerBankRequest extends FormRequest
             abort_unless($scope->teachesBank($user, $source), 404);
         }
 
-        $target = $this->foundTarget();
-
-        if ($target !== null) {
-            abort_unless($scope->teaches($user, (string) $target->id), 404);
-        }
-
         return true;
     }
 
@@ -49,7 +43,7 @@ final class CopyLecturerBankRequest extends FormRequest
     {
         return [
             'from_bank' => ['required', 'uuid', 'exists:question_banks,id'],
-            'offering' => ['required', 'uuid', 'exists:offerings,id'],
+            'course' => ['required', 'uuid', 'exists:courses,id'],
             'title' => ['required', 'string', 'max:191'],
         ];
     }
@@ -58,6 +52,9 @@ final class CopyLecturerBankRequest extends FormRequest
     public function after(): array
     {
         return [
+            function (Validator $validator): void {
+                $this->refuseOtherCourse($validator);
+            },
             function (Validator $validator): void {
                 $this->refuseBarrenSource($validator);
             },
@@ -73,10 +70,10 @@ final class CopyLecturerBankRequest extends FormRequest
         return $this->foundSource() ?? abort(404);
     }
 
-    /** The offering whose course receives the copy; the `exists` rule proved it resolves. */
-    public function target(): Offering
+    /** The course that receives the copy; the `exists` rule proved it resolves. */
+    public function target(): Course
     {
-        return $this->foundTarget() ?? abort(404);
+        return $this->foundCourse() ?? abort(404);
     }
 
     /**
@@ -90,14 +87,30 @@ final class CopyLecturerBankRequest extends FormRequest
         return $this->source ??= is_string($id) ? QuestionBank::find($id) : null;
     }
 
-    /** The named offering when the payload names one that exists. */
-    private function foundTarget(): ?Offering
+    /** The named course when the payload names one that exists. */
+    private function foundCourse(): ?Course
     {
-        $id = $this->input('offering');
+        $id = $this->input('course');
 
-        return $this->target ??= is_string($id)
-            ? Offering::with('curriculumCourse:id,course_id')->find($id)
-            : null;
+        return $this->target ??= is_string($id) ? Course::find($id) : null;
+    }
+
+    /**
+     * A bank of another course is another lecturer's paper, and the door that opens a bank is scoped to the
+     * course it is writing.
+     */
+    private function refuseOtherCourse(Validator $validator): void
+    {
+        if ($validator->errors()->isNotEmpty()) {
+            return;
+        }
+
+        if ((string) $this->source()->course_id !== (string) $this->target()->id) {
+            $validator->errors()->add(
+                'from_bank',
+                'Copy a bank from the same course, so the questions belong to what you are teaching.',
+            );
+        }
     }
 
     private function refuseBarrenSource(Validator $validator): void
@@ -117,11 +130,9 @@ final class CopyLecturerBankRequest extends FormRequest
             return;
         }
 
-        $courseId = $this->target()->curriculumCourse?->course_id;
-        $taken = $courseId !== null
-            && QuestionBank::where('course_id', (string) $courseId)
-                ->where('topic', trim((string) $this->input('title')))
-                ->exists();
+        $taken = QuestionBank::where('course_id', $this->target()->id)
+            ->where('topic', trim((string) $this->input('title')))
+            ->exists();
 
         if ($taken) {
             $validator->errors()->add('title', 'This course already holds a bank with that title.');

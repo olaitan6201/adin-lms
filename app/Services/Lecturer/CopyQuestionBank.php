@@ -9,9 +9,9 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Reuses a paper: every question a bank holds is filed into a new bank on another course, each as its
- * first revision of its latest state. The source keeps its own rows, so a sitting already drawn on it
- * is untouched and its frozen paper still reproduces.
+ * Reuses a paper: every question a bank holds is filed into a new bank beside it on the same course, each as
+ * its first revision of its latest state. The source keeps its own rows, so a sitting already built on it
+ * is untouched and its paper still reproduces.
  */
 final class CopyQuestionBank
 {

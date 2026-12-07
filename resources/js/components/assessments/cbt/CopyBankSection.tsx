@@ -5,45 +5,45 @@ import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { PortalField } from '@/components/forms/PortalForm';
 import { DrawerSection } from '../admin/DrawerSection';
 import { useCbtAction } from './useCbtAction';
-import type { CbtBank, CbtCopiedBank } from '@/types/assessments/cbtDesk';
+import { useCbtChoices } from './useCbtChoices';
+import type { CbtBlueprintBank, CbtCopiedBank } from '@/types/assessments/cbtDesk';
 
 type Props = {
-    /** POST /lecturer/cbt/banks/copy — body `from_bank`, `offering`, `title`; answers `{ bank }`. */
+    /** POST /lecturer/cbt/banks/copy — body `from_bank`, `course`, `title`; answers `{ bank }`. */
     action: string;
-    /** The chosen offering's uuid; it names the course the new bank belongs to. */
-    offering: string;
-    /** Every bank this lecturer holds, so an earlier term's bank is a legal source. */
-    banks: CbtBank[];
-    /** Lets the drawer refetch the course's banks, which is where the new one now appears. */
-    onCopied: (title: string) => void;
+    /** GET /lecturer/cbt/banks, read with ?course= so only this course's banks are offered. */
+    banks: string;
+    /** The chosen course's uuid; the source and the new bank both belong to it. */
+    course: string;
+    /** Hands the new bank back so the drawer can file its first question in it. */
+    onCopied: (bank: CbtBlueprintBank) => void;
 };
 
-function bankLabel(bank: CbtBank): string {
-    const questions = `${bank.questions} ${bank.questions === 1 ? 'question' : 'questions'}`;
-    const access = bank.access === 'restricted' ? ' · officer-restricted' : '';
-
-    return `${bank.topic} · ${bank.course} · ${questions}${access}`;
+function bankLabel(label: string, description: string | null): string {
+    return description === null || description === '' ? label : `${label} · ${description}`;
 }
 
 /**
- * Carries the questions of a bank the lecturer already holds into a new bank on the chosen course, so a
- * course that starts a term without questions can be scheduled from the same drawer. The action answers
- * with JSON, so the draft sitting stays on the page while the copy is made.
+ * Carries the questions of a bank of this same course into a new bank, so a topic that starts a term
+ * without questions does not have to be written out again. Only a bank of the chosen course is offered:
+ * the questions have to belong to what the lecturer is teaching. The action answers with JSON, so the
+ * bank being drafted stays on the page while the copy is made.
  */
-export function CopyBankSection({ action, offering, banks, onCopied }: Props) {
+export function CopyBankSection({ action, banks, course, onCopied }: Props) {
     const [source, setSource] = useState('');
     const [title, setTitle] = useState('');
     const [notice, setNotice] = useState('');
+    const lookup = useCbtChoices(`${banks}?course=${course}`);
     const { busy, error, fields, run } = useCbtAction();
     const titleError = fields.title;
     const alert = error !== '' && error !== titleError ? error : '';
-    const ready = source !== '' && title.trim() !== '' && offering !== '' && !busy;
+    const ready = source !== '' && title.trim() !== '' && course !== '' && !busy;
 
     async function copy() {
         setNotice('');
         const reply = await run<CbtCopiedBank>(action, {
             from_bank: source,
-            offering,
+            course,
             title: title.trim(),
         });
 
@@ -51,18 +51,45 @@ export function CopyBankSection({ action, offering, banks, onCopied }: Props) {
             return;
         }
 
-        const copied = reply.bank?.title ?? title.trim();
-        setNotice(`“${copied}” now belongs to this course. Choose it above to draw on it.`);
-        onCopied(copied);
+        if (reply.bank !== null) {
+            setNotice(`“${reply.bank.title}” now belongs to this course.`);
+            onCopied(reply.bank);
+            setTitle('');
+            setSource('');
+
+            return;
+        }
+
+        setNotice(`“${title.trim()}” now belongs to this course.`);
         setTitle('');
+        setSource('');
     }
 
-    if (banks.length === 0) {
-        return null;
+    if (lookup.status === 'loading') {
+        return (
+            <DrawerSection title="Copy questions from a bank of this course">
+                <p role="status" className="text-sm text-ink-500">
+                    Loading this course's banks…
+                </p>
+            </DrawerSection>
+        );
+    }
+
+    if (lookup.status === 'failed') {
+        return (
+            <DrawerSection title="Copy questions from a bank of this course">
+                <p role="alert" className="text-sm text-ink-700">
+                    This course's banks could not be loaded, so nothing can be copied yet.
+                </p>
+                <Button type="button" variant="outline" onClick={lookup.reload}>
+                    Try again
+                </Button>
+            </DrawerSection>
+        );
     }
 
     return (
-        <DrawerSection title="Copy a bank from a previous bank">
+        <DrawerSection title="Copy questions from a bank of this course">
             <Label className="grid min-w-0 gap-1.5 leading-normal">
                 Bank to copy
                 <NativeSelect
@@ -71,13 +98,18 @@ export function CopyBankSection({ action, offering, banks, onCopied }: Props) {
                     onChange={(event) => setSource(event.target.value)}
                 >
                     <NativeSelectOption value="">Choose a bank</NativeSelectOption>
-                    {banks.map((bank) => (
-                        <NativeSelectOption key={bank.id} value={bank.id}>
-                            {bankLabel(bank)}
+                    {lookup.options.map((bank) => (
+                        <NativeSelectOption key={bank.value} value={bank.value}>
+                            {bankLabel(bank.label, bank.description)}
                         </NativeSelectOption>
                     ))}
                 </NativeSelect>
             </Label>
+            {lookup.options.length === 0 && (
+                <p role="status" className="text-sm text-ink-500">
+                    This course has no bank to copy yet. Write the first one below.
+                </p>
+            )}
             <PortalField
                 label="Name the new bank"
                 value={title}

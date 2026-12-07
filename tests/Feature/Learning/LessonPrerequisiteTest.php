@@ -33,7 +33,7 @@ class LessonPrerequisiteTest extends LearningTestCase
         $other = User::whereEmail('tunde@demo.example.test')->sole();
         $this->actingAs($other)->post(route('learning.complete', [$this->offering, $prior]))->assertRedirect();
 
-        $this->actingAs($this->learner)->get($this->base)->assertInertia(fn (Page $p) => $p
+        $this->actingAs($this->learner)->get($this->play)->assertInertia(fn (Page $p) => $p
             ->where('lessons.1.title', 'Fieldwork')->where('lessons.1.locked', true)
             ->where('lessons.1.prerequisite_id', $prior->id)->where('lessons.1.body', null)->has('lessons.1.materials', 0));
         $this->get(route('courses.show', $this->offering))->assertInertia(fn (Page $p) => $p
@@ -44,7 +44,7 @@ class LessonPrerequisiteTest extends LearningTestCase
         $this->post(route('learning.complete', [$this->offering, $lesson]))->assertNotFound();
         $this->assertDatabaseMissing('lesson_progress', ['module_id' => $lesson->id]);
         $this->post(route('learning.complete', [$this->offering, $prior]))->assertRedirect();
-        $this->get($this->base)->assertInertia(fn (Page $p) => $p->where('lessons.1.locked', false)
+        $this->get($this->play)->assertInertia(fn (Page $p) => $p->where('lessons.1.locked', false)
             ->where('lessons.1.body', 'Private field notes.')->has('lessons.1.materials', 1));
         $this->get($file)->assertDownload('field.py');
         $this->get('/reports?offering='.$this->offering->id)->assertOk()->assertSee('Field appendix');

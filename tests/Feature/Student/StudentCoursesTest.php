@@ -55,7 +55,7 @@ final class StudentCoursesTest extends StudentOverviewCase
         $this->assertSame([1, 1], array_column($register['courses'], 'lessonsTotal'));
         $this->assertNull($register['courses'][0]['nextLesson']);
         $this->assertSame('Getting started: Programming Fundamentals', $register['courses'][1]['nextLesson']);
-        $this->assertSame(route('learning.index', $csc101, false), $register['courses'][0]['href']);
+        $this->assertSame(route('student.courses.play', $csc101, false), $register['courses'][0]['href']);
         $this->assertSame(route('student.downloads', [], false), $register['downloadsHref']);
         $this->assertSame(route('insights.calendar', [], false), $register['timetableHref']);
     }

@@ -29,7 +29,7 @@ class CaptionDeliveryTest extends LearningTestCase
         ])->assertSessionHasNoErrors();
         $version = MaterialVersion::whereNotNull('caption_file_id')->sole();
         $caption = route('learning.download', [$this->offering, $version, 'caption' => 1]);
-        $this->actingAs($this->learner)->get($this->base)->assertInertia(fn (Page $p) => $p
+        $this->actingAs($this->learner)->get($this->play)->assertInertia(fn (Page $p) => $p
             ->where('lessons.0.materials.1.versions.0.caption', $caption)
             ->where('lessons.0.materials.1.versions.0.transcript', $data['transcript'])
             ->where('lessons.0.materials.1.versions.0.media.src', route('learning.download', [$this->offering, $version, 'preview' => 1])));

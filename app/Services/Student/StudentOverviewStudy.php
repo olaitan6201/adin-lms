@@ -43,13 +43,13 @@ final class StudentOverviewStudy
                 'title' => $this->title($lesson),
                 'summary' => $this->summary($user, $courses, $lesson, $offering),
                 'progress' => (int) $offering['progress'],
-                'href' => route('learning.index', $lesson->offering_id, false).'#lesson-'.$lesson->id,
+                'href' => route('student.courses.play', $lesson->offering_id, false).'#lesson-'.$lesson->id,
                 'offlineHref' => $downloadable ? route('student.downloads', [], false) : null,
                 'figures' => $this->figures->build($user, $courses),
             ],
             'resume' => [
                 'label' => 'Resume '.$offering['code'],
-                'href' => route('learning.index', $lesson->offering_id, false),
+                'href' => route('student.courses.play', $lesson->offering_id, false),
             ],
             'downloadable' => $downloadable,
         ];

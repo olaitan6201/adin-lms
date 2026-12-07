@@ -23,6 +23,8 @@ abstract class LearningTestCase extends TestCase
 
     protected string $base;
 
+    protected string $play;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -32,6 +34,7 @@ abstract class LearningTestCase extends TestCase
         $this->learner = User::whereEmail('ada@demo.example.test')->firstOrFail();
         $this->offering = Offering::whereExternalOfferingId('DEMO-CSC101-2026-1')->firstOrFail();
         $this->base = route('learning.index', $this->offering);
+        $this->play = route('student.courses.play', $this->offering);
     }
 
     protected function withdraw(): void

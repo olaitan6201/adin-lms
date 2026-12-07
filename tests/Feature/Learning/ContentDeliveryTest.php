@@ -34,7 +34,7 @@ class ContentDeliveryTest extends LearningTestCase
         $url = $this->base.'/lessons/'.$lesson->id;
         $this->get($this->base)->assertInertia(fn (Page $p) => $p->where('lessons.1.title', 'Systems'));
         $this->actingAs($this->learner)
-            ->get($this->base)
+            ->get($this->play)
             ->assertInertia(fn (Page $p) => $p->has('lessons', 1));
         $this->post($url.'/complete')->assertNotFound();
         $this->actingAs($this->teacher)

@@ -13,7 +13,6 @@ use App\Services\Learning\CourseOutline;
 use App\Services\Learning\LessonCatalogue;
 use App\Services\Learning\LessonCompletion;
 use App\Services\Learning\LessonWriter;
-use App\Services\Student\StudentCoursePlayer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -27,8 +26,7 @@ final class ContentController
         LearningPolicy $policy,
         LessonCatalogue $catalogue,
         CourseAssessments $assessments,
-        StudentCoursePlayer $player,
-    ): Response {
+    ): Response|RedirectResponse {
         $staff = $policy->audience($request->user(), $offering);
         $preview = $staff && $request->boolean('preview');
         $authoring = $staff && ! $preview;
@@ -39,16 +37,12 @@ final class ContentController
             $enrolment,
         );
 
-        // A learner gets the player at the URL the app already owns for course content; the desk keeps this
-        // render for the staff and staff-preview branches it was written for.
+        // The desk renders the authoring surface, so a learner who arrives here is sent to the player that
+        // carries the same released lessons on their own URL. The lesson being read travels with them.
         if (! $staff) {
-            return Inertia::render('Student/CoursePlayer', [
-                'base' => route('learning.index', $offering),
-                'title' => $offering->curriculumCourse?->title ?? $offering->external_offering_id,
-                'overview' => route('courses.show', $offering),
-                'lessons' => $lessons,
-                'player' => $player->build($request, $request->user(), $offering, $enrolment, $lessons),
-            ]);
+            return to_route('student.courses.play', array_filter(
+                ['offering' => $offering->id, 'lesson' => $request->query('lesson')], is_string(...),
+            ));
         }
 
         return Inertia::render('Learning/Content', [

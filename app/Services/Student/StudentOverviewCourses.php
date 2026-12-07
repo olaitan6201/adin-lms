@@ -59,7 +59,7 @@ final class StudentOverviewCourses
                 'progress' => $total === 0 ? 0 : min(100, (int) round(100 * $done / $total)),
                 'lessonsCompleted' => $done,
                 'lessonsTotal' => $total,
-                'href' => route('learning.index', $offering->id, false),
+                'href' => route('student.courses.play', $offering->id, false),
             ];
         }
 

@@ -51,7 +51,7 @@ class PrivateFormatTest extends LearningTestCase
         ])->assertSessionHasErrors('file');
         $figure = LearningMaterial::whereTitle('figure.png')->sole();
         $page = $this->actingAs($this->learner)
-            ->get($this->base)
+            ->get($this->play)
             ->assertInertia(fn (Page $p) => $p->has('lessons.0.materials', 5));
         $materials = collect($page->viewData('page')['props']['lessons'][0]['materials']);
         $image = $materials->firstWhere('id', $figure->id)['versions'][0]['image'];

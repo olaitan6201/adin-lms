@@ -6,34 +6,39 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
- * The learner's course player, served at the URL the app already owns for course content.
+ * The learner's course player on its own URL, and the desk URL that hands a learner over to it.
  */
 final class StudentCoursePlayerTest extends StudentCoursePlayerCase
 {
-    public function test_a_learner_opens_the_player_and_staff_keep_the_authoring_desk(): void
+    public function test_the_player_reads_on_the_learner_url_and_the_desk_keeps_the_authoring_surface(): void
     {
         $this->travelTo(self::NOON);
-        $url = $this->desk();
-        $this->get($url)->assertRedirect(route('login'));
+        $play = $this->play();
+        $this->get($play)->assertRedirect(route('login'));
         $this->loginAs('ada');
-        $this->assertSame('Student/CoursePlayer', $this->pageComponent($url));
-        $props = $this->data($url);
+        $this->assertSame('Student/CoursePlayer', $this->pageComponent($play));
+        $props = $this->data($play);
         $this->assertSame(self::PROPS, array_values(array_intersect(self::PROPS, array_keys($props))));
         $this->assertSame([], array_intersect(self::DESK_ONLY, array_keys($props)));
+        $this->assertSame($play, $props['base']);
+        $lesson = $props['lessons'][0]['id'];
+        $this->get($this->desk())->assertRedirect($play);
+        $this->get($this->desk($lesson))->assertRedirect($play.'?lesson='.$lesson);
         $this->loginAs('lecturer');
-        $this->assertSame('Learning/Content', $this->pageComponent($url));
-        $this->assertArrayNotHasKey('player', $this->data($url));
-        $this->assertTrue($this->data($url)['staff']);
-        $this->assertSame('Learning/Content', $this->pageComponent($url.'?preview=1'));
+        $this->get($play)->assertForbidden();
+        $this->assertSame('Learning/Content', $this->pageComponent($this->desk()));
+        $this->assertArrayNotHasKey('player', $this->data($this->desk()));
+        $this->assertTrue($this->data($this->desk())['staff']);
+        $this->assertSame('Learning/Content', $this->pageComponent($this->desk().'?preview=1'));
         $this->loginAs('officer');
-        $this->get($url)->assertNotFound();
+        $this->get($this->desk())->assertNotFound();
     }
 
     public function test_the_player_is_the_frozen_shape_over_the_lessons_the_desk_already_released(): void
     {
         $this->travelTo(self::NOON);
         $this->loginAs('ada');
-        $lessons = $this->data($this->desk())['lessons'];
+        $lessons = $this->data($this->play())['lessons'];
         DB::table('modules')->where('id', $lessons[0]['id'])->update(['updated_at' => '2026-11-20 09:00:00']);
         $player = $this->player();
         $reading = $player['resources'][0];
@@ -60,7 +65,7 @@ final class StudentCoursePlayerTest extends StudentCoursePlayerCase
             $this->lesson($course, 3, 'Opens next week', 'chapter', ['opens_at' => now()->addWeek()]),
             $this->lesson($course, 4, 'Closed last week', 'chapter', ['closes_at' => now()->subDay()])];
         $released = $this->lesson($course, 5, 'Week five', 'chapter');
-        $lessons = $this->data($this->desk())['lessons'];
+        $lessons = $this->data($this->play())['lessons'];
         $this->assertSame(['Getting started: Introduction to Computing', 'Week five'], array_column($lessons, 'title'));
 
         foreach ($hidden as $lesson) {
@@ -70,15 +75,16 @@ final class StudentCoursePlayerTest extends StudentCoursePlayerCase
         $this->assertSame($released, $this->player($released)['currentId']);
         $this->assertSame($lessons[0]['id'], $this->player((string) Str::uuid7())['currentId']);
         $foreign = DB::table('modules')->where('offering_id', $this->offeringId('DEMO-CSC102-2026-1'))->value('id');
-        $this->get($this->desk($foreign))->assertNotFound();
+        $this->get($this->play($foreign))->assertNotFound();
     }
 
-    public function test_a_learner_who_has_lost_the_course_reads_the_missing_page_the_desk_gives(): void
+    public function test_a_learner_who_has_lost_the_course_reads_the_missing_page_on_either_url(): void
     {
         $this->travelTo(self::NOON);
         $ada = $this->loginAs('ada');
         DB::table('enrolments')->where('id', $this->enrolmentId($ada, $this->course()))
             ->update(['status' => 'withdrawn']);
+        $this->get($this->play())->assertNotFound();
         $this->get($this->desk())->assertNotFound();
         $this->get(route('learning.index', $this->offeringId('DEMO-CSC101-2026-2')))->assertNotFound();
     }

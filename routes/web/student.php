@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Student\AssignmentsController;
 use App\Http\Controllers\Student\CheckInController;
+use App\Http\Controllers\Student\CoursePlayerController;
 use App\Http\Controllers\Student\CoursesController;
 use App\Http\Controllers\Student\DownloadsController;
 use App\Http\Controllers\Student\ExamsController;
@@ -21,6 +22,10 @@ Route::middleware(['auth', 'student'])->prefix('student')->name('student.')->gro
     Route::get('courses', CoursesController::class)
         ->middleware('cache.headers:private;no_store')
         ->name('courses');
+    Route::get('courses/{offering}', CoursePlayerController::class)
+        ->whereUuid('offering')
+        ->middleware('cache.headers:private;no_store')
+        ->name('courses.play');
     Route::get('assignments', AssignmentsController::class)
         ->middleware('cache.headers:private;no_store')
         ->name('assignments');

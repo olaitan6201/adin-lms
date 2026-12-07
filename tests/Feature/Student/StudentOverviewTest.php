@@ -59,7 +59,7 @@ final class StudentOverviewTest extends StudentOverviewCase
         $this->assertSame('DEMO-CSC101', $overview['study']['code']);
         $this->assertSame('Getting started: Introduction to Computing', $overview['study']['title']);
         $this->assertSame('First reading is ready in this lesson. You have opened every released lesson in DEMO-CSC101.', $overview['study']['summary']);
-        $this->assertSame(route('learning.index', $course->id, false), $overview['resume']['href']);
+        $this->assertSame(route('student.courses.play', $course->id, false), $overview['resume']['href']);
         $this->assertSame('Resume DEMO-CSC101', $overview['resume']['label']);
         $this->assertSame(route('student.downloads', [], false), $overview['downloadsHref']);
         $this->assertSame(route('student.downloads', [], false), $overview['study']['offlineHref']);

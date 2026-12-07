@@ -5,8 +5,8 @@ namespace Tests\Support;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The learner's course player reads: the desk URL it shares with the authoring surface, a released lesson
- * on it, and the quiz link that turns a lesson into an activity.
+ * The learner's course player reads: its own URL, the desk URL that sends a learner there, a released
+ * lesson on it, and the quiz link that turns a lesson into an activity.
  * Use inside a class that extends Tests\Feature\Student\StudentOverviewCase, which supplies the demo
  * campus, the clock and the record()/offeringId() readers.
  */
@@ -15,6 +15,13 @@ trait BuildsCoursePlayer
     protected function course(): string
     {
         return $this->offeringId('DEMO-CSC101-2026-1');
+    }
+
+    protected function play(?string $lesson = null): string
+    {
+        $url = route('student.courses.play', $this->course());
+
+        return $lesson === null ? $url : $url.'?lesson='.$lesson;
     }
 
     protected function desk(?string $lesson = null): string
@@ -32,7 +39,7 @@ trait BuildsCoursePlayer
     /** @return array<string, mixed> */
     protected function player(?string $lesson = null): array
     {
-        return $this->data($this->desk($lesson))['player'];
+        return $this->data($this->play($lesson))['player'];
     }
 
     /** @param array<string, mixed> $extra */

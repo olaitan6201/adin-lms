@@ -4,10 +4,12 @@ namespace App\Http\Controllers\Lecturer;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Assessment\SubmissionMarkRequest;
+use App\Http\Requests\Lecturer\StoreCourseAssignmentItemRequest;
 use App\Http\Requests\Lecturer\StoreCourseAssignmentRequest;
 use App\Http\Requests\Lecturer\UpdateCourseAssignmentRequest;
 use App\Models\AssessmentItem;
 use App\Models\Assignment;
+use App\Models\Gradebook;
 use App\Models\Offering;
 use App\Models\SubmissionVersion;
 use App\Policies\AssessmentItemPolicy;
@@ -21,6 +23,7 @@ use App\Services\Lookups\AssessmentOptions;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -70,6 +73,32 @@ final class CourseAssignmentsController extends Controller
                 'options' => mb_strlen($query) < 2 ? [] : $this->options->assignmentChoices($query, $offering->id),
             ])
             ->header('Cache-Control', 'private, no-store');
+    }
+
+    /**
+     * Opens an assignment on this course by creating its unconfigured item. The offering is the routed one,
+     * so the same authority the configured write acts under — the examination permission or the teaching
+     * ownership of the item's course — is read here from the offering because the item does not exist yet.
+     */
+    public function storeItem(
+        StoreCourseAssignmentItemRequest $request,
+        Offering $offering,
+        AssessmentItemPolicy $access,
+        ConfigureAssignment $action,
+    ): RedirectResponse {
+        $actor = $request->user();
+        abort_unless($access->examOfficer($actor) || $access->teaches($actor, $offering), 403);
+
+        $book = Gradebook::where('offering_id', $offering->id)->first();
+        if ($book === null) {
+            throw ValidationException::withMessages([
+                'title' => 'Set the gradebook for this course before adding an assignment.',
+            ]);
+        }
+
+        $action->create($book, (string) $request->validated('title'), (string) $request->validated('maximum'));
+
+        return to_route('lecturer.courses.assignments.index', $offering);
     }
 
     public function store(

@@ -3,10 +3,12 @@
 namespace App\Services\Assessment;
 
 use App\Enums\Assessment\AssessmentEvent;
+use App\Enums\Assessment\ItemKind;
 use App\Models\AssessmentComponent;
 use App\Models\AssessmentItem;
 use App\Models\Assignment;
 use App\Models\AssignmentReference;
+use App\Models\Gradebook;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -19,14 +21,38 @@ class ConfigureAssignment
         private ScoreLedger $ledger,
     ) {}
 
+    /**
+     * The creation door both assignment desks open: an unconfigured assignment item on the course's
+     * gradebook, carrying only the title and maximum the person setting it chose. It is filed under the
+     * assignments component and that component's percentage is re-shared at once, so the weight the
+     * sheet shows is right before the settings form ever runs.
+     */
+    public function create(Gradebook $book, string $title, string $maximum): AssessmentItem
+    {
+        return DB::transaction(function () use ($book, $maximum, $title): AssessmentItem {
+            $item = AssessmentItem::forceCreate([
+                'gradebook_id' => $book->id,
+                'kind' => ItemKind::Assignment,
+                'title' => $title,
+                'weight_percent' => '0',
+                'maximum_score' => $maximum,
+                'rubric' => ['guide' => ''],
+            ]);
+            $this->weight($item);
+
+            return $item;
+        });
+    }
+
     public function run(AssessmentItem $item, array $data, ?UploadedFile $reference, ?User $actor = null): Assignment
     {
         return DB::transaction(function () use ($actor, $data, $item, $reference): Assignment {
             AssessmentItem::lockForUpdate()->findOrFail($item->id);
             abort_if(Assignment::where('item_id', $item->id)->exists(), 409);
-            if (isset($data['title'])) {
-                $item->forceFill(['title' => $data['title']])->save();
-            }
+            $item->forceFill([
+                'title' => $data['title'] ?? $item->title,
+                'rubric' => AssessmentPolicy::rubric($data + ['maximum' => (string) $item->maximum_score], $item->kind),
+            ])->save();
             $assignment = Assignment::forceCreate([
                 'item_id' => $item->id,
                 'instructions' => $data['instructions'],
@@ -88,7 +114,7 @@ class ConfigureAssignment
             ->exists();
         if ($marked) {
             throw ValidationException::withMessages([
-                'instructions' => 'This assignment cannot join a component whose assignments are already marked.',
+                'title' => 'This assignment cannot join a component whose assignments are already marked.',
             ]);
         }
 

@@ -95,11 +95,7 @@ class AssignmentDeskTest extends AssessmentCase
 
     public function test_a_late_version_is_marked_with_the_configured_penalty(): void
     {
-        $this->as($this->officer)->post($this->desk, [
-            'rounding' => 'half_up',
-            'boundaries' => [['minimum' => '0', 'grade' => 'F'], ['minimum' => '70', 'grade' => 'A']],
-            'items' => [['title' => 'Essay', 'kind' => 'assignment', 'weight' => '100', 'maximum' => '10']],
-        ])->assertSessionHasNoErrors();
+        $this->makeBook([['title' => 'Essay', 'kind' => 'assignment', 'weight' => '100', 'maximum' => '10']]);
         $item = AssessmentItem::firstOrFail();
         $this->as($this->marker)->post("/assessment-items/{$item->id}/assignment", [
             'instructions' => 'Answer the question.',
@@ -136,11 +132,7 @@ class AssignmentDeskTest extends AssessmentCase
 
     public function test_feedback_and_return_settings_are_stored_and_read_back(): void
     {
-        $this->as($this->officer)->post($this->desk, [
-            'rounding' => 'half_up',
-            'boundaries' => [['minimum' => '0', 'grade' => 'F'], ['minimum' => '70', 'grade' => 'A']],
-            'items' => [['title' => 'Essay', 'kind' => 'assignment', 'weight' => '100', 'maximum' => '10']],
-        ])->assertSessionHasNoErrors();
+        $this->makeBook([['title' => 'Essay', 'kind' => 'assignment', 'weight' => '100', 'maximum' => '10']]);
         $item = AssessmentItem::firstOrFail();
         $this->as($this->marker)->post("/assessment-items/{$item->id}/assignment", [
             'instructions' => 'Answer the question.',

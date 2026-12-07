@@ -28,12 +28,14 @@ function MarkedProgress({ marked, submitted }: { marked: number; submitted: numb
 
 export function AssignmentList({
     rows,
+    create,
     edit,
     openMarking,
     sampleSubmissionCounts,
 }: {
     rows: Assignment[];
-    edit: (row: Assignment | 'new') => void;
+    create: () => void;
+    edit: (row: Assignment) => void;
     openMarking: (row: Assignment) => void;
     sampleSubmissionCounts?: Readonly<Record<string, number>>;
 }) {
@@ -57,7 +59,7 @@ export function AssignmentList({
                         size="sm"
                         variant="primary"
                         icon="plus"
-                        onClick={() => edit('new')}
+                        onClick={create}
                     >
                         New assignment
                     </Action>

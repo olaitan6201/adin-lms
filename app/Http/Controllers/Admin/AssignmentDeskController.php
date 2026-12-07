@@ -3,10 +3,13 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Requests\Admin\StoreAssignmentDeskRequest;
+use App\Http\Requests\Admin\StoreAssignmentItemRequest;
 use App\Http\Requests\Admin\UpdateAssignmentDeskRequest;
 use App\Http\Requests\Assessment\SubmissionMarkRequest;
 use App\Models\AssessmentItem;
 use App\Models\Assignment;
+use App\Models\Gradebook;
+use App\Models\Offering;
 use App\Models\SubmissionVersion;
 use App\Policies\AssessmentItemPolicy;
 use App\Services\Admin\AssignmentDeskPage;
@@ -17,6 +20,7 @@ use App\Services\Lookups\AssessmentOptions;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -45,6 +49,30 @@ final class AssignmentDeskController
         return response()
             ->json(['options' => mb_strlen($query) < 2 ? [] : $options->assignmentChoices($query)])
             ->header('Cache-Control', 'private, no-store');
+    }
+
+    /**
+     * Opens an assignment on a course by creating its unconfigured item. The authority is the one an
+     * existing item would be written under — the institutional examination permission or the teaching
+     * ownership of the course — read off the offering here because the item does not exist yet.
+     */
+    public function storeItem(
+        StoreAssignmentItemRequest $request,
+        AssessmentItemPolicy $access,
+        ConfigureAssignment $action,
+    ): RedirectResponse {
+        $offering = Offering::findOrFail($request->validated('offering'));
+        $actor = $request->user();
+        abort_unless($access->examOfficer($actor) || $access->teaches($actor, $offering), 403);
+
+        $book = Gradebook::where('offering_id', $offering->id)->first();
+        if ($book === null) {
+            throw ValidationException::withMessages(['offering' => 'That course has no gradebook yet.']);
+        }
+
+        $action->create($book, (string) $request->validated('title'), (string) $request->validated('maximum'));
+
+        return to_route('admin.assignments');
     }
 
     public function store(

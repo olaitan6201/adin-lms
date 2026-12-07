@@ -52,9 +52,8 @@ class LecturerCourseAssignmentsTest extends AssessmentCase
                 ->where('queue.0.receipt', true)
                 ->where('queue.0.body', 'My answer.')
                 ->where('queue.0.download', null)
-                ->where('itemLookup', $this->itemsUrl())
+                ->where('itemStore', $this->itemsUrl())
                 ->where('filterLookup', $this->optionsUrl())
-                ->where('store', $this->scopedDesk())
                 ->where('workspace', '/lecturer/courses/'.$this->offering->id));
     }
 

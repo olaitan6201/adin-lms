@@ -39,7 +39,7 @@ const rowLists = [
 const positionalNames = {
     'components/assessments/grading/PolicyBoundaries': 'boundaries[${index}][minimum]',
     'components/assessments/questions/RandomTopicSlots': 'draws[${i}][bank_id]',
-    'components/assessments/assignments/RubricEditor': 'items[${index}][criteria][${criterionIndex}][title]',
+    'components/assessments/assignments/RubricEditor': 'criteria[${criterionIndex}][title]',
     'components/learning/TeachingProposalForm': 'weeks[${i}][title]',
 };
 
@@ -103,7 +103,6 @@ test('rubric criteria and levels keep positional names across identities', async
         'components/assessments/assignments/RubricEditor',
         'RubricEditor',
         {
-            index: 0,
             maximum: '10',
             criteria: [
                 {
@@ -120,14 +119,14 @@ test('rubric criteria and levels keep positional names across identities', async
         },
     );
     assert.deepEqual(submittedNames(html), [
-        'items[0][criteria][0][title]',
-        'items[0][criteria][0][description]',
-        'items[0][criteria][0][levels][0][label]',
-        'items[0][criteria][0][levels][0][points]',
-        'items[0][criteria][0][levels][0][description]',
-        'items[0][criteria][0][levels][1][label]',
-        'items[0][criteria][0][levels][1][points]',
-        'items[0][criteria][0][levels][1][description]',
+        'criteria[0][title]',
+        'criteria[0][description]',
+        'criteria[0][levels][0][label]',
+        'criteria[0][levels][0][points]',
+        'criteria[0][levels][0][description]',
+        'criteria[0][levels][1][label]',
+        'criteria[0][levels][1][points]',
+        'criteria[0][levels][1][description]',
     ]);
     assert.match(html, /value="Developing"/);
     assert.doesNotMatch(html, /clientKey/);

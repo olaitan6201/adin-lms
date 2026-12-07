@@ -21,11 +21,7 @@ trait BuildsAssignmentDesk
 {
     protected function configuredAssignment(): Assignment
     {
-        $this->as($this->officer)->post($this->desk, [
-            'rounding' => 'half_up',
-            'boundaries' => [['minimum' => '0', 'grade' => 'F'], ['minimum' => '70', 'grade' => 'A']],
-            'items' => [['title' => 'Essay', 'kind' => 'assignment', 'weight' => '100', 'maximum' => '10']],
-        ])->assertSessionHasNoErrors();
+        $this->makeBook([['title' => 'Essay', 'kind' => 'assignment']]);
         $item = AssessmentItem::firstOrFail();
         $this->as($this->marker)->post("/assessment-items/{$item->id}/assignment", [
             'instructions' => 'Answer the question.',

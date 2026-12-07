@@ -8,18 +8,23 @@ use App\Models\Assignment;
 use App\Models\Offering;
 use App\Models\SubmissionVersion;
 use App\Services\Assessment\DeskFiles;
+use App\Services\Assessment\PendingAssignmentItems;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
 /**
- * Assignment desk reads: every configured assignment with its submission and marking standing.
+ * Assignment desk reads: every configured assignment with its submission and marking standing, plus the
+ * items the desk has opened but not configured yet.
  * Passing an offering narrows the read to that course and emits the lecturer URLs; without one the
  * read stays institution-wide and emits the admin URLs.
  */
 final class AssignmentDeskPage
 {
-    public function __construct(private AssignmentMarkingQueue $marking) {}
+    public function __construct(
+        private AssignmentMarkingQueue $marking,
+        private PendingAssignmentItems $pending,
+    ) {}
 
     /** @return array<string, mixed> */
     public function read(?Offering $offering = null): array
@@ -31,19 +36,18 @@ final class AssignmentDeskPage
             'assignments' => $assignments
                 ->map(fn (Assignment $assignment): array => $this->row($assignment, $queue['stats'][$assignment->id], $offering))
                 ->all(),
+            'pending' => $this->pending->read($offering),
             'queue' => $queue['rows'],
             'awaiting' => $queue['awaiting'],
             'defaults' => $this->defaults($assignments->last()),
             'formats' => AssessmentUpload::FORMATS,
-            'itemLookup' => $offering === null
-                ? route('admin.assignments.items', absolute: false)
-                : route('lecturer.courses.assignments.items', ['offering' => $offering->id], absolute: false),
+            'itemStore' => $offering === null
+                ? route('admin.assignments.items.store', absolute: false)
+                : route('lecturer.courses.assignments.items.store', ['offering' => $offering->id], absolute: false),
+            'offeringLookup' => $offering === null ? route('admin.gradebook.offerings', absolute: false) : null,
             'filterLookup' => $offering === null
                 ? route('admin.assignments.options', absolute: false)
                 : route('lecturer.courses.assignments.options', ['offering' => $offering->id], absolute: false),
-            'store' => $offering === null
-                ? route('admin.assignments.store', absolute: false)
-                : route('lecturer.courses.assignments.store', ['offering' => $offering->id], absolute: false),
         ];
     }
 

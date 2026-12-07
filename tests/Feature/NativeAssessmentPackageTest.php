@@ -19,9 +19,9 @@ use App\Models\Lecturer;
 use App\Models\MaterialVersion;
 use App\Models\Module;
 use App\Models\Offering;
+use App\Models\Question;
 use App\Models\QuestionBank;
 use App\Models\TeachingAllocation;
-use App\Services\Assessment\BuildExamination;
 use App\Services\Assessment\DeskPoints;
 use App\Services\Learning\PrivateUpload;
 use Dompdf\Dompdf;
@@ -63,19 +63,19 @@ class NativeAssessmentPackageTest extends AssessmentCase
                 ],
             ]],
         ])->assertSessionHasNoErrors();
-        foreach ([
-            ['Soils', ['kind' => 'gap_fill', 'prompt' => 'Name the texture: {{a}}', 'gaps' => [['PRIVATE_KEY']]]],
-            ['Fieldwork', ['kind' => 'essay', 'prompt' => 'Describe the site.']],
-        ] as [$topic, $question]) {
+        $sitting = Examination::forceCreate(['item_id' => $exam->id] + $window + ['duration_seconds' => 1200, 'max_attempts' => 1,
+            'shuffle_options' => true, 'shuffle_questions' => false]);
+        foreach ([ // each bank holds one question, and the paper pays 9 of the 10 marks the item can reach.
+            ['Soils', '6.00', ['kind' => 'gap_fill', 'prompt' => 'Name the texture: {{a}}', 'gaps' => [['PRIVATE_KEY']]]],
+            ['Fieldwork', '3.00', ['kind' => 'essay', 'prompt' => 'Describe the site.']],
+        ] as $position => [$topic, $mark, $question]) {
             $this->post('/lecturer/cbt/questions', ['course' => $this->offering->curriculumCourse->course_id, 'topic' => $topic] + $question)->assertSessionHasNoErrors();
+            ExamSlot::forceCreate(['exam_id' => $sitting->id, 'position' => $position + 1, 'points' => $mark,
+                'question_id' => Question::whereHas('bank', fn ($bank) => $bank->where('topic', $topic))->sole()->id]);
         }
-        app(BuildExamination::class)->run($exam, $window + [
-            'duration_seconds' => 1200, 'shuffle' => true, 'banks' => QuestionBank::orderBy('id')->pluck('id')->all(),
-        ]);
         $assignment = Assignment::sole();
         $this->as($this->member->student->user)->post("/assignments/$assignment->id", ['body' => 'PRIVATE_SCRIPT'])->assertRedirect();
-        $exam = Examination::sole();
-        $this->post("/examinations/$exam->id/start")->assertRedirect();
+        $this->post("/examinations/$sitting->id/start")->assertRedirect();
         $attempt = ExaminationAttempt::sole();
         $slot = AttemptQuestion::where('attempt_id', $attempt->id)->orderBy('position')->firstOrFail();
         $this->putJson("/attempts/$attempt->id/answers/$slot->id", ['revision' => 0, 'answer' => ['a' => 'PRIVATE_RESPONSE']])->assertOk();
@@ -101,6 +101,7 @@ class NativeAssessmentPackageTest extends AssessmentCase
         $zip->open($package->getPathname());
         $manifest = $zip->getFromName('backup.json');
         $this->assertStringContainsString('PRIVATE_KEY', $manifest);
+        $this->assertStringContainsString('"bank":0,"question":0},{"points"', $manifest); // a slot names its bank, its question, and the marks
         foreach (['PRIVATE_SCRIPT', 'PRIVATE_RESPONSE', 'PRIVATE_GRADE', $this->member->id, $this->officer->id, $this->offering->id] as $private) {
             $this->assertStringNotContainsString($private, $manifest);
         }
@@ -137,9 +138,11 @@ class NativeAssessmentPackageTest extends AssessmentCase
         $source = Assignment::whereKeyNot($assignment->id)->sole();
         $this->assertEquals($source->due_at, $assignment->due_at);
         $exam = Examination::where('item_id', AssessmentItem::where('gradebook_id', $book->id)->where('kind', 'exam')->sole()->id)->sole();
-        $slots = ExamSlot::with('drawFromBank')->where('exam_id', $exam->id)->orderBy('position')->get();
-        $this->assertSame([$target->curriculumCourse->course_id], $slots->pluck('drawFromBank.course_id')->unique()->values()->all());
-        $this->assertSame(2, $slots->pluck('draw_from_bank_id')->unique()->count());
+        $slots = ExamSlot::with('question.bank', 'question.latestVersion')->where('exam_id', $exam->id)->orderBy('position')->get();
+        $this->assertSame([$target->curriculumCourse->course_id], $slots->pluck('question.bank.course_id')->unique()->values()->all());
+        $this->assertSame([['Name the texture: {{a}}', '6'], ['Describe the site.', '3']],
+            $slots->map(fn (ExamSlot $slot): array => [$slot->question->latestVersion->prompt, DeskPoints::show((string) $slot->points)])->all());
+        $this->assertSame('10', DeskPoints::show((string) $exam->item->maximum_score)); // the paper pays 9 of these marks and still restores
         foreach (['submissions', 'submission_versions', 'examination_responses', 'examination_attempts', 'enrolments', 'grades'] as $table) {
             $this->assertDatabaseCount($table, 1);
         }
@@ -151,11 +154,11 @@ class NativeAssessmentPackageTest extends AssessmentCase
         $this->get("/attempts/$attempt->id")->assertOk()->assertDontSee('PRIVATE_KEY');
         $drawn = AttemptQuestion::with('version.question')->where('attempt_id', $attempt->id)->orderBy('position')->get();
         $this->assertSame(2, $drawn->count());
-        $this->assertSame($slots[0]->draw_from_bank_id, $drawn[0]->version->question->bank_id);
+        $this->assertSame($slots[0]->question_id, $drawn[0]->version->question_id);
         $this->assertSame([['slot' => 'a', 'accepted' => ['PRIVATE_KEY']]], $drawn[0]->version->marking_key['gaps']);
     }
 
-    public function test_cross_course_slot_is_rejected_and_bank_conflict_cannot_mutate_destination(): void
+    public function test_a_slot_naming_an_uncarried_question_or_a_paper_over_its_maximum_is_refused(): void
     {
         $this->mixedCourse();
         $this->authorizeExchange();
@@ -166,24 +169,22 @@ class NativeAssessmentPackageTest extends AssessmentCase
         $this->postJson("/operations/courses/$target->id/import", ['package' => UploadedFile::fake()->createWithContent('same.zip', $download->getContent())])->assertConflict();
         $this->assertDatabaseMissing('modules', ['offering_id' => $target->id]);
         $this->assertDatabaseCount('files', 2);
-        $package = UploadedFile::fake()->createWithContent('broken.zip', $download->getContent());
+        $stray = UploadedFile::fake()->createWithContent('stray.zip', $download->getContent());
         $zip = new ZipArchive;
-        $zip->open($package->getPathname());
+        $zip->open($stray->getPathname());
         $manifest = json_decode($zip->getFromName('backup.json'), true, flags: JSON_THROW_ON_ERROR);
-        foreach ($manifest['assessment']['items'] as &$item) {
-            if ($item['kind'] === 'exam') {
-                $item['definition']['slots'][0]['fixed'] = [0, 500, 0]; // a slot names a bank draw and its marks, never a pinned revision
-            }
-        }
-
+        $paper = array_search('exam', array_column($manifest['assessment']['items'], 'kind'), true);
+        $manifest['assessment']['items'][$paper]['definition']['slots'][0]['question'] = 9; // each carried bank holds one question
         $zip->addFromString('backup.json', json_encode($manifest, JSON_THROW_ON_ERROR));
         $zip->close();
-        $this->postJson("/operations/courses/$target->id/import", ['package' => $package])->assertUnprocessable();
+        $this->postJson("/operations/courses/$target->id/import", ['package' => $stray])->assertUnprocessable()->assertJsonPath('errors.package.0', 'A paper slot names a question this package does not carry.');
         $this->assertDatabaseMissing('gradebooks', ['offering_id' => $target->id]);
         $this->assertDatabaseMissing('audit_logs', ['action' => 'course.imported', 'subject_key' => 'offerings:'.$target->id]);
+        ExamSlot::where('exam_id', Examination::sole()->id)->update(['points' => 7]); // every slot pays 7, so the paper now wants 14 of its 10 marks
+        $this->getJson($path)->assertUnprocessable()->assertJsonPath('errors.package.0', 'The marks a paper assigns are more than the paper can reach.');
         $foreign = QuestionBank::forceCreate(['topic' => 'Other department', 'course_id' => CurriculumCourse::factory()->create()->course_id]);
-        ExamSlot::whereNotNull('draw_from_bank_id')->update(['draw_from_bank_id' => $foreign->id]);
-        $this->getJson($path)->assertUnprocessable()->assertJsonValidationErrors('package');
+        ExamSlot::where('exam_id', Examination::sole()->id)->update(['question_id' => Question::forceCreate(['bank_id' => $foreign->id])->id]);
+        $this->getJson($path)->assertUnprocessable()->assertJsonPath('errors.package.0', 'Exam slot references a question this package does not carry.');
     }
 
     private function authorizeExchange(): void

@@ -9,8 +9,8 @@ export function ExchangeCompatibility() {
             <p>
                 Assessment schedules keep the dates and times they were recorded with. Review them before opening the draft. All banks in
                 the source
-                curriculum course are included; their topics must be new in the destination course. Fixed questions and random draws retain
-                their links. Custom exam security, custom activity order, class meetings and announcements block export.
+                curriculum course are included; their topics must be new in the destination course. Each question the paper carries keeps
+                its links. Custom exam security, custom activity order, class meetings and announcements block export.
             </p>
             <p>
                 Common Cartridge 1.1 import maps a single root folder of local plain-text web resources to ordered chapters. Cartridge

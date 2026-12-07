@@ -37,10 +37,12 @@ final class NativeAssessmentRestore
     public function store(array $data, Offering $target, User $actor, array $modules, array $entries, array &$written): int
     {
         $banks = [];
+        $questions = [];
         foreach ($data['banks'] as $b => $bank) {
             $banks[$b] = QuestionBank::forceCreate(['course_id' => $target->curriculumCourse->course_id, 'topic' => $bank['topic']])->id;
             foreach ($bank['questions'] as $q => $rows) {
                 $question = Question::forceCreate(['bank_id' => $banks[$b]]);
+                $questions[$this->questionKey($b, $q)] = $question->id;
                 foreach ($rows as $row) {
                     QuestionVersion::forceCreate([
                         'question_id' => $question->id, 'revision' => $row['revision'], 'kind' => $row['kind'],
@@ -77,7 +79,7 @@ final class NativeAssessmentRestore
                 if ($row['kind'] === 'assignment') {
                     $this->assignment($item, $row['definition'], $entries, $written);
                 } elseif ($row['kind'] === 'exam') {
-                    $this->exam($item, $row['definition'], $banks);
+                    $this->exam($item, $row['definition'], $questions);
                 }
             }
         }
@@ -102,9 +104,11 @@ final class NativeAssessmentRestore
     }
 
     /**
-     * Rebuilds the blueprint a package describes: a bank draw per slot, with the marks that slot carries.
+     * Rebuilds the blueprint a package describes: the questions the paper named, at the marks their author set.
+     *
+     * @param  array<string, string>  $questions  The restored question ids, keyed by "<bank index>:<question index>".
      */
-    private function exam(AssessmentItem $item, array $definition, array $banks): void
+    private function exam(AssessmentItem $item, array $definition, array $questions): void
     {
         $slots = $definition['slots'];
         unset($definition['slots']);
@@ -115,7 +119,13 @@ final class NativeAssessmentRestore
         $exam = Examination::forceCreate($definition + ['item_id' => $item->id]);
         foreach ($slots as $i => $slot) {
             ExamSlot::forceCreate(['exam_id' => $exam->id, 'position' => $i + 1, 'points' => $slot['points'],
-                'draw_from_bank_id' => $banks[$slot['draw']]]);
+                'question_id' => $questions[$this->questionKey($slot['bank'], $slot['question'])]]);
         }
+    }
+
+    /** Where a question sits in a package: the bank it belongs to and its position on that shelf. */
+    private function questionKey(int $bank, int $question): string
+    {
+        return $bank.':'.$question;
     }
 }

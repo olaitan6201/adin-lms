@@ -13,6 +13,7 @@ use App\Models\Gradebook;
 use App\Models\GradeBoundary;
 use App\Models\GradingPolicyItem;
 use App\Models\Offering;
+use App\Models\Question;
 use App\Models\QuestionBank;
 use App\Models\SubmissionFile;
 use App\Models\User;
@@ -39,6 +40,7 @@ final class NativeAssessmentSnapshot
         self::authorize($actor, $source);
         $book = Gradebook::where('offering_id', $source->id)->first();
         $banks = new NativeBankSnapshot($source->curriculumCourse?->course_id);
+        $carried = $this->carriedQuestions($banks);
         $policy = null;
         $items = [];
         if ($book) {
@@ -65,7 +67,7 @@ final class NativeAssessmentSnapshot
                     'An assessment configuration is missing or inconsistent.');
                 $row = ['title' => $item->title, 'kind' => $item->kind->value, 'module' => $modules[$item->module_id] ?? null,
                     'weight' => (string) $item->weight_percent, 'maximum' => (string) $item->maximum_score, 'rubric' => NativeRubric::portable($item->rubric),
-                    'definition' => $assignment ? $this->assignment($assignment, $entries) : ($exam ? $this->exam($exam, $banks) : null)];
+                    'definition' => $assignment ? $this->assignment($assignment, $entries) : ($exam ? $this->exam($exam, $carried) : null)];
                 $budget += strlen(json_encode($row, JSON_THROW_ON_ERROR));
                 NativeRules::check($budget <= 1048576, 'Assessment definitions exceed the manifest limit.');
                 $items[] = $row;
@@ -98,13 +100,40 @@ final class NativeAssessmentSnapshot
         ];
     }
 
-    private function exam(Examination $exam, NativeBankSnapshot $banks): array
+    /**
+     * Where each question this package carries sits: its bank index and its position on that bank's shelf.
+     *
+     * The walk matches {@see NativeBankSnapshot} exactly — banks in id order, their questions in id order,
+     * the same 100-question cap — so a slot resolves to the question the restored package rebuilds.
+     *
+     * @return array<string, array{int, int}>
+     */
+    private function carriedQuestions(NativeBankSnapshot $banks): array
+    {
+        $carried = [];
+        foreach ($banks->bankIndex as $id => $index) {
+            foreach (Question::where('bank_id', $id)->orderBy('id')->limit(101)->cursor() as $q => $question) {
+                NativeRules::check($q < 100);
+                $carried[$question->id] = [$index, $q];
+            }
+        }
+
+        return $carried;
+    }
+
+    /**
+     * The sitting as the paper its author built: every slot names its question and the marks it carries.
+     *
+     * @param  array<string, array{int, int}>  $carried
+     */
+    private function exam(Examination $exam, array $carried): array
     {
         NativeRules::check(! $exam->security_policy, 'Custom exam security policies are not portable.');
         $slots = [];
         foreach (ExamSlot::where('exam_id', $exam->id)->orderBy('position')->limit(201)->cursor() as $slot) {
-            NativeRules::check(isset($banks->bankIndex[$slot->draw_from_bank_id]), 'Exam slot references a different course.');
-            $slots[] = ['points' => (string) $slot->points, 'draw' => $banks->bankIndex[$slot->draw_from_bank_id]];
+            NativeRules::check(isset($carried[$slot->question_id]), 'Exam slot references a question this package does not carry.');
+            [$bank, $question] = $carried[$slot->question_id];
+            $slots[] = ['points' => (string) $slot->points, 'bank' => $bank, 'question' => $question];
         }
 
         return [...$exam->only('duration_seconds', 'max_attempts', 'shuffle_options', 'shuffle_questions'), 'slots' => $slots,

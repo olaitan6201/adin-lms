@@ -54,7 +54,7 @@ $ids = DB::transaction(function (): array {
         'question_id' => $question->id, 'revision' => 1, 'kind' => 'gap_fill',
         'prompt' => 'Type your fixture name', 'marking_key' => ['accepted' => $learners],
     ]);
-    ExamSlot::forceCreate(['exam_id' => $exam->id, 'position' => 1, 'draw_from_bank_id' => $bank->id, 'points' => 1]);
+    ExamSlot::forceCreate(['exam_id' => $exam->id, 'position' => 1, 'question_id' => $question->id, 'points' => 1]);
 
     return [$course->id, $exam->id, $learners];
 });

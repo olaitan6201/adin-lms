@@ -52,7 +52,7 @@ final class CbtExamRows
             ->selectRaw('exam_id, count(distinct enrolment_id) as total')
             ->groupBy('exam_id')
             ->pluck('total', 'exam_id');
-        $draws = ExamSlot::query()
+        $questions = ExamSlot::query()
             ->whereIn('exam_id', $exams->pluck('id'))
             ->selectRaw('exam_id, count(*) as total')
             ->groupBy('exam_id')
@@ -64,7 +64,7 @@ final class CbtExamRows
             ->flip();
         $now = CarbonImmutable::now();
 
-        return $exams->map(function (Examination $exam) use ($totals, $attempts, $draws, $released, $detailRoute, $now): array {
+        return $exams->map(function (Examination $exam) use ($totals, $attempts, $questions, $released, $detailRoute, $now): array {
             $offering = $exam->item->gradebook->offering;
             $policy = $exam->security_policy ?? [];
 
@@ -79,7 +79,7 @@ final class CbtExamRows
                 'state' => AssessmentWindow::between($exam->opens_at, $exam->closes_at, $now)->value,
                 'release' => $released->has($exam->item_id) ? 'Released' : 'Manual approval',
                 'accommodations' => $exam->accommodations()->count(),
-                'draws' => (int) ($draws[$exam->id] ?? 0),
+                'questions' => (int) ($questions[$exam->id] ?? 0),
                 'shuffle' => $exam->shuffle_options,
                 'guard' => ($policy['observe_visibility'] ?? false) || ($policy['prevent_copy'] ?? false),
                 'conditions' => route('assessment.integrity', ['exam' => $exam->id], absolute: false),

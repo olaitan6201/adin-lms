@@ -76,8 +76,10 @@ class CbtDeskWritesTest extends AssessmentCase
             ->assertOk()
             ->assertJsonPath('title', 'Mid-term')
             ->assertJsonPath('maximum', '10')
-            ->assertJsonPath('draws', 1)
-            ->assertJsonPath('slots.0.kind', 'Bank draw')
+            ->assertJsonPath('questions', 1)
+            ->assertJsonMissingPath('draws')
+            ->assertJsonPath('slots.0.kind', 'mcq')
+            ->assertJsonPath('slots.0.question', 'Original prompt')
             ->assertJsonPath('slots.0.points', '10')
             ->assertJsonPath('attempts', [])
             ->assertJsonPath('policy.Observe visibility', false);

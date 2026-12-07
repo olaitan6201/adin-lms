@@ -55,8 +55,8 @@ final class CbtBankRows
     }
 
     /**
-     * The questions of one bank, each with the values a desk would save back to its update route. A bank a
-     * sitting draws on is frozen, so its rows carry no revise address and no answer fields to revise.
+     * The questions of one bank, each with the values a desk would save back to its update route. A bank
+     * whose questions a scheduled paper carries is frozen, so its rows carry no revise address and no answer fields to revise.
      *
      * @return array<string, mixed>
      */

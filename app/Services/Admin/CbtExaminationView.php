@@ -12,20 +12,20 @@ use App\Models\ExamSlot;
 use App\Services\Assessment\DeskPoints;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 
 /**
  * A sitting's blueprint, attempt papers and access settings for the desk drawer.
  *
- * The blueprint is the bank list the sitting was scheduled against, so a section is a bank and a slot is
- * a draw from it; the question a candidate actually met is read from that candidate's attempt, never here.
+ * The blueprint is the paper itself: each slot names the question the lecturer chose and the mark it carries.
+ * A section is the bank those chosen questions were taken from. Which revision a candidate actually met is
+ * read from that candidate's attempt, never here.
  */
 final class CbtExaminationView
 {
+    /** How much of a question prompt a blueprint row shows. */
+    private const EXCERPT = 90;
+
     /**
-     * A sitting's blueprint, attempt papers and access settings for the desk drawer. Every reader of this
-     * view owns the paper, so the slots carry their question text.
-     *
      * @return array<string, mixed>
      */
     public function read(Examination $exam): array
@@ -34,8 +34,7 @@ final class CbtExaminationView
         $offering = $exam->item->gradebook->offering;
         $now = CarbonImmutable::now();
         $policy = $exam->security_policy ?? [];
-        $slots = $exam->slots()->with('drawFromBank:id,topic')->orderBy('position')->get();
-        $types = $this->types($slots);
+        $slots = $this->slots($exam);
 
         return [
             'id' => $exam->id,
@@ -49,7 +48,7 @@ final class CbtExaminationView
             'shuffle' => $exam->shuffle_options,
             'shuffleQuestions' => $exam->shuffle_questions,
             'timed' => (int) $exam->duration_seconds > 0,
-            'draws' => $slots->count(),
+            'questions' => $slots->count(),
             'state' => AssessmentWindow::between($exam->opens_at, $exam->closes_at, $now)->value,
             'release' => AssessmentScore::where('item_id', $exam->item_id)->whereNotNull('released_at')->exists()
                 ? 'Released'
@@ -60,7 +59,7 @@ final class CbtExaminationView
             ],
             'candidates' => Enrolment::where('offering_id', $offering->id)->where('status', EnrolmentStatus::Registered->value)->count(),
             'accommodations' => $exam->accommodations()->count(),
-            'sections' => $this->sections($slots, $types),
+            'sections' => $this->sections($slots),
             'slots' => $slots->map(fn (ExamSlot $slot): array => $this->slot($slot))->all(),
             'attempts' => $exam->attempts()
                 ->with([
@@ -75,24 +74,40 @@ final class CbtExaminationView
     }
 
     /**
-     * The blueprint grouped the way a paper section reads: the bank a section draws from, how many items
-     * it carries, the marks it is worth and the kinds that bank holds.
+     * The paper in the order it is served, each slot carrying the question it names and that question's bank.
+     *
+     * @return Collection<int, ExamSlot>
+     */
+    private function slots(Examination $exam): Collection
+    {
+        return $exam->slots()
+            ->with([
+                'question:id,bank_id',
+                'question.bank:id,topic',
+                'question.latestVersion:id,question_id,kind,prompt',
+            ])
+            ->orderBy('position')
+            ->get();
+    }
+
+    /**
+     * The paper grouped by the shelf its questions came from: the bank, how many questions it contributes,
+     * the marks they add up to and the kinds they are.
      *
      * @param  Collection<int, ExamSlot>  $slots
-     * @param  array<string, string>  $types
      * @return list<array<string, mixed>>
      */
-    private function sections(Collection $slots, array $types): array
+    private function sections(Collection $slots): array
     {
-        return $slots->groupBy(fn (ExamSlot $slot): string => (string) $slot->draw_from_bank_id)
-            ->map(function (Collection $group, string $bank) use ($types): array {
+        return $slots->groupBy(fn (ExamSlot $slot): string => (string) $slot->question?->bank_id)
+            ->map(function (Collection $group): array {
                 $marks = $group->map(fn (ExamSlot $slot): string => (string) $slot->points)->all();
 
                 return [
-                    'section' => $group->first()?->drawFromBank?->topic ?? 'A removed bank',
+                    'section' => $group->first()?->question?->bank?->topic ?? 'A question that is no longer filed',
                     'items' => $group->count(),
                     'marks' => DeskPoints::total($marks),
-                    'types' => $types[$bank] ?? 'No questions yet',
+                    'types' => $this->kinds($group),
                 ];
             })
             ->values()
@@ -100,39 +115,37 @@ final class CbtExaminationView
     }
 
     /**
-     * What each scheduled bank can yield. The paper draws one question per slot, so a section reports the
-     * bank's repertoire rather than a question no author ever named.
-     *
      * @param  Collection<int, ExamSlot>  $slots
-     * @return array<string, string>
      */
-    private function types(Collection $slots): array
+    private function kinds(Collection $slots): string
     {
-        $banks = $slots->pluck('draw_from_bank_id')->filter()->unique()->values()->all();
-        if ($banks === []) {
-            return [];
-        }
+        $kinds = $slots->map(fn (ExamSlot $slot): ?string => $slot->question?->latestVersion?->kind?->value)
+            ->filter()
+            ->unique()
+            ->implode(', ');
 
-        $rows = DB::table('questions')
-            ->join('question_versions', 'question_versions.question_id', '=', 'questions.id')
-            ->whereIn('questions.bank_id', $banks)
-            ->orderBy('question_versions.kind')
-            ->get(['questions.bank_id as bank', 'question_versions.kind as kind']);
-
-        return $rows->groupBy('bank')
-            ->map(fn (Collection $group): string => $group->pluck('kind')->unique()->implode(', '))
-            ->all();
+        return $kinds === '' ? 'No question yet' : $kinds;
     }
 
     /** @return array<string, mixed> */
     private function slot(ExamSlot $slot): array
     {
+        $question = $slot->question?->latestVersion;
+
         return [
             'id' => $slot->id,
-            'kind' => 'Bank draw',
-            'question' => 'Draw from '.($slot->drawFromBank?->topic ?? 'a removed bank'),
+            'kind' => $question?->kind?->value ?? 'Question',
+            'question' => $this->plain($question?->prompt) ?: 'A question that is no longer filed',
             'points' => DeskPoints::show((string) $slot->points),
         ];
+    }
+
+    /** The prompt as one line of readable text, short enough for a blueprint row. */
+    private function plain(?string $prompt): string
+    {
+        $text = trim((string) preg_replace('/\s+/u', ' ', strip_tags((string) $prompt)));
+
+        return mb_strlen($text) > self::EXCERPT ? mb_substr($text, 0, self::EXCERPT).'…' : $text;
     }
 
     /** @return array<string, mixed> */

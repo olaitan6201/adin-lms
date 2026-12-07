@@ -58,7 +58,7 @@ class CbtBankFreezeTest extends AssessmentCase
         ])->assertSessionHasErrors('questions');
 
         $this->as($this->officer)->post('/admin/cbt/examinations', $this->officerSitting($blueprint->id, [$frozen->bank->id], 'Resit') + [
-            'slots' => [['points' => '10', 'draw_from_bank_id' => $frozen->bank->id]],
+            'slots' => [['points' => '10', 'bank' => $frozen->bank->id]],
         ])->assertSessionHasErrors('slots');
 
         $this->assertSame(1, Examination::count());

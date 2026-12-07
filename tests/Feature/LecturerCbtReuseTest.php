@@ -62,7 +62,7 @@ class LecturerCbtReuseTest extends AssessmentCase
             'course' => $other->curriculumCourse->course_id,
             'title' => 'Basics, reused',
         ])->assertStatus(422)->assertJsonValidationErrors([
-            'from_bank' => 'Copy a bank from the same course, so the questions belong to what you are teaching.',
+            'from_bank' => 'Copy a bank from the same course, so the questions belong to this course.',
         ]);
 
         $this->assertSame(0, QuestionBank::where('course_id', $other->curriculumCourse->course_id)->count());

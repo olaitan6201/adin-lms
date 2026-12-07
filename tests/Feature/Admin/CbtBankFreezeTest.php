@@ -42,7 +42,8 @@ class CbtBankFreezeTest extends AssessmentCase
         $this->assertSame('Original prompt', $frozen->version->fresh()->prompt);
     }
 
-    public function test_a_frozen_bank_refuses_the_scheduling_door_that_authors_its_own_rows(): void
+    /** The scheduling door cannot grow a bank on either desk: a payload that carries question rows is refused outright. */
+    public function test_the_scheduling_door_refuses_payloads_that_author_their_own_rows(): void
     {
         $frozen = $this->frozenBank();
         $blueprint = AssessmentItem::forceCreate([
@@ -53,11 +54,11 @@ class CbtBankFreezeTest extends AssessmentCase
             'maximum_score' => '10',
         ]);
 
-        $this->as($this->officer)->post('/admin/cbt/examinations', $this->officerSitting($blueprint->id, [$frozen->bank->id], 'Resit') + [
+        $this->as($this->officer)->post('/admin/cbt/examinations', $this->bankedSitting($blueprint->id, [$frozen->bank->id], 'Resit') + [
             'questions' => [['topic' => 'Basics', 'points' => '10', ...$this->revision('Authored at scheduling')]],
         ])->assertSessionHasErrors('questions');
 
-        $this->as($this->officer)->post('/admin/cbt/examinations', $this->officerSitting($blueprint->id, [$frozen->bank->id], 'Resit') + [
+        $this->as($this->officer)->post('/admin/cbt/examinations', $this->bankedSitting($blueprint->id, [$frozen->bank->id], 'Resit') + [
             'slots' => [['points' => '10', 'bank' => $frozen->bank->id]],
         ])->assertSessionHasErrors('slots');
 
@@ -96,6 +97,7 @@ class CbtBankFreezeTest extends AssessmentCase
             ->all();
 
         $this->assertSame([
+            'POST admin/cbt/banks/copy',
             'POST admin/cbt/questions',
             'POST lecturer/cbt/banks/copy',
             'POST lecturer/cbt/questions',

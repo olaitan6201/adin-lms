@@ -8,6 +8,9 @@ use Illuminate\Foundation\Http\FormRequest;
  * The window a sitting runs in and the paper it carries: the banks the questions were picked from, the
  * total marks obtainable and each chosen question with the mark the author set for it.
  *
+ * The shuffle settings carry the names the shared control posts them under, so a desk cannot quietly accept
+ * a key the drawer no longer sends.
+ *
  * Questions are authored in a bank and never on the scheduling form, and the desk no longer fills a paper
  * by itself: the lecturer names the questions, so a row carrying question text, pinning a revision,
  * weighting a random pick or supplying a slot list is refused here rather than quietly ignored. The attempt
@@ -22,7 +25,7 @@ class ExamSetupRequest extends FormRequest
             'opens_at' => 'required|date',
             'closes_at' => 'required|date|after:opens_at',
             'duration_seconds' => 'required|integer|between:1,86400',
-            'shuffle' => 'nullable|boolean',
+            'shuffle_choices' => 'nullable|boolean',
             'shuffle_questions' => 'nullable|boolean',
             'banks' => 'required|array|min:1|max:200',
             'banks.*' => 'required|uuid|distinct',

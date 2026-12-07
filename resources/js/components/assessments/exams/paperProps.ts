@@ -18,7 +18,7 @@ export type PaperAttempt = {
     closes_at: string;
 };
 
-/** A drawn question, beside the marks this paper carries for it. */
+/** A question this paper carries, beside the mark its author set for it. */
 export type PaperQuestion = Question & { marks: string };
 
 /** What the autosave hook last reported for one question: unsaved work and an accepted answer. */

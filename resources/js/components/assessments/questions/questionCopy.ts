@@ -50,12 +50,12 @@ export const questionPlaceholder = 'Write the question the candidate sees.';
 
 /** Shown when a revision changes the kind, because the answer fields the author filled are dropped. */
 export function kindChangeNote(from: QuestionKind, to: QuestionKind): string {
-    return `This changes the question from ${kindLabel(from)} to ${kindLabel(to)}. The answers you entered for ${kindLabel(from)} will not be saved to this revision. Papers already drawn keep the old version.`;
+    return `This changes the question from ${kindLabel(from)} to ${kindLabel(to)}. The answers you entered for ${kindLabel(from)} will not be saved to this revision. Papers already scheduled keep the older version.`;
 }
 
 /** Said before a revision is written, not after, because a sitting candidate is who is at stake. */
 export function revisionNote(revision: number): string {
-    return `Saving writes revision ${revision + 1}. Every attempt keeps the paper it was actually drawn from, so nothing a candidate has already sat changes.`;
+    return `Saving writes revision ${revision + 1}. Every attempt keeps the revision each question was met at, so nothing a candidate has already sat changes.`;
 }
 
 /** Said after the record is written: the author keeps the bank's name and the version the papers hold. */
@@ -64,7 +64,7 @@ export function savedNote(topic: string, revision?: number): string {
         return `Added to ${topic}. Revision 1.`;
     }
 
-    return `Revision ${revision + 1} saved. Papers already drawn keep the older version.`;
+    return `Revision ${revision + 1} saved. Papers already scheduled keep the older version.`;
 }
 
 export function kindLabel(kind: QuestionKind): string {

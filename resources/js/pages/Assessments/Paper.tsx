@@ -68,6 +68,7 @@ export default function Paper({ attempt, questions, title, integrity }: Props) {
                 <div className="space-y-5 xl:col-span-4">
                     <PaperAccessCard
                         attempt={attempt}
+                        questionCount={questions.length}
                         integrity={integrity}
                         active={active}
                         saving={saving}

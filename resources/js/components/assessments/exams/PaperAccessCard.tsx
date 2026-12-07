@@ -14,6 +14,8 @@ const CLOSED_COPY = 'The access window has closed. Reload the paper to see its f
 
 type Props = {
     attempt: PaperAttempt;
+    /** How many questions the paper this attempt was issued carries. */
+    questionCount: number;
     integrity: IntegrityPolicy;
     active: boolean;
     /** Whether an answer on this paper is still waiting for the server. */
@@ -27,7 +29,7 @@ type Props = {
  * page and the facts the attempt carries. Nothing here decides anything about the attempt — it reads
  * `expires_at` and reports it, and says to reload when the window has run out.
  */
-export function PaperAccessCard({ attempt, integrity, active, saving, acknowledgedAt }: Props) {
+export function PaperAccessCard({ attempt, questionCount, integrity, active, saving, acknowledgedAt }: Props) {
     const now = useSeconds(active || acknowledgedAt !== null);
     const seconds = remainingSeconds(attempt.expires_at, now);
     const closed = seconds <= 0;
@@ -72,6 +74,7 @@ export function PaperAccessCard({ attempt, integrity, active, saving, acknowledg
                 </div>
                 <PaperFacts
                     attempt={attempt}
+                    questionCount={questionCount}
                     integrity={integrity}
                 />
             </div>

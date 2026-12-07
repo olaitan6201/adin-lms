@@ -9,12 +9,20 @@ import type { PaperAttempt } from './paperProps';
  * A row is left out when there is nothing true to print in it, which is why an exam with no integrity
  * policy carries no invigilation line at all. Window times are said on the reader's own clock.
  */
-export function PaperFacts({ attempt, integrity }: { attempt: PaperAttempt; integrity: IntegrityPolicy }) {
+export function PaperFacts({
+    attempt,
+    questionCount,
+    integrity,
+}: {
+    attempt: PaperAttempt;
+    questionCount: number;
+    integrity: IntegrityPolicy;
+}) {
     const invigilation = monitoringClaims(integrity);
 
     return (
         <dl className="divide-y divide-ink-100 text-[13px]">
-            <Fact label="Paper">Drawn per candidate</Fact>
+            <Fact label="Questions on your paper">{questionCount}</Fact>
             <Fact label="Opens">
                 <LearnerTime instant={attempt.opens_at} />
             </Fact>

@@ -40,7 +40,7 @@ function attemptsCell(row: StudentExamRow): ReactNode {
     );
 }
 
-/** The one control the start endpoint would honour: draw a paper, resume a sitting one, read back a submitted one. */
+/** The one control the start endpoint would honour: open a paper, resume a sitting one, read back a submitted one. */
 function rowControl(row: StudentExamRow): ReactNode {
     if (row.start_url !== null) {
         return <ExamsStartAction title={row.title} url={row.start_url} />;

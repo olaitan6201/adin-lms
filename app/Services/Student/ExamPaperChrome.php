@@ -11,11 +11,11 @@ use Illuminate\Support\Collection;
 
 /**
  * The facts a candidate may be told about the paper in front of them: which attempt this is, how many the
- * server allows, the window this sitting was governed by and the marks the drawn paper carries.
+ * server allows, the window this sitting was governed by and the marks the questions on it carry.
  *
  * Every value is read, never decided. The cap and the window are the same accommodation override
- * StartAttempt enforced when the paper opened, and the marks come from the drawn attempt_questions rows
- * rather than the blueprint, so editing a bank afterwards cannot move a paper somebody is already sitting.
+ * StartAttempt enforced when the paper opened, and the marks come from this attempt's own attempt_questions
+ * rows rather than the blueprint, so editing a bank afterwards cannot move a paper somebody is already sitting.
  * Nothing here touches a score, an answer key, a rubric, another candidate's work or a visibility record.
  */
 final class ExamPaperChrome
@@ -42,7 +42,7 @@ final class ExamPaperChrome
     }
 
     /**
-     * The marks each drawn question carries, added beside the keys the candidate resource already sends.
+     * The marks each question on the paper carries, added beside the keys the candidate resource already sends.
      *
      * @param  Collection<int, AttemptQuestion>  $questions
      * @param  list<array<string, mixed>>  $paper

@@ -39,7 +39,7 @@ export type BankQuestion = {
     kind: QuestionKind;
     prompt: string;
     revision: number;
-    /** Whether a scheduled sitting draws on this question's bank, which closes it to revision. */
+    /** Whether a scheduled paper carries this question's bank, which closes it to revision. */
     frozen: boolean;
 };
 

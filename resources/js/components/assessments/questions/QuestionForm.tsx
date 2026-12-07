@@ -30,7 +30,7 @@ type Props = {
     bankTopic?: string;
     /** The bank's course line, shown under its topic: "BIO 302 · Biochemistry for Third Year". */
     bankCourse?: string;
-    /** The revision being opened, so the form can say what saving does to the papers already drawn. */
+    /** The revision being opened, so the form can say what saving does to the papers already scheduled. */
     revision?: number;
     /** The desk endpoint that stores a picture attached to the question or the guide. */
     figures?: string;

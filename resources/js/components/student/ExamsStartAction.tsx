@@ -3,12 +3,12 @@ import { Form } from '@inertiajs/react';
 import { FormFeedback } from '@/components/forms/FormFeedback';
 
 /**
- * The one write the hall makes: ask the server to draw this paper and open its clock.
+ * The one write the hall makes: ask the server to open this paper and start its clock.
  *
  * `StartAttempt` refuses with 422 when the window has closed and 409 when the cap is spent, and both can
  * move between loading this list and pressing the button. The control is therefore never pre-disabled on a
  * client guess — the press goes to the server and its own refusal sentence is printed in the page's
- * validation-feedback slot. `processing` only blocks a second press of the same draw.
+ * validation-feedback slot. `processing` only blocks a second press of the same start.
  */
 type RefusalResponse = {
     data: string | Record<string, unknown>;

@@ -19,7 +19,7 @@ export type StudentExamAttempts = {
     /** The cap, accommodation override included; `0` means the paper allows no attempt. */
     max: number;
     left: number;
-    /** The newest attempt's ordinal, or `null` when this learner has never drawn the paper. */
+    /** The newest attempt's ordinal, or `null` when this learner has never sat the paper. */
     ordinal: number | null;
 };
 

@@ -2,10 +2,13 @@
 
 namespace App\Http\Controllers\Student;
 
+use App\Models\Module;
 use App\Models\Offering;
 use App\Policies\LearningPolicy;
 use App\Services\Learning\LessonCatalogue;
+use App\Services\Learning\LessonCompletion;
 use App\Services\Student\StudentCoursePlayer;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -34,5 +37,26 @@ final class CoursePlayerController
             'lessons' => $lessons,
             'player' => $player->build($request, $request->user(), $offering, $enrolment, $lessons),
         ]);
+    }
+
+    /**
+     * The one write on the learner's own URL: the desk records the same progress through
+     * {@see LessonCompletion}, and this seam returns the learner to the lesson they were reading rather
+     * than to the top of the course.
+     */
+    public function complete(
+        Request $request,
+        Offering $offering,
+        Module $lesson,
+        LearningPolicy $policy,
+        LessonCompletion $completion,
+    ): RedirectResponse {
+        $enrolment = $policy->enrolment($request->user()->id, $offering);
+        abort_unless($enrolment !== null && $lesson->offering_id === $offering->id, 404);
+        $completion->complete($enrolment->id, $lesson);
+
+        return to_route('student.courses.play', array_filter(
+            ['offering' => $offering->id, 'lesson' => $lesson->id], is_string(...),
+        ));
     }
 }

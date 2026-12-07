@@ -26,6 +26,10 @@ Route::middleware(['auth', 'student'])->prefix('student')->name('student.')->gro
         ->whereUuid('offering')
         ->middleware('cache.headers:private;no_store')
         ->name('courses.play');
+    // The player's Mark complete control posts here, so the learner's write stays on the learner's URL.
+    Route::post('courses/{offering}/lessons/{lesson}/complete', [CoursePlayerController::class, 'complete'])
+        ->whereUuid(['offering', 'lesson'])
+        ->name('courses.complete');
     Route::get('assignments', AssignmentsController::class)
         ->middleware('cache.headers:private;no_store')
         ->name('assignments');

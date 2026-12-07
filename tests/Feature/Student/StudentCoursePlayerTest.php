@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Student;
 
+use App\Models\LessonProgress;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -87,5 +88,36 @@ final class StudentCoursePlayerTest extends StudentCoursePlayerCase
         $this->get($this->play())->assertNotFound();
         $this->get($this->desk())->assertNotFound();
         $this->get(route('learning.index', $this->offeringId('DEMO-CSC101-2026-2')))->assertNotFound();
+    }
+
+    public function test_marking_a_lesson_complete_posts_on_the_learner_url_and_returns_to_that_lesson(): void
+    {
+        $this->travelTo(self::NOON);
+        $this->loginAs('ada');
+        $lesson = $this->data($this->play())['lessons'][0]['id'];
+        $this->assertSame(0, (int) $this->player()['header']['progress']);
+
+        $this->post(route('student.courses.complete', ['offering' => $this->course(), 'lesson' => $lesson]))
+            ->assertRedirect($this->play($lesson));
+        $this->assertSame($lesson, LessonProgress::sole()->module_id);
+        $this->assertSame(100, (int) $this->player()['header']['progress']);
+    }
+
+    public function test_the_learner_completion_seam_refuses_staff_and_a_lesson_of_another_course(): void
+    {
+        $this->travelTo(self::NOON);
+        $this->loginAs('ada');
+        $lesson = $this->data($this->play())['lessons'][0]['id'];
+        $this->loginAs('lecturer');
+        $this->post(route('student.courses.complete', ['offering' => $this->course(), 'lesson' => $lesson]))
+            ->assertForbidden();
+        $this->loginAs('ada');
+        $foreign = (string) DB::table('modules')
+            ->where('offering_id', $this->offeringId('DEMO-CSC102-2026-1'))->value('id');
+        $this->post(route('student.courses.complete', ['offering' => $this->course(), 'lesson' => $foreign]))
+            ->assertNotFound();
+        $this->post(route('student.courses.complete',
+            ['offering' => $this->course(), 'lesson' => (string) Str::uuid7()]))->assertNotFound();
+        $this->assertSame(0, LessonProgress::count());
     }
 }

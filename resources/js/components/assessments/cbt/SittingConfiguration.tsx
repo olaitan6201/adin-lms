@@ -15,8 +15,9 @@ export function SittingConfiguration({ blueprint }: { blueprint: CbtExamDetail }
                     ['Access window closes', blueprint.closesAt],
                     ['Attempt limit', `${blueprint.maxAttempts} ${blueprint.maxAttempts === 1 ? 'attempt' : 'attempts'}`],
                     ['Auto-submit on expiry', blueprint.timed ? 'Always' : 'Prompt only'],
-                    ['Random draw', blueprint.draws > 0 ? 'Per candidate' : 'Fixed paper'],
-                    ['Shuffle options', blueprint.shuffle ? 'Yes' : 'No'],
+                    ['Questions on the paper', `${blueprint.questions}`],
+                    ['Question order', blueprint.shuffleQuestions ? 'Shuffled per candidate' : 'As built'],
+                    ['Answer order', blueprint.shuffle ? 'Shuffled' : 'As written'],
                     ['Result release', blueprint.release],
                 ]}
             />

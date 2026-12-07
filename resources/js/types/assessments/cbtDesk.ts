@@ -25,7 +25,7 @@ export interface CbtBank {
     questions: number;
     types: string;
     access: 'open' | 'restricted';
-    /** Scheduled sittings that draw on this bank. Above zero, the bank is frozen. */
+    /** Scheduled papers that carry a question of this bank. Above zero, the bank is frozen. */
     sittings: number;
     detail: string | null;
 }
@@ -41,7 +41,7 @@ export interface CbtExam {
     state: 'scheduled' | 'open' | 'closed';
     release: string;
     accommodations: number;
-    draws: number;
+    questions: number;
     shuffle: boolean;
     guard: boolean;
     conditions: string;
@@ -76,17 +76,20 @@ export interface CbtDeskData {
         offerings: string;
         /** GET ?q=&offering= — the examination items of one offering that have no sitting yet. */
         items: string;
-        /** GET ?q=&offering= — the banks of one offering's course, as the `{options}` envelope. */
+        /**
+         * GET ?q=&offering= or ?q=&course= — the banks of that course, as the `{options}` envelope.
+         * A reference the lookup does not know answers an empty list.
+         */
         banks: string;
         blueprint: string;
+        /** GET ?offering=&banks[]= — the questions of those banks that belong to the offering's course. */
+        paper: string;
         questions: string;
         examinations: string;
         /** Multipart upload endpoint for a figure attached to a question text. */
         figures: string;
-        /** POST ?from_bank, offering, title? — duplicates a bank's questions into a new bank. */
+        /** POST ?from_bank, course, title — duplicates a same-course bank's questions into a new bank. */
         copyBank: string;
-        /** POST ?from_exam, item? — the timing and order a previous sitting was scheduled with. */
-        copyConfig: string;
     };
 }
 
@@ -111,7 +114,7 @@ export interface LecturerCbtData extends CbtDeskData {
 }
 
 /** A banked question a reader may revise: the desk hands the answer fields only to that reader, and withholds
- *  them from a bank a scheduled sitting draws on. */
+ *  them from a bank whose questions a scheduled paper carries. */
 export type CbtEditableQuestion = CbtBankQuestion & { values: QuestionFormValues; update: string };
 
 export function editableQuestion(question: CbtBankQuestion): question is CbtEditableQuestion {
@@ -136,7 +139,7 @@ export interface CbtBankDetail {
     questions: CbtBankQuestion[];
 }
 
-/** One bank the item's course holds, and what a draw from it can yield. */
+/** One bank the item's course holds, and what it can contribute to a paper. */
 export interface CbtBlueprintBank {
     id: string;
     title: string;
@@ -157,16 +160,20 @@ export interface CbtCopiedBank {
 }
 
 /**
- * What the configuration copy answers with. The keys are the controller's wire names: a previous
- * sitting reports the length of its window rather than its times, so the drawer can keep the Opens
- * value the lecturer chose.
+ * One question a chosen bank holds on the chosen course, newest revision. `bank` is the topic the
+ * question came from, which is how the paper tells the lecturer where a mark was placed.
  */
-export interface CbtCopiedConfig {
-    item: string;
-    window_seconds: number;
-    duration_seconds: number;
-    shuffle_choices: boolean;
-    shuffle_questions: boolean;
+export interface CbtPaperQuestion {
+    id: string;
+    prompt: string;
+    kind: string;
+    bank: string;
+}
+
+/** What the paper lookup answers with. The list is capped, and `truncated` says that it was. */
+export interface CbtPaper {
+    questions: CbtPaperQuestion[];
+    truncated?: boolean;
 }
 
 export interface CbtExamDetail {
@@ -179,8 +186,9 @@ export interface CbtExamDetail {
     duration: string;
     maxAttempts: number;
     shuffle: boolean;
+    shuffleQuestions: boolean;
     timed: boolean;
-    draws: number;
+    questions: number;
     state: string;
     release: string;
     policy: Record<string, boolean>;
@@ -203,7 +211,7 @@ export interface CbtExamDetail {
     }[];
 }
 
-/** One blueprint section: the bank it draws from, the items and marks it carries and the kinds it holds. */
+/** One blueprint section: the bank its questions came from, the items and marks they carry and the kinds they are. */
 export interface CbtBlueprintSection {
     section: string;
     items: number;

@@ -11,7 +11,7 @@ type Props = {
     /** The banks this course holds, read from the offering-scoped lookup. */
     choices: ReferenceOption[];
     status: ChoiceStatus;
-    /** What the chosen item's blueprint says each bank can draw. */
+    /** What each bank of the course holds, read from the item's blueprint. */
     blueprint: CbtBlueprintBank[];
     error?: string;
     onChange: (chosen: ReferenceOption[]) => void;
@@ -27,7 +27,7 @@ function kindNames(types: string): string {
         .join(' · ');
 }
 
-/** The bank step of scheduling: which of the course's banks a sitting may draw from. */
+/** The palette step of scheduling: which of the course's banks the paper is chosen out of. */
 export function BankSelection({ choices, status, blueprint, error, onChange, retry }: Props) {
     if (status === 'loading') {
         return (
@@ -55,8 +55,8 @@ export function BankSelection({ choices, status, blueprint, error, onChange, ret
     return (
         <DrawerSection title="Question banks">
             <SearchableMultiSelect
-                label="Banks this sitting draws from"
-                hint="Choose every bank of this course that may contribute questions. A paper is drawn across the banks you pick."
+                label="Banks to choose questions from"
+                hint="Pick the banks whose questions you want in front of you. A bank only supplies the list; the paper below is what the sitting holds."
                 name="banks[]"
                 choices={choices}
                 error={error}
@@ -64,8 +64,8 @@ export function BankSelection({ choices, status, blueprint, error, onChange, ret
             />
             {choices.length === 0 && (
                 <Note amber>
-                    This course has no question bank yet, so nothing can be drawn. Copy a bank from an earlier
-                    one below, or write questions on the Question banks tab first.
+                    This course has no question bank yet, so there is nothing to choose from. Write questions on
+                    the Question banks tab, or copy a bank of the same course from the New bank door.
                 </Note>
             )}
             {blueprint.length === 0 ? (

@@ -26,7 +26,17 @@ export function questionFace(kind: QuestionKind): Face {
     return faces[kind];
 }
 
-/** The marks the server drew for this question, said as marks rather than as points. */
+/** The kind's display word, or the value itself when the blueprint row carries no kind to name. */
+export function kindLabel(kind: string): string {
+    return kind in faces ? faces[kind as QuestionKind].label : kind;
+}
+
+/** A blueprint section's kinds, said the way the desk says them. */
+export function kindsLabel(kinds: string): string {
+    return kinds.split(', ').map(kindLabel).join(', ');
+}
+
+/** The marks the lecturer gave this question, said as marks rather than as points. */
 export function marksLabel(marks: string): string {
     return marks === '1' ? '1 mark' : `${marks} marks`;
 }

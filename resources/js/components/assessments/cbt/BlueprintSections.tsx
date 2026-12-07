@@ -1,10 +1,11 @@
 import { Card } from '@/components/ui/layout/Card';
 import { Table } from '@/components/ui/data-display/Table';
+import { kindLabel, kindsLabel } from '@/components/assessments/exams/questionFaces';
 import type { CbtExamDetail } from '@/types/assessments/cbtDesk';
 
 /**
- * The paper as it was built: each blueprint section with the items and marks it carries, then the slots
- * behind them. A slot drawn from a bank shows its topic; a fixed slot shows the stored revision.
+ * The paper as the lecturer built it: each bank that contributed questions, the items and marks it carries
+ * and the kinds it holds, then every question on the paper with the mark it was given.
  */
 export function BlueprintSections({ blueprint }: { blueprint: CbtExamDetail }) {
     return (
@@ -23,16 +24,16 @@ export function BlueprintSections({ blueprint }: { blueprint: CbtExamDetail }) {
                         {section.marks}
                     </span>,
                     <span key="types" className="text-[13px] text-ink-500">
-                        {section.types}
+                        {kindsLabel(section.types)}
                     </span>,
                 ])}
             />
             <div className="border-t border-ink-100">
                 <Table
-                    columns={['Slot', 'Question', 'Points']}
+                    columns={['Kind', 'Question', 'Points']}
                     rowKeys={blueprint.slots.map((slot) => slot.id)}
                     rows={blueprint.slots.map((slot) => [
-                        slot.kind,
+                        kindLabel(slot.kind),
                         <span key="question" className="line-clamp-2 text-[13px] text-ink-700">
                             {slot.question}
                         </span>,

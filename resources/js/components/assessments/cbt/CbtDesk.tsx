@@ -96,8 +96,8 @@ export function CbtDesk({
             {tab === 1 && <ExamTable rows={exams} open={openExam} />}
             {tab === 2 && <CbtSecurityPanel log={log} exams={exams} />}
             <Note>
-                Each attempt keeps the paper that was actually drawn, so a result can be reproduced against the
-                candidate record at any time.
+                Each attempt keeps the questions it carried and the revision of each, so a result can be
+                reproduced against the candidate record at any time.
             </Note>
             {banking && (
                 <NewBankDrawer
@@ -118,8 +118,6 @@ export function CbtDesk({
                 <ScheduleDrawer
                     routes={routes}
                     defaults={defaults}
-                    banks={banks}
-                    exams={exams}
                     close={() => setScheduling(false)}
                 />
             )}

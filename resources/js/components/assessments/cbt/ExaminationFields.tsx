@@ -2,40 +2,63 @@ import { PortalField } from '@/components/forms/PortalForm';
 import { ExamWindowControls, type SittingSettings } from '@/components/assessments/exams/ExamWindowControls';
 import type { ExamWindowBounds } from '@/components/assessments/exams/localClock';
 import type { ReferenceOption } from '@/components/forms/referenceOptions';
-import type { CbtBlueprint } from '@/types/assessments/cbtDesk';
+import type { CbtBlueprint, CbtPaperQuestion } from '@/types/assessments/cbtDesk';
 import { BankSelection } from './BankSelection';
+import { PaperBuilder } from './PaperBuilder';
+import type { PaperRow } from './usePaperRows';
+import type { PaperStatus } from './usePaperQuestions';
 import type { ChoiceStatus } from './useCbtChoices';
 
 type Props = {
+    /** The item's own fields, plus the marks the paper can reach. */
     blueprint: CbtBlueprint;
     errors: Record<string, string>;
     /** The banks of the chosen course, from the offering-scoped lookup. */
     choices: ReferenceOption[];
-    status: ChoiceStatus;
-    retry: () => void;
+    bankStatus: ChoiceStatus;
+    retryBanks: () => void;
     onBanks: (chosen: ReferenceOption[]) => void;
+    /** The paper being built: its questions, their marks and the running total. */
+    paper: PaperProps;
+    obtainable: string;
+    onObtainable: (value: string) => void;
     bounds: ExamWindowBounds;
     onBounds: (bounds: ExamWindowBounds) => void;
     settings: SittingSettings;
-    /** A copied sitting's timing and order, so the seeded fields restart on those values. */
-    revision: number;
+};
+
+/** What the paper section reads, held by the drawer that posts it. */
+export type PaperProps = {
+    status: PaperStatus;
+    questions: CbtPaperQuestion[];
+    truncated: boolean;
+    rows: PaperRow[];
+    assigned: string;
+    over: boolean;
+    add: (question: CbtPaperQuestion) => void;
+    mark: (question: string, points: string) => void;
+    remove: (question: string) => void;
+    retry: () => void;
 };
 
 /**
- * What a lecturer sets on an examination item: its name, the banks it draws from, when it runs, how
- * long a candidate has and which orders are shuffled. The attempt is a single sitting and is not asked.
+ * What a lecturer sets on an examination item: its name, the banks the paper is chosen out of, the
+ * questions and marks on it, the total it can reach, then when it runs and which orders are shuffled.
+ * The attempt is a single sitting and is not asked.
  */
 export function ExaminationFields({
     blueprint,
     errors,
     choices,
-    status,
-    retry,
+    bankStatus,
+    retryBanks,
     onBanks,
+    paper,
+    obtainable,
+    onObtainable,
     bounds,
     onBounds,
     settings,
-    revision,
 }: Props) {
     return (
         <>
@@ -47,19 +70,44 @@ export function ExaminationFields({
                 defaultValue={blueprint.title}
                 error={errors.title}
             />
-            <p role="status" className="text-sm text-ink-500">
-                The item is worth {blueprint.maximum} marks. The drawn paper has to reach that total.
-            </p>
             <BankSelection
                 choices={choices}
-                status={status}
+                status={bankStatus}
                 blueprint={blueprint.banks ?? []}
                 error={errors.banks ?? errors['banks.0']}
                 onChange={onBanks}
-                retry={retry}
+                retry={retryBanks}
+            />
+            <PaperBuilder
+                status={paper.status}
+                questions={paper.questions}
+                truncated={paper.truncated}
+                error={errors.paper}
+                errors={errors}
+                rows={paper.rows}
+                assigned={paper.assigned}
+                obtainable={obtainable}
+                over={paper.over}
+                add={paper.add}
+                mark={paper.mark}
+                remove={paper.remove}
+                retry={paper.retry}
+            />
+            <PortalField
+                label="Total marks obtainable"
+                name="obtainable"
+                type="number"
+                min="0.01"
+                max="1000"
+                step="0.01"
+                inputMode="decimal"
+                required
+                value={obtainable}
+                aria-describedby="The marks on the questions add up to this, and it is the total the item is scored out of. A paper may assign less."
+                error={errors.obtainable}
+                onChange={(event) => onObtainable(event.target.value)}
             />
             <ExamWindowControls
-                key={revision}
                 errors={errors}
                 bounds={bounds}
                 onBounds={onBounds}

@@ -1,26 +1,27 @@
 import { Form } from '@inertiajs/react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Note } from '@/components/ui/feedback/Note';
 import { FormFeedback } from '@/components/forms/FormFeedback';
-import { SearchableSelect } from '@/components/forms/SearchableSelect';
+import { localValue, type ExamWindowBounds } from '@/components/assessments/exams/localClock';
+import type { SittingSettings } from '@/components/assessments/exams/ExamWindowControls';
 import type { ReferenceOption } from '@/components/forms/referenceOptions';
 import { Drawer } from '../Drawer';
-import { CopyBankSection } from './CopyBankSection';
-import { CopyExaminationSection } from './CopyExaminationSection';
 import { ExaminationFields } from './ExaminationFields';
-import { ItemSelect } from './ItemSelect';
+import { SittingSubject } from './SittingSubject';
+import {
+    assignsTooMuch,
+    assignedMarks,
+    isMarked,
+    usePaperRows,
+} from './usePaperRows';
+import { paperQuestionsHref, usePaperQuestions } from './usePaperQuestions';
 import { useCbtChoices } from './useCbtChoices';
 import { useCbtRecord } from './useCbtRecord';
-import { useCopiedSitting } from './useCopiedSitting';
-import type { CbtBank, CbtBlueprint, CbtDeskData, CbtExam } from '@/types/assessments/cbtDesk';
+import type { CbtBlueprint, CbtDeskData } from '@/types/assessments/cbtDesk';
 
 type Props = {
     routes: CbtDeskData['routes'];
     defaults: CbtDeskData['defaults'];
-    /** Every bank this lecturer holds, so a previous one can be copied into the chosen course. */
-    banks: CbtBank[];
-    exams: CbtExam[];
     close: () => void;
 };
 
@@ -31,41 +32,64 @@ function scoped(href: string, offering: ReferenceOption | null): string | null {
     return id === undefined ? null : `${href}?offering=${id}`;
 }
 
-/** The offering uuid the desk's lookups and copy actions name for the chosen course. */
+/** The offering uuid the desk's lookups name for the chosen course. */
 function offeringId(offering: ReferenceOption | null): string {
     return offering?.record ?? offering?.value ?? '';
 }
 
 /**
- * Scheduling a sitting, in the order the choices depend on each other: the course, the examination
- * item of that course, the banks of that course it draws from, then when it runs and how it is ordered.
+ * Scheduling a sitting, in the order the choices depend on each other: the course, its examination item,
+ * the banks the paper is chosen out of, the questions and marks on that paper, the total it can reach,
+ * then when it runs and how it is ordered. Nothing is drawn without being named here.
  */
-export function ScheduleDrawer({ routes, defaults, banks, exams, close }: Props) {
+export function ScheduleDrawer({ routes, defaults, close }: Props) {
     const [offering, setOffering] = useState<ReferenceOption | null>(null);
     const [item, setItem] = useState('');
     const [chosen, setChosen] = useState<ReferenceOption[]>([]);
-    const sitting = useCopiedSitting(defaults);
+    const [seeded, setSeeded] = useState<string | null>(null);
+    const [bounds, setBounds] = useState<ExamWindowBounds>(() => ({
+        opens: localValue(defaults.opensAt),
+        closes: localValue(defaults.closesAt),
+    }));
+    const settings: SittingSettings = {
+        durationSeconds: defaults.durationSeconds,
+        shuffleChoices: false,
+        shuffleQuestions: false,
+    };
+    const draft = usePaperRows();
     const items = useCbtChoices(scoped(routes.items, offering));
     const choices = useCbtChoices(scoped(routes.banks, offering));
     const blueprintUrl = item === '' ? null : `${routes.blueprint}?item=${item}`;
     const { data: blueprint, failed } = useCbtRecord<CbtBlueprint>(blueprintUrl);
-    const ready = blueprint !== null && chosen.length > 0;
+    const paper = usePaperQuestions(
+        paperQuestionsHref(routes.paper, offeringId(offering), chosen.map((bank) => bank.value)),
+    );
+    const rows = paper.status === 'ready'
+        ? draft.rows.filter((row) => paper.questions.some((question) => question.id === row.question))
+        : draft.rows;
+    const obtainable = seeded ?? blueprint?.maximum ?? '';
+    const over = assignsTooMuch(rows, obtainable);
+    const ready = item !== '' && chosen.length > 0 && rows.some(isMarked) && !over;
 
     function chooseOffering(option: ReferenceOption | null) {
         setOffering(option);
         setItem('');
         setChosen([]);
+        draft.clear();
+        setSeeded(null);
     }
 
     function chooseItem(value: string) {
         setItem(value);
         setChosen([]);
+        draft.clear();
+        setSeeded(null);
     }
 
     return (
         <Drawer
             title="Schedule examination"
-            subtitle="Course, item, banks and the sitting itself"
+            subtitle="Course, item, paper, marks and the sitting itself"
             close={close}
         >
             <Form
@@ -77,73 +101,51 @@ export function ScheduleDrawer({ routes, defaults, banks, exams, close }: Props)
             >
                 {({ processing, errors }) => (
                     <FormFeedback errors={errors}>
-                        <SearchableSelect
-                            href={routes.offerings}
-                            name="offering"
-                            label="Course offering"
-                            hint="Search by course code or title. The item and the banks below come from the course you choose."
-                            required
-                            error={errors.offering}
-                            onSelect={chooseOffering}
+                        <SittingSubject
+                            offerings={routes.offerings}
+                            choices={items.options}
+                            itemStatus={items.status}
+                            item={item}
+                            errors={errors}
+                            showingItems={offering !== null}
+                            blueprintFailed={failed}
+                            blueprintLoading={item !== '' && blueprint === null}
+                            chooseOffering={chooseOffering}
+                            changeItem={chooseItem}
+                            retryItems={items.reload}
                         />
-                        {offering === null ? (
-                            <Note amber>
-                                Choose the course offering first. Only its unscheduled examination items appear,
-                                and only its question banks can be drawn.
-                            </Note>
-                        ) : (
-                            <ItemSelect
-                                choices={items.options}
-                                status={items.status}
-                                value={item}
-                                error={errors.item}
-                                change={chooseItem}
-                                retry={items.reload}
-                            />
-                        )}
-                        {failed && (
-                            <p role="alert" className="text-sm text-ink-700">
-                                The blueprint of that item could not be loaded. Choose the item again to retry.
-                            </p>
-                        )}
-                        {!failed && item !== '' && blueprint === null && (
-                            <p role="status" className="text-sm text-ink-500">
-                                Loading the item's banks and marks…
-                            </p>
-                        )}
                         {blueprint !== null && (
-                            <>
-                                <ExaminationFields
-                                    key={blueprint.item}
-                                    blueprint={blueprint}
-                                    errors={errors}
-                                    choices={choices.options}
-                                    status={choices.status}
-                                    retry={choices.reload}
-                                    onBanks={setChosen}
-                                    bounds={sitting.bounds}
-                                    onBounds={sitting.onBounds}
-                                    settings={sitting.settings}
-                                    revision={sitting.revision}
-                                />
-                                <CopyBankSection
-                                    action={routes.copyBank}
-                                    offering={offeringId(offering)}
-                                    banks={banks}
-                                    onCopied={choices.reload}
-                                />
-                                <CopyExaminationSection
-                                    action={routes.copyConfig}
-                                    item={item}
-                                    exams={exams}
-                                    onCopied={sitting.copy}
-                                />
-                            </>
+                            <ExaminationFields
+                                key={blueprint.item}
+                                blueprint={blueprint}
+                                errors={errors}
+                                choices={choices.options}
+                                bankStatus={choices.status}
+                                retryBanks={choices.reload}
+                                onBanks={setChosen}
+                                paper={{
+                                    status: paper.status,
+                                    questions: paper.questions,
+                                    truncated: paper.truncated,
+                                    rows,
+                                    assigned: assignedMarks(rows),
+                                    over,
+                                    add: draft.add,
+                                    mark: draft.mark,
+                                    remove: draft.remove,
+                                    retry: paper.reload,
+                                }}
+                                obtainable={obtainable}
+                                onObtainable={setSeeded}
+                                bounds={bounds}
+                                onBounds={setBounds}
+                                settings={settings}
+                            />
                         )}
                         {!ready && (
                             <p role="status" className="text-sm text-ink-500">
-                                Choose the course, its examination item and at least one question bank to schedule
-                                the sitting.
+                                Choose the course, its examination item, at least one bank and the mark of one
+                                question to schedule the sitting.
                             </p>
                         )}
                         <div className="flex justify-end gap-2">

@@ -2,6 +2,8 @@
 
 namespace App\Services\Portal;
 
+use DomainException;
+
 /**
  * The portal feed moved into the LMS registers, in the order the registers depend on each other.
  *
@@ -18,6 +20,26 @@ namespace App\Services\Portal;
  */
 final class PortalHydration
 {
+    /**
+     * The passes in the order their targets depend on each other, each naming the portal views it publishes.
+     *
+     * An operator may stop a load after a view, never start it at one: a pass resolves its references against
+     * the records the passes ahead of it placed, so a lone offering or enrolment row would report everything it
+     * needs as news the feed has not brought yet.
+     *
+     * @var array<string, list<string>>
+     */
+    public const PASSES = [
+        'structure' => ['faculties', 'departments', 'academic_sessions', 'terms', 'cohorts'],
+        'programmes' => ['programmes', 'programme_levels', 'programme_pathways'],
+        'catalogue' => ['courses'],
+        'curriculum' => ['programme_requirements'],
+        'offerings' => ['offerings'],
+        'people' => ['students', 'student_registrations'],
+        'staff' => ['staff'],
+        'roster' => ['enrolments'],
+    ];
+
     public function __construct(
         private readonly PortalReader $reader,
         private readonly PortalStructureWriter $structure,
@@ -32,23 +54,87 @@ final class PortalHydration
 
     /**
      * @param  bool  $writes  false previews the same counters without writing a row
+     * @param  string|null  $actorId  the officer who started the load, when a person started it
      * @param  bool  $withLecturers  let the feed correct the department of staff it cannot register
+     * @param  string|null  $through  stop after the pass that publishes this view, keeping the passes it needs
+     * @param  int|null  $limit  read at most this many rows from each view, which makes the load partial
      */
-    public function run(bool $writes = true, ?string $actorId = null, bool $withLecturers = false): PortalHydrationLedger
-    {
+    public function run(
+        bool $writes = true,
+        ?string $actorId = null,
+        bool $withLecturers = false,
+        ?string $through = null,
+        ?int $limit = null,
+    ): PortalHydrationLedger {
         $this->reader->assertAvailable();
 
-        $feed = new PortalViewFeed($this->reader);
+        $feed = new PortalViewFeed($this->reader, $limit);
         $run = new PortalHydrationRun($writes, $actorId);
+        $pass = $through === null ? null : self::pass($through);
+
         $calendar = $this->structure->write($run, $feed);
+        if ($pass === 'structure') {
+            return $run->ledger();
+        }
+
         $pathways = $this->programmes->write($run, $feed);
+        if ($pass === 'programmes') {
+            return $run->ledger();
+        }
+
         $this->catalogue->write($run, $feed);
+        if ($pass === 'catalogue') {
+            return $run->ledger();
+        }
+
         $this->curriculum->write($run, $feed, $pathways);
+        if ($pass === 'curriculum') {
+            return $run->ledger();
+        }
+
         $this->offerings->write($run, $feed, $calendar['terms']);
+        if ($pass === 'offerings') {
+            return $run->ledger();
+        }
+
         $this->people->write($run, $feed, $calendar['sessions']);
+        if ($pass === 'people') {
+            return $run->ledger();
+        }
+
         $this->staff->write($run, $feed, $withLecturers);
+        if ($pass === 'staff') {
+            return $run->ledger();
+        }
+
         $this->roster->write($run, $feed);
 
         return $run->ledger();
+    }
+
+    /**
+     * The pass a published view belongs to, so a load can be stopped there. A view these registers do not
+     * hydrate is refused by name rather than passed over, because the operator asked for a record the feed
+     * deliberately leaves out of the registers.
+     */
+    public static function pass(string $view): string
+    {
+        foreach (self::PASSES as $pass => $views) {
+            if (in_array($view, $views, true)) {
+                return $pass;
+            }
+        }
+
+        throw new DomainException("The academic portal feed does not hydrate {$view}.");
+    }
+
+    /**
+     * Every view a load can be stopped after, for the message that names the choices.
+     *
+     * @return list<string>
+     */
+    public static function views(): array
+    {
+        return array_merge(...array_values(self::PASSES));
     }
 }

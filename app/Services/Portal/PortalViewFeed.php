@@ -31,7 +31,10 @@ final class PortalViewFeed
         'students' => ['active', 'provisional', 'on_leave', 'deferred', 'withdrawn', 'graduated'],
     ];
 
-    public function __construct(private readonly PortalReader $reader) {}
+    public function __construct(
+        private readonly PortalReader $reader,
+        private readonly ?int $limit = null,
+    ) {}
 
     /**
      * One published view walked in source order, a batch at a time, each batch in its own transaction. The
@@ -46,9 +49,15 @@ final class PortalViewFeed
      */
     public function walk(PortalHydrationRun $run, string $view, callable $write): void
     {
+        $seen = 0;
         foreach ($this->reader->batches($view) as $batch) {
-            DB::transaction(function () use ($batch, $run, $write): void {
+            DB::transaction(function () use ($batch, $run, $write, &$seen): void {
                 foreach ($batch as $row) {
+                    if ($this->past($seen)) {
+                        return;
+                    }
+
+                    $seen++;
                     $status = $this->retired($row);
                     if ($status === null) {
                         $write($run, $row);
@@ -59,6 +68,10 @@ final class PortalViewFeed
                     $run->refuse($this->retirement($row, $status));
                 }
             }, self::ATTEMPTS);
+
+            if ($this->past($seen)) {
+                return;
+            }
         }
     }
 
@@ -100,5 +113,14 @@ final class PortalViewFeed
     private function retirement(PortalRow $row, string $status): string
     {
         return $row->label().': the portal marks it '.$status.', which these registers cannot hold.';
+    }
+
+    /**
+     * Whether the operator asked for less of this view than the portal publishes. A capped load is a partial
+     * one, which is why the receipt names the cap rather than letting a short count read as a quiet register.
+     */
+    private function past(int $seen): bool
+    {
+        return $this->limit !== null && $seen >= $this->limit;
     }
 }

@@ -39,6 +39,23 @@ trait BuildsPortalDelivery
     }
 
     /**
+     * The whole extract published to the feed with no load run. The console seam needs this because the command
+     * under test is itself the loader: staging through a trait that also hydrates would let a broken pass hide
+     * behind the pipeline the test is trying to exercise.
+     */
+    protected function stageFeed(): void
+    {
+        if ($this->published) {
+            return;
+        }
+
+        $this->published = true;
+        PortalFeed::boot();
+        $this->rows();
+        $this->deliver();
+    }
+
+    /**
      * The delivery rows published, without a load yet. A test that has to put a record of its own between the
      * calendar landing and the offerings arriving needs the feed to hold the rows before it reads them.
      */

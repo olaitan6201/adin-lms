@@ -63,30 +63,6 @@ export interface Choice {
     title: string;
 }
 
-export type CourseSummary = {
-    id: string;
-    external_offering_id: string;
-    title: string | null;
-    code: string | null;
-    status: string;
-    section: string | null;
-    delivery_mode: string | null;
-};
-
-export interface Activity {
-    id: string;
-    type: string;
-    title: string;
-    detail: string;
-    href: string;
-    at?: string | null;
-    dateLabel?: string;
-    complete?: boolean;
-    actionable?: boolean;
-    locked?: boolean;
-    readingPreview?: string | null;
-}
-
 type Week = {
     title: string;
     body: string;

@@ -5,17 +5,13 @@ namespace Tests\Feature\Learning;
 use App\Models\AssessmentItem;
 use App\Models\Assignment;
 use App\Models\Examination;
-use App\Models\Forum;
 use App\Models\Gradebook;
 use App\Models\Module;
-use App\Models\StudyGroup;
 use Database\Seeders\DemoTeachingWeekSeeder;
 use Inertia\Testing\AssertableInertia as Page;
 
 /**
- * The two guarantees the retired outline screen carried. The course-work rows are read on the learner's
- * own player URL, where the desk's row words still apply, and the sequence write is read back off the
- * offering because no screen lists the merged outline any more.
+ * The course-work rows are read on the learner's own player URL, where the desk's row words still apply.
  */
 class CourseOutlineTest extends LearningTestCase
 {
@@ -44,28 +40,6 @@ class CourseOutlineTest extends LearningTestCase
             ->assertSessionHasNoErrors()->assertRedirect();
         $this->get($url)->assertInertia(fn (Page $p) => $p
             ->where('player.activities', fn ($rows) => $this->rowMatches($rows, null, 'Assignment', 'Submitted · 20% of result', null)));
-    }
-
-    public function test_the_sequence_write_stays_whole_unique_and_staff_only(): void
-    {
-        $class = $this->schedule('Seminar');
-        Forum::forceCreate(['offering_id' => $this->offering->id, 'title' => 'Reading questions']);
-        $group = StudyGroup::forceCreate(['offering_id' => $this->offering->id, 'name' => 'Group B']);
-        Forum::forceCreate(['offering_id' => $this->offering->id, 'group_id' => $group->id, 'title' => 'Private tutorial']);
-        Module::factory()->create(['offering_id' => $this->offering->id, 'kind' => 'draft:weekly', 'position' => 2]);
-        $order = [$class->id, ...Module::where('offering_id', $this->offering->id)->orderBy('position')->pluck('id')->all(),
-            ...Forum::where('offering_id', $this->offering->id)->pluck('id')->all()];
-        $endpoint = route('learning.sequence', $this->offering);
-
-        $this->actingAs($this->learner)->put($endpoint, ['activities' => $order])->assertForbidden();
-        $this->actingAs($this->teacher)->put($endpoint, ['activities' => [$class->id]])->assertSessionHasErrors('activities');
-        $this->put($endpoint, ['activities' => $order])->assertSessionHasNoErrors()
-            ->assertRedirect(route('learning.index', $this->offering));
-        $this->assertSame($order, (array) $this->offering->fresh()->activity_order);
-
-        $this->actingAs($this->learner)->get($this->play)->assertOk();
-        $this->withdraw();
-        $this->get($this->play)->assertNotFound();
     }
 
     /**

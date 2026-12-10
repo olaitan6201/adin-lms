@@ -4,12 +4,10 @@ namespace App\Http\Controllers\Learning;
 
 use App\Enums\Learning\LessonKind;
 use App\Http\Requests\Learning\LessonRequest;
-use App\Http\Requests\Learning\OrderActivitiesRequest;
 use App\Models\Module;
 use App\Models\Offering;
 use App\Policies\LearningPolicy;
 use App\Services\Learning\CourseAssessments;
-use App\Services\Learning\CourseOutline;
 use App\Services\Learning\LessonCatalogue;
 use App\Services\Learning\LessonCompletion;
 use App\Services\Learning\LessonWriter;
@@ -67,13 +65,6 @@ final class ContentController
         ?Module $lesson = null,
     ): RedirectResponse {
         $writer->save($request, $offering, $lesson);
-
-        return to_route('learning.index', $offering);
-    }
-
-    public function order(OrderActivitiesRequest $request, Offering $offering, CourseOutline $outline): RedirectResponse
-    {
-        $outline->reorder($offering, $request->user(), $request->validated('activities'));
 
         return to_route('learning.index', $offering);
     }

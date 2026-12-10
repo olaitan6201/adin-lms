@@ -1,0 +1,163 @@
+<?php
+
+namespace Tests\Feature\Portal;
+
+use App\Services\Portal\PortalReader;
+use App\Services\Portal\PortalRow;
+use DomainException;
+use PHPUnit\Framework\Attributes\Test;
+use RuntimeException;
+use Tests\Support\PortalFeed;
+use Tests\TestCase;
+
+final class PortalReaderTest extends TestCase
+{
+    private PortalReader $reader;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->reader = new PortalReader;
+    }
+
+    protected function tearDown(): void
+    {
+        PortalFeed::disconnect();
+
+        parent::tearDown();
+    }
+
+    #[Test]
+    public function a_feed_that_is_switched_off_is_refused_before_any_connection_is_opened(): void
+    {
+        $this->assertFalse($this->reader->available());
+        $this->assertStringContainsString('not enabled', $this->reader->reasonUnavailable());
+
+        try {
+            $this->reader->rows('faculties')->current();
+            $this->fail('A switched-off feed must refuse the read.');
+        } catch (RuntimeException $exception) {
+            // The refusal arrives as this sentence rather than a driver error, which is the proof the
+            // server connection was never attempted.
+            $this->assertSame('Cannot read the academic portal feed because the portal feed is not enabled (set PORTAL_FEED_ENABLED=true).', $exception->getMessage());
+        }
+    }
+
+    #[Test]
+    public function a_server_connection_without_an_account_is_named(): void
+    {
+        config([
+            'portal.enabled' => true,
+            'database.connections.portal_test' => ['driver' => 'mysql', 'database' => 'myyoujmp_portalro'],
+        ]);
+
+        $this->assertFalse($this->reader->available());
+        $this->assertStringContainsString('PORTAL_USERNAME', $this->reader->reasonUnavailable());
+        $this->expectException(RuntimeException::class);
+
+        $this->reader->assertAvailable();
+    }
+
+    #[Test]
+    public function it_walks_the_feed_oldest_revision_first_and_ties_on_the_natural_key(): void
+    {
+        PortalFeed::boot();
+        PortalFeed::insert('faculties', [
+            ['faculty_code' => 'F-300', 'name' => 'Late', 'status' => 'active', 'source_revision' => 9],
+            ['faculty_code' => 'F-100', 'name' => 'First', 'status' => 'active', 'source_revision' => 2],
+            ['faculty_code' => 'F-200', 'name' => 'Second', 'status' => 'archived', 'source_revision' => 2],
+        ]);
+
+        $this->assertSame(3, $this->reader->count('faculties'));
+        $this->assertSame(['F-100', 'F-200', 'F-300'], $this->codes());
+    }
+
+    #[Test]
+    public function it_pages_a_view_without_skipping_or_repeating_a_row(): void
+    {
+        PortalFeed::boot();
+        $rows = [];
+        foreach (range(1, 5) as $index) {
+            $rows[] = ['cohort_code' => 'C-'.$index, 'label' => 'Cohort '.$index, 'status' => 'active'];
+        }
+
+        PortalFeed::insert('cohorts', $rows);
+        $pages = [];
+        foreach ($this->reader->batches('cohorts', 2) as $page) {
+            $pages[] = count($page);
+        }
+
+        $this->assertSame([2, 2, 1], $pages);
+        $this->assertSame(['C-1', 'C-2'], array_map(fn (PortalRow $row): string => $row->required('cohort_code'), $this->reader->take('cohorts', 2, 0)));
+        $this->assertSame('C-5', $this->reader->take('cohorts', 2, 4)[0]->required('cohort_code'));
+    }
+
+    #[Test]
+    public function a_name_outside_the_contract_never_reaches_the_database(): void
+    {
+        PortalFeed::boot();
+        $this->expectException(DomainException::class);
+
+        $this->reader->count('sqlite_master');
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function codes(): array
+    {
+        $codes = [];
+        foreach ($this->reader->rows('faculties') as $row) {
+            $codes[] = $row->required('faculty_code');
+        }
+
+        return $codes;
+    }
+
+    #[Test]
+    public function a_value_the_portal_left_empty_stays_empty(): void
+    {
+        PortalFeed::boot();
+        PortalFeed::insert('programme_pathways', [[
+            'pathway_code' => 'BSC-DEFAULT',
+            'programme_code' => 'BSC',
+            'specialization_code' => null,
+            'name' => 'General',
+            'status' => 'active',
+            'valid_from' => null,
+            'valid_to' => null,
+        ]]);
+        $row = $this->reader->rows('programme_pathways')->current();
+
+        $this->assertNull($row->optional('specialization_code'));
+        $this->assertSame('BSC-DEFAULT', $row->required('pathway_code'));
+        $this->assertSame(1, $row->revision());
+        $this->assertSame('2026-12-01 09:00:00', $row->seenAt());
+        $this->assertNull($row->moment('valid_to'));
+
+        $this->expectException(DomainException::class);
+        $this->expectExceptionMessage('programme_pathways row has no specialization_code');
+        $row->required('specialization_code');
+    }
+
+    #[Test]
+    public function a_column_the_portal_never_published_cannot_be_asked_for(): void
+    {
+        PortalFeed::boot();
+        PortalFeed::insert('faculties', [['faculty_code' => 'F', 'name' => 'N', 'status' => 'active']]);
+        $row = $this->reader->rows('faculties')->current();
+
+        $this->expectException(DomainException::class);
+        $this->expectExceptionMessage('does not publish internal_id');
+        $row->optional('internal_id');
+    }
+
+    #[Test]
+    public function a_row_that_omits_a_published_column_is_rejected_at_the_door(): void
+    {
+        $this->expectException(DomainException::class);
+        $this->expectExceptionMessage('faculties returned no value for name');
+        PortalRow::from('faculties', ['faculty_code' => 'F', 'source_revision' => 1, 'last_seen_at' => 'now']);
+    }
+}

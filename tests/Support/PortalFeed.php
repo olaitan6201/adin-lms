@@ -1,0 +1,73 @@
+<?php
+
+namespace Tests\Support;
+
+use App\Services\Portal\PortalViewContract;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Stands the institutional feed up locally for a test.
+ *
+ * The published objects are views over a second schema, which sqlite cannot express, so the fixture
+ * writes them as plain tables on a second named in-memory connection. Laravel caches one PDO per
+ * connection name, so the default :memory: database that RefreshDatabase owns is never touched and no
+ * test can reach a real portal server.
+ */
+final class PortalFeed
+{
+    public const CONNECTION = 'portal_test';
+
+    public static function fixture(): string
+    {
+        return base_path('tests/Fixtures/Portal/portal-view-tables.sql');
+    }
+
+    public static function boot(): void
+    {
+        config([
+            'database.connections.'.self::CONNECTION => [
+                'driver' => 'sqlite',
+                'database' => ':memory:',
+                'prefix' => '',
+                'foreign_key_constraints' => false,
+            ],
+            'portal.enabled' => true,
+            'portal.connection' => self::CONNECTION,
+            'portal.view_schema' => 'portalro_test',
+            'portal.source_schema' => 'portail_test',
+        ]);
+
+        DB::connection(self::CONNECTION)->unprepared((string) file_get_contents(self::fixture()));
+    }
+
+    public static function disconnect(): void
+    {
+        DB::purge(self::CONNECTION);
+        config(['portal.enabled' => false]);
+    }
+
+    /**
+     * Rows for one view, with the revision tail filled when the caller only cares about the fields.
+     *
+     * @param  list<array<string, mixed>>  $rows
+     * @return list<array<string, mixed>>
+     */
+    public static function insert(string $view, array $rows): array
+    {
+        $columns = PortalViewContract::columns($view);
+        $written = [];
+        foreach ($rows as $index => $row) {
+            $row += ['source_revision' => $index + 1, 'last_seen_at' => '2026-12-01 09:00:00'];
+            $unknown = array_diff(array_keys($row), $columns);
+            if ($unknown !== []) {
+                throw new \InvalidArgumentException("Portal view {$view} publishes no ".implode(', ', $unknown).'.');
+            }
+
+            $written[] = $row;
+        }
+
+        DB::connection(self::CONNECTION)->table($view)->insert($written);
+
+        return $written;
+    }
+}

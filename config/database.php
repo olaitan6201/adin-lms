@@ -116,6 +116,25 @@ return [
             // 'trust_server_certificate' => env('DB_TRUST_SERVER_CERTIFICATE', 'false'),
         ],
 
+        // Institutional e-portal read-only academic feed, on its own credentials so it can sit on a
+        // different engine and host than the LMS database. Deliberately unvalidated here: this array
+        // is built on every request under config:cache, so a clone with no portal configured must not
+        // fatal. PortalReader asserts availability at use time instead.
+        'portal' => [
+            'driver' => env('PORTAL_DB_DRIVER', 'mysql'),
+            'host' => env('PORTAL_DB_HOST', '127.0.0.1'),
+            'port' => env('PORTAL_DB_PORT', '3306'),
+            'database' => env('PORTAL_DATABASE', 'myyoujmp_portalro'),
+            'username' => env('PORTAL_USERNAME'),
+            'password' => env('PORTAL_PASSWORD'),
+            'unix_socket' => env('PORTAL_DB_SOCKET', ''),
+            'charset' => env('PORTAL_DB_CHARSET', 'utf8mb4'),
+            'collation' => env('PORTAL_DB_COLLATION', 'utf8mb4_unicode_ci'),
+            'prefix' => '',
+            'prefix_indexes' => true,
+            'strict' => true,
+        ],
+
     ],
 
     /*

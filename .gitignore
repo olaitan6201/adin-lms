@@ -20,6 +20,10 @@
 /.vscode
 /.zed
 /auth.json
+/database/portal/
+/myyoujmp_portail.sql
+/myyoujmp_portalro.sql
+*.sql.zip
 /node_modules
 /public/build
 /public/fonts-manifest.dev.json

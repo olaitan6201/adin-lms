@@ -1,0 +1,125 @@
+<?php
+
+namespace App\Services\Portal;
+
+use App\Enums\PortalFeedAuditAction;
+use App\Models\AuditLog;
+
+/**
+ * What a hydration run did, and what it leaves in the audit trail.
+ *
+ * Counters are kept per target table rather than globally, because a receipt that says "40 records" hides
+ * whether those were 40 new offerings or 40 renamed faculties. The trail follows the same shape the
+ * registrar feed already uses: one entry per table per run under a shared feed key, plus an entry on the
+ * record itself only when the feed moved a value a record already held. A replay that changed nothing
+ * writes nothing at all — silence is the steady state, and an audit row per no-op would make the trail
+ * unreadable inside a week.
+ *
+ * A dry run counts exactly as a real one does and writes no row, so the preview and the load agree.
+ */
+final class PortalHydrationLedger
+{
+    /** The trail key the inbound feeds already share, so one ledger line names one reconciliation. */
+    public const string SUBJECT = 'feed:portal';
+
+    /**
+     * @var array<string, array{created: int, updated: int, skipped: int}>
+     */
+    private array $tables = [];
+
+    /**
+     * @var list<string>
+     */
+    private array $exceptions = [];
+
+    public function __construct(
+        private readonly bool $writes,
+        private readonly ?string $actorId = null,
+    ) {}
+
+    /**
+     * @param  'created'|'updated'|'skipped'  $outcome
+     */
+    public function count(string $table, string $outcome): void
+    {
+        $this->tables[$table] ??= ['created' => 0, 'updated' => 0, 'skipped' => 0];
+        $this->tables[$table][$outcome]++;
+    }
+
+    /**
+     * A row the feed read and will not write. Named rather than dropped, because a feed that quietly skips
+     * is indistinguishable from a feed that was never given the row.
+     */
+    public function refuse(string $reason): void
+    {
+        $this->exceptions[] = $reason;
+    }
+
+    /**
+     * The run-level entry for one target table, sealed once that writer has finished with it.
+     */
+    public function reconcile(string $table): void
+    {
+        $counts = $this->tables[$table] ?? [];
+        if (! $this->writes || ($counts['created'] ?? 0) + ($counts['updated'] ?? 0) === 0) {
+            return;
+        }
+
+        AuditLog::forceCreate([
+            'actor_id' => $this->actorId,
+            'subject_key' => self::SUBJECT,
+            'action' => PortalFeedAuditAction::Reconciled->value,
+            'occurred_at' => now(),
+            'details' => ['table' => $table] + $counts,
+        ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $changed
+     */
+    public function correct(string $view, string $table, string $id, array $changed): void
+    {
+        if (! $this->writes) {
+            return;
+        }
+
+        AuditLog::forceCreate([
+            'actor_id' => $this->actorId,
+            'subject_key' => AuditLog::key($table, $id),
+            'action' => PortalFeedAuditAction::Corrected->value,
+            'occurred_at' => now(),
+            'details' => ['view' => $view, 'attributes' => $changed],
+        ]);
+    }
+
+    /**
+     * @return array<string, array{created: int, updated: int, skipped: int}>
+     */
+    public function tables(): array
+    {
+        return $this->tables;
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function exceptions(): array
+    {
+        return $this->exceptions;
+    }
+
+    /**
+     * @return array{created: int, updated: int, skipped: int, refused: int}
+     */
+    public function totals(): array
+    {
+        $totals = ['created' => 0, 'updated' => 0, 'skipped' => 0];
+        foreach ($this->tables as $counts) {
+            foreach ($totals as $outcome => $count) {
+                $totals[$outcome] += $counts[$outcome];
+            }
+        }
+
+        return $totals + ['refused' => count($this->exceptions)];
+    }
+}

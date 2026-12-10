@@ -78,6 +78,15 @@ final class PortalViewContract
         return self::columns($view)[0];
     }
 
+    /**
+     * Whether a view publishes a column at all, for callers that treat an optional field such as status as
+     * absent rather than NULL. Views that have no such column have no opinion about it.
+     */
+    public static function publishes(string $view, string $column): bool
+    {
+        return in_array($column, self::columns($view), true);
+    }
+
     public static function assertKnown(string $view): string
     {
         if (! self::has($view)) {

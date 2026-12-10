@@ -107,4 +107,13 @@ final class PortalRow
     {
         return $this->moment(PortalViewContract::TAIL[1]);
     }
+
+    /**
+     * The row as a person would name it: the view it came from and that view's own natural key. Reported
+     * exceptions carry this rather than a row ordinal, which means nothing once the batches rotate.
+     */
+    public function label(): string
+    {
+        return $this->view.' '.$this->required(PortalViewContract::naturalKey($this->view));
+    }
 }

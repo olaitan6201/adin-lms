@@ -11,7 +11,8 @@ use Illuminate\Support\Facades\DB;
  * The published objects are views over a second schema, which sqlite cannot express, so the fixture
  * writes them as plain tables on a second named in-memory connection. Laravel caches one PDO per
  * connection name, so the default :memory: database that RefreshDatabase owns is never touched and no
- * test can reach a real portal server.
+ * test can reach a real portal server. Standing the feed up twice in one test is a no-op, so a replay can
+ * hydrate the rows a previous call already published.
  */
 final class PortalFeed
 {
@@ -37,7 +38,12 @@ final class PortalFeed
             'portal.source_schema' => 'portail_test',
         ]);
 
-        DB::connection(self::CONNECTION)->unprepared((string) file_get_contents(self::fixture()));
+        $connection = DB::connection(self::CONNECTION);
+        if ($connection->getSchemaBuilder()->hasTable('faculties')) {
+            return;
+        }
+
+        $connection->unprepared((string) file_get_contents(self::fixture()));
     }
 
     public static function disconnect(): void

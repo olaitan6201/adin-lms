@@ -43,7 +43,7 @@ final class ImportRosterFile
                 }
 
                 [$student, $reference, $status, $revision] = $this->entry($row, $record, $wide, $offering);
-                $changed += (int) $this->apply($student, $reference, $status, $revision, $record);
+                $changed += (int) $this->applyEntry($student, $reference, $status, $revision, "Record {$record}");
             }
 
             return $changed;
@@ -105,7 +105,19 @@ final class ImportRosterFile
         return (bool) preg_match('/^[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,127}$/D', $value);
     }
 
-    private function apply(string $student, string $offering, EnrolmentStatus $status, int $revision, int $record): bool
+    /**
+     * Put one learner into one offering the way the platform already does it, and report whether the
+     * record moved.
+     *
+     * The replay rule lives here and nowhere else: a higher source revision wins, an equal revision may not
+     * contradict what is stored, and a lower one is stale news that is dropped. A withdrawal flips the
+     * status and keeps the row, so access is revoked without deleting academic history. Both the CSV feed
+     * and the institutional portal feed arrive at this method, which is why the row is described by
+     * {@see $context} — the file's words are "Record 12", the feed's are the pair it came from.
+     *
+     * @return bool whether this row changed what the platform holds
+     */
+    public function applyEntry(string $student, string $offering, EnrolmentStatus $status, int $revision, string $context): bool
     {
         $receivedAt = now();
         $timestamps = ['created_at' => $receivedAt, 'updated_at' => $receivedAt];
@@ -118,7 +130,7 @@ final class ImportRosterFile
         $current = $query->lockForUpdate()->first();
         if ($current && $current->source_revision >= $revision) {
             if ((int) $current->source_revision === $revision && $current->status !== $status->value) {
-                throw new DomainException("Record {$record}: conflicting status at the same revision.");
+                throw new DomainException("{$context}: conflicting status at the same revision.");
             }
 
             return false;

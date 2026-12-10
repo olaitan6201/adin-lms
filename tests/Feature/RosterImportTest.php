@@ -2,7 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Enums\EnrolmentStatus;
 use App\Models\User;
+use App\Services\Roster\ImportRosterFile;
+use DomainException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -52,5 +55,26 @@ class RosterImportTest extends TestCase
         $this->artisan('roster:link', ['student' => 'S1', 'user' => $other->id])->assertFailed();
         $this->artisan('roster:link', ['student' => 'S2', 'user' => $user->id])->assertFailed();
         $this->assertDatabaseHas('students', ['external_student_id' => 'S1', 'user_id' => $user->id]);
+    }
+
+    public function test_one_row_reconciles_the_same_way_as_a_whole_file(): void
+    {
+        $import = new ImportRosterFile;
+
+        $this->assertTrue($import->applyEntry('S9', 'C9', EnrolmentStatus::Registered, 7, 'STU-9 at C9'));
+        $this->assertFalse($import->applyEntry('S9', 'C9', EnrolmentStatus::Registered, 7, 'STU-9 at C9'), 'a replay is silence, not a second row');
+        $this->assertFalse($import->applyEntry('S9', 'C9', EnrolmentStatus::Registered, 6, 'STU-9 at C9'), 'stale news never overwrites');
+        $this->assertTrue($import->applyEntry('S9', 'C9', EnrolmentStatus::Withdrawn, 8, 'STU-9 at C9'));
+        $this->assertDatabaseCount('enrolments', 1);
+        $this->assertDatabaseHas('enrolments', ['status' => 'withdrawn', 'source_revision' => 8]);
+
+        try {
+            $import->applyEntry('S9', 'C9', EnrolmentStatus::Registered, 8, 'STU-9 at C9');
+            $this->fail('an equal revision may not contradict the stored status');
+        } catch (DomainException $conflict) {
+            $this->assertSame('STU-9 at C9: conflicting status at the same revision.', $conflict->getMessage());
+        }
+
+        $this->assertSame('S9', DB::table('students')->where('external_student_id', 'S9')->value('external_student_id'));
     }
 }

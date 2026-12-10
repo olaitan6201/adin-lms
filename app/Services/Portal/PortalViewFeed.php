@@ -16,6 +16,21 @@ final class PortalViewFeed
     /** Retry a batch on a deadlock, the same figure the roster feed uses for its write-heavy transactions. */
     private const int ATTEMPTS = 3;
 
+    /**
+     * The values each view uses for a record's own condition rather than for its retirement.
+     *
+     * A register above the programme says a faculty is `active` or it is not, so anything else is news of a
+     * record that has left the institution. The delivery chain does not work that way: an offering is
+     * `scheduled` then `running`, a learner holds a status of their own, and a registration is `withdrawn`
+     * while the record of it stays. Those are states a writer maps into a live row, and a status outside the
+     * list is treated as retirement rather than written into a column the target reads as an enum.
+     */
+    private const CONDITIONS = [
+        'enrolments' => ['registered', 'withdrawn'],
+        'offerings' => ['scheduled', 'running'],
+        'students' => ['active', 'provisional', 'on_leave', 'deferred', 'withdrawn', 'graduated'],
+    ];
+
     public function __construct(private readonly PortalReader $reader) {}
 
     /**
@@ -23,8 +38,9 @@ final class PortalViewFeed
      * portal connection is never inside it — cross-connection atomicity does not exist, which is why the run
      * reports a digest rather than promising an all-or-nothing load.
      *
-     * A row the portal has archived is reported instead of written: the registers here are live records, and
-     * a withdrawn faculty has no retired state to sit in.
+     * A row the portal has retired is reported instead of written: the registers here are live records, and
+     * a withdrawn faculty has no retired state to sit in. A view that uses status for the record's own
+     * condition hands every row it publishes to its writer instead.
      *
      * @param  callable(PortalHydrationRun, PortalRow): void  $write
      */
@@ -33,7 +49,7 @@ final class PortalViewFeed
         foreach ($this->reader->batches($view) as $batch) {
             DB::transaction(function () use ($batch, $run, $write): void {
                 foreach ($batch as $row) {
-                    $status = $this->archived($row);
+                    $status = $this->retired($row);
                     if ($status === null) {
                         $write($run, $row);
 
@@ -63,15 +79,22 @@ final class PortalViewFeed
         return $id;
     }
 
-    private function archived(PortalRow $row): ?string
+    /**
+     * The status that tells the feed this record has left the institution's registers rather than changed
+     * shape inside one.
+     */
+    private function retired(PortalRow $row): ?string
     {
         if (! PortalViewContract::publishes($row->view, 'status')) {
             return null;
         }
 
         $status = $row->optional('status');
+        if ($status === null || $status === 'active') {
+            return null;
+        }
 
-        return $status === null || $status === 'active' ? null : $status;
+        return in_array($status, self::CONDITIONS[$row->view] ?? [], true) ? null : $status;
     }
 
     private function retirement(PortalRow $row, string $status): string

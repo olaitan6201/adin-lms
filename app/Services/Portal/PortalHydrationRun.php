@@ -11,7 +11,7 @@ use Illuminate\Support\Str;
  * A portal row is placed against the natural key its target already uses rather than a surrogate this
  * application invented, so the next replay finds the row the last one wrote and the demo registers keep
  * their own codes alongside it. The feed may correct a description it owns; it never moves a record to a
- * different parent, because parentage is a decision made on the structure desk.
+ * different parent, because parentage is a decision a person makes on a desk, not news a feed brings.
  *
  * A dry run resolves every row the same way and reports the same counters, which is what makes the preview
  * worth reading before a real load. Nothing is written, so a record that does not exist yet is carried
@@ -175,7 +175,7 @@ final class PortalHydrationRun
 
     /**
      * A parent the portal would move is reported and left alone; the record still resolves, since the rest
-     * of the run hangs its children off the row the structure desk already has.
+     * of the run hangs its children off the row the desk already has.
      *
      * @param  array<string, mixed>  $key
      * @param  array<string, mixed>  $attributes
@@ -192,7 +192,7 @@ final class PortalHydrationRun
         }));
 
         if ($moved !== []) {
-            $this->refuse("{$table} ".PortalHydrationValues::key($key).': the portal would move its '.implode(', ', $moved).', which the structure desk decides.');
+            $this->refuse("{$table} ".PortalHydrationValues::key($key).': the portal would move its '.implode(', ', $moved).', which this feed does not decide.');
         }
 
         return $moved;

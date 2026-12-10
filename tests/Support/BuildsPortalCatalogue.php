@@ -18,9 +18,9 @@ use Illuminate\Support\Facades\DB;
  */
 trait BuildsPortalCatalogue
 {
-    private bool $published = false;
+    protected bool $published = false;
 
-    private function publish(bool $writes = true): PortalHydrationLedger
+    protected function publish(bool $writes = true, bool $lecturers = false): PortalHydrationLedger
     {
         PortalFeed::boot();
         if (! $this->published) {
@@ -28,10 +28,10 @@ trait BuildsPortalCatalogue
             $this->rows();
         }
 
-        return app(PortalHydration::class)->run($writes);
+        return app(PortalHydration::class)->run($writes, null, $lecturers);
     }
 
-    private function rows(): void
+    protected function rows(): void
     {
         PortalFeed::insert('faculties', [
             ['faculty_code' => 'FOC', 'name' => 'Computing', 'status' => 'active'],

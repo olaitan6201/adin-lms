@@ -1,0 +1,102 @@
+<?php
+
+namespace App\Services\Portal;
+
+use App\Enums\EnrolmentStatus;
+use App\Services\Roster\ImportRosterFile;
+use DomainException;
+use Illuminate\Support\Facades\DB;
+use stdClass;
+
+/**
+ * The registrations: which learner is in which offering, applied by the importer that already owns the rule.
+ *
+ * A CSV a registrar uploads and the portal's own enrolment view describe the same record, so both arrive at
+ * {@see ImportRosterFile::applyEntry()} rather than keeping a second copy of the replay rule here. That rule is
+ * what makes a replay of the same extract change nothing, and what makes a withdrawal a status change on a row
+ * that survives — access revoked without deleting academic history. The learner and the offering are resolved
+ * through the feed first, because the importer creates a stub for anything it cannot find, and a feed that
+ * invents an offering would report a load it never earned.
+ *
+ * The dates the view publishes are not copied: the importer dates a registration from the moment it was
+ * applied, and the interval record follows it.
+ */
+final class PortalRosterWriter
+{
+    public function __construct(private readonly ImportRosterFile $roster) {}
+
+    public function write(PortalHydrationRun $run, PortalViewFeed $feed): void
+    {
+        $feed->walk($run, 'enrolments', function (PortalHydrationRun $run, PortalRow $row) use ($feed): void {
+            $this->registration($run, $feed, $row);
+        });
+
+        $run->record('enrolments');
+    }
+
+    private function registration(PortalHydrationRun $run, PortalViewFeed $feed, PortalRow $row): void
+    {
+        $status = EnrolmentStatus::tryFrom($row->required('status'));
+        if ($status === null) {
+            $run->refuse($row->label().': the portal registers it as '.$row->required('status').', which is not a status these registers hold.');
+
+            return;
+        }
+
+        $student = $row->required('student_code');
+        $offering = $row->required('offering_code');
+        $studentId = $feed->refer($run, $row, 'students', ['external_student_id' => $student]);
+        $offeringId = $feed->refer($run, $row, 'offerings', ['external_offering_id' => $offering]);
+        if ($studentId === null || $offeringId === null) {
+            return;
+        }
+
+        $held = $this->held($studentId, $offeringId);
+        if (! $run->ledger()->writing()) {
+            $run->ledger()->count('enrolments', $this->preview($held, $row));
+
+            return;
+        }
+
+        $this->apply($run, $row, $student, $offering, $status, $held !== null);
+    }
+
+    /**
+     * A preview reports what the load would do without calling the importer, since the importer writes as it
+     * decides. It compares the stored revision the same way and cannot show one case: a row that contradicts
+     * what is stored at the very same revision, which the importer raises as it applies it.
+     *
+     * @return 'created'|'skipped'|'updated'
+     */
+    private function preview(?stdClass $held, PortalRow $row): string
+    {
+        if ($held === null) {
+            return 'created';
+        }
+
+        return (int) $held->source_revision < $row->revision() ? 'updated' : 'skipped';
+    }
+
+    private function apply(PortalHydrationRun $run, PortalRow $row, string $student, string $offering, EnrolmentStatus $status, bool $held): void
+    {
+        try {
+            $changed = $this->roster->applyEntry($student, $offering, $status, $row->revision(), $row->label().' in '.$offering);
+        } catch (DomainException $contradiction) {
+            $run->refuse($contradiction->getMessage());
+
+            return;
+        }
+
+        $outcome = $changed ? ($held ? 'updated' : 'created') : 'skipped';
+        $run->ledger()->count('enrolments', $outcome);
+    }
+
+    private function held(string $student, string $offering): ?stdClass
+    {
+        $stored = DB::table('enrolments')
+            ->where(['student_id' => $student, 'offering_id' => $offering])
+            ->first();
+
+        return $stored === null ? null : (object) $stored;
+    }
+}

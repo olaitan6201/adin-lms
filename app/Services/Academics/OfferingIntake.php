@@ -100,10 +100,11 @@ final class OfferingIntake
     }
 
     /**
-     * The reference is minted here rather than typed, because hand intake exists for offerings the
-     * registrar has not delivered yet and there is no upstream value to copy. Course, term and section
-     * give it the shape the register already reads, and a free suffix is taken when that combination
-     * carries more than one offering.
+     * The reference is minted here rather than typed, because hand intake exists for offerings the registrar
+     * has not delivered yet and the desk holds no upstream value for one. Course, term and section give it the
+     * shape the register already reads, and a free suffix is taken when that combination carries more than one
+     * offering. The portal feed publishes its own code into the same column, so a scheduled offering and a
+     * hand-made one sit side by side without either re-keying the other.
      *
      * @param  array{curriculum_course_id: string, semester_id: string, section: string, delivery_mode: string}  $preparation
      */

@@ -17,18 +17,26 @@ namespace App\Services\Portal;
  */
 final class PortalStructureWriter
 {
-    public function write(PortalHydrationRun $run, PortalViewFeed $feed): void
+    /**
+     * The calendar as the institution codes it: what the delivery pass resolves a term against and the people
+     * pass resolves a session against, so neither has to read the calendar view a second time.
+     *
+     * @return array{sessions: array<string, string>, terms: array<string, string>}
+     */
+    public function write(PortalHydrationRun $run, PortalViewFeed $feed): array
     {
         $this->faculties($run, $feed);
         $this->departments($run, $feed);
         $sessions = $this->sessions($run, $feed);
-        $this->semesters($run, $feed, $sessions);
+        $terms = $this->semesters($run, $feed, $sessions);
         $this->cohorts($run, $feed);
 
         $tables = ['faculties', 'departments', 'academic_sessions', 'semesters', 'entry_cohorts'];
         foreach ($tables as $table) {
             $run->record($table);
         }
+
+        return ['sessions' => $sessions, 'terms' => $terms];
     }
 
     private function faculties(PortalHydrationRun $run, PortalViewFeed $feed): void
@@ -74,10 +82,12 @@ final class PortalStructureWriter
 
     /**
      * @param  array<string, string>  $sessions
+     * @return array<string, string> the portal's term codes mapped to the semesters placed for them
      */
-    private function semesters(PortalHydrationRun $run, PortalViewFeed $feed, array $sessions): void
+    private function semesters(PortalHydrationRun $run, PortalViewFeed $feed, array $sessions): array
     {
-        $feed->walk($run, 'terms', function (PortalHydrationRun $run, PortalRow $row) use ($sessions): void {
+        $terms = [];
+        $feed->walk($run, 'terms', function (PortalHydrationRun $run, PortalRow $row) use ($sessions, &$terms): void {
             $code = $row->required('session_code');
             $session = $sessions[$code] ?? null;
             if ($session === null) {
@@ -88,8 +98,13 @@ final class PortalStructureWriter
 
             $key = ['session_id' => $session, 'position' => (int) $row->required('position')];
             $attributes = ['starts_on' => $row->required('starts_on'), 'ends_on' => $row->required('ends_on')];
-            $run->place($row->view, 'semesters', $key, $attributes);
+            $id = $run->place($row->view, 'semesters', $key, $attributes);
+            if ($id !== null) {
+                $terms[$row->required('term_code')] = $id;
+            }
         });
+
+        return $terms;
     }
 
     private function cohorts(PortalHydrationRun $run, PortalViewFeed $feed): void

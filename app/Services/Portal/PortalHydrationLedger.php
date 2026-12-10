@@ -93,6 +93,16 @@ final class PortalHydrationLedger
     }
 
     /**
+     * Whether the run this ledger belongs to writes. A writer that hands a row to another service rather than
+     * placing it here has to hold that service back during a preview, which is the one case this class's own
+     * write guard cannot reach.
+     */
+    public function writing(): bool
+    {
+        return $this->writes;
+    }
+
+    /**
      * @return array<string, array{created: int, updated: int, skipped: int}>
      */
     public function tables(): array

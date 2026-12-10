@@ -18,9 +18,9 @@ class AcademicAuthorityTest extends TestCase
     public static function roles(): array
     {
         return [
-            ['institutional_admin', ['Dashboard', 'Academic structure', 'People and roles', 'Curriculum catalogue', 'Course delivery', 'Upload policy', 'Content library', 'Course overview', 'Live classroom', 'Assignments', 'CBT examinations', 'Gradebook', 'Grade boundaries', 'Attendance', 'Communication', 'Calendar', 'Reports and analytics', 'Notification settings'], true],
-            ['super_admin', ['Dashboard', 'Academic structure', 'People and roles', 'Curriculum catalogue', 'Course delivery', 'Upload policy', 'Content library', 'Course overview', 'Live classroom', 'Assignments', 'CBT examinations', 'Gradebook', 'Grade boundaries', 'Attendance', 'Communication', 'Calendar', 'Reports and analytics', 'QA and compliance', 'Administration', 'Notification settings'], true],
-            ['quality_assurance_officer', ['Curriculum catalogue', 'QA and compliance', 'Notification settings'], false],
+            ['institutional_admin', ['Dashboard', 'Academic structure', 'People and roles', 'Curriculum catalogue', 'Course delivery', 'Course catalogue', 'Upload policy', 'Content library', 'Course overview', 'Live classroom', 'Assignments', 'CBT examinations', 'Gradebook', 'Grade boundaries', 'Attendance', 'Communication', 'Calendar', 'Reports and analytics', 'Notification settings'], true],
+            ['super_admin', ['Dashboard', 'Academic structure', 'People and roles', 'Curriculum catalogue', 'Course delivery', 'Course catalogue', 'Upload policy', 'Content library', 'Course overview', 'Live classroom', 'Assignments', 'CBT examinations', 'Gradebook', 'Grade boundaries', 'Attendance', 'Communication', 'Calendar', 'Reports and analytics', 'QA and compliance', 'Administration', 'Notification settings'], true],
+            ['quality_assurance_officer', ['Curriculum catalogue', 'Course catalogue', 'QA and compliance', 'Notification settings'], false],
             ['dean', ['Organisation', 'Calendar', 'Notification settings'], false],
             ['head_of_department', ['Organisation', 'Calendar', 'Notification settings'], false],
             ['student', ['Calendar', 'Notification settings'], false],
@@ -60,6 +60,7 @@ class AcademicAuthorityTest extends TestCase
             [
                 'Curriculum' => ['/academics/curriculum', $core],
                 'Curriculum catalogue' => ['/admin/curriculum', $core],
+                'Course catalogue' => ['/admin/courses', $core],
                 'Delivery' => ['/academics/delivery', $manage],
                 'Delivery links' => ['/admin/delivery-links', $manage],
                 'People and roles' => ['/admin/people', $manage],

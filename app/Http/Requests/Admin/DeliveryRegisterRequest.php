@@ -15,8 +15,12 @@ use Illuminate\Validation\Rule;
  * choice list or a scoped lookup — the lifecycle state from the pipeline cards, the term, the section
  * and the mode from the intake choices, the lead instructor from the lecturer lookup — so nobody types
  * an institutional reference, and the server revalidates each value it is asked to filter on.
+ *
+ * Read open to the catalogue desk ({@see OfferingCatalogueRequest}), which serves the same facets
+ * under a wider gate and overrides only {@see self::authorize()}; the rules and the facet readers
+ * below stay the single definition of what a register narrowing may name.
  */
-final class DeliveryRegisterRequest extends FormRequest
+class DeliveryRegisterRequest extends FormRequest
 {
     public function authorize(): bool
     {

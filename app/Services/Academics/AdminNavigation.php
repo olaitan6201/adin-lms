@@ -38,6 +38,7 @@ final class AdminNavigation
                 $this->link('People and roles', 'accounts.index', 'users', $this->authority->institutionAllows($user, PermissionCode::AccountsManage)),
                 $this->link('Curriculum catalogue', 'admin.curriculum', 'layers', $user->can('view-academic-core')),
                 $this->link('Course delivery', 'admin.delivery', 'book', $user->can('manage-delivery-links')),
+                $this->link('Course catalogue', 'admin.courses', 'library', $user->can('view-academic-core')),
             ]],
             ['label' => 'Content', 'links' => [
                 $this->link('Upload policy', 'admin.uploads', 'upload', $user->can('view-admin-content')),

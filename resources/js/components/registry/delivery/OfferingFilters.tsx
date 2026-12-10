@@ -17,7 +17,8 @@ type Props = {
     /** The offering whose roster is open, kept so filtering cannot close it. */
     offering: string | null;
     action: string;
-    lecturers: string;
+    /** The scoped lecturer lookup, null for a desk that does not serve it, which leaves the facet out. */
+    lecturers: string | null;
     clearHref: string;
 };
 
@@ -25,7 +26,8 @@ type Props = {
  * The offering register's filter row. The register is paged, so every facet is applied on the server
  * and applying one restarts at page one. The terms, sections and modes come from the institutional
  * choice lists served with the desk and the lead instructor from the scoped lecturer lookup, so an
- * operator never types a reference.
+ * operator never types a reference. A desk that does not serve that lookup passes null, and the lead
+ * facet is left out rather than rendered against an endpoint that would refuse it.
  */
 export function OfferingFilters({ filters, choices, state, offering, action, lecturers, clearHref }: Props) {
     const applied = activeFacets(filters);
@@ -75,16 +77,18 @@ export function OfferingFilters({ filters, choices, state, offering, action, lec
                                 <TermFacet choices={choices} value={filters.term} />
                                 <SectionFacet choices={choices} value={filters.section} />
                                 <ModeFacet choices={choices} value={filters.mode} />
-                                <div className="min-w-0 flex-1 basis-56">
-                                    <SearchableSelect
-                                        href={lecturers}
-                                        name="lead"
-                                        label="Lead instructor"
-                                        hint="Only lecturers on the staff register are offered."
-                                        initialValue={filters.lead ?? ''}
-                                        initialLabel={filters.leadLabel ?? ''}
-                                    />
-                                </div>
+                                {lecturers !== null && (
+                                    <div className="min-w-0 flex-1 basis-56">
+                                        <SearchableSelect
+                                            href={lecturers}
+                                            name="lead"
+                                            label="Lead instructor"
+                                            hint="Only lecturers on the staff register are offered."
+                                            initialValue={filters.lead ?? ''}
+                                            initialLabel={filters.leadLabel ?? ''}
+                                        />
+                                    </div>
+                                )}
                                 <Button size="sm" disabled={processing}>Apply filters</Button>
                                 <Link className="inline-flex min-h-9 items-center underline" href={clearHref}>
                                     Clear

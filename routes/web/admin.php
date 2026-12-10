@@ -19,6 +19,7 @@ use App\Http\Controllers\Admin\ClassroomRecordingController;
 use App\Http\Controllers\Admin\CommunicationDeskController;
 use App\Http\Controllers\Admin\ContentDeskController;
 use App\Http\Controllers\Admin\ContentUploadController;
+use App\Http\Controllers\Admin\CourseCatalogueController;
 use App\Http\Controllers\Admin\CourseDeskController;
 use App\Http\Controllers\Admin\CourseOptions;
 use App\Http\Controllers\Admin\CurriculumDeskController;
@@ -72,6 +73,7 @@ Route::middleware(['auth', 'admin'])->group(function (): void {
 
         Route::middleware('cache.headers:private;no_store')->group(function (): void {
             Route::get('curriculum', CurriculumDeskController::class)->middleware('can:view-academic-core')->name('admin.curriculum');
+            Route::get('courses', CourseCatalogueController::class)->middleware('can:view-academic-core')->name('admin.courses');
             Route::prefix('delivery')->name('admin.delivery')->controller(DeliveryDeskController::class)->middleware('can:manage-delivery-links')->group(function (): void {
                 Route::get('/', 'index')->name('');
                 Route::get('offerings', 'offerings')->middleware('throttle:60,1')->name('.offerings');

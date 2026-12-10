@@ -22,6 +22,7 @@ class AdminDeskRoutesTest extends TestCase
     {
         return [
             'delivery' => ['/admin/delivery', 'Admin/Delivery'],
+            'courses' => ['/admin/courses', 'Admin/Courses'],
             'communication' => ['/admin/communication', 'Admin/Communication'],
             'calendar' => ['/admin/calendar', 'Admin/Calendar'],
         ];
@@ -158,6 +159,7 @@ class AdminDeskRoutesTest extends TestCase
 
         $this->get('/dashboard')->assertInertia(fn (AssertableInertia $page) => $page
             ->where('academicLinks', fn ($links): bool => $links->firstWhere('label', 'Curriculum catalogue')['href'] === '/admin/curriculum'
+            && $links->firstWhere('label', 'Course catalogue')['href'] === '/admin/courses'
             && $links->firstWhere('label', 'Reports and analytics')['href'] === '/admin/reports'
             && $links->firstWhere('href', '/admin/academic-core') === null
             && $links->firstWhere('href', '/admin/administration') === null));

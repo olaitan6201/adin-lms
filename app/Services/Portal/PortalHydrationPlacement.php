@@ -41,7 +41,11 @@ final class PortalHydrationPlacement
             return $this->placed->id($slot);
         }
 
-        $existing = DB::table($table)->where($key)->first();
+        // A child of a preview placeholder cannot be in the registers, and a uuid column would refuse the
+        // lookup outright, so it is read as absent and carried forward the way its parent was.
+        $existing = PortalHydrationValues::provisional($key)
+            ? null
+            : DB::table($table)->where($key)->first();
         if ($existing === null) {
             return $this->insert($slot, $table, $key, $attributes);
         }
@@ -59,7 +63,7 @@ final class PortalHydrationPlacement
             $this->ledger->count($table, 'created');
 
             // One placeholder per record, not per table: a shared one would preview two courses as one row.
-            return $this->placed->remember($slot, "pending:{$table}:".PortalHydrationValues::key($key), $key + $attributes);
+            return $this->placed->remember($slot, PortalHydrationValues::PENDING."{$table}:".PortalHydrationValues::key($key), $key + $attributes);
         }
 
         $now = now();

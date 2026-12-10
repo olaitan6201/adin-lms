@@ -13,6 +13,9 @@ namespace App\Services\Portal;
  */
 final class PortalHydrationValues
 {
+    /** The front of a preview identifier — a record the run carried forward without ever writing it. */
+    public const string PENDING = 'pending:';
+
     /**
      * A natural key as one stable string, used both to cache a placed record and to name it in a receipt.
      *
@@ -21,6 +24,30 @@ final class PortalHydrationValues
     public static function key(array $key): string
     {
         return implode('/', array_map(static fn (mixed $value): string => (string) $value, $key));
+    }
+
+    /**
+     * Whether a key names its parent by a preview placeholder. No register holds such a value, and a uuid
+     * column rejects it as a lookup parameter rather than answering with nothing, so a record keyed on one
+     * is read as absent instead of queried.
+     *
+     * @param  array<string, mixed>  $key
+     */
+    public static function provisional(array $key): bool
+    {
+        foreach ($key as $value) {
+            if (self::pending($value)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** Whether one value names a preview placeholder instead of a record a register holds. */
+    public static function pending(mixed $value): bool
+    {
+        return is_string($value) && str_starts_with($value, self::PENDING);
     }
 
     /**

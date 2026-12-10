@@ -51,7 +51,9 @@ final class PortalHydrationRun
             return $this->placed->id($slot);
         }
 
-        $stored = DB::table($table)->where($key)->value('id');
+        $stored = PortalHydrationValues::provisional($key)
+            ? null
+            : DB::table($table)->where($key)->value('id');
 
         return $stored === null ? null : $this->placed->remember($slot, (string) $stored, []);
     }

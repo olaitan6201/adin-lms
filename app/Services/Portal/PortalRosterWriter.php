@@ -91,8 +91,17 @@ final class PortalRosterWriter
         $run->ledger()->count('enrolments', $outcome);
     }
 
+    /**
+     * The registration the registers already hold for this learner and offering, if any. A preview carries
+     * ids for records it never wrote, and no register can hold a row beneath a placeholder, so the lookup is
+     * read as nothing rather than sent to a uuid column that would reject the parameter.
+     */
     private function held(string $student, string $offering): ?stdClass
     {
+        if (PortalHydrationValues::pending($student) || PortalHydrationValues::pending($offering)) {
+            return null;
+        }
+
         $stored = DB::table('enrolments')
             ->where(['student_id' => $student, 'offering_id' => $offering])
             ->first();

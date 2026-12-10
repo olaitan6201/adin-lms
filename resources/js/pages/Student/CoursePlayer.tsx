@@ -1,10 +1,10 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Head, router } from '@inertiajs/react';
+import { PlayerCourseOutcomes } from '@/components/student/PlayerCourseOutcomes';
 import { PlayerCourseProgress, PlayerCourseRail } from '@/components/student/PlayerCourseRail';
 import { PlayerLessonCard } from '@/components/student/PlayerLessonCard';
+import { PlayerSilentCard } from '@/components/student/PlayerSilentCard';
 import { Action } from '@/components/ui/controls/Action';
-import { Card } from '@/components/ui/layout/Card';
-import { EmptyState } from '@/components/ui/feedback/EmptyState';
 import { Note } from '@/components/ui/feedback/Note';
 import { PageHeader } from '@/components/ui/layout/PageHeader';
 import type { Lesson, Material } from '@/components/learning/contracts';
@@ -79,27 +79,10 @@ function hashedLesson(lessons: Lesson[]): string | null {
     return id === undefined || !lessons.some((lesson) => lesson.id === id) ? null : id;
 }
 
-/** A column with nothing to read takes one quiet card; the grid never wraps a hollow panel. */
-function SilentCard({ icon, title, description }: {
-    icon: string;
-    title: string;
-    description: string;
-}) {
-    return (
-        <Card bodyClassName="p-0">
-            <EmptyState
-                icon={icon}
-                title={title}
-                description={description}
-            />
-        </Card>
-    );
-}
-
 export default function CoursePlayer({ base, title, overview, lessons, player }: StudentCoursePlayerProps) {
     const reader = useRef<HTMLDivElement>(null);
     const opened = useRef(false);
-    const { activities, currentId, header, meters, next, previous, questionHref, resources, updatedLabel } = player;
+    const { activities, currentId, header, meters, next, outcomes, previous, questionHref, resources, updatedLabel } = player;
     const current = lessons.find((lesson) => lesson.id === currentId) ?? null;
     const heading = current === null ? title : current.title;
     const eyebrow = current === null ? header.code : `${header.code} · Lesson ${current.position}`;
@@ -156,7 +139,7 @@ export default function CoursePlayer({ base, title, overview, lessons, player }:
             />
             <div className="space-y-5">
                 {lessons.length === 0 && (
-                    <SilentCard
+                    <PlayerSilentCard
                         icon="book"
                         title={NO_LESSONS_TITLE}
                         description={NO_LESSONS_BODY}
@@ -171,6 +154,7 @@ export default function CoursePlayer({ base, title, overview, lessons, player }:
                                 currentId={currentId}
                             />
                             <PlayerCourseProgress meters={meters} />
+                            <PlayerCourseOutcomes outcomes={outcomes} />
                         </div>
                         <div
                             ref={reader}
@@ -179,7 +163,7 @@ export default function CoursePlayer({ base, title, overview, lessons, player }:
                             tabIndex={-1}
                         >
                             {current === null ? (
-                                <SilentCard
+                                <PlayerSilentCard
                                     icon="lock"
                                     title={NOTHING_OPEN_TITLE}
                                     description={NOTHING_OPEN_BODY}

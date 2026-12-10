@@ -49,6 +49,8 @@ export type StudentCoursePlayerData = {
     questionHref: string | null;
     resources: StudentPlayerResource[];
     activities: StudentPlayerActivity[];
+    /** What the course sets out to teach, in the order the curriculum register lists it. */
+    outcomes: string[];
     currentId: string | null;
     previous: StudentPlayerNeighbour | null;
     next: StudentPlayerNeighbour | null;

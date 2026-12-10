@@ -120,4 +120,29 @@ final class StudentCoursePlayerTest extends StudentCoursePlayerCase
             ['offering' => $this->course(), 'lesson' => (string) Str::uuid7()]))->assertNotFound();
         $this->assertSame(0, LessonProgress::count());
     }
+
+    public function test_the_player_shows_the_course_own_outcomes_in_the_order_they_were_recorded(): void
+    {
+        $this->travelTo(self::NOON);
+        $this->loginAs('ada');
+        $course = (string) DB::table('offerings')->where('id', $this->course())->value('curriculum_course_id');
+        $other = (string) DB::table('offerings')
+            ->where('external_offering_id', 'DEMO-CSC102-2026-1')->value('curriculum_course_id');
+        $this->assertSame([], $this->player()['outcomes']);
+
+        $this->outcome($course, 'Explain the double entry behind a journal.', '2026-11-05 09:00:00');
+        $this->outcome($other, 'Read the statements of another course.', '2026-11-01 09:00:00');
+        $this->outcome($course, 'Post a trial balance and prove it agrees.', '2026-11-01 09:00:00');
+
+        $this->assertSame([
+            'Post a trial balance and prove it agrees.',
+            'Explain the double entry behind a journal.',
+        ], $this->player()['outcomes']);
+    }
+
+    private function outcome(string $curriculumCourse, string $statement, string $recorded): void
+    {
+        $this->record('course_outcomes', ['curriculum_course_id' => $curriculumCourse, 'statement' => $statement,
+            'created_at' => $recorded, 'updated_at' => $recorded]);
+    }
 }

@@ -3,6 +3,7 @@
 namespace App\Services\Student;
 
 use App\Enums\OfferingDeliveryMode;
+use App\Models\CourseOutcome;
 use App\Models\Enrolment;
 use App\Models\Offering;
 use App\Models\User;
@@ -49,6 +50,7 @@ final class StudentCoursePlayer
             'questionHref' => $board ? route('community.board', $offering, false) : null,
             'resources' => $this->reading->resources($current),
             'activities' => $this->reading->activities($current, $offering, $enrolment),
+            'outcomes' => $this->outcomes($offering),
             'currentId' => $current === null ? null : (string) $current['id'],
             'previous' => $this->neighbour($lessons, $current, -1),
             'next' => $this->neighbour($lessons, $current, 1),
@@ -64,6 +66,18 @@ final class StudentCoursePlayer
             ->where('l.id', $offering->lead_lecturer_id)->value('u.full_name'));
 
         return $name === '' ? null : $name;
+    }
+
+    /**
+     * What the course sets out to teach, in the order the curriculum register lists it. A course with no
+     * recorded outcome reads as an empty list, which the player leaves off the page rather than labelling.
+     *
+     * @return list<string>
+     */
+    private function outcomes(Offering $offering): array
+    {
+        return CourseOutcome::where('curriculum_course_id', $offering->curriculum_course_id)
+            ->orderBy('created_at')->orderBy('id')->pluck('statement')->all();
     }
 
     /**

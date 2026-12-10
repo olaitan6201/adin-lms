@@ -38,7 +38,13 @@ final class PortalHydrationValues
      */
     public static function same(mixed $stored, mixed $wanted): bool
     {
-        return self::text($stored) === self::text($wanted);
+        $left = self::text($stored);
+        $right = self::text($wanted);
+        if ($left === $right) {
+            return true;
+        }
+
+        return $left !== null && $right !== null && self::sameAmount($left, $right);
     }
 
     public static function text(mixed $value): ?string
@@ -46,5 +52,30 @@ final class PortalHydrationValues
         $text = $value === null ? null : trim((string) $value);
 
         return $text === '' ? null : $text;
+    }
+
+    /**
+     * A portal flag as the 0 or 1 its target column holds. The answer is an integer rather than a PHP bool
+     * because a false cast to text is an empty string, which this class reads as no value at all and would
+     * report as a change on every replay.
+     */
+    public static function flag(?bool $value): int
+    {
+        return $value === true ? 1 : 0;
+    }
+
+    /**
+     * The same amount written at another scale. A decimal column answers with the places its engine chose to
+     * keep — MySQL returns the eight it stores, SQLite collapses the value to a whole number — and both are the
+     * portal's three units. Only a value that is a number on both sides qualifies, and only one written with a
+     * decimal point, so a code like 0100 keeps comparing as text and cannot be quietly called unchanged.
+     */
+    private static function sameAmount(string $left, string $right): bool
+    {
+        if (! is_numeric($left) || ! is_numeric($right)) {
+            return false;
+        }
+
+        return (str_contains($left, '.') || str_contains($right, '.')) && (float) $left === (float) $right;
     }
 }

@@ -76,4 +76,24 @@ final class PortalFeed
 
         return $written;
     }
+
+    /**
+     * A row the institution has changed since the last fetch: the same natural key, a higher revision.
+     *
+     * A published view carries one row per record, so a correction reaches the LMS as that row rewritten
+     * rather than as a second row beside it, and the revision only ever rises.
+     *
+     * @param  array<string, mixed>  $key
+     * @param  array<string, mixed>  $changed
+     */
+    public static function republish(string $view, array $key, array $changed): void
+    {
+        $table = DB::connection(self::CONNECTION)->table($view);
+        $revision = (int) (clone $table)->where($key)->max('source_revision');
+
+        $table->where($key)->update($changed + [
+            'source_revision' => $revision + 1,
+            'last_seen_at' => '2026-12-08 09:00:00',
+        ]);
+    }
 }

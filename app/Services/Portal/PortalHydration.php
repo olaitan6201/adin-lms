@@ -10,7 +10,8 @@ namespace App\Services\Portal;
  * every dependent row as unresolvable. The writers declare the tables they own and seal each one into the
  * audit trail themselves, which keeps a target and the rule that writes it in the same file.
  *
- * The academic catalogue, the delivery chain and the people registers join this sequence as they land.
+ * The academic catalogue arrived with the curriculum that reads it, because a course the feed cannot place has
+ * nowhere to be required from. The delivery chain and the people registers join this sequence as they land.
  */
 final class PortalHydration
 {
@@ -18,6 +19,8 @@ final class PortalHydration
         private readonly PortalReader $reader,
         private readonly PortalStructureWriter $structure,
         private readonly PortalProgrammeWriter $programmes,
+        private readonly PortalCatalogueWriter $catalogue,
+        private readonly PortalCurriculumWriter $curriculum,
     ) {}
 
     /**
@@ -30,7 +33,9 @@ final class PortalHydration
         $feed = new PortalViewFeed($this->reader);
         $run = new PortalHydrationRun($writes, $actorId);
         $this->structure->write($run, $feed);
-        $this->programmes->write($run, $feed);
+        $pathways = $this->programmes->write($run, $feed);
+        $this->catalogue->write($run, $feed);
+        $this->curriculum->write($run, $feed, $pathways);
 
         return $run->ledger();
     }

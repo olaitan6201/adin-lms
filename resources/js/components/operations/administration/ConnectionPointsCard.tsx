@@ -22,7 +22,7 @@ export function ConnectionPointsCard({ connections, routes }: { connections: Con
     return (
         <RegistryPanel
             title="Connection points"
-            subtitle="Sign-in, tool launches and package exchange as provisioned for this deployment"
+            subtitle="Sign-in, tool launches, package exchange and the inbound portal reference as provisioned for this deployment"
             actions={<Badge tone={provisioned ? 'sky' : 'amber'}>{provisioned} of {connections.length} provisioned</Badge>}
         >
             <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">

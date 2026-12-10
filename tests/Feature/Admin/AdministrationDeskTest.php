@@ -43,7 +43,7 @@ final class AdministrationDeskTest extends TestCase
             ->component('Admin/Administration')
             ->where('settings.consentNotice', '1')
             ->where('settings.deliveryChannels.0', 'email')
-            ->has('integrations.connections', 4)
+            ->has('integrations.connections', 5)
             ->has('integrations.portability', 2)
             ->where('security.events.0.label', 'Failed password check')
             ->where('security.windowCount', 1)

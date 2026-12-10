@@ -3,6 +3,10 @@
 namespace App\Services\Admin;
 
 use App\Enums\CoursePackageFormat;
+use App\Enums\PortalFeedAuditAction;
+use App\Models\AuditLog;
+use App\Services\Portal\PortalHydrationLedger;
+use App\Services\Portal\PortalReader;
 
 /**
  * Institution-level connection points as they are actually provisioned today:
@@ -14,6 +18,8 @@ use App\Enums\CoursePackageFormat;
  */
 final class IntegrationRegistry
 {
+    public function __construct(private readonly PortalReader $portal) {}
+
     /** @return array<int, array<string, string>> */
     public function connections(): array
     {
@@ -50,7 +56,39 @@ final class IntegrationRegistry
                 'state' => 'available',
                 'detail' => 'SCORM-manifest and native packages move through the portability desk with a written audit entry on every run.',
             ],
+            [
+                'id' => 'portal-academic-feed',
+                'name' => 'Academic portal feed',
+                'kind' => 'Inbound institutional reference',
+                'state' => $this->portal->available() ? 'configured' : 'not_configured',
+                'detail' => $this->portalDetail(),
+            ],
         ];
+    }
+
+    /**
+     * The inbound reference, stated as this installation actually has it. A feed that cannot be opened says
+     * why rather than showing a knob nobody can turn: there is no integration store to switch it on from.
+     */
+    private function portalDetail(): string
+    {
+        if (! $this->portal->available()) {
+            return 'Read-only portal views fill the academic registers from the e-portal. Right now the feed '
+                .'cannot be opened because '.$this->portal->reasonUnavailable().'.';
+        }
+
+        $last = AuditLog::where('subject_key', PortalHydrationLedger::SUBJECT)
+            ->where('action', PortalFeedAuditAction::Reconciled->value)
+            ->latest('occurred_at')
+            ->first();
+
+        if ($last === null) {
+            return 'Read-only portal views fill the academic registers from the e-portal. The feed is readable '
+                .'here, but no load has filed a reconciliation yet.';
+        }
+
+        return 'Read-only portal views fill the academic registers from the e-portal. The trail last filed a '
+            .'reconciliation on '.$last->occurred_at->format('j M Y, H:i').'.';
     }
 
     /** @return array<int, array<string, string>> */

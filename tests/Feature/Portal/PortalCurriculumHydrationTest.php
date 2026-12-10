@@ -107,6 +107,34 @@ final class PortalCurriculumHydrationTest extends TestCase
     }
 
     #[Test]
+    public function a_plan_held_under_another_academic_programme_carries_no_placement(): void
+    {
+        $this->publish();
+        $plan = DB::table('curricula')->where('programme_id', $this->programme('BSC'))->sole();
+        DB::table('curriculum_courses')->where('curriculum_id', $plan->id)->delete();
+
+        // A plan written before the academic core carries no tuple of its own, so a course placed under it
+        // would be checked against a composite key that record cannot match.
+        DB::table('curricula')->where('id', $plan->id)->update([
+            'academic_programme_id' => null,
+            'academic_pathway_id' => null,
+            'updated_at' => now(),
+        ]);
+        $sealed = $this->trail();
+
+        $ledger = $this->publish();
+
+        $this->assertSame(0, DB::table('curriculum_courses')->where('curriculum_id', $plan->id)->count());
+        $this->assertSame(1, DB::table('curriculum_courses')->count());
+        $this->assertSame(0, $ledger->tables()['curriculum_courses']['created'] ?? 0);
+        $this->assertSame(0, $ledger->tables()['curriculum_courses']['updated'] ?? 0);
+        $this->assertStringContainsString('is not one this feed writes', $this->exceptionAbout($ledger, 'BSC-100-CSC101'));
+
+        // Nothing moved, so the trail stays closed: a refused row cannot file a reconciliation it did not write.
+        $this->assertSame($sealed, $this->trail());
+    }
+
+    #[Test]
     public function a_replay_writes_nothing_and_leaves_the_trail_as_it_was(): void
     {
         $this->publish();

@@ -17,7 +17,9 @@ use App\Enums\CurriculumStatus;
  *
  * A placement repeats the wording the catalogue pass gave the revision it points at, which is how the academic
  * core desk and the versioned copy are kept reading the same course. An approval is a named officer's act, so a
- * plan arrives as a draft and its status is a parent the feed refuses to move.
+ * plan arrives as a draft and its status is a parent the feed refuses to move. A plan the registers already
+ * hold under another academic programme carries no placements: a course checked against it would be checked
+ * against a tuple that record does not have.
  */
 final class PortalCurriculumWriter
 {
@@ -39,9 +41,13 @@ final class PortalCurriculumWriter
             }
 
             $plan = $this->plan($run, $row, $legacy, $core, $pathway);
-            if ($plan !== null) {
-                $this->placement($run, $feed, $row, $plan, $core);
+            if ($plan === null) {
+                $run->refuse($row->label().': the plan it belongs to is not one this feed writes, so the requirement is left alone.');
+
+                return;
             }
+
+            $this->placement($run, $feed, $row, $plan, $core);
         };
 
         $feed->walk($run, 'programme_requirements', $walk);
@@ -73,8 +79,13 @@ final class PortalCurriculumWriter
             'status' => CurriculumStatus::Draft->value,
         ];
         $parents = ['academic_programme_id', 'academic_pathway_id', 'status'];
+        $id = $run->place($row->view, 'curricula', $key, $attributes, $parents);
 
-        return $run->place($row->view, 'curricula', $key, $attributes, $parents);
+        // A plan the registers hold under another academic programme has no row for the composite key its
+        // courses are checked against, so nothing is written under it.
+        $held = $run->disputed('curricula', $key, 'academic_programme_id');
+
+        return $id === null || $held ? null : $id;
     }
 
     private function placement(PortalHydrationRun $run, PortalViewFeed $feed, PortalRow $row, string $plan, string $core): void

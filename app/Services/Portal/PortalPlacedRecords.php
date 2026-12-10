@@ -9,7 +9,9 @@ namespace App\Services\Portal;
  * wrote there. The first is what makes a replay land on the row the last load placed, and what lets a preview
  * hang children off a record it deliberately never inserted. The second lets a later pass repeat what an
  * earlier one derived — a curriculum placement takes its title from the course the catalogue pass read —
- * without a dry run having to query rows it did not write.
+ * without a dry run having to query rows it did not write. A record whose parents the feed reported it would
+ * move is additionally marked with those columns, which is how a writer knows a child of it would be checked
+ * against a shape the portal never published.
  */
 final class PortalPlacedRecords
 {
@@ -17,6 +19,11 @@ final class PortalPlacedRecords
      * @var array<string, array{id: string, attributes: array<string, mixed>}>
      */
     private array $records = [];
+
+    /**
+     * @var array<string, list<string>>
+     */
+    private array $disputed = [];
 
     public function holds(string $slot): bool
     {
@@ -47,5 +54,21 @@ final class PortalPlacedRecords
     public function attributes(string $slot): array
     {
         return $this->records[$slot]['attributes'] ?? [];
+    }
+
+    /**
+     * Mark the parents the feed reported it would move but left alone, so a writer can tell which of this
+     * record's places in the hierarchy are not the shape the portal published.
+     *
+     * @param  list<string>  $fields
+     */
+    public function dispute(string $slot, array $fields): void
+    {
+        $this->disputed[$slot] = array_values(array_unique([...($this->disputed[$slot] ?? []), ...$fields]));
+    }
+
+    public function holdsField(string $slot, string $field): bool
+    {
+        return in_array($field, $this->disputed[$slot] ?? [], true);
     }
 }

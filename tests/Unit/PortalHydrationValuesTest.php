@@ -7,14 +7,45 @@ use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 /**
- * How a run names a record it carried forward without writing, which is what a preview is made of.
+ * How a stored column reads against the text the feed publishes, and how a preview names an unwritten record.
  *
- * A preview hands a child record the placeholder of a parent that never reached a register. No lookup can find
- * a row beneath such a value, and a uuid column refuses it as a parameter instead of answering with nothing,
- * so every writer has to read the placeholder as absence before it queries.
+ * Each engine hands back a value its own way: a real boolean column answers with a PHP bool where SQLite
+ * answers with the 0 and 1 it stores, and a decimal answers with the places that server keeps. A plain cast
+ * turns false into an empty string, which the comparison reads as no value at all, so a stored flag would
+ * disagree with the 0 written beside it on every load — rewriting rows the portal never moved and filing a
+ * correction for each. These cases pin the comparison, because the suite runs on the tolerant engine.
  */
 final class PortalHydrationValuesTest extends TestCase
 {
+    #[Test]
+    public function a_stored_flag_agrees_with_the_value_the_feed_writes(): void
+    {
+        $this->assertTrue(PortalHydrationValues::same(false, PortalHydrationValues::flag(false)));
+        $this->assertTrue(PortalHydrationValues::same(true, PortalHydrationValues::flag(true)));
+        $this->assertSame('0', PortalHydrationValues::text(false));
+        $this->assertSame('1', PortalHydrationValues::text(true));
+    }
+
+    #[Test]
+    public function a_column_nobody_wrote_still_reads_as_a_change(): void
+    {
+        $this->assertFalse(PortalHydrationValues::same(null, PortalHydrationValues::flag(false)));
+        $this->assertFalse(PortalHydrationValues::same(null, 'x'));
+        $this->assertTrue(PortalHydrationValues::same(null, null));
+        $this->assertTrue(PortalHydrationValues::same('   ', null));
+    }
+
+    #[Test]
+    public function the_same_amount_written_at_another_scale_is_not_a_change(): void
+    {
+        $this->assertTrue(PortalHydrationValues::same('3.00000000', '3'));
+        $this->assertTrue(PortalHydrationValues::same('3.5', '3.50'));
+        $this->assertFalse(PortalHydrationValues::same('3.5', '3.6'));
+
+        // A code that happens to be numeric keeps comparing as text, so a leading zero stays a real change.
+        $this->assertFalse(PortalHydrationValues::same('0100', '100'));
+    }
+
     #[Test]
     public function a_preview_placeholder_is_recognised_as_no_record_at_all(): void
     {

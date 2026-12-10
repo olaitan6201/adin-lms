@@ -6,10 +6,10 @@ namespace App\Services\Portal;
  * How a portal value compares to the column it lands in, and how a natural key names a record.
  *
  * The feed publishes every value as the text its view selected, while the LMS returns what a column
- * actually holds — an integer for a position, an empty string for a nullable the driver chose to hand back.
- * Comparing those on their PHP types would report a change on every replay, so both sides are reduced to
- * trimmed text and an empty string counts as no value at all. That is what makes a second run of the same
- * extract read as silence rather than as work.
+ * actually holds — an integer for a position, a bool where the engine has a real boolean, an empty string for
+ * a nullable the driver chose to hand back. Comparing those on their PHP types would report a change on every
+ * replay, so both sides are reduced to trimmed text and an empty string counts as no value at all. That is
+ * what makes a second run of the same extract read as silence rather than as work.
  */
 final class PortalHydrationValues
 {
@@ -74,8 +74,18 @@ final class PortalHydrationValues
         return $left !== null && $right !== null && self::sameAmount($left, $right);
     }
 
+    /**
+     * Any stored value reduced to the text the feed publishes. A real boolean column answers with a PHP bool,
+     * and false cast to text is an empty string — which this class reads as no value at all, so a stored flag
+     * would disagree with the 0 written beside it on every load. The flag is reduced here instead, and a
+     * column nobody has written stays no value.
+     */
     public static function text(mixed $value): ?string
     {
+        if (is_bool($value)) {
+            $value = self::flag($value);
+        }
+
         $text = $value === null ? null : trim((string) $value);
 
         return $text === '' ? null : $text;

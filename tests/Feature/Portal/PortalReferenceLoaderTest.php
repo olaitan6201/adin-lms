@@ -66,6 +66,19 @@ final class PortalReferenceLoaderTest extends TestCase
     }
 
     #[Test]
+    public function both_branches_of_the_authored_view_read_in_one_collation(): void
+    {
+        $sql = PortalViewDdl::rewrite(self::BROKEN)['sql'];
+
+        // MySQL refuses to read a UNION whose branches disagree on collation (error 1271), and the collation
+        // the export was written under is not the one the reference copy's columns carry, so each text column
+        // of both branches is stated in the collation the loader creates the schema in.
+        foreach (['assignment_key', 'staff_code', 'role_code', 'scope_kind', 'scope_code'] as $column) {
+            $this->assertSame(2, substr_count($sql, 'collate '.PortalViewDdl::PIN.' AS `'.$column.'`'), $column);
+        }
+    }
+
+    #[Test]
     public function a_view_this_contract_has_never_seen_is_left_for_a_human(): void
     {
         $result = PortalViewDdl::rewrite('CREATE ALGORITHM=UNDEFINED DEFINER=`myyoujmp`@`localhost` '

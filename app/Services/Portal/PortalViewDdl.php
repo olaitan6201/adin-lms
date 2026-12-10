@@ -25,6 +25,9 @@ final class PortalViewDdl
      */
     public const BROKEN_VIEW = 'staff_role_assignments';
 
+    /** The collation every text projection of the authored view is written in. */
+    public const PIN = 'utf8mb4_unicode_ci';
+
     private const PATTERN = '/CREATE\s+(?:OR\s+REPLACE\s+)?(?:ALGORITHM\s*=\s*\w+\s+)?'
         .'(?:DEFINER\s*=\s*(?:`[^`]*`|\'[^\']*\'|"[^"]*"|[^\s])+'.
         '(?:\s*@\s*(?:`[^`]*`|\'[^\']*\'|"[^"]*"|[^\s])+)?\s+)?'
@@ -34,13 +37,19 @@ final class PortalViewDdl
     /**
      * The intended first branch: one institutional role per non-applicant portal account. The adviser
      * branch is kept as exported, which is why both halves are written out here.
+     *
+     * Every text projection names PIN. The export was written by a server whose connection collation is
+     * the utf8mb4 default of its own engine, while the reference copy's columns are utf8mb4_unicode_ci, so
+     * an unqualified UNION mixes collations between the two branches and MySQL refuses to read the view at
+     * all (error 1271). Pinning both sides to the collation this loader creates the schema in makes the
+     * view readable whatever account and client settings query it.
      */
     private const AUTHORED_BODY = <<<'SQL'
-        SELECT concat('ROLE-USR-', `u`.`id`) AS `assignment_key`,
-            concat('STF-', lpad(`u`.`id`, 5, '0')) AS `staff_code`,
-            lcase(`u`.`role`) AS `role_code`,
-            'institution' AS `scope_kind`,
-            NULL AS `scope_code`,
+        SELECT concat('ROLE-USR-', `u`.`id`) collate utf8mb4_unicode_ci AS `assignment_key`,
+            concat('STF-', lpad(`u`.`id`, 5, '0')) collate utf8mb4_unicode_ci AS `staff_code`,
+            lcase(`u`.`role`) collate utf8mb4_unicode_ci AS `role_code`,
+            'institution' collate utf8mb4_unicode_ci AS `scope_kind`,
+            cast(null as char) collate utf8mb4_unicode_ci AS `scope_code`,
             cast(coalesce(`u`.`created_at`, current_timestamp()) as date) AS `valid_from`,
             cast(NULL as date) AS `valid_to`,
             greatest(1, unix_timestamp(coalesce(`u`.`updated_at`, `u`.`created_at`, current_timestamp())) - 1700000000) AS `source_revision`,
@@ -48,11 +57,11 @@ final class PortalViewDdl
         FROM `myyoujmp_portail`.`users` AS `u`
         WHERE `u`.`role` not in ('applicant', 'student')
         union all
-        select concat('ROLE-ADV-', `pca`.`id`) AS `assignment_key`,
-            concat('STF-', lpad(`pca`.`user_id`, 5, '0')) AS `staff_code`,
-            'course_advisor' AS `role_code`,
-            'programme' AS `scope_kind`,
-            `p`.`code` AS `scope_code`,
+        select concat('ROLE-ADV-', `pca`.`id`) collate utf8mb4_unicode_ci AS `assignment_key`,
+            concat('STF-', lpad(`pca`.`user_id`, 5, '0')) collate utf8mb4_unicode_ci AS `staff_code`,
+            'course_advisor' collate utf8mb4_unicode_ci AS `role_code`,
+            'programme' collate utf8mb4_unicode_ci AS `scope_kind`,
+            `p`.`code` collate utf8mb4_unicode_ci AS `scope_code`,
             cast(coalesce(`pca`.`created_at`, current_timestamp()) as date) AS `valid_from`,
             cast(NULL as date) AS `valid_to`,
             greatest(1, unix_timestamp(coalesce(`pca`.`updated_at`, `pca`.`created_at`, current_timestamp())) - 1700000000) AS `source_revision`,

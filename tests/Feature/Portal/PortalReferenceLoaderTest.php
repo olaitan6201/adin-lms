@@ -1,0 +1,140 @@
+<?php
+
+namespace Tests\Feature\Portal;
+
+use App\Services\Portal\ImportPortalReferenceDumps;
+use App\Services\Portal\PortalReferenceMysql;
+use App\Services\Portal\PortalViewContract;
+use App\Services\Portal\PortalViewDdl;
+use Illuminate\Support\Facades\File;
+use PHPUnit\Framework\Attributes\Test;
+use RuntimeException;
+use Tests\TestCase;
+
+final class PortalReferenceLoaderTest extends TestCase
+{
+    /** Verbatim from the export, including the CASE with no WHEN that neither engine can parse. */
+    private const BROKEN = 'CREATE ALGORITHM=UNDEFINED DEFINER=`myyoujmp`@`localhost` SQL SECURITY DEFINER '
+        .'VIEW `staff_role_assignments`  AS SELECT concat(\'ROLE-USR-\',`u`.`id`) AS `assignment_key`, '
+        .'concat(\'STF-\',lpad(`u`.`id`,5,\'0\')) AS `staff_code`, CASE `role_code` ELSE `u`.`role` AS `end` END '
+        .'FROM `myyoujmp_portail`.`users` AS `u` WHERE `u`.`role` not in (\'applicant\',\'student\')union all '
+        .'select concat(\'ROLE-ADV-\',`pca`.`id`) AS `assignment_key`  ;';
+
+    private const SESSIONS = 'CREATE ALGORITHM=UNDEFINED DEFINER=`myyoujmp`@`localhost` SQL SECURITY DEFINER '
+        .'VIEW `academic_sessions`  AS SELECT replace(`s`.`name`,\'/\',\'-\') AS `session_code` '
+        .'FROM `myyoujmp_portail`.`academic_sessions` AS `s` ;';
+
+    #[Test]
+    public function it_drops_the_phantom_definer_and_reads_as_the_caller_instead(): void
+    {
+        $result = PortalViewDdl::rewrite(self::SESSIONS."\n".self::BROKEN);
+
+        $this->assertStringNotContainsString('myyoujmp`@`localhost', $result['sql']);
+        $this->assertStringNotContainsString('DEFINER=', $result['sql']);
+        $this->assertStringNotContainsString('SQL SECURITY DEFINER', $result['sql']);
+        $this->assertSame(2, substr_count($result['sql'], 'SQL SECURITY INVOKER'));
+        $this->assertSame(2, substr_count($result['sql'], 'CREATE OR REPLACE'));
+        $this->assertSame(['views' => 2, 'definer_scoped' => 2, 'invoker_scoped' => 2, 'authored' => ['staff_role_assignments'], 'unknown' => []], $result['report']);
+    }
+
+    #[Test]
+    public function a_published_definition_survives_the_rewrite_untouched(): void
+    {
+        $result = PortalViewDdl::rewrite(self::SESSIONS);
+
+        $this->assertStringContainsString(
+            "CREATE OR REPLACE ALGORITHM=UNDEFINED SQL SECURITY INVOKER VIEW `academic_sessions` AS\n"
+            .'SELECT replace(`s`.`name`,\'/\',\'-\') AS `session_code` '
+            .'FROM `myyoujmp_portail`.`academic_sessions` AS `s`;',
+            $result['sql']
+        );
+    }
+
+    #[Test]
+    public function the_invalid_view_is_replaced_with_the_shape_its_own_stand_in_declares(): void
+    {
+        $result = PortalViewDdl::rewrite(self::BROKEN);
+
+        $this->assertStringNotContainsString('CASE `role_code` ELSE', $result['sql']);
+        $this->assertStringNotContainsString('AS `end`', $result['sql']);
+        foreach (PortalViewContract::columns(PortalViewDdl::BROKEN_VIEW) as $column) {
+            $this->assertStringContainsString('AS `'.$column.'`', $result['sql'], $column);
+        }
+
+        $this->assertStringContainsString('FROM `myyoujmp_portail`.`users`', $result['sql']);
+        $this->assertStringContainsString('ROLE-ADV-', $result['sql'], 'the adviser branch is kept as exported');
+    }
+
+    #[Test]
+    public function a_view_this_contract_has_never_seen_is_left_for_a_human(): void
+    {
+        $result = PortalViewDdl::rewrite('CREATE ALGORITHM=UNDEFINED DEFINER=`myyoujmp`@`localhost` '
+            .'SQL SECURITY DEFINER VIEW `tuition_invoices` AS SELECT 1 AS `x` ;');
+
+        $this->assertStringContainsString('SQL SECURITY DEFINER', $result['sql']);
+        $this->assertSame(['views' => 1, 'definer_scoped' => 1, 'invoker_scoped' => 0, 'authored' => [], 'unknown' => ['tuition_invoices']], $result['report']);
+    }
+
+    #[Test]
+    public function a_dry_run_previews_the_rebuild_without_dialling_a_server(): void
+    {
+        $dump = $this->dump();
+
+        try {
+            $receipt = (new ImportPortalReferenceDumps)->load($dump, $dump, true);
+        } finally {
+            File::delete($dump);
+        }
+
+        $this->assertFalse($receipt['writes']);
+        $this->assertSame(['source' => 'myyoujmp_portail', 'view' => 'myyoujmp_portalro'], $receipt['schemas']);
+        $this->assertSame(['views' => 1, 'definer_scoped' => 1, 'invoker_scoped' => 1, 'authored' => [], 'unknown' => []], $receipt['rewrite']);
+        $this->assertArrayNotHasKey('verified', $receipt, 'nothing was resolved because nothing was loaded');
+    }
+
+    #[Test]
+    public function one_schema_cannot_carry_both_the_extract_and_the_published_views(): void
+    {
+        config(['portal.source_schema' => 'campus_feed', 'portal.view_schema' => 'campus_feed']);
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('cannot both be campus_feed');
+
+        (new ImportPortalReferenceDumps)->load(dryRun: true);
+    }
+
+    #[Test]
+    public function the_server_accounts_the_builder_will_not_replace(): void
+    {
+        config(['database.connections.mysql.database' => 'myyoujmp_portail']);
+
+        foreach (['mysql', 'information_schema', 'performance_schema', 'sys'] as $reserved) {
+            $this->assertRefuses($reserved, 'not a usable portal reference schema name');
+        }
+
+        $this->assertRefuses('myyoujmp_portail', 'holds records this application writes');
+        $this->assertRefuses('feed` DROP DATABASE `campus', 'not a usable portal reference schema name');
+
+        PortalReferenceMysql::assertDisposable('myyoujmp_portalro');
+        $this->addToAssertionCount(1);
+    }
+
+    private function assertRefuses(string $schema, string $reason): void
+    {
+        try {
+            PortalReferenceMysql::assertDisposable($schema);
+            $this->fail("{$schema} was accepted as a reference schema: {$reason}");
+        } catch (RuntimeException $refusal) {
+            $this->assertStringContainsString($reason, $refusal->getMessage());
+        }
+    }
+
+    /** A two-statement export fragment, enough for the preview path to resolve a dump file. */
+    private function dump(): string
+    {
+        $path = (string) tempnam(sys_get_temp_dir(), 'portal-dump-');
+        File::put($path, PortalReferenceLoaderTest::SESSIONS);
+
+        return $path;
+    }
+}

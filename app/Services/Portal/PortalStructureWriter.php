@@ -17,10 +17,7 @@ namespace App\Services\Portal;
  */
 final class PortalStructureWriter
 {
-    /**
-     * @return list<string> every target table this writer touched, in the order the feed needs them
-     */
-    public function write(PortalHydrationRun $run, PortalViewFeed $feed): array
+    public function write(PortalHydrationRun $run, PortalViewFeed $feed): void
     {
         $this->faculties($run, $feed);
         $this->departments($run, $feed);
@@ -32,8 +29,6 @@ final class PortalStructureWriter
         foreach ($tables as $table) {
             $run->record($table);
         }
-
-        return $tables;
     }
 
     private function faculties(PortalHydrationRun $run, PortalViewFeed $feed): void
@@ -93,7 +88,7 @@ final class PortalStructureWriter
 
             $key = ['session_id' => $session, 'position' => (int) $row->required('position')];
             $attributes = ['starts_on' => $row->required('starts_on'), 'ends_on' => $row->required('ends_on')];
-            $run->place($row->view, 'semesters', $key, $attributes, ['session_id']);
+            $run->place($row->view, 'semesters', $key, $attributes);
         });
     }
 

@@ -23,13 +23,15 @@ final class PortalProgrammeWriter
     private const string TRACK_NAME = 'General track';
 
     /**
-     * @return list<string> every target table this writer touched, in the order the feed needs them
+     * @return array<string, string> the portal's pathway codes mapped to the records placed for them, which is
+     *                               how the curriculum pass resolves the pathway a requirement names: an `academic_pathways` row holds
+     *                               no code of its own, so the portal's name for it lives only with the pass that placed it.
      */
     public function write(PortalHydrationRun $run, PortalViewFeed $feed): array
     {
         $owners = $this->programmes($run, $feed);
         $this->levels($run, $feed);
-        $this->pathways($run, $feed, $owners);
+        $pathways = $this->pathways($run, $feed, $owners);
 
         $tables = [
             'programmes',
@@ -43,7 +45,7 @@ final class PortalProgrammeWriter
             $run->record($table);
         }
 
-        return $tables;
+        return $pathways;
     }
 
     /**
@@ -81,16 +83,18 @@ final class PortalProgrammeWriter
 
             $key = ['academic_programme_id' => $programme, 'code' => $number];
             $attributes = ['label' => $row->required('label'), 'position' => (int) $row->required('position')];
-            $run->place($row->view, 'programme_levels', $key, $attributes, ['academic_programme_id']);
+            $run->place($row->view, 'programme_levels', $key, $attributes);
         });
     }
 
     /**
      * @param  array<string, string>  $owners
+     * @return array<string, string> the portal's pathway codes mapped to the records placed for them
      */
-    private function pathways(PortalHydrationRun $run, PortalViewFeed $feed, array $owners): void
+    private function pathways(PortalHydrationRun $run, PortalViewFeed $feed, array $owners): array
     {
-        $feed->walk($run, 'programme_pathways', function (PortalHydrationRun $run, PortalRow $row) use ($feed, $owners): void {
+        $placed = [];
+        $feed->walk($run, 'programme_pathways', function (PortalHydrationRun $run, PortalRow $row) use ($feed, $owners, &$placed): void {
             $programme = $row->required('programme_code');
             $track = $this->track($run, $feed, $row, $owners[$programme] ?? null);
             $core = $feed->refer($run, $row, 'academic_programmes', ['code' => $programme]);
@@ -99,8 +103,13 @@ final class PortalProgrammeWriter
             }
 
             $identity = ['specialization_id' => $track, 'academic_programme_id' => $core];
-            $run->place($row->view, 'academic_pathways', $identity);
+            $id = $run->place($row->view, 'academic_pathways', $identity);
+            if ($id !== null) {
+                $placed[$row->required('pathway_code')] = $id;
+            }
         });
+
+        return $placed;
     }
 
     private function track(PortalHydrationRun $run, PortalViewFeed $feed, PortalRow $row, ?string $department): ?string

@@ -16,22 +16,20 @@ use Illuminate\Support\Str;
  * A dry run resolves every row the same way and reports the same counters, which is what makes the preview
  * worth reading before a real load. Nothing is written, so a record that does not exist yet is carried
  * forward as a placeholder its own children hang off. Counting and the audit trail belong to
- * {@see PortalHydrationLedger}, which this object hands every outcome to.
+ * {@see PortalHydrationLedger}, and the records resolved so far to {@see PortalPlacedRecords}.
  */
 final class PortalHydrationRun
 {
     private PortalHydrationLedger $ledger;
 
-    /**
-     * @var array<string, string> every record this run resolved, keyed by table and natural key
-     */
-    private array $ids = [];
+    private PortalPlacedRecords $placed;
 
     public function __construct(
         private readonly bool $writes,
         ?string $actorId = null,
     ) {
         $this->ledger = new PortalHydrationLedger($writes, $actorId);
+        $this->placed = new PortalPlacedRecords;
     }
 
     /**
@@ -44,8 +42,8 @@ final class PortalHydrationRun
     public function place(string $view, string $table, array $key, array $attributes = [], array $parents = []): ?string
     {
         $slot = PortalHydrationValues::slot($table, $key);
-        if (isset($this->ids[$slot])) {
-            return $this->ids[$slot];
+        if ($this->placed->holds($slot)) {
+            return $this->placed->id($slot);
         }
 
         $existing = DB::table($table)->where($key)->first();
@@ -64,13 +62,25 @@ final class PortalHydrationRun
     public function id(string $table, array $key): ?string
     {
         $slot = PortalHydrationValues::slot($table, $key);
-        if (array_key_exists($slot, $this->ids)) {
-            return $this->ids[$slot];
+        if ($this->placed->holds($slot)) {
+            return $this->placed->id($slot);
         }
 
         $stored = DB::table($table)->where($key)->value('id');
 
-        return $stored === null ? null : $this->ids[$slot] = (string) $stored;
+        return $stored === null ? null : $this->placed->remember($slot, (string) $stored, []);
+    }
+
+    /**
+     * The values this run published for a record it has already placed, which is how the curriculum pass
+     * repeats the title the catalogue pass read without asking the portal for the course a second time.
+     *
+     * @param  array<string, mixed>  $key
+     * @return array<string, mixed>
+     */
+    public function written(string $table, array $key): array
+    {
+        return $this->placed->attributes(PortalHydrationValues::slot($table, $key));
     }
 
     public function refuse(string $reason): void
@@ -104,7 +114,8 @@ final class PortalHydrationRun
     {
         $this->ledger->count($table, 'created');
         if (! $this->writes) {
-            return $this->ids[$slot] = "pending:{$table}";
+            // One placeholder per record, not per table: a shared one would preview two courses as one row.
+            return $this->placed->remember($slot, "pending:{$table}:".PortalHydrationValues::key($key), $key + $attributes);
         }
 
         $now = now();
@@ -120,7 +131,7 @@ final class PortalHydrationRun
             return null;
         }
 
-        return $this->ids[$slot] = (string) $stored;
+        return $this->placed->remember($slot, (string) $stored, $key + $attributes);
     }
 
     /**
@@ -132,9 +143,10 @@ final class PortalHydrationRun
     private function reconcile(string $view, string $slot, string $table, array $key, array $attributes, array $parents, array $existing): string
     {
         $id = (string) $existing['id'];
+        $this->placed->remember($slot, $id, $key + $attributes);
         $moved = $this->movedParents($table, $key, $attributes, $parents, $existing);
         if ($moved !== []) {
-            return $this->ids[$slot] = $id;
+            return $id;
         }
 
         $changed = [];
@@ -147,12 +159,12 @@ final class PortalHydrationRun
         if ($changed === []) {
             $this->ledger->count($table, 'skipped');
 
-            return $this->ids[$slot] = $id;
+            return $id;
         }
 
         $this->ledger->count($table, 'updated');
         if (! $this->writes) {
-            return $this->ids[$slot] = $id;
+            return $id;
         }
 
         DB::table($table)->where('id', $id)->update($changed + ['updated_at' => now()]);
@@ -173,7 +185,9 @@ final class PortalHydrationRun
      */
     private function movedParents(string $table, array $key, array $attributes, array $parents, array $existing): array
     {
-        $moved = array_values(array_filter($parents, function (string $field) use ($existing, $attributes): bool {
+        // A key column is what this record was found by, so the feed cannot disagree with it about a parent.
+        $guards = array_values(array_diff($parents, array_keys($key)));
+        $moved = array_values(array_filter($guards, function (string $field) use ($existing, $attributes): bool {
             return ! PortalHydrationValues::same($existing[$field] ?? null, $attributes[$field] ?? null);
         }));
 

@@ -33,12 +33,12 @@ final class PortalStructureHydrationTest extends TestCase
         $this->assertSame('Faculty of Computing', DB::table('faculties')->where('code', 'FOC')->value('name'));
         $this->assertSame('Business Studies', DB::table('departments')->where('code', 'BUS')->value('name'));
         $this->assertSame('2026/2027', DB::table('academic_sessions')->where('label', '2026/2027')->value('label'));
-        $this->assertSame(2, DB::table('semesters')->count());
+        $this->assertSame(3, DB::table('semesters')->count());
         $this->assertSame('2026 Full-time', DB::table('entry_cohorts')->where('code', 'FT-2026')->value('label'));
 
         $faculty = DB::table('faculties')->where('code', 'FOC')->value('id');
         $this->assertSame($faculty, DB::table('departments')->where('code', 'CSC')->value('faculty_id'));
-        $this->assertSame(8, $ledger->totals()['created']);
+        $this->assertSame(10, $ledger->totals()['created']);
     }
 
     #[Test]
@@ -52,6 +52,7 @@ final class PortalStructureHydrationTest extends TestCase
 
         $this->assertSame(0, $second->totals()['created']);
         $this->assertSame(0, $second->totals()['updated']);
+        $this->assertSame(0, $second->totals()['refused']);
         $this->assertSame($after, AuditLog::where('subject_key', PortalHydrationLedger::SUBJECT)->count());
     }
 
@@ -122,9 +123,15 @@ final class PortalStructureHydrationTest extends TestCase
 
         $this->assertSame(0, DB::table('faculties')->count());
         $this->assertSame(0, AuditLog::where('subject_key', PortalHydrationLedger::SUBJECT)->count());
-        $this->assertSame(8, $preview->totals()['created']);
 
-        $this->assertSame(8, $this->hydrate()->totals()['created']);
+        // Two sessions each opening at position 1: a preview that collapsed them into one record would
+        // report a load it could not have produced, which is the whole point of a dry run.
+        $this->assertSame(3, $preview->tables()['semesters']['created']);
+
+        $loaded = $this->hydrate();
+
+        $this->assertSame($loaded->tables(), $preview->tables());
+        $this->assertSame($loaded->totals(), $preview->totals());
     }
 
     #[Test]
@@ -161,22 +168,16 @@ final class PortalStructureHydrationTest extends TestCase
             ['department_code' => 'CSC', 'faculty_code' => 'FOC', 'name' => 'Computer Science', 'status' => 'active'],
             ['department_code' => 'BUS', 'faculty_code' => 'FBA', 'name' => 'Business Studies', 'status' => 'active'],
         ]);
-        PortalFeed::insert('academic_sessions', [[
-            'session_code' => '2026-2027',
-            'label' => '2026/2027',
-            'starts_on' => '2026-09-01',
-            'ends_on' => '2027-07-31',
-            'status' => 'active',
-        ]]);
+        PortalFeed::insert('academic_sessions', [
+            ['session_code' => '2026-2027', 'label' => '2026/2027', 'starts_on' => '2026-09-01', 'ends_on' => '2027-07-31', 'status' => 'active'],
+            ['session_code' => '2025-2026', 'label' => '2025/2026', 'starts_on' => '2025-09-01', 'ends_on' => '2026-07-31', 'status' => 'active'],
+        ]);
         PortalFeed::insert('terms', [
             ['term_code' => '2026-2027-1', 'session_code' => '2026-2027', 'position' => 1, 'starts_on' => '2026-09-01', 'ends_on' => '2026-12-15', 'status' => 'active'],
             ['term_code' => '2026-2027-2', 'session_code' => '2026-2027', 'position' => 2, 'starts_on' => '2027-01-10', 'ends_on' => '2027-05-30', 'status' => 'active'],
+            ['term_code' => '2025-2026-1', 'session_code' => '2025-2026', 'position' => 1, 'starts_on' => '2025-09-01', 'ends_on' => '2025-12-15', 'status' => 'active'],
         ]);
-        PortalFeed::insert('cohorts', [[
-            'cohort_code' => 'FT-2026',
-            'label' => '2026 Full-time',
-            'status' => 'active',
-        ]]);
+        PortalFeed::insert('cohorts', [['cohort_code' => 'FT-2026', 'label' => '2026 Full-time', 'status' => 'active']]);
     }
 
     private function hydrate(bool $writes = true): PortalHydrationLedger

@@ -14,7 +14,11 @@ import type { PeoplePager, StudentDrawerRecord, StudentRecord, StudentStats } fr
 
 const statusTones: Record<string, string> = {
     active: 'emerald',
+    provisional: 'amber',
+    on_leave: 'slate',
+    deferred: 'slate',
     suspended: 'rose',
+    withdrawn: 'rose',
     graduated: 'sky',
 };
 

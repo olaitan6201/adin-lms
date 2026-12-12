@@ -21,7 +21,12 @@ const scopeLabels: Record<string, string> = {
 
 const statusLabels: Record<string, string> = {
     active: 'Active',
+    provisional: 'Provisional',
+    on_leave: 'On leave',
+    deferred: 'Deferred',
     suspended: 'Suspended',
+    withdrawn: 'Withdrawn',
+    graduated: 'Graduated',
     disabled: 'Disabled',
 };
 

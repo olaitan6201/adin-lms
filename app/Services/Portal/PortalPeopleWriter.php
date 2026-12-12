@@ -17,29 +17,36 @@ use App\Enums\StudentStatus;
  * registered in without this application guessing. Programme and level arrive the same way the roster importer
  * resolves them, on the codes the institution publishes.
  *
- * Two values are decisions rather than copies. `StudentStatus` holds three cases against the portal's six, so
- * a learner the portal marks provisional, on leave, deferred or withdrawn is recorded as suspended and reported
- * as a lossy mapping rather than left unread. The portal's personal e-mail, phone, date of birth, gender,
- * nationality, photo and access requirement have no column in these registers, and the feed writes the
- * institutional address only.
+ * The learner standing is recorded as the institution named it rather than as the nearest case, so a person on
+ * leave is not filed with one who has stopped studying here. The one exception is visible in the published shape
+ * rather than invented here: the view answers a provisional learner as active and carries their real standing in
+ * the detail column beside it, which the pass reads back. A state outside that set is the walk's to report as a
+ * record that has left the institution, and it never reaches these columns.
+ *
+ * The portal's personal e-mail, phone, date of birth, gender, nationality, photo and access requirement have no
+ * column in these registers, and the feed writes the institutional address only.
  */
 final class PortalPeopleWriter
 {
     /** The registration status that means the learner holds a place in the session. */
     private const string LIVE = 'registered';
 
+    /** The published state that also stands in for a learner the institution holds as provisional. */
+    private const string STUDYING = 'active';
+
     /**
-     * What each published learner state becomes in the three statuses these registers hold.
+     * Each state the view can name, mapped to the standing of the same name in these registers.
      *
      * @var array<string, StudentStatus>
      */
     private const STATUSES = [
         'active' => StudentStatus::Active,
+        'provisional' => StudentStatus::Provisional,
+        'on_leave' => StudentStatus::OnLeave,
+        'deferred' => StudentStatus::Deferred,
+        'suspended' => StudentStatus::Suspended,
+        'withdrawn' => StudentStatus::Withdrawn,
         'graduated' => StudentStatus::Graduated,
-        'provisional' => StudentStatus::Suspended,
-        'on_leave' => StudentStatus::Suspended,
-        'deferred' => StudentStatus::Suspended,
-        'withdrawn' => StudentStatus::Suspended,
     ];
 
     /**
@@ -59,7 +66,7 @@ final class PortalPeopleWriter
     {
         $feed->walk($run, 'students', function (PortalHydrationRun $run, PortalRow $row): void {
             $key = ['external_student_id' => $row->required('student_code')];
-            $run->place($row->view, 'students', $key, $this->profile($run, $row));
+            $run->place($row->view, 'students', $key, $this->profile($row));
         });
     }
 
@@ -70,7 +77,7 @@ final class PortalPeopleWriter
      *
      * @return array<string, string>
      */
-    private function profile(PortalHydrationRun $run, PortalRow $row): array
+    private function profile(PortalRow $row): array
     {
         $columns = [
             'matric_number' => 'matric_number',
@@ -86,7 +93,7 @@ final class PortalPeopleWriter
             }
         }
 
-        $status = $this->status($run, $row);
+        $status = $this->status($row);
         if ($status !== null) {
             $attributes['status'] = $status;
         }
@@ -95,22 +102,30 @@ final class PortalPeopleWriter
     }
 
     /**
-     * A learner state with no status of its own is recorded as the one thing that says the person is not
-     * studying right now, and named in the receipt so the owner can decide whether the register grows a case.
+     * The standing the register holds for one published learner row, or nothing when the view left it out.
      */
-    private function status(PortalHydrationRun $run, PortalRow $row): ?string
+    private function status(PortalRow $row): ?string
+    {
+        $published = $this->standing($row);
+
+        return $published === null ? null : self::STATUSES[$published]->value;
+    }
+
+    /**
+     * The standing the row carries. A learner the view answers as active is provisional when its detail column
+     * says so: the collapse belongs to the published view, and the institution's own wording arrives beside it.
+     * A state outside this set never reaches the writer, because the walk reports it as a retired record.
+     */
+    private function standing(PortalRow $row): ?string
     {
         $published = $row->optional('status');
-        if ($published === null) {
-            return null;
+        if ($published !== self::STUDYING) {
+            return $published;
         }
 
-        $status = self::STATUSES[$published] ?? StudentStatus::Suspended;
-        if ($status->value !== $published) {
-            $run->refuse($row->label().': the portal holds them as '.$published.', which these registers record as '.$status->value.'.');
-        }
-
-        return $status->value;
+        return $row->optional('status_detail') === StudentStatus::Provisional->value
+            ? StudentStatus::Provisional->value
+            : $published;
     }
 
     /**

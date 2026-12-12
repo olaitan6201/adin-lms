@@ -47,20 +47,63 @@ final class PortalPeopleHydrationTest extends TestCase
     }
 
     #[Test]
-    public function a_portal_state_these_registers_have_no_case_for_is_recorded_and_named(): void
+    public function each_standing_the_portal_names_lands_on_the_register_as_itself(): void
     {
         $this->publishDelivery();
-        PortalFeed::republish('students', ['student_code' => 'STU-000002'], ['status' => 'on_leave']);
+        PortalFeed::republish('students', ['student_code' => 'STU-000001'], [
+            'status' => 'on_leave', 'status_detail' => 'on_leave',
+        ]);
+        PortalFeed::republish('students', ['student_code' => 'STU-000002'], [
+            'status' => 'withdrawn', 'status_detail' => 'withdrawn',
+        ]);
 
         $ledger = $this->publishDelivery();
 
-        $id = $this->learner('STU-000002');
-        $this->assertSame('suspended', DB::table('students')->where('id', $id)->value('status'));
-        $this->assertSame(1, $ledger->tables()['students']['updated']);
-        $this->assertStringContainsString('record as suspended', $this->exceptionAbout($ledger, 'STU-000002'));
-        $this->assertSame(1, AuditLog::where('action', PortalFeedAuditAction::Corrected->value)
-            ->where('subject_key', AuditLog::key('students', $id))
-            ->count());
+        $this->assertSame('on_leave', $this->standing('STU-000001'));
+        $this->assertSame('withdrawn', $this->standing('STU-000002'));
+        $this->assertSame(2, $ledger->tables()['students']['updated']);
+        $this->assertSame([], $this->about($ledger, 'STU-000001'));
+    }
+
+    #[Test]
+    public function a_provisional_learner_is_recorded_as_provisional_and_not_as_active(): void
+    {
+        $this->publishDelivery();
+        PortalFeed::republish('students', ['student_code' => 'STU-000001'], [
+            'status' => 'active', 'status_detail' => 'provisional',
+        ]);
+
+        $this->publishDelivery();
+
+        $this->assertSame('provisional', $this->standing('STU-000001'));
+    }
+
+    #[Test]
+    public function a_learner_the_portal_suspends_is_written_and_not_reported_as_retired(): void
+    {
+        $this->publishDelivery();
+        PortalFeed::republish('students', ['student_code' => 'STU-000001'], [
+            'status' => 'suspended', 'status_detail' => 'suspended',
+        ]);
+
+        $ledger = $this->publishDelivery();
+
+        $this->assertSame('suspended', $this->standing('STU-000001'));
+        $this->assertSame([], $this->about($ledger, 'STU-000001'));
+    }
+
+    #[Test]
+    public function a_standing_these_registers_cannot_hold_is_named_and_leaves_the_register_alone(): void
+    {
+        $this->publishDelivery();
+        PortalFeed::republish('students', ['student_code' => 'STU-000001'], [
+            'status' => 'excluded', 'status_detail' => 'excluded',
+        ]);
+
+        $ledger = $this->publishDelivery();
+
+        $this->assertSame('active', $this->standing('STU-000001'));
+        $this->assertStringContainsString('these registers cannot hold', $this->exceptionAbout($ledger, 'STU-000001'));
     }
 
     #[Test]
@@ -138,6 +181,14 @@ final class PortalPeopleHydrationTest extends TestCase
             $ledger->exceptions(),
             fn (string $reason): bool => str_contains($reason, $subject),
         ));
+    }
+
+    /**
+     * The standing the register holds for one portal learner code.
+     */
+    private function standing(string $code): string
+    {
+        return (string) DB::table('students')->where('external_student_id', $code)->value('status');
     }
 
     /**

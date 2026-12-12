@@ -28,7 +28,7 @@ final class PortalViewFeed
     private const CONDITIONS = [
         'enrolments' => ['registered', 'withdrawn'],
         'offerings' => ['scheduled', 'running'],
-        'students' => ['active', 'provisional', 'on_leave', 'deferred', 'withdrawn', 'graduated'],
+        'students' => ['active', 'provisional', 'on_leave', 'deferred', 'suspended', 'withdrawn', 'graduated'],
     ];
 
     public function __construct(

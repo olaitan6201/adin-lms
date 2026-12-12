@@ -114,7 +114,7 @@ export function PlayerLessonCard({
                         icon="download"
                         href={offlineHref}
                     >
-                        Save offline
+                        Offline downloads
                     </Action>
                 )
             }

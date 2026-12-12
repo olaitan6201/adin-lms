@@ -4,7 +4,7 @@ import { ProgressRing } from '@/components/ui/data-display/ProgressRing';
 import { EmptyState } from '@/components/ui/feedback/EmptyState';
 import type { StudentContinueLearning, StudentStudyFigure } from '@/types/student/overview';
 
-/** Offline staging has no destination until the downloads page exists, so the control is absent. */
+/** The card links to the offline library; with no downloadable file in the course there is nothing to link to. */
 function offlineAction(href: string | null) {
     if (href === null) {
         return null;
@@ -15,7 +15,7 @@ function offlineAction(href: string | null) {
             size="sm"
             href={href}
         >
-            Save offline
+            Offline downloads
         </Action>
     );
 }

@@ -56,7 +56,7 @@ export type StudentCoursePlayerData = {
     next: StudentPlayerNeighbour | null;
     /** When the lesson being read was last changed, in the prototype's `12 Nov 2026` form. */
     updatedLabel: string | null;
-    /** The offline library only when the course has a downloadable file to save; absent means no control. */
+    /** The offline library address while this app serves one. The page still drops the control for a lesson with no file to keep. */
     offlineHref: string | null;
 };
 

@@ -36,15 +36,6 @@ export type StudentDownloadsData = {
     summary: StudentDownloadsSummary;
 };
 
-/** The only state words this screen can defend; `Supported` would claim an audit that has not run. */
-export type StudentClaimState = 'Available' | 'Where available' | 'Device dependent' | 'Target';
-
-/** One claim row on a capability card. The badge tone is resolved from the state, never supplied. */
-export type StudentClaimRow = {
-    label: string;
-    state: StudentClaimState;
-};
-
 /**
  * The state of a `Download all available` run. `failures` names each file the device could not keep,
  * so a partial run is reported instead of swallowed.

@@ -7,10 +7,10 @@ namespace App\Services\Portal;
  *
  * These are the registers everything downstream resolves against, and the portal is their authority: it
  * publishes them in this application's vocabulary, so a code such as FOC or CSC reaches faculties.code
- * unchanged. Two shapes need a decision rather than a copy. Sessions are keyed on their label, which is what
- * the desks show, while terms reference the portal's own session code — so the calendar pass keeps that code
- * against the record it placed and hands it to the terms pass. Semesters hold no label of their own, so a
- * term contributes its position inside the session and the dates that bound it.
+ * unchanged. Two shapes need a decision rather than a copy. Sessions are keyed on the label the institution
+ * publishes, which is the spelling these registers use, while terms reference the portal's own session code —
+ * so the calendar pass keeps that code against the record it placed and hands it to the terms pass. Semesters
+ * hold no label of their own, so a term contributes its position inside the session and the dates that bound it.
  *
  * Anything the portal has archived is reported rather than written, because these registers have no retired
  * state to hold it.

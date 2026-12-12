@@ -38,7 +38,7 @@ class RegistrarHistoryContinuityTest extends TestCase
         $this->actingAs($admin)->withSession(['security.mfa_user' => $admin->id]);
         $upload = fn (string $text) => ['feed' => UploadedFile::fake()->createWithContent('registrar.csv', $text)];
         $this->post('/students/feeds/registrations', $upload("student_id,offering_id,status,revision\nDEMO-ADA,DEMO-CSC101-2026-1,withdrawn,2"))->assertSessionHasNoErrors();
-        $this->post('/students/feeds/profiles', $upload("student_id,matric_number,name,email,programme,level,session,status\nDEMO-ADA,ADA/001,Ada,ada@example.test,DEMO-BSC,100,2026/27,graduated"))->assertSessionHasNoErrors();
+        $this->post('/students/feeds/profiles', $upload("student_id,matric_number,name,email,programme,level,session,status\nDEMO-ADA,ADA/001,Ada,ada@example.test,DEMO-BSC,100,2026/2027,graduated"))->assertSessionHasNoErrors();
         $programme = Programme::where('code', 'DEMO-BSC')->sole();
         $correction = ['name' => 'BSc Computing Sciences', 'department_id' => $programme->department_id, 'code' => $programme->code];
         $this->patch("/academics/organisation/programmes/$programme->id", ['department_id' => Department::factory()->create()->id] + $correction)->assertSessionHasErrors('department_id');

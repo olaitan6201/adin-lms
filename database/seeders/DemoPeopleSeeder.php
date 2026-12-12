@@ -38,7 +38,7 @@ final class DemoPeopleSeeder extends Seeder
 
         DB::transaction(function (): void {
             $this->learners(
-                (string) DB::table('academic_sessions')->where('label', '2026/27')->value('id'),
+                (string) DB::table('academic_sessions')->where('label', '2026/2027')->value('id'),
                 DB::table('academic_levels')->pluck('id', 'label'),
             );
             $this->lecturers();

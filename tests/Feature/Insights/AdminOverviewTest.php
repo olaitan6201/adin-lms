@@ -78,7 +78,7 @@ final class AdminOverviewTest extends InsightCase
             ['Registered students' => '2', 'Active course offerings' => '2', 'Active lecturers' => '1', 'Material completed' => '0%'],
             array_column($overview['tiles'], 'value', 'label'),
         );
-        $this->assertSame('2026/27', $overview['enrolment']['session']);
+        $this->assertSame('2026/2027', $overview['enrolment']['session']);
         $this->assertSame(['May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov'], $overview['enrolment']['labels']);
         $this->assertSame(['2026-05', '2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11'], $overview['enrolment']['periods']);
         $this->assertCount(7, $overview['enrolment']['values']);
@@ -148,7 +148,7 @@ final class AdminOverviewTest extends InsightCase
 
         $overview = $this->data(route('admin.overview', ['term' => $draft->semester_id]))['overview'];
 
-        $this->assertSame('2026/27', $overview['enrolment']['session']);
+        $this->assertSame('2026/2027', $overview['enrolment']['session']);
         $this->assertSame('0', $overview['tiles'][1]['value']);
         $this->assertNull($overview['tiles'][3]['value']);
         $this->get(route('admin.overview', ['term' => (string) Str::uuid7()]))->assertNotFound();

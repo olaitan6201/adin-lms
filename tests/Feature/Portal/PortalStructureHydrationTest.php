@@ -3,6 +3,7 @@
 namespace Tests\Feature\Portal;
 
 use App\Enums\PortalFeedAuditAction;
+use App\Models\AcademicSession;
 use App\Models\AuditLog;
 use App\Services\Portal\PortalHydration;
 use App\Services\Portal\PortalHydrationLedger;
@@ -54,6 +55,26 @@ final class PortalStructureHydrationTest extends TestCase
         $this->assertSame(0, $second->totals()['updated']);
         $this->assertSame(0, $second->totals()['refused']);
         $this->assertSame($after, AuditLog::where('subject_key', PortalHydrationLedger::SUBJECT)->count());
+    }
+
+    /**
+     * The register spells the academic year the way the institution does, so a session an officer opened on
+     * the desk for that year is the record the load fills rather than a neighbour it duplicates.
+     */
+    #[Test]
+    public function a_session_the_desk_opened_under_the_institutional_label_is_the_one_the_load_fills(): void
+    {
+        $opened = AcademicSession::factory()->create([
+            'label' => '2026/2027', 'starts_on' => '2026-09-01', 'ends_on' => '2027-06-30',
+        ]);
+
+        $ledger = $this->publish();
+
+        $this->assertSame(1, DB::table('academic_sessions')->where('label', '2026/2027')->count());
+        $this->assertSame((string) $opened->id, DB::table('academic_sessions')->where('label', '2026/2027')->value('id'));
+        $this->assertSame('2027-07-31', (string) DB::table('academic_sessions')->where('id', $opened->id)->value('ends_on'));
+        $this->assertSame((string) $opened->id, DB::table('semesters')->where('position', 2)->value('session_id'));
+        $this->assertSame(1, $ledger->tables()['academic_sessions']['updated']);
     }
 
     #[Test]

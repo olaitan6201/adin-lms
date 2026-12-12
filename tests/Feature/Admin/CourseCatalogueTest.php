@@ -111,7 +111,7 @@ final class CourseCatalogueTest extends TestCase
 
         $this->get('/admin/courses?term='.$this->published->semester_id)->assertOk()->assertInertia(fn (Assert $page) => $page
             ->where('filters.term', $this->published->semester_id)
-            ->where('filters.termLabel', '2026/27: semester 1'));
+            ->where('filters.termLabel', '2026/2027: semester 1'));
     }
 
     public function test_staff_without_the_institutional_record_gate_are_refused(): void

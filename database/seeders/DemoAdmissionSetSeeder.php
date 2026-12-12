@@ -30,7 +30,7 @@ final class DemoAdmissionSetSeeder extends Seeder
         }
 
         $officer = (string) DB::table('users')->where('email', 'officer@demo.example.test')->value('id');
-        $session = DB::table('academic_sessions')->where('label', '2026/27')->first(['id', 'starts_on']);
+        $session = DB::table('academic_sessions')->where('label', '2026/2027')->first(['id', 'starts_on']);
         if ($officer === '' || $session === null) {
             return;
         }
@@ -83,7 +83,7 @@ final class DemoAdmissionSetSeeder extends Seeder
                 'curriculum_id' => $curriculum->id,
                 'decision_reference' => 'ADM-'.$code,
                 'approved_by' => $officer,
-                'reason' => 'Prototype admission for the 2026/27 session.',
+                'reason' => 'Prototype admission for the 2026/2027 session.',
                 'recorded_at' => Carbon::parse($startsOn)->setTime(8, 0)->toDateTimeString(),
             ]);
             $records[$pair->code.'|'.$pair->label] = [
@@ -145,7 +145,7 @@ final class DemoAdmissionSetSeeder extends Seeder
                 'approved_by' => $officer,
                 'approved_at' => $at,
                 'effective_at' => $at,
-                'approval_note' => 'Admitted for the 2026/27 session.',
+                'approval_note' => 'Admitted for the 2026/2027 session.',
                 'created_at' => $at,
                 'updated_at' => $at,
             ];

@@ -73,7 +73,7 @@ final class DeliveryRegisterFiltersTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->where('total', 3)
                 ->where('filters.term', $this->blended->semester_id)
-                ->where('filters.termLabel', '2026/27: semester 1'));
+                ->where('filters.termLabel', '2026/2027: semester 1'));
 
         $this->get('/admin/delivery?lead='.$this->online->lead_lecturer_id)
             ->assertOk()

@@ -176,7 +176,7 @@ test('hand intake registers a draft offering from the drawer', async ({ page }, 
     await course.press('ArrowDown');
     await course.press('Enter');
 
-    await panel.getByLabel('Semester', { exact: true }).selectOption({ label: '2026/27: semester 1' });
+    await panel.getByLabel('Semester', { exact: true }).selectOption({ label: '2026/2027: semester 1' });
     await panel.getByLabel('Section', { exact: true }).selectOption({ label: `Section ${section}` });
     await panel.getByLabel('Delivery mode').selectOption({ label: 'Online' });
     await panel.getByRole('button', { name: 'Register offering' }).click();

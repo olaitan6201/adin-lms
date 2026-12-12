@@ -48,7 +48,7 @@ final class StudentCoursesTest extends StudentOverviewCase
         $this->assertSame(self::CARD, array_keys($register['courses'][0]));
         $this->assertSame(['DEMO-CSC101', 'DEMO-CSC102'], array_column($register['courses'], 'code'));
         $this->assertSame(array_column($this->overview()['courses'], 'code'), array_column($register['courses'], 'code'));
-        $this->assertSame('Two registered courses for the 2026/27 first semester, 6 units in total.', $register['description']);
+        $this->assertSame('Two registered courses for the 2026/2027 first semester, 6 units in total.', $register['description']);
         $this->assertSame('Demo Lecturer', $register['courses'][0]['lecturer']);
         $this->assertSame('Blended', $register['courses'][0]['mode']);
         $this->assertSame([100, 0], array_column($register['courses'], 'progress'));

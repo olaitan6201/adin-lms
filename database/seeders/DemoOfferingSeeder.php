@@ -51,7 +51,7 @@ final class DemoOfferingSeeder extends Seeder
         DB::transaction(function (): void {
             $officer = (string) DB::table('users')->where('email', 'officer@demo.example.test')->value('id');
             $semester = (string) DB::table('semesters as t')->join('academic_sessions as s', 's.id', '=', 't.session_id')
-                ->where('s.label', '2026/27')->where('t.position', 1)->value('t.id');
+                ->where('s.label', '2026/2027')->where('t.position', 1)->value('t.id');
             $levels = DB::table('academic_levels')->pluck('id', 'label');
             $programmes = $this->programmes();
 

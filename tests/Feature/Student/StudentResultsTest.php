@@ -67,7 +67,7 @@ final class StudentResultsTest extends StudentOverviewCase
         $this->assertSame('18', $results['rows'][0]['final']);
         $this->assertSame('45', $results['rows'][0]['total']);
         $this->assertSame('PASS', $results['rows'][0]['grade']);
-        $this->assertSame('One published result is released to you for the 2026/27 first semester.', $results['description']);
+        $this->assertSame('One published result is released to you for the 2026/2027 first semester.', $results['description']);
         $this->assertSame(route('community.inbox', [], false), $results['queryHref']);
         $this->assertSame(self::STANDINGS, array_column($tiles, 'label'));
         $this->assertSame(self::STANDING_KEYS, array_keys($tiles[0]));
@@ -161,7 +161,7 @@ final class StudentResultsTest extends StudentOverviewCase
         $tiles = $results['tiles'];
 
         $this->assertSame('4', $tiles[0]['value']);
-        $this->assertSame('Credit-weighted on the 5-point scale for 2026/27', $tiles[0]['hint']);
+        $this->assertSame('Credit-weighted on the 5-point scale for 2026/2027', $tiles[0]['hint']);
         $this->assertSame('3', $tiles[2]['value']);
         $this->assertSame('Band PASS and above on your scale', $tiles[2]['hint']);
         $this->assertSame('2', $tiles[3]['value']);
@@ -196,7 +196,7 @@ final class StudentResultsTest extends StudentOverviewCase
 
         $this->assertCount(7, $results['rows']);
         $this->assertSame(['DEMO-CSC101', 'DEMO-X01', 'DEMO-X02', 'DEMO-X03', 'DEMO-X04', 'DEMO-X05', 'DEMO-X06'], $codes);
-        $this->assertSame(['Seven published results are released to you for the 2026/27 first semester.'], [$results['description']]);
+        $this->assertSame(['Seven published results are released to you for the 2026/2027 first semester.'], [$results['description']]);
         $this->assertSame(7, $results['released']);
         $this->assertSame(1, $results['pending']);
         $this->assertCount(6, $this->overview()['results']);
@@ -218,7 +218,7 @@ final class StudentResultsTest extends StudentOverviewCase
         $this->assertSame([], $registered['history']);
         $this->assertSame([], $registered['policy']);
         $this->assertSame(['—', '6', '—', '—'], array_column($registered['tiles'], 'value'));
-        $this->assertSame('No result is released to you for 2026/27', $registered['tiles'][0]['hint']);
+        $this->assertSame('No result is released to you for 2026/2027', $registered['tiles'][0]['hint']);
     }
 
     /** @return array<string, mixed> */
@@ -315,7 +315,7 @@ final class StudentResultsTest extends StudentOverviewCase
     {
         $programme = DB::table('programmes')->value('id');
         $level = DB::table('academic_levels')->value('id');
-        $session = DB::table('academic_sessions')->where('label', '2026/27')->value('id');
+        $session = DB::table('academic_sessions')->where('label', '2026/2027')->value('id');
         $offering = DB::table('offerings')->where('external_offering_id', 'DEMO-CSC101-2026-1')->value('id');
         $ada = DB::table('students')->where('external_student_id', 'DEMO-ADA')->value('id');
         $tunde = DB::table('students')->where('external_student_id', 'DEMO-TUNDE')->value('id');

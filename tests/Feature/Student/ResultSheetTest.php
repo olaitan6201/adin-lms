@@ -46,7 +46,7 @@ final class ResultSheetTest extends StudentOverviewCase
         $text = $this->text($document);
 
         foreach ([
-            'Ada Demo', 'DEMO/26/ADA', '2026/27 First Semester', 'Units registered: 6',
+            'Ada Demo', 'DEMO/26/ADA', '2026/2027 First Semester', 'Units registered: 6',
             'DEMO-CSC101', 'Introduction to Computing', 'DEMO-CSC102', 'Programming Fundamentals',
         ] as $printed) {
             $this->assertStringContainsString($printed, $text);

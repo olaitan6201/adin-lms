@@ -5,7 +5,7 @@ import { join } from 'node:path';
 async function signIn(page: Page, account: string) {
     await page.goto('/login');
     await page.locator('input[name=email]').fill(`${account}@demo.example.test`);
-    const password = page.getByLabel('Password', { exact: true });
+    const password = page.getByRole('textbox', { name: 'Password', exact: true });
     await password.fill('password');
     await password.press('Enter');
     const factor = join(process.env.PORTAL_E2E_RUN!, `${account}.factor`);

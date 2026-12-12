@@ -23,4 +23,10 @@ return [
     // Where portal:load-reference looks when no dump path is given. The dumps carry real personal
     // data and are gitignored; nothing under here is ever committed.
     'dump_directory' => env('PORTAL_DUMP_DIRECTORY', database_path('portal/dumps')),
+
+    // The code of the department these registers keep for institution-wide general studies. The course view
+    // answers a unit with one owning department, which for a unit several programmes carry is whichever code
+    // sorts first rather than the school that teaches it. Naming a record here gives those shared units that
+    // owner; the feed never creates it, and an unset value leaves every course with the owner the view says.
+    'general_studies_department' => env('PORTAL_GENERAL_STUDIES_DEPARTMENT'),
 ];

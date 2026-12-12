@@ -1,3 +1,4 @@
+import { Link } from '@inertiajs/react';
 import { Manuscript } from '@/components/learning/Manuscript';
 import { Icon } from '@/components/icons/Icon';
 import type { Material, Version } from '@/components/learning/contracts';
@@ -13,9 +14,22 @@ const TYPE_ICONS: Record<string, string> = {
     Link: 'link',
 };
 
+/**
+ * The glyph follows the kind word the read model sends, which is the assessment kind spelled out, so a
+ * quiz and a written assignment do not wear the same mark. An unmapped kind keeps the exercise glyph.
+ */
+const ACTIVITY_ICONS: Record<string, string> = {
+    Quiz: 'bolt',
+    Assignment: 'clipboard',
+    Exam: 'timer',
+    Manual: 'award',
+    Attendance: 'users',
+    Continuous: 'activity',
+};
+
 const TILE_CLASS = 'flex items-center gap-3 rounded-xl border border-ink-100 p-3.5 text-left transition-all hover:-translate-y-0.5 hover:shadow-soft';
 
-/** The work the lesson sets. `kindLabel` is display prose, so every tile keeps the exercise glyph. */
+/** The work the lesson sets, each tile named by the kind of work it is. */
 export function PlayerActivities({ activities }: { activities: StudentPlayerActivity[] }) {
     if (activities.length === 0) {
         return null;
@@ -26,20 +40,20 @@ export function PlayerActivities({ activities }: { activities: StudentPlayerActi
             <h3 className="text-[14px] font-semibold text-ink-900">Exercises and revision</h3>
             <div className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {activities.map((activity) => (
-                    <a
+                    <Link
                         key={activity.id}
                         id={`item-${activity.id}`}
                         href={activity.href}
                         className={TILE_CLASS}
                     >
                         <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-ink-50 text-ink-500">
-                            <Icon name="clipboard" className="h-4 w-4" />
+                            <Icon name={ACTIVITY_ICONS[activity.kindLabel] ?? 'clipboard'} className="h-4 w-4" />
                         </span>
                         <span>
                             <span className="block text-[13px] font-medium text-ink-800">{activity.title}</span>
                             <span className="mt-0.5 block text-xs text-ink-500">{activity.detailLabel}</span>
                         </span>
-                    </a>
+                    </Link>
                 ))}
             </div>
         </section>

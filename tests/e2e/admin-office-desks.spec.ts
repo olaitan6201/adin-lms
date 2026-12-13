@@ -1,18 +1,20 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { loginAs } from './officer-login';
+import { DEMO_COURSE_CODE, demoCourse, demoOfferingId } from './write-flow-db';
 
 // The seeded institutional administrator holds every office-desk gate, so one identity drives both viewport projects.
 const admin = (project: string) => `structure-${project}`;
 const DEMO_OFFERING = 'DEMO-CSC101-2026-1';
 
-const desks: [string, string][] = [
+/** The content, classroom and course desks each own one record, so their sweep carries the demo offering. */
+const desks = (offering: string): [string, string][] => [
     ['/admin/delivery', 'Course delivery'],
     ['/admin/calendar', 'Calendar'],
-    ['/admin/classroom', 'Live classroom'],
+    [`/admin/classroom/${offering}`, 'Live classroom'],
     ['/admin/communication', 'Communication'],
 ];
 
-type Option = { value: string; label: string };
+type Option = { value: string; label: string; record?: string };
 
 async function lookup(page: Page, path: string, query: string) {
     const response = await page.request.get(`${path}?q=${query}`);
@@ -22,18 +24,14 @@ async function lookup(page: Page, path: string, query: string) {
 }
 
 /**
- * Reads the label from the same server-backed endpoint the picker queries, then chooses it, so the desk
- * is exercised the way a person uses it: search, then pick a reference, never type an institutional id.
+ * Reads the record through the same server-backed lookup the rail picker queries, so the desk is reached
+ * the way a person reaches it: search, then pick a reference, never type an institutional id.
  */
-async function pick(page: Page, field: Locator, path: string, query: string, value: (option: Option) => boolean) {
-    const options = await lookup(page, path, query);
-    const target = options.find(value);
+async function resolve(page: Page, path: string, query: string, value: (option: Option) => boolean) {
+    const target = (await lookup(page, path, query)).find(value);
     if (target === undefined) {
         throw new Error(`The ${path} lookup did not offer ${query}.`);
     }
-    await expect(field).toHaveAttribute('role', 'combobox');
-    await field.fill(query);
-    await page.getByRole('option').filter({ hasText: target.label }).first().click();
 
     return target;
 }
@@ -41,6 +39,14 @@ async function pick(page: Page, field: Locator, path: string, query: string, val
 async function signIn(page: Page, login: string) {
     await loginAs(page, login);
     await expect(page).not.toHaveURL(/\/login|\/security\/challenge$/);
+}
+
+/** The offering lookup keys a row by its registrar reference and carries the uuid the desk address wants. */
+async function offeringRecord(page: Page): Promise<string> {
+    const chosen = await resolve(page, '/admin/offerings', DEMO_OFFERING, (option) => option.value === DEMO_OFFERING);
+    expect(chosen.label).toContain(DEMO_COURSE_CODE);
+
+    return String(chosen.record);
 }
 
 async function readDesk(page: Page, path: string, heading: string) {
@@ -56,36 +62,35 @@ test('every office desk reads its records under one page title on the desk width
     await signIn(page, admin(info.project.name));
     await page.goto('/admin/overview');
     await expect(page).toHaveURL(/admin\/overview$/);
-    for (const [path, heading] of desks) {
+    for (const [path, heading] of desks(demoOfferingId())) {
         await readDesk(page, path, heading);
     }
 });
 
-test('the content desk loads a real lesson register only after an offering is chosen by search', async ({ page }, info) => {
+test('the content desk loads a real lesson register for the offering chosen by search', async ({ page }, info) => {
     test.setTimeout(120_000);
     await signIn(page, admin(info.project.name));
-    await page.goto('/admin/content');
+    await page.goto(`/admin/content/${await offeringRecord(page)}`);
     await expect(page.getByRole('heading', { level: 1, name: 'Content library' })).toBeVisible();
-    await expect(page.getByText('Choose an offering above to read its real lesson register')).toBeVisible();
-    await pick(page, page.getByLabel('Offering'), '/admin/content/offerings', DEMO_OFFERING,
-        (option) => option.value === DEMO_OFFERING);
-    await page.getByRole('button', { name: 'Load library' }).press('Enter');
-    await expect(page.getByRole('button', { name: 'Add lesson' }).first()).toBeVisible();
-    await expect(page.getByRole('tab', { name: /Lessons/ })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Weekly modules' })).toBeVisible();
+    await expect(page.getByText('Getting started: Introduction to Computing').first()).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Add module' })).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Modules' })).toBeVisible();
     await page.getByRole('tab', { name: /Authoring checklist/ }).press('Enter');
     await expect(page.getByRole('heading', { name: 'Authoring completeness' })).toBeVisible();
 });
 
-test('the course desk resolves a catalogue course from the code the administrator typed', async ({ page }, info) => {
+test('the course desk resolves a catalogue course searched by its code', async ({ page }, info) => {
     test.setTimeout(120_000);
+    const course = demoCourse();
     await signIn(page, admin(info.project.name));
-    await page.goto('/admin/course');
-    await expect(page.getByRole('heading', { level: 1, name: 'Course record' })).toBeVisible();
-    await pick(page, page.getByLabel('Find a course'), '/admin/course/courses', 'DEMO-CSC101',
-        (option) => option.label.startsWith('DEMO-CSC101'));
-    await expect(page.getByRole('heading', { level: 1, name: /DEMO-CSC101/ })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Clear' })).toBeVisible();
+
+    const chosen = await resolve(page, '/admin/course/options', course.code, (option) => option.value === course.id);
+    await page.goto(`/admin/course/${chosen.value}`);
+    await expect(page.getByRole('heading', { level: 1, name: `${course.code} · ${course.title}` })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Course overview' })).toBeVisible();
     await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
 test('the communication desk writes a notice heading that stays optional', async ({ page }, info) => {
@@ -101,17 +106,21 @@ test('the communication desk writes a notice heading that stays optional', async
     await expect(composer.getByLabel(/Message/)).toHaveAttribute('required', '');
 });
 
-test('the classroom desk schedules a class against a searched offering instead of a typed reference', async ({ page }, info) => {
+test('the classroom desk fixes the class to the searched offering instead of a typed reference', async ({ page }, info) => {
     test.setTimeout(120_000);
     await signIn(page, admin(info.project.name));
-    await page.goto('/admin/classroom');
+    const offering = await offeringRecord(page);
+    await page.goto(`/admin/classroom/${offering}`);
+    await expect(page.getByRole('heading', { level: 1, name: 'Live classroom' })).toBeVisible();
     await page.getByRole('button', { name: 'Schedule class' }).first().press('Enter');
     const panel = page.getByRole('dialog');
     await expect(panel.getByRole('heading', { name: 'Schedule class' })).toBeVisible();
-    await pick(page, panel.getByLabel('Course'), '/admin/classroom/offerings', DEMO_OFFERING,
-        (option) => option.value === DEMO_OFFERING);
+
+    // The offering is carried by the address the desk was opened at, so the form reads it back instead of asking.
+    await expect(panel.getByLabel('Course', { exact: true })).toHaveValue(/Introduction to Computing/);
+    await expect(panel.locator('input[name=offering]')).toHaveValue(DEMO_OFFERING);
     await expect(panel.getByRole('button', { name: 'Save' })).toBeVisible();
-    await panel.getByRole('button', { name: 'Close', exact: true }).press('Enter');
-    await expect(panel.getByRole('combobox')).toHaveCount(0);
+    await panel.getByRole('button', { name: 'Close panel' }).press('Enter');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(page.getByRole('heading', { level: 1, name: 'Live classroom' })).toBeVisible();
 });

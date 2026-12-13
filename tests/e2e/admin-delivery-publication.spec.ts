@@ -16,13 +16,19 @@ async function readDesk(page: Page, path: string, heading: string) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 }
 
+/** The desk stacks the allocation request queue above the register, so a state is read from its own card. */
+function registerCard(page: Page) {
+    return page.locator('section.card')
+        .filter({ has: page.getByRole('heading', { name: 'Course offerings', exact: true }) });
+}
+
 // Publication is a decision, so a row action opens a modal the operator confirms or abandons.
 test('the offering row offers only the publication transition the lifecycle admits', async ({ page }, info) => {
     await signIn(page, info.project.name);
     await readDesk(page, '/admin/delivery', 'Course delivery');
 
     // A published row is offered the way back only, so the menu cannot suggest a refused transition.
-    const row = page.locator('tbody tr').first();
+    const row = registerCard(page).locator('tbody tr').first();
     await row.getByRole('button', { name: 'Actions', exact: true }).click();
     const menu = page.getByRole('menu');
     await expect(menu.getByRole('menuitem', { name: 'Publish', exact: true })).toHaveCount(0);
@@ -37,7 +43,7 @@ test('the offering row offers only the publication transition the lifecycle admi
     await expect(row.getByText('Published', { exact: true })).toBeVisible();
 
     // A draft row is offered the way forward only, so neither state can be handed a refused transition.
-    const draft = page.locator('tbody tr').filter({ hasText: 'Draft' }).first();
+    const draft = registerCard(page).locator('tbody tr').filter({ hasText: 'Draft' }).first();
     await draft.getByRole('button', { name: 'Actions', exact: true }).click();
     await expect(page.getByRole('menu').getByRole('menuitem', { name: 'Unpublish', exact: true })).toHaveCount(0);
     await expect(page.getByRole('menu').getByRole('menuitem', { name: 'Publish', exact: true })).toBeVisible();

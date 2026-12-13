@@ -31,6 +31,11 @@ export function SubmissionHistory({
                             Receipt: <code>{r.receipt}</code>
                         </p>
                     )}
+                    {r.note && (
+                        <p className="whitespace-pre-wrap">
+                            <span className="font-medium">Note to lecturer:</span> {r.note}
+                        </p>
+                    )}
                     <p className="whitespace-pre-wrap">{r.body}</p>
                     {r.files.map((id) => (
                         <AssignmentDownload key={id} url={url} id={id}>

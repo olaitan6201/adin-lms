@@ -26,10 +26,11 @@ class SubmissionIntake
         Assignment $assignment,
         User $user,
         ?string $body,
+        ?string $note,
         ?UploadedFile $file,
         ?string $group,
     ): SubmissionVersion {
-        return DB::transaction(function () use ($assignment, $user, $body, $file, $group) {
+        return DB::transaction(function () use ($assignment, $user, $body, $note, $file, $group) {
             $assignment = Assignment::lockForUpdate()->findOrFail($assignment->id);
             $offering = $assignment->item->gradebook->offering_id;
             abort_unless($assignment->group_work === ($group !== null), 422, 'Choose the required submission group.');
@@ -83,6 +84,7 @@ class SubmissionIntake
                 'submitted_at' => now(),
                 'submitted_by' => $user->id,
                 'body' => $body,
+                'note' => $note,
             ]);
             foreach ($recipients as $id) {
                 SubmissionRecipient::forceCreate([

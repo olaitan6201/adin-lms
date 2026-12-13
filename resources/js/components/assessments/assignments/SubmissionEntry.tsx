@@ -36,6 +36,10 @@ export function SubmissionEntry({ url, formats, groupWork, groups }: Props) {
                                 accept={formats.map((f) => `.${f}`).join(',')}
                             />
                         </Label>
+                        <Label className="grid min-w-0 gap-2 leading-normal">
+                            Note to lecturer
+                            <ValidatedTextarea name="note" maxLength={2000} />
+                        </Label>
                         {groupWork && (
                             <Label className="grid min-w-0 gap-2 leading-normal">
                                 Study group

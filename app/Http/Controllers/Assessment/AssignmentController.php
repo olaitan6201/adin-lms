@@ -46,7 +46,7 @@ class AssignmentController
             ->pluck('student.matric_number') : [];
 
         $rows = $versions->latest('submitted_at')->get()->map(function ($version) use ($assignment, $learner, $marker) {
-            $row = $version->only('id', 'revision', 'receipt', 'body') + [
+            $row = $version->only('id', 'revision', 'receipt', 'body', 'note') + [
                 'late' => $version->submitted_at->gt($assignment->due_at),
                 'feedback' => $marker ? null : $this->feedback($version, $learner?->id),
                 'scores' => [],
@@ -115,6 +115,7 @@ class AssignmentController
             $assignment,
             $request->user(),
             $request->validated('body'),
+            $request->validated('note'),
             $request->file('script'),
             $request->validated('group_id'),
         );

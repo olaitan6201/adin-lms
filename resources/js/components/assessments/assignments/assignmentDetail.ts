@@ -5,6 +5,7 @@ export type SubmissionRow = {
     id: string;
     revision: number;
     body: string | null;
+    note: string | null;
     receipt: string | null;
     late: boolean;
     files: string[];

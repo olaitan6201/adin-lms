@@ -111,4 +111,36 @@ class IndividualSubmissionTest extends AssessmentCase
         $this->member->forceFill(['status' => 'withdrawn'])->save();
         $this->as($this->member->student->user)->get("$url/files/$marked")->assertNotFound();
     }
+
+    public function test_a_hand_in_carries_its_note_to_the_marker_without_touching_the_answer(): void
+    {
+        Storage::fake('academic');
+        $this->setupItems(['assignment']);
+        $item = AssessmentItem::sole();
+        $this->post("/assessment-items/$item->id/assignment", [
+            'instructions' => 'Explain your method', 'opens_at' => now()->subHour(), 'due_at' => now()->addHour(),
+            'closes_at' => now()->addDay(), 'formats' => ['txt'], 'max_bytes' => 128,
+        ])->assertSessionHasNoErrors();
+        $url = '/assignments/'.Assignment::sole()->id;
+        $learner = $this->member->student->user;
+
+        $this->as($learner)->post($url, [
+            'script' => UploadedFile::fake()->createWithContent('answer.txt', 'Typed answer in a file'),
+            'note' => 'The scan of page two is faint.',
+        ])->assertRedirect();
+        $version = SubmissionVersion::sole();
+        $this->assertNull($version->body, 'A note is not an answer, so it never borrows the answer columns.');
+        $this->assertSame('The scan of page two is faint.', $version->note);
+        $this->as($this->marker)->get($url)->assertInertia(fn (Page $page) => $page
+            ->has('rows', 1)->where('rows.0.note', 'The scan of page two is faint.')->where('rows.0.body', null));
+        $this->as($learner)->get($url)
+            ->assertInertia(fn (Page $page) => $page->has('rows', 1)->where('rows.0.note', 'The scan of page two is faint.'));
+
+        $other = Enrolment::factory()->create(['offering_id' => $this->offering->id]);
+        $this->as($other->student->user)->post($url, ['body' => 'Too long to keep', 'note' => str_repeat('n', 2001)])
+            ->assertSessionHasErrors('note');
+        $this->assertDatabaseCount('submission_versions', 1);
+        $this->as($other->student->user)->post($url, ['body' => 'Written without a note'])->assertRedirect();
+        $this->assertDatabaseHas('submission_versions', ['body' => 'Written without a note', 'note' => null]);
+    }
 }

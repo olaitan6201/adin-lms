@@ -49,7 +49,7 @@ function policyBullet(sentence: string) {
  * The policy behind the sheet, in the learner's own words and the school's own numbers. With no arms on
  * file the card states the release rule alone rather than borrowing the prototype's illustrative weights.
  */
-export function ResultsPolicyCard({ href, policy }: { href: string; policy: readonly StudentPolicyRow[] }) {
+export function ResultsPolicyCard({ href, policy }: { href: string | null; policy: readonly StudentPolicyRow[] }) {
     const sentences = [...policy.map(policySentence), RELEASE_RULE];
 
     return (
@@ -60,7 +60,7 @@ export function ResultsPolicyCard({ href, policy }: { href: string; policy: read
             <ul className="space-y-2.5">
                 {sentences.map(policyBullet)}
             </ul>
-            <ResultsQuery href={href} />
+            {href !== null && <ResultsQuery href={href} />}
         </Section>
     );
 }

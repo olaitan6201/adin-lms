@@ -67,5 +67,6 @@ export type StudentResultsData = {
     policy: StudentPolicyRow[];
     /** The result sheet export, or `null` while nothing has been released to download. */
     sheet: string | null;
-    queryHref: string;
+    /** Where to raise a query, or `null` when the portal has no inbox for the learner to reach. */
+    queryHref: string | null;
 };

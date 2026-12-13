@@ -4,6 +4,7 @@ namespace App\Services\Student;
 
 use App\Models\User;
 use App\Services\Academics\AcademicPeriod;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Number;
 use Illuminate\Support\Str;
 
@@ -50,7 +51,7 @@ final class StudentResults
             'history' => $this->history->build($gradeIds, $records, $scale, $term['session_id'] ?? null),
             'policy' => $this->policy->build($policies),
             'sheet' => $released > 0 ? route('student.results.sheet', [], false) : null,
-            'queryHref' => route('community.inbox', [], false),
+            'queryHref' => Route::has('community.inbox') ? route('community.inbox', [], false) : null,
         ];
     }
 

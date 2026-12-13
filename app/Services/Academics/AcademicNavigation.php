@@ -138,13 +138,19 @@ class AcademicNavigation
                 $this->link(
                     'Notification settings',
                     $guardian ? 'guardian.settings.notifications.index' : 'community.notifications.settings',
+                    true,
                 ),
             ]),
         );
     }
 
-    /** @return array{label:string, href:string}|null */
-    private function link(string $label, string $route, bool $allowed = true): ?array
+    /**
+     * A rail row, or nothing when the person may not reach it. Every caller states its flag so a row
+     * cannot become public by forgetting one.
+     *
+     * @return array{label:string, href:string}|null
+     */
+    private function link(string $label, string $route, bool $allowed): ?array
     {
         return $allowed && Route::has($route) ? ['label' => $label, 'href' => route($route, absolute: false)] : null;
     }

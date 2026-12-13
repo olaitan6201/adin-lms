@@ -2,6 +2,8 @@ import { expect, test } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 
+import { demoOfferingId } from './write-flow-db';
+
 test('a learner follows the prerequisite link and unlocks the next reading', async ({ page, browser }, info) => {
     const author = `lesson-${info.project.name}`;
     const learner = info.project.name === 'desktop' ? 'ada' : 'tunde';
@@ -16,10 +18,8 @@ test('a learner follows the prerequisite link and unlocks the next reading', asy
         join(process.env.PORTAL_E2E_RUN!, `${author}.factor`)], { encoding: 'utf8' });
     await page.getByLabel('Authenticator code').fill(otp);
     await page.getByRole('button', { name: /verify code/i }).click();
-    await expect(page).toHaveURL(/dashboard$/);
-    await page.goto('/courses');
-    const href = await page.locator('a[href^="/courses/"]').first().getAttribute('href');
-    const content = `${href}/learning`;
+    await expect(page).toHaveURL(/lecturer\/overview$/);
+    const content = `/courses/${demoOfferingId()}/learning`;
     await page.goto(content);
     for (const title of [prior, next]) {
         const trigger = page.getByRole('button', { name: 'Author a lesson', exact: true });
@@ -27,13 +27,13 @@ test('a learner follows the prerequisite link and unlocks the next reading', asy
         await trigger.press('Enter');
         await expect(trigger).toHaveAttribute('aria-expanded', 'true');
         await expect(trigger).toBeFocused();
-        await create.getByLabel('Title', { exact: true }).fill(title);
+        await create.getByRole('textbox', { name: 'Title', exact: true }).fill(title);
         await create.getByLabel('Publication').selectOption('1');
         if (title === next) {
             await create.getByLabel('Require completion of').selectOption({
                 label: await create.locator('option').filter({ hasText: prior }).innerText(),
             });
-            await create.locator('[name=body]').fill('Measure the stream depth.');
+            await create.getByRole('textbox', { name: /Lesson text/ }).fill('Measure the stream depth.');
         }
         await create.getByRole('button', { name: 'Save lesson' }).press('Enter');
         await expect(page.getByRole('heading', { name: new RegExp(title) })).toBeVisible();
@@ -46,16 +46,22 @@ test('a learner follows the prerequisite link and unlocks the next reading', asy
         await student.locator('[name=password]').fill('password');
         await student.locator('[name=password]').press('Enter');
         await expect(student).toHaveURL(/\/student\/overview$/);
-        await student.goto(content);
-        const section = (title: string) => student.locator('section').filter({ has: student.getByRole('heading', { name: new RegExp(title) }) });
-        const locked = section(next);
-        await expect(locked.getByRole('button')).toHaveCount(0);
-        await expect(locked.getByText('Measure the stream depth.')).toHaveCount(0);
-        await locked.getByRole('link', { name: prior }).press('Enter');
+        await student.goto(`/student/courses/${demoOfferingId()}`);
+        const rail = student.getByRole('navigation', { name: 'Course content' });
+        const card = (title: string) => student.locator('section').filter({
+            has: student.getByRole('heading', { name: new RegExp(title) }),
+        });
+        await rail.getByRole('link', { name: new RegExp(next) }).press('Enter');
+        await expect(card(next).getByText(/Locked ·/)).toBeVisible();
+        await expect(card(next).getByRole('button')).toHaveCount(0);
+        await expect(card(next).getByText('Measure the stream depth.')).toHaveCount(0);
+        await card(next).getByText(/Locked ·/).getByRole('link', { name: prior, exact: true }).press('Enter');
         await expect(student).toHaveURL(/#lesson-/);
-        await section(prior).getByRole('button', { name: 'Mark lesson complete' }).press('Enter');
-        await expect(locked.getByText('Measure the stream depth.')).toBeVisible();
-        await expect(locked.getByRole('button', { name: 'Mark lesson complete' })).toBeVisible();
+        await card(prior).getByRole('button', { name: 'Mark complete' }).press('Enter');
+        await expect(card(prior).getByText('Completed')).toBeVisible();
+        await rail.getByRole('link', { name: new RegExp(next) }).press('Enter');
+        await expect(card(next).getByText('Measure the stream depth.')).toBeVisible();
+        await expect(card(next).getByRole('button', { name: 'Mark complete' })).toBeVisible();
     } finally {
         await student.close();
     }

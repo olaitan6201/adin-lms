@@ -37,7 +37,8 @@ test('the portal uses the prototype canvas, bundled type and responsive rail', a
     await expect(page.getByRole('link', { name: /^Profile: / })).toBeVisible();
     await page.getByRole('button', { name: 'Search', exact: true }).click();
     await page.getByRole('textbox', { name: 'Search screens' }).fill('Dashboard');
-    await expect(page.getByRole('dialog').getByRole('link', { name: /Dashboard/ })).toHaveAttribute('href', '/dashboard');
+    // The palette lists the live rail, so a searched desk opens the landing this role was signed in to.
+    await expect(page.getByRole('dialog').getByRole('link', { name: /Dashboard/ })).toHaveAttribute('href', '/student/overview');
     const instructions = page.getByText('Enter to open · Up and Down to move', { exact: true });
     const instructionsColor = await instructions.evaluate(element => getComputedStyle(element).color);
     expect(contrast(instructionsColor, [245, 247, 249])).toBeGreaterThanOrEqual(4.5);

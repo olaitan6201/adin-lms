@@ -11,6 +11,41 @@ const offering = 'DEMO-CSC101-2026-1';
 
 type SheetFixture = { item: string; score: string; learner: string; matric: string; title: string };
 
+/** The institutional A–F scale the demo campus grades against, highest band first. */
+const institutionalScale: [string, number, number][] = [
+    ['A', 70, 5],
+    ['B', 60, 4],
+    ['C', 50, 3],
+    ['D', 45, 2],
+    ['E', 40, 1],
+    ['F', 0, 0],
+];
+
+/**
+ * The run database seeds no admission sets, so the demo policy is pinned without any scale rows and the
+ * panel has nothing to read. The spec writes the bands it checks and removes them afterwards.
+ */
+function seedScale(db: ReturnType<typeof examDatabase>): string[] {
+    const policy = db.prepare(`SELECT g.policy_id AS id FROM gradebooks g
+        JOIN offerings o ON o.id = g.offering_id WHERE o.external_offering_id = ?`).get(offering) as { id: string };
+    db.prepare(`DELETE FROM grade_boundaries WHERE policy_id = ? AND entry_cohort_id IS NULL
+        AND grade IN ('A','B','C','D','E','F')`).run(policy.id);
+
+    return institutionalScale.map(([grade, minimum, points]) => {
+        const id = randomUUID();
+        db.prepare(`INSERT INTO grade_boundaries (id, policy_id, entry_cohort_id, minimum_percent, grade, points, created_at, updated_at)
+            VALUES (?, ?, NULL, ?, ?, ?, datetime('now'), datetime('now'))`).run(id, policy.id, minimum, grade, points);
+
+        return id;
+    });
+}
+
+function dropScale(db: ReturnType<typeof examDatabase>, rows: string[]) {
+    for (const id of rows) {
+        db.prepare('DELETE FROM grade_boundaries WHERE id = ?').run(id);
+    }
+}
+
 /**
  * Marks one learner of the seeded offering with a record this spec owns and removes afterwards.
  */
@@ -79,6 +114,7 @@ test('the officer reads a recorded mark and filters the standing', async ({ page
 test('the officer reads the policy, the history and downloads the sheet', async ({ page }, info) => {
     const db = examDatabase();
     const mark = seedMark(db, info.project.name);
+    const bands = seedScale(db);
     try {
         await loginOffice(page);
         await openSheet(page, offering);
@@ -86,6 +122,7 @@ test('the officer reads the policy, the history and downloads the sheet', async 
         await expect(page.getByRole('heading', { name: 'Assessment weights and grading policy' })).toBeVisible();
         await expect(page.getByRole('cell', { name: mark.title, exact: true })).toBeVisible();
         await expect(page.getByText('from 70% upwards')).toBeVisible();
+        await expect(page.getByText('from 0% upwards')).toBeVisible();
 
         await page.getByRole('button', { name: 'History', exact: true }).click();
         const change = page.getByRole('row').filter({ hasText: mark.matric });
@@ -108,6 +145,7 @@ test('the officer reads the policy, the history and downloads the sheet', async 
         expect(learnerCells[headings.indexOf(`${mark.title} /10`)]).toBe('8');
         expect(learnerCells.at(-1)).toBe('Not computed');
     } finally {
+        dropScale(db, bands);
         dropMark(db, mark);
         db.close();
     }

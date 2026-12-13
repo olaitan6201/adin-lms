@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware('auth')->name('insights.')->group(function (): void {
     Route::get('/dashboard', [InsightController::class, 'dashboard'])->name('dashboard');
-    Route::get('/calendar', CalendarController::class)->name('calendar');
+    Route::get('/calendar', CalendarController::class)->middleware('cache.headers:private;no_store')->name('calendar');
 });
 
 Route::middleware('auth')->prefix('reports')->controller(ReportController::class)->name('insights.')->group(function (): void {

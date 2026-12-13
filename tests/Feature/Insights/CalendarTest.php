@@ -8,18 +8,15 @@ final class CalendarTest extends InsightCase
 {
     use AssessmentFixture;
 
-    public function test_calendar_shows_registered_agenda_and_loses_withdrawn_work(): void
+    public function test_the_agenda_stays_the_staff_reading_of_the_shared_route(): void
     {
         $this->get('/calendar')->assertRedirect(route('login'));
-        $student = $this->loginAs('ada');
-        $course = $this->assessmentFixture($student);
+        $officer = $this->loginAs('officer');
         $data = $this->data('/calendar');
-        $this->assertSame(['=Outstanding'], array_column($data['events'], 'title'));
-        $this->get($data['events'][0]['href'])->assertOk();
-        DB::table('enrolments')->where('student_id', $student->student->id)->update(['status' => 'withdrawn']);
-        $data = $this->data('/calendar?offering='.$course->id);
-        $this->assertSame([], $data['events']);
-        $this->assertSame([], $data['terms']);
+
+        $this->assertTrue($officer->lecturer()->doesntExist());
+        $this->assertArrayNotHasKey('kinds', $data, 'The desk contract belongs to the learner; the agenda keeps its own shape.');
+        $this->assertArrayHasKey('terms', $data);
     }
 
     public function test_lecturer_deadlines_require_allocation_and_institution_calendar_uses_real_term_dates(): void

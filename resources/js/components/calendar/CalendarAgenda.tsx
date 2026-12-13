@@ -12,6 +12,9 @@ export function CalendarAgenda({ upcoming, calendarKinds, milestones, onSelect }
     return (
         <div className="min-w-0 space-y-5">
             <Card title="Upcoming dates" subtitle="The first eight dates from today onwards, in date order" bodyClassName="p-0">
+                {upcoming.length === 0 && (
+                    <p className="px-4 py-3 text-[13px] text-ink-500">No dates are ahead of today in this view.</p>
+                )}
                 {upcoming.map((e) => (
                     <button
                         key={e.id}

@@ -5,6 +5,7 @@ namespace App\Services\Admin;
 use App\Models\Grade;
 use App\Models\Student;
 use App\Models\StudentSession;
+use App\Services\Assessment\DeskPoints;
 
 /**
  * One learner's record for the people desk drawer and the student history screen:
@@ -39,9 +40,22 @@ final class StudentRecordView
             'sessions' => $sessions,
             'records' => $enrolments->map(
                 fn (object $entry): array => (array) $entry + [
-                    'result' => $results->get($entry->id)?->only('grade', 'total_percent'),
+                    'result' => $this->result($results->get($entry->id)),
                 ],
             )->values()->all(),
+        ];
+    }
+
+    /** @return array{grade: string, total_percent: string}|null */
+    private function result(?Grade $grade): ?array
+    {
+        if ($grade === null) {
+            return null;
+        }
+
+        return [
+            'grade' => $grade->grade,
+            'total_percent' => DeskPoints::show((string) $grade->total_percent),
         ];
     }
 

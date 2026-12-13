@@ -117,7 +117,7 @@ export type StudentDrawerRecord = {
         title: string | null;
         result: {
             grade: string;
-            total_percent: string | number;
+            total_percent: string;
         } | null;
     }[];
 };

@@ -47,6 +47,7 @@ class StudentHistoryTest extends TestCase
                     ->component('Staff/StudentHistory')
                     ->has('records', 1)
                     ->where('records.0.result.grade', 'A')
+                    ->where('records.0.result.total_percent', '71')
                     ->where('records.0.status', 'withdrawn'),
             );
         $this->get(route('student.courses.play', $entry->offering_id))->assertNotFound();

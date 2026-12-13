@@ -18,7 +18,7 @@ type Entry = {
     status: string;
     result: {
         grade: string;
-        total_percent: string | number;
+        total_percent: string;
     } | null;
 };
 

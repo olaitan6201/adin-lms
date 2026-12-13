@@ -44,7 +44,7 @@ function headerDescription(header: StudentCoursePlayerProps['player']['header'])
     return segments.filter((segment) => segment !== null).join(' · ');
 }
 
-function headerActions(questionHref: string | null, overview: string): ReactNode[] {
+function headerActions(questionHref: string | null, course: string): ReactNode[] {
     const actions: ReactNode[] = [];
 
     if (questionHref !== null) {
@@ -63,7 +63,7 @@ function headerActions(questionHref: string | null, overview: string): ReactNode
         <Action
             key="outline"
             icon="list"
-            href={overview}
+            href={course}
         >
             Course outline
         </Action>,
@@ -79,7 +79,7 @@ function hashedLesson(lessons: Lesson[]): string | null {
     return id === undefined || !lessons.some((lesson) => lesson.id === id) ? null : id;
 }
 
-export default function CoursePlayer({ base, title, overview, lessons, player }: StudentCoursePlayerProps) {
+export default function CoursePlayer({ base, title, lessons, player }: StudentCoursePlayerProps) {
     const reader = useRef<HTMLDivElement>(null);
     const opened = useRef(false);
     const { activities, currentId, header, meters, next, outcomes, previous, questionHref, resources, updatedLabel } = player;
@@ -135,7 +135,7 @@ export default function CoursePlayer({ base, title, overview, lessons, player }:
                 eyebrow={eyebrow}
                 title={heading}
                 description={headerDescription(header)}
-                actions={headerActions(questionHref, overview)}
+                actions={headerActions(questionHref, base)}
             />
             <div className="space-y-5">
                 {lessons.length === 0 && (

@@ -9,7 +9,7 @@ abstract class StudentCoursePlayerCase extends StudentOverviewCase
 {
     use BuildsCoursePlayer;
 
-    protected const PROPS = ['base', 'title', 'overview', 'lessons', 'player'];
+    protected const PROPS = ['base', 'title', 'lessons', 'player'];
 
     protected const DESK_ONLY = ['staff', 'preview', 'canTeach', 'startOverview', 'quizzes', 'lessonKinds'];
 

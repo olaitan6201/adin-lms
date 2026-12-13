@@ -61,9 +61,9 @@ export type StudentCoursePlayerData = {
 };
 
 export type StudentCoursePlayerProps = {
+    /** The course's own address. The outline link goes there bare, and a lesson visit joins its segments. */
     base: string;
     title: string;
-    overview: string;
     lessons: import('@/components/learning/contracts').Lesson[];
     player: StudentCoursePlayerData;
 };

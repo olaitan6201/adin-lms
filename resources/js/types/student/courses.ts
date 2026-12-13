@@ -31,8 +31,10 @@ export type StudentChecklistRow = {
 export type StudentCoursesData = {
     description: string;
     courses: StudentCourseCard[];
-    /** Null when the learner has no course to list lessons for. */
-    checklist: { code: string; rows: StudentChecklistRow[] } | null;
+    /** Null when the learner has no registered course to list lessons for. The id is the course being shown. */
+    checklist: { id: string; code: string; rows: StudentChecklistRow[] } | null;
+    /** Null means the lookup is not mounted, so the switcher is absent rather than disabled. */
+    courseOptionsHref: string | null;
     /** Null means the destination is unavailable, so the control is not rendered. */
     downloadsHref: string | null;
     timetableHref: string | null;

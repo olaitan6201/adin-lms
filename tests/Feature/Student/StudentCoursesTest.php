@@ -7,14 +7,17 @@ use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The learner's course register: the dashboard's own course set plus the first course's lesson checklist.
+ * The learner's course register: the dashboard's own course set plus the lesson checklist of the course the
+ * switcher is showing.
  */
 final class StudentCoursesTest extends StudentOverviewCase
 {
-    private const PROPS = ['description', 'courses', 'checklist', 'downloadsHref', 'timetableHref'];
+    private const PROPS = ['description', 'courses', 'checklist', 'courseOptionsHref', 'downloadsHref', 'timetableHref'];
 
     private const CARD = ['id', 'code', 'title', 'lecturer', 'mode', 'progress', 'lessonsCompleted',
         'lessonsTotal', 'nextLesson', 'href'];
+
+    private const CHECKLIST = ['id', 'code', 'rows'];
 
     private const ROW = ['id', 'sequence', 'title', 'state', 'stateLabel'];
 
@@ -57,6 +60,7 @@ final class StudentCoursesTest extends StudentOverviewCase
         $this->assertSame('Getting started: Programming Fundamentals', $register['courses'][1]['nextLesson']);
         $this->assertSame(route('student.courses.play', $csc101, false), $register['courses'][0]['href']);
         $this->assertSame(route('student.downloads', [], false), $register['downloadsHref']);
+        $this->assertSame(route('student.courses.options', [], false), $register['courseOptionsHref']);
         $this->assertSame(route('insights.calendar', [], false), $register['timetableHref']);
     }
 
@@ -87,6 +91,8 @@ final class StudentCoursesTest extends StudentOverviewCase
         $checklist = $this->data('/student/courses')['courses']['checklist'];
         $rows = $checklist['rows'];
 
+        $this->assertSame(self::CHECKLIST, array_keys($checklist));
+        $this->assertSame($first, $checklist['id']);
         $this->assertSame('DEMO-CSC101', $checklist['code']);
         $this->assertSame(self::ROW, array_keys($rows[0]));
         $this->assertSame(['Getting started: Introduction to Computing', 'Office hours'], array_column($rows, 'title'));
@@ -130,8 +136,10 @@ final class StudentCoursesTest extends StudentOverviewCase
         $this->assertSame('No registered course is published to you yet.', $register['description']);
         $this->assertSame([], $register['courses']);
         $this->assertNull($register['checklist']);
+        $this->assertSame(route('student.courses.options', [], false), $register['courseOptionsHref']);
         $this->assertNull($register['downloadsHref']);
         $this->assertSame(route('insights.calendar', [], false), $register['timetableHref']);
+        $this->assertSame([], $this->getJson(route('student.courses.options', ['q' => 'csc']))->assertOk()->json('options'));
     }
 
     /**

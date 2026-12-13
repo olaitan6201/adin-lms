@@ -53,7 +53,7 @@ final class StudentCoursesLessons
 
     /**
      * @param  array{id: string, code: string}  $course
-     * @return array{code: string, rows: list<array<string, mixed>>}
+     * @return array{id: string, code: string, rows: list<array<string, mixed>>}
      */
     public function checklist(User $user, array $course, ?string $enrolmentId): array
     {
@@ -76,7 +76,7 @@ final class StudentCoursesLessons
             ];
         }
 
-        return ['code' => $course['code'], 'rows' => $rows];
+        return ['id' => $course['id'], 'code' => $course['code'], 'rows' => $rows];
     }
 
     /**

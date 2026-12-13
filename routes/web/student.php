@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Student\AssignmentsController;
+use App\Http\Controllers\Student\CourseOptionsController;
 use App\Http\Controllers\Student\CoursePlayerController;
 use App\Http\Controllers\Student\CoursesController;
 use App\Http\Controllers\Student\DownloadsController;
@@ -22,6 +23,10 @@ Route::middleware(['auth', 'student'])->prefix('student')->name('student.')->gro
     Route::get('courses', CoursesController::class)
         ->middleware('cache.headers:private;no_store')
         ->name('courses');
+    // The checklist switcher's lookup: a learner picks a reference, and the register revalidates it on build.
+    Route::get('courses/options', CourseOptionsController::class)
+        ->middleware('throttle:60,1')
+        ->name('courses.options');
     Route::get('courses/{offering}', CoursePlayerController::class)
         ->whereUuid('offering')
         ->middleware('cache.headers:private;no_store')

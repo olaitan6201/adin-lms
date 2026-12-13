@@ -1,5 +1,7 @@
+import type { ReactNode } from 'react';
 import { Section } from '@/components/overview/AdminOverviewSection';
 import { Badge } from '@/components/ui/data-display/Badge';
+import { EmptyState } from '@/components/ui/feedback/EmptyState';
 import type { StudentChecklistRow, StudentChecklistState } from '@/types/student/courses';
 
 const stateTones: Record<StudentChecklistState, string> = {
@@ -27,23 +29,43 @@ function ChecklistRow({ row }: { row: StudentChecklistRow }) {
     );
 }
 
-export function LessonChecklist({ code, rows }: {
+/** A course with nothing published still keeps the card: the switcher has to stay reachable to leave it. */
+function checklistBody(rows: readonly StudentChecklistRow[]) {
+    if (rows.length === 0) {
+        return (
+            <EmptyState
+                icon="book"
+                title="This course has no lessons yet"
+                description="Published lessons appear here in order, with what is still to be done."
+            />
+        );
+    }
+
+    return (
+        <ul className="divide-y divide-ink-100">
+            {rows.map((row) => (
+                <ChecklistRow
+                    key={row.id}
+                    row={row}
+                />
+            ))}
+        </ul>
+    );
+}
+
+export function LessonChecklist({ code, rows, picker }: {
     code: string;
     rows: readonly StudentChecklistRow[];
+    /** Usually the course switcher; it belongs to the card the checklist is in. */
+    picker?: ReactNode;
 }) {
     return (
         <Section
             title="Lesson checklist"
             subtitle={`${code} · what is still to be done in this course`}
+            actions={picker}
         >
-            <ul className="divide-y divide-ink-100">
-                {rows.map((row) => (
-                    <ChecklistRow
-                        key={row.id}
-                        row={row}
-                    />
-                ))}
-            </ul>
+            {checklistBody(rows)}
         </Section>
     );
 }

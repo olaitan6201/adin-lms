@@ -1,12 +1,14 @@
 import type { ReactNode } from 'react';
-import { Head } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 import { CourseCard } from '@/components/student/CourseCard';
+import { SearchableSelect } from '@/components/forms/SearchableSelect';
 import { LessonChecklist } from '@/components/student/LessonChecklist';
 import { Action } from '@/components/ui/controls/Action';
 import { Card } from '@/components/ui/layout/Card';
 import { Note } from '@/components/ui/feedback/Note';
 import { EmptyState } from '@/components/ui/feedback/EmptyState';
 import { PageHeader } from '@/components/ui/layout/PageHeader';
+import type { ReferenceOption } from '@/components/forms/referenceOptions';
 import type { StudentCourseCard, StudentCoursesData } from '@/types/student/courses';
 
 /** The contract declares the checklist inline, so the page derives the same shape instead of restating it. */
@@ -77,9 +79,47 @@ function registerBody(registered: readonly StudentCourseCard[]) {
     );
 }
 
-/** The checklist belongs to the first registered course, so nothing released there means no card. */
-function checklistCard(checklist: StudentChecklist | null) {
-    if (checklist === null || checklist.rows.length === 0) {
+/** The checklist follows the chosen course, so the reference travels in the URL and survives a reload. */
+function chooseCourse(option: ReferenceOption | null) {
+    if (option === null) {
+        return;
+    }
+
+    router.get(window.location.pathname, { course: option.value }, { preserveScroll: true });
+}
+
+/** A single-course learner has nothing to switch between, and a lookup that is not mounted means no control. */
+function coursePicker(
+    optionsHref: string | null,
+    checklist: StudentChecklist,
+    registered: readonly StudentCourseCard[],
+): ReactNode | undefined {
+    if (optionsHref === null || registered.length < 2) {
+        return undefined;
+    }
+
+    const shown = registered.find((course) => course.id === checklist.id) ?? null;
+
+    return (
+        <SearchableSelect
+            compact
+            href={optionsHref}
+            name="course"
+            label="Switch course"
+            initialValue={checklist.id}
+            initialLabel={shown === null ? checklist.code : `${shown.code} · ${shown.title}`}
+            onSelect={chooseCourse}
+        />
+    );
+}
+
+/** The card follows the switched course and keeps its empty body, so the switcher never disappears on the learner. */
+function checklistCard(
+    checklist: StudentChecklist | null,
+    optionsHref: string | null,
+    registered: readonly StudentCourseCard[],
+) {
+    if (checklist === null) {
         return null;
     }
 
@@ -87,12 +127,13 @@ function checklistCard(checklist: StudentChecklist | null) {
         <LessonChecklist
             code={checklist.code}
             rows={checklist.rows}
+            picker={coursePicker(optionsHref, checklist, registered)}
         />
     );
 }
 
 export default function Courses({ courses }: { courses: StudentCoursesData }) {
-    const { checklist, courses: registered, description, downloadsHref, timetableHref } = courses;
+    const { checklist, courseOptionsHref, courses: registered, description, downloadsHref, timetableHref } = courses;
 
     return (
         <main>
@@ -105,7 +146,7 @@ export default function Courses({ courses }: { courses: StudentCoursesData }) {
             />
             <div className="space-y-5">
                 {registerBody(registered)}
-                {checklistCard(checklist)}
+                {checklistCard(checklist, courseOptionsHref, registered)}
                 <Note tone="sky">
                     {CHECKLIST_NOTE}
                 </Note>

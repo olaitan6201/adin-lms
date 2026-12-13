@@ -21,8 +21,11 @@ final class StudentCourses
         private readonly AcademicPeriod $period,
     ) {}
 
-    /** @return array<string, mixed> The props, in the order resources/js/types/student/courses.ts declares. */
-    public function build(User $user): array
+    /**
+     * @param  string|null  $courseId  The course the switcher is showing; anything else falls back to the first.
+     * @return array<string, mixed> The props, in the order resources/js/types/student/courses.ts declares.
+     */
+    public function build(User $user, ?string $courseId = null): array
     {
         $scope = $this->courses->build($user);
         $records = $this->records($scope['ids']);
@@ -45,19 +48,41 @@ final class StudentCourses
             ];
         }
 
-        $first = $rows[0] ?? null;
+        $chosen = $this->chosen($rows, $courseId);
 
         return [
             'description' => $this->description($rows, $records, $scope['units']),
             'courses' => $rows,
-            'checklist' => $first === null ? null : $this->lessons->checklist(
+            'checklist' => $chosen === null ? null : $this->lessons->checklist(
                 $user,
-                $first,
-                $scope['enrolments'][$first['id']] ?? null,
+                $chosen,
+                $scope['enrolments'][$chosen['id']] ?? null,
             ),
+            'courseOptionsHref' => Route::has('student.courses.options')
+                ? route('student.courses.options', [], false)
+                : null,
             'downloadsHref' => $this->downloadsHref($user, $scope['ids']),
             'timetableHref' => $this->timetableHref($user),
         ];
+    }
+
+    /**
+     * A reference the learner no longer holds reads as no choice at all, so the register keeps its first course.
+     *
+     * @param  list<array<string, mixed>>  $rows
+     * @return array<string, mixed>|null
+     */
+    private function chosen(array $rows, ?string $courseId): ?array
+    {
+        if ($courseId !== null) {
+            foreach ($rows as $row) {
+                if ($row['id'] === $courseId) {
+                    return $row;
+                }
+            }
+        }
+
+        return $rows[0] ?? null;
     }
 
     /**

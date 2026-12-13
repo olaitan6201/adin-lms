@@ -19,6 +19,12 @@ async function readDesk(page: Page, path: string, heading: string) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 }
 
+/** The desk stacks the allocation queue above the register, so an offering row is read from its own card. */
+function registerCard(page: Page) {
+    return page.locator('section.card')
+        .filter({ has: page.getByRole('heading', { name: 'Course offerings', exact: true }) });
+}
+
 test('the delivery links desk selects a published offering and reads its teaching revision', async ({ page }, info) => {
     await signIn(page, info.project.name);
     await readDesk(page, '/admin/delivery-links', 'Delivery links');
@@ -121,8 +127,9 @@ test('the offering action allocates instructors and offers the structure copy in
     await signIn(page, info.project.name);
     await readDesk(page, '/admin/delivery', 'Course delivery');
 
-    // The register is ordered by registrar reference, so the first row is the published demo offering.
-    await page.locator('tbody tr').first().getByRole('button', { name: 'Actions', exact: true }).click();
+    // The register is ordered by registrar reference, so its first row is the published demo offering.
+    const published = registerCard(page).locator('tbody tr').first();
+    await published.getByRole('button', { name: 'Actions', exact: true }).click();
     await page.getByRole('menuitem', { name: 'Manage', exact: true }).click();
     const drawer = page.getByRole('dialog');
 
@@ -160,10 +167,6 @@ test('the offering action allocates instructors and offers the structure copy in
 // The intake drawer must let the panel's own form reach the server, so this writes a draft offering.
 test('hand intake registers a draft offering from the drawer', async ({ page }, info) => {
     test.setTimeout(105_000);
-    // Both viewport projects register through this drawer, so each claims its own free section label.
-    const section = info.project.name === 'phone' ? 'D' : 'C';
-    // The desk mints the reference from the course, term and section, so the test reads it back instead of typing it.
-    const reference = `DEMO-CSC101-2026-${section}`;
     await signIn(page, info.project.name);
     await readDesk(page, '/admin/delivery', 'Course delivery');
 
@@ -176,17 +179,22 @@ test('hand intake registers a draft offering from the drawer', async ({ page }, 
     await course.press('ArrowDown');
     await course.press('Enter');
 
-    await panel.getByLabel('Semester', { exact: true }).selectOption({ label: '2026/2027: semester 1' });
-    await panel.getByLabel('Section', { exact: true }).selectOption({ label: `Section ${section}` });
-    await panel.getByLabel('Delivery mode').selectOption({ label: 'Online' });
+    await panel.getByLabel(/Semester/).selectOption({ label: '2026/2027: semester 1' });
+    await panel.getByLabel(/Delivery mode/).selectOption({ label: 'Online' });
     await panel.getByRole('button', { name: 'Register offering' }).click();
 
     await expect(panel).toBeHidden();
-    await expect(page.getByText(`${reference} is registered as a draft offering.`)).toBeVisible();
+
+    // The desk mints the section letter and the reference, so the receipt is read back rather than named.
+    const receipt = page.getByText(/ is registered as a draft offering\./).first();
+    await expect(receipt).toBeVisible();
+    const reference = (await receipt.innerText()).split(' ')[0];
+    expect(reference).toMatch(/^DEMO-CSC101-2026-[A-Z]$/);
 
     const offering = one('select id from offerings where external_offering_id = ?', reference);
     expect(offering).not.toBeNull();
-    expect(one('select section from offerings where id = ?', offering!)).toBe(section);
+    expect(one('select section from offerings where id = ?', offering!)).toBe(reference.slice(-1));
+    expect(one('select delivery_mode from offerings where id = ?', offering!)).toBe('online');
     expect(one('select status from offerings where id = ?', offering!)).toBe('draft');
     expect(count('select count(*) from audit_logs where action = ? and subject_key = ?',
         'delivery.offering.created', `offerings:${offering}`)).toBe(1);

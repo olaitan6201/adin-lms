@@ -50,6 +50,7 @@ export function navigationGroups(
         '/student/overview',
         '/student/courses',
         '/student/assignments',
+        '/student/communication',
         '/student/exams',
         '/student/results',
         '/admin/qa',
@@ -84,7 +85,7 @@ export function navigationGroups(
             supplied('/student/assignments'),
             supplied('/student/exams'),
             supplied('/student/results'),
-            routes.inbox,
+            supplied('/student/communication'),
             supplied('/calendar'),
             supplied('/community/notification-settings'),
         );

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Student\AssignmentsController;
+use App\Http\Controllers\Student\CommunicationController;
 use App\Http\Controllers\Student\CourseOptionsController;
 use App\Http\Controllers\Student\CoursePlayerController;
 use App\Http\Controllers\Student\CoursesController;
@@ -51,4 +52,9 @@ Route::middleware(['auth', 'student'])->prefix('student')->name('student.')->gro
     Route::get('downloads', DownloadsController::class)
         ->middleware('cache.headers:private;no_store')
         ->name('downloads');
+    // One screen for the three things a learner is communicated through: course forums, their own study
+    // groups and private messages. Writing still happens on the board and discussion pages this page links to.
+    Route::get('communication', CommunicationController::class)
+        ->middleware('cache.headers:private;no_store')
+        ->name('communication');
 });

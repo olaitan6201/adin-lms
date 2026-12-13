@@ -23,7 +23,7 @@ export function studentNavigationGroups(
     assignmentsHref: string | undefined,
     examsHref: string | undefined,
     resultsHref: string | undefined,
-    inboxHref: string | undefined,
+    communicationHref: string | undefined,
     calendarHref: string | undefined,
     notificationHref: string | undefined,
 ): NavigationGroup[] {
@@ -43,7 +43,7 @@ export function studentNavigationGroups(
             ...row('Results', resultsHref, Award),
         ]),
         group('Engagement', [
-            ...row('Communication', inboxHref, MessageSquare),
+            ...row('Communication', communicationHref, MessageSquare),
             ...row('Calendar', calendarHref, CalendarDays),
         ]),
         group('Personal', [

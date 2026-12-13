@@ -87,7 +87,8 @@ test('reviews numbered placements and confirms delivery by keyboard without expo
     await activate(page, approve);
     await completed(page, 'Approve placement', admission, /approv/i);
 
-    const enrolment = page.getByLabel('Enrolment', { exact: true });
+    // The required mark is part of the label text, so the field is read the way the desk's other fields are.
+    const enrolment = page.getByLabel(/Enrolment/);
     await tabTo(page, enrolment);
     await page.keyboard.press('ArrowDown');
     await expect(enrolment.locator('option:checked')).toHaveText(`${offering} · A`);

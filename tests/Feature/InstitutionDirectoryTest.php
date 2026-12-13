@@ -34,6 +34,8 @@ class InstitutionDirectoryTest extends TestCase
         $this->assertSame($user->id, $student->fresh()->user_id);
         $this->get('/students?q=S1')->assertInertia(fn (AssertableInertia $p) => $p
             ->where('students.0.id', $student->id)
+            ->where('students.0.history_href', route('students.history', $student, absolute: false))
+            ->where('index_href', route('students.index', absolute: false))
             ->where('link', true));
         $this->get(route('students.history', $student))->assertInertia(fn (AssertableInertia $p) => $p
             ->where('records.0.status', 'registered')->where('records.1.status', 'withdrawn'));

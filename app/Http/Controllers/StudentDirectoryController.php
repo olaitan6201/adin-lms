@@ -27,9 +27,18 @@ class StudentDirectoryController extends Controller
             ->orWhereLike('matric_number', "%$search%")))->orderBy('external_student_id')
             ->simplePaginate(40, ['id', 'external_student_id', 'matric_number', 'source_name', 'status'])->withQueryString();
 
-        return Inertia::render('Student/Directory', [
-            'students' => $students->items(), 'q' => $search,
+        return Inertia::render('Staff/StudentDirectory', [
+            'students' => collect($students->items())->map(fn (Student $student): array => [
+                'id' => $student->id,
+                'external_student_id' => $student->external_student_id,
+                'matric_number' => $student->matric_number,
+                'source_name' => $student->source_name,
+                'status' => $student->status?->value,
+                'history_href' => route('students.history', $student, absolute: false),
+            ])->values(),
+            'q' => $search,
             'next' => $students->nextPageUrl(), 'previous' => $students->previousPageUrl(),
+            'index_href' => route('students.index', absolute: false),
             'manage' => $authority->institutionAllows($request->user(), 'academics.manage'),
             'link' => $request->user()->can('linkStudentAccount', User::class),
             'student_options_href' => route('students.link.options', absolute: false),

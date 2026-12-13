@@ -12,12 +12,14 @@ type Student = {
     matric_number: string | null;
     source_name: string | null;
     status: string | null;
+    history_href: string;
 };
 type Props = {
     students: Student[];
     q: string;
     next: string | null;
     previous: string | null;
+    index_href: string;
     manage: boolean;
     link: boolean;
     student_options_href: string;
@@ -29,6 +31,7 @@ export default function StudentDirectory({
     q,
     previous,
     next,
+    index_href,
     manage,
     link,
     student_options_href,
@@ -41,7 +44,7 @@ export default function StudentDirectory({
                 Find a student to inspect their academic history, including withdrawn registrations and released results.
             </DeskHeading>
             <RegistryPanel title="Student directory" subtitle="Registrar profiles and registration status">
-                <Form action="/students" method="get" className="flex flex-wrap items-end gap-3 border-b border-ink-100 pb-4">
+                <Form action={index_href} method="get" className="flex flex-wrap items-end gap-3 border-b border-ink-100 pb-4">
                     <label className="grid gap-2 text-sm font-medium">
                         Find by name, matric number or student reference <Input name="q" defaultValue={q} />
                     </label>
@@ -51,7 +54,7 @@ export default function StudentDirectory({
                     {students.map((s) => (
                         <tr key={s.id}>
                             <td>
-                                <Link className="text-primary underline underline-offset-4" href={`/students/${s.id}/history`}>
+                                <Link className="text-primary underline underline-offset-4" href={s.history_href}>
                                     {s.source_name || s.external_student_id}
                                 </Link>
                             </td>

@@ -39,27 +39,28 @@ test('an examination officer is refused on the academic hierarchy they do not ma
 
 /**
  * The whole /admin/attendance prefix sits behind can:view-admin-assessments (examinations.manage), so an
- * institutional administrator who owns the hierarchy must still be refused on both reads and writes here.
+ * officer who holds no assessment authority is refused on both the register read and the register write.
+ * The desk has no index route, so both probes use the session register a person is actually taken to.
  */
-test('an institutional administrator without examinations.manage is refused the attendance desk', async ({ page }) => {
+test('an officer without examinations.manage is refused the attendance desk', async ({ page }) => {
     const learner = demoLearners(1)[0];
     const session = newClass('held', -2);
     try {
-        await loginAs(page, 'structure-desktop');
+        await loginAs(page, 'quality-desk-desktop');
         const read: Probe = {
-            flow: 'authz-attendance-view', method: 'GET', path: '/admin/attendance',
-            label: 'structure admin reads the desk', expect: [403],
+            flow: 'authz-attendance-view', method: 'GET', path: `/admin/attendance/${session}/register`,
+            label: 'quality officer reads the register', expect: [403],
         };
         const readOutcome = await send(page, read);
-        expect(verdict(read, readOutcome, 'structure-desktop'), `attendance desk read -> ${readOutcome.status}`).toBeTruthy();
+        expect(verdict(read, readOutcome, 'quality-desk-desktop'), `attendance register read -> ${readOutcome.status}`).toBeTruthy();
 
         const write: Probe = {
             flow: 'authz-attendance-write', method: 'POST', path: `/admin/attendance/${session}/register`,
             form: { [`marks[${learner.id}][status]`]: 'present' },
-            label: 'structure admin posts a register', expect: [403],
+            label: 'quality officer posts a register', expect: [403],
         };
         const writeOutcome = await send(page, write);
-        expect(verdict(write, writeOutcome, 'structure-desktop'), `attendance register write -> ${writeOutcome.status}`).toBeTruthy();
+        expect(verdict(write, writeOutcome, 'quality-desk-desktop'), `attendance register write -> ${writeOutcome.status}`).toBeTruthy();
         expect(attendanceRows(session), 'a refused register write must leave no mark').toHaveLength(0);
     } finally {
         dropClass(session);

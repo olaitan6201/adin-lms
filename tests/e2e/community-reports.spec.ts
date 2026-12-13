@@ -23,11 +23,12 @@ test('learner filters a completion report and replies from the course discussion
     await page.goto(`/community/courses/${course}`);
     await page.getByRole('link', { name: 'Computing seminar' }).click();
     await expect(page.getByRole('heading', { name: 'Computing seminar', exact: true })).toBeVisible();
-    await page.getByLabel('Message', { exact: true }).fill(text);
+    // The shared Label carries an aria-hidden required mark, so the label text is "Message*" not "Message".
+    await page.getByLabel(/Message/).fill(text);
     await page.getByRole('button', { name: 'Post to discussion' }).click();
     const parent = page.locator('li').filter({ has: page.getByText(text, { exact: true }) });
     await parent.getByRole('button', { name: /Reply to post/ }).click();
-    await expect(page.getByLabel('Message', { exact: true })).toBeFocused();
+    await expect(page.getByLabel(/Message/)).toBeFocused();
     await page.keyboard.type(`${text} reply`);
     await page.getByRole('button', { name: 'Post to discussion' }).click();
     await expect(page.getByText(`${text} reply`, { exact: true })).toBeVisible();

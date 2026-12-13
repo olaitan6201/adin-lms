@@ -8,7 +8,7 @@ test('an operator can publish an institution identity that a learner sees', asyn
     await page.goto('/login');
     const operator = `brand-${info.project.name}`;
     await page.locator('[name=email]').fill(`${operator}@demo.example.test`);
-    await page.getByLabel('Password', { exact: true }).fill('password');
+    await page.getByRole('textbox', { name: 'Password', exact: true }).fill('password');
     await page.getByRole('button', { name: /sign in/i }).press('Enter');
     await page.getByLabel('Authenticator code').fill(execFileSync('php', ['-r',
         'require "vendor/autoload.php"; echo (new PragmaRX\\Google2FA\\Google2FA)->getCurrentOtp(file_get_contents($argv[1]));',
@@ -33,9 +33,9 @@ test('an operator can publish an institution identity that a learner sees', asyn
     try {
         await learner.goto('/login');
         await learner.locator('[name=email]').fill('ada@demo.example.test');
-        await learner.getByLabel('Password', { exact: true }).fill('password');
+        await learner.getByRole('textbox', { name: 'Password', exact: true }).fill('password');
         await learner.getByRole('button', { name: /sign in/i }).press('Enter');
-        await expect(learner.getByRole('heading', { name: 'My study desk' })).toBeVisible();
+        await expect(learner.getByRole('heading', { name: 'Continue learning' })).toBeVisible();
         if (info.project.name === 'phone') {
             await learner.getByRole('button', { name: 'Menu', exact: true }).click();
         }

@@ -52,7 +52,7 @@ final class StudentOverviewAttendance
             ->leftJoin('semesters as t', 't.id', '=', 'o.semester_id')
             ->where('a.user_id', $user->id)
             ->whereIn('cl.offering_id', $offeringIds)
-            ->get(['a.id', 'a.status', 'a.recorded_at', 't.id as term', 't.starts_on', 't.ends_on']);
+            ->get(['a.status', 't.id as term', 't.starts_on', 't.ends_on']);
     }
 
     /** A class with no term attached belongs to the register the learner is working in now. */

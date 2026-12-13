@@ -4,7 +4,10 @@ import { ProgressRing } from '@/components/ui/data-display/ProgressRing';
 import { EmptyState } from '@/components/ui/feedback/EmptyState';
 import type { StudentContinueLearning, StudentStudyFigure } from '@/types/student/overview';
 
-/** The card links to the offline library; with no downloadable file in the course there is nothing to link to. */
+/**
+ * The card links to the offline library. The server answers null until a lesson in the learner's
+ * registered courses has a material marked downloadable, which is a looser test than the register's.
+ */
 function offlineAction(href: string | null) {
     if (href === null) {
         return null;

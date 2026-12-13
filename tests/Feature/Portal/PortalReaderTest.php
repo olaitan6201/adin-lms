@@ -29,18 +29,19 @@ final class PortalReaderTest extends TestCase
     }
 
     #[Test]
-    public function a_feed_that_is_switched_off_is_refused_before_any_connection_is_opened(): void
+    public function a_feed_with_no_connection_is_refused_before_any_connection_is_opened(): void
     {
         $this->assertFalse($this->reader->available());
-        $this->assertStringContainsString('not enabled', $this->reader->reasonUnavailable());
+        $this->assertStringContainsString('is not defined', $this->reader->reasonUnavailable());
 
         try {
             $this->reader->rows('faculties')->current();
-            $this->fail('A switched-off feed must refuse the read.');
+            $this->fail('A feed with no connection must refuse the read.');
         } catch (RuntimeException $exception) {
             // The refusal arrives as this sentence rather than a driver error, which is the proof the
             // server connection was never attempted.
-            $this->assertSame('Cannot read the academic portal feed because the portal feed is not enabled (set PORTAL_FEED_ENABLED=true).', $exception->getMessage());
+            $this->assertSame('Cannot read the academic portal feed because the portal connection '
+                .'"'.$this->reader->connectionName().'" is not defined.', $exception->getMessage());
         }
     }
 
@@ -48,7 +49,6 @@ final class PortalReaderTest extends TestCase
     public function a_server_connection_without_an_account_is_named(): void
     {
         config([
-            'portal.enabled' => true,
             'database.connections.portal_test' => ['driver' => 'mysql', 'database' => 'myyoujmp_portalro'],
         ]);
 

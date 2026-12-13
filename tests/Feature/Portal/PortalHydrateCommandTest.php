@@ -38,7 +38,7 @@ final class PortalHydrateCommandTest extends TestCase
         $run = $this->hydrate(['--dry-run' => true]);
 
         $this->assertSame(1, $run['exit']);
-        $this->assertStringContainsString('the portal feed is not enabled', $run['output']);
+        $this->assertStringContainsString('is not defined', $run['output']);
         $this->assertSame(0, DB::table('faculties')->count());
     }
 

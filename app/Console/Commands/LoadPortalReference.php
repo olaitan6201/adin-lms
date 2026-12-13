@@ -32,7 +32,7 @@ class LoadPortalReference extends Command
         );
 
         if (($receipt['credentials_shared'] ?? false) === true) {
-            $this->line('Set PORTAL_USERNAME and PORTAL_PASSWORD, then PORTAL_FEED_ENABLED=true, so portal:hydrate reads the feed on its own account.');
+            $this->line('Give the portal connection its own PORTAL_USERNAME and PORTAL_PASSWORD, so portal:hydrate reads the feed on a read-only account.');
         }
 
         return self::SUCCESS;

@@ -2,15 +2,15 @@
 
 /*
 | The institutional e-portal publishes a database of read-only views that project its own
-| academic tables into this LMS's vocabulary. This file owns that inbound feed: whether it is
-| switched on, which connection carries it, the two schema names the views span, and where a
-| developer keeps the reference dumps. Nothing here is needed to boot the LMS.
+| academic tables into this LMS's vocabulary. This file owns that inbound feed: which connection
+| carries it, the two schema names the views span, and where a developer keeps the reference
+| dumps. Nothing here is needed to boot the LMS.
+|
+| There is no separate switch. Credentials are the switch: a connection with a database and an
+| account is a feed the reader can open, and any installation without them simply has no feed.
 */
 
 return [
-    // Opt-in per environment. phpunit.xml pins it false so no test can dial a live portal server.
-    'enabled' => (bool) env('PORTAL_FEED_ENABLED', false),
-
     // The name in config/database.php connections. Tests point it at a local stand-in.
     'connection' => env('PORTAL_CONNECTION', 'portal'),
 

@@ -32,7 +32,6 @@ final class PortalFeed
                 'prefix' => '',
                 'foreign_key_constraints' => false,
             ],
-            'portal.enabled' => true,
             'portal.connection' => self::CONNECTION,
             'portal.view_schema' => 'portalro_test',
             'portal.source_schema' => 'portail_test',
@@ -49,7 +48,7 @@ final class PortalFeed
     public static function disconnect(): void
     {
         DB::purge(self::CONNECTION);
-        config(['portal.enabled' => false]);
+        config(['database.connections.'.self::CONNECTION => null]);
     }
 
     /**

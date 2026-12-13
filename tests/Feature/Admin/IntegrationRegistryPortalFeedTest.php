@@ -19,14 +19,12 @@ final class IntegrationRegistryPortalFeedTest extends TestCase
     use RefreshDatabase;
 
     #[Test]
-    public function a_feed_switched_off_names_the_switch_it_is_waiting_on(): void
+    public function a_feed_with_no_connection_names_the_connection_it_is_waiting_on(): void
     {
-        config(['portal.enabled' => false]);
-
         $row = $this->feed();
 
         $this->assertSame('not_configured', $row['state']);
-        $this->assertStringContainsString('PORTAL_FEED_ENABLED', $row['detail']);
+        $this->assertStringContainsString('is not defined', $row['detail']);
     }
 
     #[Test]
@@ -96,7 +94,6 @@ final class IntegrationRegistryPortalFeedTest extends TestCase
     {
         $name = $this->connectionName();
         config([
-            'portal.enabled' => true,
             "database.connections.{$name}.driver" => 'mysql',
             "database.connections.{$name}.database" => 'myyoujmp_portalro',
             "database.connections.{$name}.username" => 'portal_reader',

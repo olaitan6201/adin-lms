@@ -28,22 +28,13 @@ final class PortalReader
         return (string) config('portal.connection', 'portal');
     }
 
-    public function enabled(): bool
-    {
-        return (bool) config('portal.enabled');
-    }
-
     public function available(): bool
     {
-        return $this->enabled() && $this->configured();
+        return $this->configured();
     }
 
     public function reasonUnavailable(): string
     {
-        if (! $this->enabled()) {
-            return 'the portal feed is not enabled (set PORTAL_FEED_ENABLED=true)';
-        }
-
         $connection = config("database.connections.{$this->connectionName()}");
         if (! is_array($connection)) {
             return "the portal connection \"{$this->connectionName()}\" is not defined";

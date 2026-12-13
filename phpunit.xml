@@ -26,9 +26,9 @@
         <env name="DB_CONNECTION" value="sqlite"/>
         <env name="DB_DATABASE" value=":memory:"/>
         <env name="DB_URL" value=""/>
-        <!-- The portal feed is a developer-machine datasource on a real server. Off, and pointed at a name
-             no live credential uses, so a developer's .env can never make a test dial 127.0.0.1:3306. -->
-        <env name="PORTAL_FEED_ENABLED" value="false"/>
+        <!-- The portal feed is a developer-machine datasource on a real server, and its credentials are the
+             only switch. Tests run against a connection name no live credential is ever configured under, so
+             a developer's .env can never make a test dial 127.0.0.1:3306. -->
         <env name="PORTAL_CONNECTION" value="portal_test"/>
         <!-- Server-side rendering would post to the Vite dev server whenever `public/hot` exists, so a running
              `npm run dev` on the machine would decide whether a page test can fake its HTTP calls. -->

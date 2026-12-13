@@ -24,7 +24,7 @@ final class CommunicationDeskController
         StoreInstitutionAnnouncementRequest $request,
         InstitutionAnnouncements $announcements,
     ): RedirectResponse {
-        $announcements->publish($request->user(), $request->validated('body'));
+        $announcements->publish($request->user(), $request->title(), $request->body());
 
         return to_route('admin.communication');
     }

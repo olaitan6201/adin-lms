@@ -90,24 +90,24 @@ final class StudentOverviewTest extends StudentOverviewCase
         $course = $this->assessmentFixture($ada);
         $author = User::where('email', 'lecturer@demo.example.test')->firstOrFail();
         $posts = [
-            'Assembly in the hall' => [null, -1],
-            'Coursework clinic is open' => [$course->id, -2],
-            'Lab keys at the desk' => [$this->offeringId('DEMO-CSC102-2026-1'), -3],
-            'Supper old notice' => [$course->id, -4],
-            'Outside our courses' => [$this->offeringId('DEMO-CSC101-2026-2'), -5],
-            'Not published yet' => [null, 2],
+            'Assembly in the hall at noon on Monday, and the venue list follows after that.' => [null, -1, 'Mid-term timetable is out'],
+            'Coursework clinic is open' => [$course->id, -2, null],
+            'Lab keys at the desk' => [$this->offeringId('DEMO-CSC102-2026-1'), -3, null],
+            'Supper old notice' => [$course->id, -4, null],
+            'Outside our courses' => [$this->offeringId('DEMO-CSC101-2026-2'), -5, null],
+            'Not published yet' => [null, 2, null],
         ];
 
-        foreach ($posts as $body => [$offering, $hours]) {
-            $this->record('announcements', ['offering_id' => $offering, 'author_id' => $author->id, 'body' => $body,
-                'published_at' => now()->addHours($hours)]);
+        foreach ($posts as $body => [$offering, $hours, $title]) {
+            $this->record('announcements', ['offering_id' => $offering, 'author_id' => $author->id, 'title' => $title,
+                'body' => $body, 'published_at' => now()->addHours($hours)]);
         }
 
         $this->record('announcements', ['offering_id' => null, 'author_id' => $author->id, 'body' => 'Never published', 'published_at' => null]);
         $notices = $this->overview()['notices'];
 
         $this->assertSame(['id', 'title', 'meta', 'time'], array_keys($notices[0]));
-        $this->assertSame(['Assembly in the hall', 'Coursework clinic is open', 'Lab keys at the desk'], array_column($notices, 'title'));
+        $this->assertSame(['Mid-term timetable is out', 'Coursework clinic is open', 'Lab keys at the desk'], array_column($notices, 'title'));
         $this->assertSame(['Institution', 'DEMO-CSC101', 'DEMO-CSC102'], array_column($notices, 'meta'));
         $this->assertNotContains('Never published', array_column($notices, 'title'));
         $this->assertNotContains('Outside our courses', array_column($notices, 'title'));

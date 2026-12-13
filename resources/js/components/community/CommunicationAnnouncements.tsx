@@ -6,20 +6,33 @@ import { Note } from '@/components/ui/feedback/Note';
 import { Table } from '@/components/ui/data-display/Table';
 import type { AnnouncementRow } from './CommunicationTypes';
 
-export function AnnouncementsPanel({ announcements, columns, recoveryUrl, body, error, processing, change, publish }: {
+export function AnnouncementsPanel({ announcements, columns, recoveryUrl, title, titleError, body, error, processing, change, changeTitle, publish }: {
     announcements: AnnouncementRow[];
     columns: string[];
     recoveryUrl: string | null;
+    title: string;
+    titleError?: string;
     body: string;
     error?: string;
     processing: boolean;
     change: (body: string) => void;
+    changeTitle: (title: string) => void;
     publish: (event: React.FormEvent<HTMLFormElement>) => void;
 }) {
     return (
         <div className="space-y-4">
             <Card title="Publish an institution announcement">
                 <form className="space-y-3" onSubmit={publish}>
+                    <label className="block">
+                        <span className="label">Title</span>
+                        <input
+                            className="input"
+                            maxLength={191}
+                            value={title}
+                            onChange={(event) => changeTitle(event.target.value)}
+                        />
+                    </label>
+                    {titleError && <p className="text-sm text-rose-600">{titleError}</p>}
                     <label className="block">
                         <span className="label">
                             Message

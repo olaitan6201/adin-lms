@@ -45,7 +45,7 @@ class InboxController
         InstitutionAnnouncements $announcements,
     ): RedirectResponse {
         abort_unless($authority->institutionAllows($request->user(), PermissionCode::AccountsManage), 403);
-        $announcements->publish($request->user(), $request->body());
+        $announcements->publish($request->user(), $request->title(), $request->body());
 
         return back();
     }

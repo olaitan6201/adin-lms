@@ -25,14 +25,22 @@ final class StudentOverviewNotices
             ->orderByDesc('n.published_at')
             ->orderByDesc('n.id')
             ->limit(self::SHOW)
-            ->get(['n.id', 'n.body', 'n.published_at', 'n.offering_id'])
+            ->get(['n.id', 'n.title', 'n.body', 'n.published_at', 'n.offering_id'])
             ->map(fn (object $row): array => [
                 'id' => (string) $row->id,
-                'title' => Str::limit($this->collapse((string) $row->body), 90),
+                'title' => $this->heading($row),
                 'meta' => $row->offering_id ? ($courses['codes'][$row->offering_id] ?? 'Course') : 'Institution',
                 'time' => Carbon::parse($row->published_at)->timezone(config('app.timezone'))->diffForHumans(),
             ])
             ->all();
+    }
+
+    /** A notice published without a heading still gets one line out of its own message. */
+    private function heading(object $row): string
+    {
+        $title = $this->collapse((string) $row->title);
+
+        return $title === '' ? Str::limit($this->collapse((string) $row->body), 90) : $title;
     }
 
     private function collapse(string $body): string

@@ -85,6 +85,7 @@ class BoardController
         DB::transaction(fn () => Announcement::forceCreate([
             'offering_id' => $offering->id,
             'author_id' => $request->user()->id,
+            'title' => $request->title(),
             'body' => $request->body(),
             'published_at' => now(),
         ]));

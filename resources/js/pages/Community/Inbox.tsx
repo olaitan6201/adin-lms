@@ -1,5 +1,7 @@
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button, buttonVariants } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
 import { Link } from '@inertiajs/react';
 import { useState } from 'react';
 import { RecordPanel } from '@/components/shared/records/WorkspaceRecord';
@@ -105,7 +107,14 @@ export default function Inbox({ notices, messages, announcements, canAnnounce, c
                     <Link href="/community/delivery-failures">Review failed email deliveries</Link>
                 </Button>
             )}
-            {canAnnounce && <EntryForm action="/community/announcements" title="Publish institutional announcement" />}
+            {canAnnounce && (
+                <EntryForm action="/community/announcements" title="Publish institutional announcement">
+                    <Label className="grid gap-2">
+                        Title
+                        <Input name="title" maxLength={191} />
+                    </Label>
+                </EntryForm>
+            )}
         </CommunityPage>
     );
 }

@@ -83,7 +83,8 @@ class DiscussionTest extends CommunityTestCase
         $this->actingAs($teacher)
             ->post($action, ['recipient_id' => $ada->id, 'body' => 'Meet after class'])
             ->assertRedirect();
-        $this->post(route('community.course.announce', $course), ['body' => 'Bring notes'])->assertRedirect();
+        $this->post(route('community.course.announce', $course), ['title' => 'Studio visit', 'body' => 'Bring notes'])->assertRedirect();
+        $this->assertDatabaseHas('announcements', ['body' => 'Bring notes', 'title' => 'Studio visit']);
         $this->actingAs($ada)
             ->post(route('community.course.announce', $course), ['body' => 'Forbidden'])
             ->assertForbidden();
@@ -100,8 +101,9 @@ class DiscussionTest extends CommunityTestCase
         $admin = $this->person('officer');
         $this->actingAs($admin)
             ->withSession(['security.mfa_user' => $admin->id])
-            ->post(route('community.institution.announce'), ['body' => 'Library hours'])
+            ->post(route('community.institution.announce'), ['title' => 'Late opening', 'body' => 'Library hours'])
             ->assertRedirect();
+        $this->assertDatabaseHas('announcements', ['body' => 'Library hours', 'title' => 'Late opening']);
         $this->actingAs($other)
             ->get(route('community.inbox'))
             ->assertInertia(fn (Page $p) => $p->where('announcements.0.body', 'Library hours'));

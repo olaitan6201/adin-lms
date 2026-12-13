@@ -74,7 +74,12 @@ export default function Board({ offering, canManage, forums, groups, registratio
             {canManage && (
                 <>
                     <GroupManager base={base} groups={groups} registrations={registrations} />
-                    <EntryForm action={`${base}/announcements`} title="Publish course announcement" />
+                    <EntryForm action={`${base}/announcements`} title="Publish course announcement">
+                        <Label className="grid gap-2">
+                            Title
+                            <Input name="title" maxLength={191} />
+                        </Label>
+                    </EntryForm>
                     <EntryForm action={`${base}/forums`} title="Create discussion" body={false}>
                         <Label className="grid gap-2">
                             Title <Input name="title" maxLength={191} required />

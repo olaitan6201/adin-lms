@@ -11,8 +11,16 @@ class CommunityBodyRequest extends FormRequest
         return $this->validated('body');
     }
 
+    public function title(): ?string
+    {
+        return $this->validated('title');
+    }
+
     public function rules(): array
     {
-        return ['body' => ['required', 'string', 'max:10000']];
+        return [
+            'title' => ['nullable', 'string', 'max:191'],
+            'body' => ['required', 'string', 'max:10000'],
+        ];
     }
 }

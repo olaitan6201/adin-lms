@@ -88,6 +88,19 @@ test('the course desk resolves a catalogue course from the code the administrato
     await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
 });
 
+test('the communication desk writes a notice heading that stays optional', async ({ page }, info) => {
+    test.setTimeout(120_000);
+    await signIn(page, admin(info.project.name));
+    await page.goto('/admin/communication');
+    await page.getByRole('tab', { name: 'Announcements' }).press('Enter');
+    const composer = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Publish an institution announcement' }) });
+    const title = composer.getByLabel('Title', { exact: true });
+    await expect(title).toBeVisible();
+    await expect(title).toHaveAttribute('maxlength', '191');
+    await expect(title).not.toHaveAttribute('required', '');
+    await expect(composer.getByLabel(/Message/)).toHaveAttribute('required', '');
+});
+
 test('the classroom desk schedules a class against a searched offering instead of a typed reference', async ({ page }, info) => {
     test.setTimeout(120_000);
     await signIn(page, admin(info.project.name));

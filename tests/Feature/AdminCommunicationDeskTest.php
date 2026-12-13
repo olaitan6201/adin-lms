@@ -72,15 +72,20 @@ final class AdminCommunicationDeskTest extends TestCase
     {
         $admin = $this->academicUser();
 
-        $this->post('/admin/communication/announcements', ['body' => 'Campus closes at noon.'])
+        $this->post('/admin/communication/announcements', ['title' => 'Campus closure', 'body' => 'Campus closes at noon.'])
             ->assertSessionHasNoErrors()
             ->assertRedirect('/admin/communication');
 
         $announcement = Announcement::sole();
         $this->assertNull($announcement->offering_id);
         $this->assertSame($admin->id, $announcement->author_id);
+        $this->assertSame('Campus closure', $announcement->title);
         $this->assertSame('Campus closes at noon.', $announcement->body);
         $this->assertNotNull($announcement->published_at);
+
+        $this->post('/admin/communication/announcements', ['body' => 'Library opens late.'])
+            ->assertSessionHasNoErrors();
+        $this->assertNull(Announcement::latest('id')->firstOrFail()->title);
     }
 
     public function test_blank_announcements_are_rejected(): void

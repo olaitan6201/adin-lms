@@ -35,13 +35,13 @@ export default function AdminCommunication({ announcements, forums, groups, mess
 }) {
     const page = usePage();
     const [section, setSection] = useState<Section>(() => requestedSection(page.url));
-    const form = useForm({ body: '' });
+    const form = useForm({ title: '', body: '' });
 
     function publish(event: React.FormEvent<HTMLFormElement>) {
         event.preventDefault();
         form.post(store, {
             preserveScroll: true,
-            onSuccess: () => form.reset('body'),
+            onSuccess: () => form.reset(),
         });
     }
 
@@ -79,10 +79,13 @@ export default function AdminCommunication({ announcements, forums, groups, mess
                     announcements={announcements}
                     columns={columns.announcements}
                     recoveryUrl={links.deliveryFailures}
+                    title={form.data.title}
+                    titleError={form.errors.title}
                     body={form.data.body}
                     error={form.errors.body}
                     processing={form.processing}
-                    change={(body) => form.setData('body', body)}
+                    change={(value) => form.setData('body', value)}
+                    changeTitle={(value) => form.setData('title', value)}
                     publish={publish}
                 />
             ),

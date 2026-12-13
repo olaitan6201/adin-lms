@@ -75,11 +75,10 @@ final class StudentExamsTest extends StudentExamHallCase
 
         $this->assertSame(self::HALL, array_keys($hall));
         $this->assertSame(self::ROW, array_keys($row));
-        $this->assertSame(self::COUNTS, array_keys($row['attempts']));
         $this->assertSame($exam, $row['id'], 'The row names the paper, so the start post can be aimed at it.');
         $this->assertSame(['Mid-term', 'DEMO-CSC101'], [$row['title'], $row['course_code']]);
         $this->assertSame(['2026-11-26T11:00:00+00:00', '2026-11-29T12:00:00+00:00'], [$row['opens_at'], $row['closes_at']]);
-        $this->assertSame([1, 0, 1], array_values($row['attempts']));
+        $this->assertSame('0 of 1 left', $row['attempts']);
         $this->assertSame(['submitted', 'Submitted', 'emerald', $attempt], [$row['state'], $row['state_label'], $row['tone'], $row['attempt_id']]);
         $this->assertSame(route('assessment.paper', $attempt, false), $row['href']);
         $this->assertNull($row['start_url']);

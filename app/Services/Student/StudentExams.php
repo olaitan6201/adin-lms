@@ -18,7 +18,7 @@ use Illuminate\Support\Str;
  * the server would accept; no mark, question count, answer key, rubric or visibility record is read here.
  *
  * @phpstan-type RowShape array{id: string, title: string, course_code: string, opens_at: string, closes_at: string,
- *     attempts: array{max: int, left: int, ordinal: int|null}, state: string, state_label: string, tone: string,
+ *     attempts: string, state: string, state_label: string, tone: string,
  *     attempt_id: string|null, start_url: string|null, href: string|null}
  */
 final class StudentExams
@@ -30,7 +30,10 @@ final class StudentExams
 
     private const TONES = ['in_progress' => 'sky', 'open' => 'amber', 'submitted' => 'emerald', 'upcoming' => 'slate', 'closed' => 'slate'];
 
-    public function __construct(private readonly StudentOverviewCourses $courses) {}
+    public function __construct(
+        private readonly StudentOverviewCourses $courses,
+        private readonly StudentExamAttempts $attemptStanding,
+    ) {}
 
     /** @return array{description: string, rows: list<RowShape>} The props, in the order the page contract declares. */
     public function build(User $user): array
@@ -39,7 +42,7 @@ final class StudentExams
         $papers = $this->papers($scope['ids']);
         $exams = $papers->pluck('id')->all();
         $rules = $this->rules($exams, $scope['enrolments']);
-        $attempts = $this->attempts($exams, $scope['enrolments']);
+        $attempts = $this->attemptStanding->newest($exams, $scope['enrolments']);
         $now = Carbon::now(config('app.timezone'))->toImmutable();
         $ordered = [];
 
@@ -101,35 +104,6 @@ final class StudentExams
     }
 
     /**
-     * The newest attempt this learner holds on each paper, which is the row StartAttempt would resume.
-     *
-     * @param  list<string>  $exams
-     * @param  array<string, string>  $enrolments
-     * @return array<string, object>
-     */
-    private function attempts(array $exams, array $enrolments): array
-    {
-        $wanted = array_values(array_filter($enrolments));
-
-        if ($exams === [] || $wanted === []) {
-            return [];
-        }
-
-        $found = DB::table('examination_attempts')
-            ->whereIn('exam_id', $exams)
-            ->whereIn('enrolment_id', $wanted)
-            ->orderByDesc('ordinal')
-            ->get(['id', 'exam_id', 'enrolment_id', 'ordinal', 'submitted_at']);
-        $newest = [];
-
-        foreach ($found as $attempt) {
-            $newest[$attempt->exam_id.'|'.$attempt->enrolment_id] ??= $attempt;
-        }
-
-        return $newest;
-    }
-
-    /**
      * One paper as this learner meets it, with the rank and instant the hall sorts the row by.
      *
      * @param  array<string, string>  $codes
@@ -160,7 +134,7 @@ final class StudentExams
                 'course_code' => $codes[$paper->offering_id] ?? 'Course',
                 'opens_at' => $opens->toIso8601String(),
                 'closes_at' => $closes->toIso8601String(),
-                'attempts' => ['max' => $max, 'left' => max(0, $max - $used), 'ordinal' => $attempt === null ? null : $used],
+                'attempts' => $this->attemptStanding->sentence($state === 'in_progress', $max, $used),
                 'state' => $state,
                 'state_label' => $label,
                 'tone' => self::TONES[$state],

@@ -28,14 +28,11 @@ function windowCell(row: StudentExamRow): ReactNode {
     );
 }
 
-/** The server's numbers in the server's words: the ordinal of a sitting paper, otherwise what remains. */
+/** The hall's attempt column, worded by the server: which attempt a sitting paper is on, otherwise what remains. */
 function attemptsCell(row: StudentExamRow): ReactNode {
-    const { left, max, ordinal } = row.attempts;
-    const live = row.state === 'in_progress' && ordinal !== null;
-
     return (
         <span key="attempts" className="text-[13px] tnum text-ink-600">
-            {live ? `attempt ${ordinal} of ${max}` : `${left} of ${max} left`}
+            {row.attempts}
         </span>
     );
 }

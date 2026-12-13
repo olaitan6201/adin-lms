@@ -21,8 +21,6 @@ abstract class StudentExamHallCase extends StudentOverviewCase
 
     protected const ROW = ['id', 'title', 'course_code', 'opens_at', 'closes_at', 'attempts', 'state', 'state_label', 'tone', 'attempt_id', 'start_url', 'href'];
 
-    protected const COUNTS = ['max', 'left', 'ordinal'];
-
     /** No prop key at any depth may even contain one of these stems, however the author names the field. */
     protected const DENY = ['mark', 'score', 'point', 'answer', 'key', 'rubric', 'weight', 'visibility', 'question',
         'grade', 'percent', 'outcome', 'moderation', 'release', 'award', 'total', 'correct', 'feedback', 'solution'];

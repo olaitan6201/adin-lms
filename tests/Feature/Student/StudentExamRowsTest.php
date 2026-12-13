@@ -15,18 +15,18 @@ final class StudentExamRowsTest extends StudentExamHallCase
         $before = $this->row('Mid-term');
 
         $this->assertSame(['2026-11-27T12:00:00+00:00', '2026-11-28T12:00:00+00:00'], [$before['opens_at'], $before['closes_at']]);
-        $this->assertSame(['upcoming', 'Opens 27 Nov', 'slate', 1], [$before['state'], $before['state_label'], $before['tone'], $before['attempts']['max']]);
+        $this->assertSame(['upcoming', 'Opens 27 Nov', 'slate', '1 of 1 left'], [$before['state'], $before['state_label'], $before['tone'], $before['attempts']]);
         $this->grant($exam, $seat, ['opens_at' => now()->subHours(6)->toIso8601String(), 'closes_at' => now()->addDays(6)->toIso8601String(), 'max_attempts' => 3]);
         $granted = $this->row('Mid-term');
 
         $this->assertSame(['2026-11-26T06:00:00+00:00', '2026-12-02T12:00:00+00:00'], [$granted['opens_at'], $granted['closes_at']], 'The override window, not the examination column, is what the learner is told.');
         $this->assertSame(['open', 'Open now', 'amber'], [$granted['state'], $granted['state_label'], $granted['tone']]);
-        $this->assertSame(['max' => 3, 'left' => 3, 'ordinal' => null], $granted['attempts']);
+        $this->assertSame('3 of 3 left', $granted['attempts']);
         $this->assertSame(route('assessment.start', $exam, false), $granted['start_url'], 'The override opened the paper, so the hall offers the start the server will honour.');
         $this->grant($exam, $this->enrolmentId($this->loginAs('tunde'), $course), ['max_attempts' => 9]);
-        $this->assertSame(9, $this->row('Mid-term')['attempts']['max'], 'The other seat reads its own override.');
+        $this->assertSame('9 of 9 left', $this->row('Mid-term')['attempts'], 'The other seat reads its own override.');
         $this->loginAs('ada');
-        $this->assertSame(3, $this->row('Mid-term')['attempts']['max'], "An override written for another enrolment is not this learner's cap.");
+        $this->assertSame('3 of 3 left', $this->row('Mid-term')['attempts'], "An override written for another enrolment is not this learner's cap.");
 
         foreach ([1, 2, 3] as $ordinal) {
             $this->sat($exam, $seat, $ordinal);
@@ -34,11 +34,11 @@ final class StudentExamRowsTest extends StudentExamHallCase
 
         $this->grant($exam, $seat, ['opens_at' => now()->subHours(6)->toIso8601String(), 'closes_at' => now()->addDays(6)->toIso8601String(), 'max_attempts' => 1]);
         $tight = $this->row('Mid-term');
-        $this->assertSame(['max' => 1, 'left' => 0, 'ordinal' => 3], $tight['attempts'], 'A tighter cap cannot hand back a spent attempt, nor count below zero.');
+        $this->assertSame('0 of 1 left', $tight['attempts'], 'A tighter cap cannot hand back a spent attempt, nor count below zero.');
         $this->assertSame('submitted', $tight['state']);
         $this->grant($exam, $seat, []);
         $rewound = $this->row('Mid-term');
-        $this->assertSame(['2026-11-27T12:00:00+00:00', 1], [$rewound['opens_at'], $rewound['attempts']['max']], 'A withdrawn override falls back to the paper, never to nothing.');
+        $this->assertSame(['2026-11-27T12:00:00+00:00', '0 of 1 left'], [$rewound['opens_at'], $rewound['attempts']], 'A withdrawn override falls back to the paper, never to nothing.');
     }
 
     public function test_the_hall_wears_the_five_stage_words_in_the_order_the_learner_acts_on_them(): void
@@ -62,6 +62,8 @@ final class StudentExamRowsTest extends StudentExamHallCase
         $this->assertSame(['in_progress', 'open', 'open', 'upcoming', 'upcoming', 'submitted', 'closed'], array_column($rows, 'state'));
         $this->assertSame(['In progress', 'Open now', 'Open now', 'Opens 3 Dec', 'Opens 26 Dec', 'Submitted', 'Closed'], array_column($rows, 'state_label'));
         $this->assertSame(['sky', 'amber', 'amber', 'slate', 'slate', 'emerald', 'slate'], array_column($rows, 'tone'));
+        $this->assertSame(['attempt 1 of 1', '1 of 1 left', '1 of 1 left', '1 of 1 left', '1 of 1 left', '0 of 1 left', '1 of 1 left'], array_column($rows, 'attempts'),
+            'A sitting paper states the attempt in hand; every other row states what remains.');
     }
 
     public function test_the_hall_offers_only_a_control_the_server_would_actually_accept(): void

@@ -14,15 +14,6 @@ export type StudentExamState = 'in_progress' | 'open' | 'upcoming' | 'submitted'
 /** The badge tones the portal already defines; the server picks the tone, the page never maps one. */
 export type StudentExamTone = 'amber' | 'emerald' | 'rose' | 'sky' | 'slate';
 
-/** How many sittings this paper allows this learner and how many they have used. */
-export type StudentExamAttempts = {
-    /** The cap, accommodation override included; `0` means the paper allows no attempt. */
-    max: number;
-    left: number;
-    /** The newest attempt's ordinal, or `null` when this learner has never sat the paper. */
-    ordinal: number | null;
-};
-
 export type StudentExamRow = {
     id: string;
     title: string;
@@ -31,7 +22,8 @@ export type StudentExamRow = {
     /** The learner's own window as an ISO instant: `LearnerTime` renders it in the reader's clock. */
     opens_at: string;
     closes_at: string;
-    attempts: StudentExamAttempts;
+    /** The cap and the newest ordinal, both read the way `StartAttempt` enforces them, in the server's words. */
+    attempts: string;
     state: StudentExamState;
     /** The server's own state words, so this row and the paper agree on what stage the sitting is at. */
     state_label: string;

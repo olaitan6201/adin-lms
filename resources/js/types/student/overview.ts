@@ -82,6 +82,8 @@ export type StudentOverviewData = {
     study: StudentContinueLearning | null;
     upcoming: StudentUpcomingItem[];
     upcomingSubtitle: string;
+    /** The agenda's own window, spelled by the server: the list and its empty state promise the same span. */
+    upcomingHorizon: string;
     courses: StudentCourseRow[];
     coursesSubtitle: string;
     coursesHref: string | null;

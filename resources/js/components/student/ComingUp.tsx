@@ -23,12 +23,12 @@ function TimelineEntry({ item }: { item: StudentUpcomingItem }) {
 }
 
 /** Chronological order is the server's decision; the list renders the array as given. */
-function agendaBody(items: readonly StudentUpcomingItem[]) {
+function agendaBody(items: readonly StudentUpcomingItem[], horizon: string) {
     if (items.length === 0) {
         return (
             <EmptyState
                 icon="calendar"
-                title="Nothing is due or scheduled in the next two weeks"
+                title={`Nothing is due or scheduled in ${horizon}`}
                 description="Live classes, assignment deadlines and examination windows that open soon appear here."
             />
         );
@@ -46,13 +46,17 @@ function agendaBody(items: readonly StudentUpcomingItem[]) {
     );
 }
 
-export function ComingUp({ items, subtitle }: { items: readonly StudentUpcomingItem[]; subtitle: string }) {
+export function ComingUp({ items, subtitle, horizon }: {
+    items: readonly StudentUpcomingItem[];
+    subtitle: string;
+    horizon: string;
+}) {
     return (
         <Section
             title="Coming up"
             subtitle={subtitle}
         >
-            {agendaBody(items)}
+            {agendaBody(items, horizon)}
         </Section>
     );
 }

@@ -31,6 +31,7 @@ final class StudentOverview
         $study = $this->study->build($user, $courses);
         $attendance = $this->attendance->build($user, $courses['ids']);
         $span = $this->span($this->period->current());
+        $horizon = $this->agenda->horizon();
 
         return [
             'greeting' => $this->greeting($user),
@@ -51,7 +52,8 @@ final class StudentOverview
             ),
             'study' => $study['study'],
             'upcoming' => $this->agenda->build($user, $courses),
-            'upcomingSubtitle' => 'Deadlines and sessions in the next two weeks',
+            'upcomingSubtitle' => 'Deadlines and sessions in '.$horizon,
+            'upcomingHorizon' => $horizon,
             'courses' => $courses['rows'],
             'coursesSubtitle' => $this->coursesSubtitle(count($courses['rows']), $span),
             'coursesHref' => $courses['rows'] === [] ? null : route('student.courses', [], false),

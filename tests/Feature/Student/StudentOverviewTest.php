@@ -70,6 +70,7 @@ final class StudentOverviewTest extends StudentOverviewCase
         $this->assertSame(['id', 'when', 'iso', 'today', 'title', 'meta'], array_keys($overview['upcoming'][0]));
         $this->assertSame(['=Outstanding', 'Submitted work'], array_column($overview['upcoming'], 'title'));
         $this->assertSame('Deadlines and sessions in the next two weeks', $overview['upcomingSubtitle']);
+        $this->assertSame('the next two weeks', $overview['upcomingHorizon']);
         $this->assertSame('Today, 13:00', $overview['upcoming'][0]['when']);
         $this->assertTrue($overview['upcoming'][0]['today']);
 

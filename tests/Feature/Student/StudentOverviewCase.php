@@ -14,7 +14,8 @@ abstract class StudentOverviewCase extends InsightCase
     protected const NOON = '2026-11-26 12:00:00';
 
     protected const KEYS = ['greeting', 'description', 'resume', 'downloadsHref', 'tiles', 'study', 'upcoming',
-        'upcomingSubtitle', 'courses', 'coursesSubtitle', 'coursesHref', 'pending', 'pendingCount', 'results', 'notices'];
+        'upcomingSubtitle', 'upcomingHorizon', 'courses', 'coursesSubtitle', 'coursesHref', 'pending',
+        'pendingCount', 'results', 'notices'];
 
     protected const TILE_KEYS = ['id', 'label', 'value', 'change', 'changeTone', 'changeLabel', 'icon'];
 

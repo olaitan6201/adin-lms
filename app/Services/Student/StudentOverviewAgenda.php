@@ -8,6 +8,8 @@ use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Number;
+use Illuminate\Support\Str;
 
 /**
  * Scheduled classes, assignment dues and exam windows opening for this learner in the next fortnight.
@@ -19,6 +21,20 @@ final class StudentOverviewAgenda
     private const DAYS = 14;
 
     private const SHOW = 6;
+
+    /**
+     * The window this agenda actually reads, spelled for the two places that promise it. Weeks when the
+     * horizon is a whole number of them, days otherwise, so editing DAYS cannot leave stale prose.
+     */
+    public function horizon(): string
+    {
+        $weeks = intdiv(self::DAYS, 7);
+        $span = self::DAYS % 7 === 0 && $weeks > 0
+            ? Number::spell($weeks).' '.Str::plural('week', $weeks)
+            : self::DAYS.' '.Str::plural('day', self::DAYS);
+
+        return 'the next '.$span;
+    }
 
     /**
      * @param  ScopeShape  $courses

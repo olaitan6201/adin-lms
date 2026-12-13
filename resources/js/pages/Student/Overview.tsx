@@ -67,6 +67,7 @@ export default function Overview({ overview }: { overview: StudentOverviewData }
                         <ComingUp
                             items={overview.upcoming}
                             subtitle={overview.upcomingSubtitle}
+                            horizon={overview.upcomingHorizon}
                         />
                     }
                 />

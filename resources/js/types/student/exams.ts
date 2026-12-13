@@ -28,10 +28,12 @@ export type StudentExamRow = {
     /** The server's own state words, so this row and the paper agree on what stage the sitting is at. */
     state_label: string;
     tone: StudentExamTone;
-    attempt_id: string | null;
     /** The start endpoint, present only while the window is open and an attempt remains. */
     start_url: string | null;
-    /** The paper itself, for resuming a live attempt or reading back a submitted one. */
+    /**
+     * The paper itself, for resuming a live attempt or reading back a submitted one. The address carries
+     * the sitting's own id, so the row needs no separate attempt field to name the paper it opens.
+     */
     href: string | null;
 };
 

@@ -48,11 +48,11 @@ final class StudentExamsTest extends StudentExamHallCase
 
         $rival = $this->loginAs('tunde');
         $theirs = $this->sat($midterm, $this->enrolmentId($rival, $first), 1, sent: false);
-        $this->assertSame($theirs, $this->row('Mid-term')['attempt_id']);
+        $this->assertSame(route('assessment.paper', $theirs, false), $this->row('Mid-term')['href']);
         $this->assertSame(['Mid-term'], array_column($this->hall()['rows'], 'title'), 'A withdrawn seat loses its course paper with it.');
         $this->loginAs('ada');
         $hall = $this->hall();
-        $this->assertSame([null, null], array_column($hall['rows'], 'attempt_id'), "Another learner's sitting is never this learner's row.");
+        $this->assertSame([null, null], array_column($hall['rows'], 'href'), "Another learner's sitting is never this learner's row.");
         $this->assertStringNotContainsString($theirs, (string) json_encode($hall, JSON_THROW_ON_ERROR));
         $this->get(route('assessment.paper', $theirs, false))->assertNotFound();
         DB::table('enrolments')->where('id', $this->enrolmentId($ada, $first))->update(['status' => 'withdrawn']);
@@ -79,8 +79,8 @@ final class StudentExamsTest extends StudentExamHallCase
         $this->assertSame(['Mid-term', 'DEMO-CSC101'], [$row['title'], $row['course_code']]);
         $this->assertSame(['2026-11-26T11:00:00+00:00', '2026-11-29T12:00:00+00:00'], [$row['opens_at'], $row['closes_at']]);
         $this->assertSame('0 of 1 left', $row['attempts']);
-        $this->assertSame(['submitted', 'Submitted', 'emerald', $attempt], [$row['state'], $row['state_label'], $row['tone'], $row['attempt_id']]);
-        $this->assertSame(route('assessment.paper', $attempt, false), $row['href']);
+        $this->assertSame(['submitted', 'Submitted', 'emerald'], [$row['state'], $row['state_label'], $row['tone']]);
+        $this->assertSame(route('assessment.paper', $attempt, false), $row['href'], 'The row reaches the sitting through its own paper address.');
         $this->assertNull($row['start_url']);
     }
 

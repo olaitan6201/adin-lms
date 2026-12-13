@@ -19,7 +19,7 @@ use Illuminate\Support\Str;
  *
  * @phpstan-type RowShape array{id: string, title: string, course_code: string, opens_at: string, closes_at: string,
  *     attempts: string, state: string, state_label: string, tone: string,
- *     attempt_id: string|null, start_url: string|null, href: string|null}
+ *     start_url: string|null, href: string|null}
  */
 final class StudentExams
 {
@@ -138,7 +138,6 @@ final class StudentExams
                 'state' => $state,
                 'state_label' => $label,
                 'tone' => self::TONES[$state],
-                'attempt_id' => $attempt === null ? null : (string) $attempt->id,
                 'start_url' => $state === 'open' ? route('assessment.start', $paper->id, false) : null,
                 'href' => $attempt === null ? null : route('assessment.paper', $attempt->id, false),
             ],

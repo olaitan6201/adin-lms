@@ -31,7 +31,7 @@ test('a restored image appears once between the authored paragraphs for a target
     const trigger = page.getByRole('button', { name: 'Author a lesson', exact: true });
     const create = page.locator('[data-slot="collapsible"]').filter({ has: trigger });
     await trigger.click();
-    await create.getByLabel('Title', { exact: true }).fill('Field plate');
+    await create.getByRole('textbox', { name: 'Title', exact: true }).fill('Field plate');
     await create.getByLabel('Publication').selectOption('1');
     await create.getByRole('button', { name: 'Save lesson' }).click();
     const lesson = page.locator('section').filter({ has: page.getByRole('heading', { name: /1\. Field plate/ }) });
@@ -41,10 +41,19 @@ test('a restored image appears once between the authored paragraphs for a target
     await lesson.getByRole('button', { name: 'Save revision' }).click();
     const original = await lesson.getByRole('img', { name: 'Sample image' }).getAttribute('src');
     await lesson.getByText('Edit lesson or publish', { exact: true }).click();
-    const manuscript = lesson.locator('textarea[name=body][rows="10"]');
-    await manuscript.fill('First observation');
-    await lesson.getByLabel('Insert learning resource').selectOption({ label: 'Sample image' });
-    await manuscript.fill((await manuscript.inputValue()) + 'Closing observation');
+    // The desk keeps an authoring fieldset beside this one, so follow the editor that carries the resource picker.
+    // The inner locator has to stay page-rooted: a chained one is re-rooted into the fieldset and never matches.
+    const manuscript = lesson.getByRole('group', { name: 'Chapter manuscript' })
+        .filter({ has: page.getByLabel('Insert learning resource') });
+    await expect(manuscript).toHaveCount(1);
+    await manuscript.getByRole('textbox', { name: /Lesson text/ }).click();
+    await page.keyboard.type('First observation');
+    await page.keyboard.press('Enter');
+    await manuscript.getByLabel('Insert learning resource').selectOption({ label: 'Sample image' });
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('Closing observation');
+    // The reader splits the manuscript on blank lines, so the resource must be stored as its own block.
+    await expect(manuscript.locator('input[name=body]')).toHaveValue(/First observation\n\n\{\{resource:[a-f0-9-]{36}\}\}\n\nClosing observation/);
     await lesson.getByRole('button', { name: 'Save lesson' }).click();
     await expect(lesson.getByText('Closing observation', { exact: true })).toBeVisible();
 

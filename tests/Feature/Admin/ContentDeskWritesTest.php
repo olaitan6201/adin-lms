@@ -75,7 +75,7 @@ final class ContentDeskWritesTest extends TestCase
         $this->assertSame('draft:chapter', $saved->fresh()->kind);
     }
 
-    public function test_a_saved_lesson_records_its_activity_type_and_links_only_this_offerings_quizzes(): void
+    public function test_a_saved_lesson_records_its_activity_type_and_length_and_links_only_this_offerings_quizzes(): void
     {
         $this->academicUser();
         $quiz = $this->quizFor($this->empty);
@@ -91,13 +91,23 @@ final class ContentDeskWritesTest extends TestCase
             'published' => true,
             'position' => 1,
             'activity_type' => 'seminar',
+            'duration_minutes' => 45,
             'body' => $body,
         ])->assertSessionHasNoErrors()->assertRedirect("/admin/content/{$this->empty->id}");
 
         $saved = Module::where('offering_id', $this->empty->id)->where('position', 1)->firstOrFail();
         $this->assertSame(LessonActivityType::Seminar, $saved->activity_type);
+        $this->assertSame(45, $saved->duration_minutes);
         $this->assertDatabaseHas('module_quizzes', ['module_id' => $saved->id, 'assessment_item_id' => $quiz->id]);
         $this->assertDatabaseMissing('module_quizzes', ['assessment_item_id' => $foreignQuiz->id]);
+
+        $this->post("/admin/content/{$this->empty->id}/lessons/{$saved->id}", [
+            'title' => 'Week one seminar',
+            'published' => true,
+            'position' => 1,
+            'duration_minutes' => 0,
+        ])->assertSessionHasErrors('duration_minutes');
+        $this->assertSame(45, $saved->fresh()->duration_minutes);
     }
 
     private function quizFor(Offering $offering): AssessmentItem

@@ -52,7 +52,7 @@ final class LessonCatalogue
                     });
 
                 return [
-                    ...$lesson->only(['id', 'position', 'title', 'opens_at', 'closes_at']),
+                    ...$lesson->only(['id', 'position', 'title', 'duration_minutes', 'opens_at', 'closes_at']),
                     'body' => $unlocked->has($lesson->id) ? $lesson->body : null,
                     'locked' => ! $unlocked->has($lesson->id),
                     'prerequisite_id' => $titles->has($lesson->prerequisite_id) ? $lesson->prerequisite_id : null,

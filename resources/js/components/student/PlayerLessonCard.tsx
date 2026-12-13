@@ -92,6 +92,7 @@ export function PlayerLessonCard({
     const listed = lesson.locked ? [] : resources.filter((resource) => !embedded.has(resource.id));
     const hasProse = lesson.body !== null && lesson.body.trim() !== '';
     const released = hasProse || activities.length > 0 || reading !== null || listed.length > 0;
+    const length = lesson.duration_minutes === null ? null : ` · ${lesson.duration_minutes} minutes`;
 
     const material = (id: string) => {
         const attached = lesson.materials.find((item) => item.id === id);
@@ -106,7 +107,12 @@ export function PlayerLessonCard({
     return (
         <Card
             title={`Lesson ${lesson.position} · ${lesson.title}`}
-            subtitle={<span className="capitalize">{lesson.kind}</span>}
+            subtitle={
+                <span>
+                    <span className="capitalize">{lesson.kind}</span>
+                    {length}
+                </span>
+            }
             actions={
                 offlineHref === null ? undefined : (
                     <Action

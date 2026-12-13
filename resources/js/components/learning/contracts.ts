@@ -35,6 +35,7 @@ export interface Lesson {
     title: string;
     position: number;
     kind: string;
+    duration_minutes: number | null;
     body: string | null;
     opens_at: string | null;
     closes_at: string | null;

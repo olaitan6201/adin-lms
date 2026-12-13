@@ -64,6 +64,7 @@ final class ContentLessonRows
             'title' => $lesson->title,
             'kind' => $this->release->kind($lesson),
             'activity' => $lesson->activity_type?->value,
+            'duration' => $lesson->duration_minutes,
             'objectives' => $lesson->body,
             'items' => (int) $lesson->resource_count,
             'quizzes' => (int) $lesson->quiz_count,

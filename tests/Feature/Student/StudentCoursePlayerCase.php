@@ -26,6 +26,6 @@ abstract class StudentCoursePlayerCase extends StudentOverviewCase
 
     protected const STEP = ['id', 'position', 'title'];
 
-    protected const LESSON = ['id', 'position', 'title', 'opens_at', 'closes_at', 'body', 'locked', 'prerequisite_id',
-        'published', 'kind', 'completed_at', 'materials'];
+    protected const LESSON = ['id', 'position', 'title', 'duration_minutes', 'opens_at', 'closes_at', 'body',
+        'locked', 'prerequisite_id', 'published', 'kind', 'completed_at', 'materials'];
 }

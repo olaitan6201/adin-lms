@@ -13,7 +13,7 @@ import { openManuscript } from './manuscriptDialog';
 import { ResourceForm } from './ResourceForm';
 import { openRestoreDialog } from './restoreDialog';
 
-const lessonFields = ['title', 'body', 'position', 'activity_type', 'published', 'opens_at', 'closes_at'];
+const lessonFields = ['title', 'body', 'position', 'activity_type', 'duration_minutes', 'published', 'opens_at', 'closes_at'];
 const accessFields = ['download_allowed', 'opens_at', 'closes_at'];
 
 type ModuleChoice = Pick<ContentModule, 'id' | 'order' | 'title' | 'materials'>;
@@ -52,6 +52,10 @@ export function contentDialogs({ desk, routes, defaults }: Dialogs) {
                 const payload: Record<string, string | null> = named(data, lessonFields);
                 if (!String(data.get('activity_type') ?? '').trim()) {
                     payload.activity_type = null;
+                }
+
+                if (!String(data.get('duration_minutes') ?? '').trim()) {
+                    payload.duration_minutes = null;
                 }
 
                 router.post(target, payload, { preserveScroll: true });

@@ -34,6 +34,7 @@ test('a learner follows the prerequisite link and unlocks the next reading', asy
                 label: await create.locator('option').filter({ hasText: prior }).innerText(),
             });
             await create.getByRole('textbox', { name: /Lesson text/ }).fill('Measure the stream depth.');
+            await create.locator('input[name=duration_minutes]').fill('31');
         }
         await create.getByRole('button', { name: 'Save lesson' }).press('Enter');
         await expect(page.getByRole('heading', { name: new RegExp(title) })).toBeVisible();
@@ -61,6 +62,7 @@ test('a learner follows the prerequisite link and unlocks the next reading', asy
         await expect(card(prior).getByText('Completed')).toBeVisible();
         await rail.getByRole('link', { name: new RegExp(next) }).press('Enter');
         await expect(card(next).getByText('Measure the stream depth.')).toBeVisible();
+        await expect(card(next).getByText(/· 31 minutes/)).toBeVisible();
         await expect(card(next).getByRole('button', { name: 'Mark complete' })).toBeVisible();
     } finally {
         await student.close();

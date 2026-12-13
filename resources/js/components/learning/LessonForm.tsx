@@ -54,6 +54,16 @@ export function LessonForm({
                     />
                 </Label>
                 <Label className="grid gap-2">
+                    Planned length in minutes
+                    <Input
+                        type="number"
+                        min="1"
+                        max="1440"
+                        name="duration_minutes"
+                        defaultValue={lesson?.duration_minutes ?? ''}
+                    />
+                </Label>
+                <Label className="grid gap-2">
                     Require completion of
                     <NativeSelect name="prerequisite_id" defaultValue={lesson?.prerequisite_id ?? ''}>
                         <NativeSelectOption value="">No prior lesson</NativeSelectOption>

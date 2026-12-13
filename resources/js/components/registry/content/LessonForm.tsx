@@ -52,6 +52,13 @@ export function LessonForm({
                 value={module?.activity ?? ''}
                 options={activityTypes}
             />
+            <DeskText
+                name="duration_minutes"
+                label="Planned length in minutes"
+                type="number"
+                value={module?.duration}
+                hint="How long the lesson is meant to take. Leave empty when the lesson has no fixed length."
+            />
             <DeskSelect
                 name="published"
                 label="Availability"

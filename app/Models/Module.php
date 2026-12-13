@@ -18,6 +18,7 @@ class Module extends DomainModel
             'opens_at' => 'immutable_datetime',
             'closes_at' => 'immutable_datetime',
             'activity_type' => LessonActivityType::class,
+            'duration_minutes' => 'integer',
         ];
     }
 

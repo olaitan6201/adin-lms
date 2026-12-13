@@ -21,6 +21,7 @@ class LessonRequest extends FormRequest
             'published' => 'required|boolean',
             'body' => 'nullable|string|max:250000',
             'activity_type' => ['nullable', Rule::enum(LessonActivityType::class)],
+            'duration_minutes' => 'nullable|integer|min:1|max:1440',
             'prerequisite_id' => 'nullable|uuid',
             'position' => [
                 'required',

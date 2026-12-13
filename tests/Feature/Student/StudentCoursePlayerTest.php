@@ -40,13 +40,16 @@ final class StudentCoursePlayerTest extends StudentCoursePlayerCase
         $this->travelTo(self::NOON);
         $this->loginAs('ada');
         $lessons = $this->data($this->play())['lessons'];
-        DB::table('modules')->where('id', $lessons[0]['id'])->update(['updated_at' => '2026-11-20 09:00:00']);
+        DB::table('modules')->where('id', $lessons[0]['id'])
+            ->update(['updated_at' => '2026-11-20 09:00:00', 'duration_minutes' => 31]);
         $player = $this->player();
         $reading = $player['resources'][0];
         $this->assertSame(self::PLAYER, array_keys($player));
         $this->assertSame(self::HEADER, array_keys($player['header']));
         $this->assertSame(['DEMO-CSC101', 'Blended', 'Demo Lecturer', 0], array_values($player['header']));
         $this->assertSame(self::LESSON, array_keys($lessons[0]));
+        $this->assertNull($lessons[0]['duration_minutes']);
+        $this->assertSame(31, $this->data($this->play())['lessons'][0]['duration_minutes']);
         $this->assertSame($lessons[0]['id'], $player['currentId']);
         $this->assertSame([null, null, []], [$player['previous'], $player['next'], $player['activities']]);
         $this->assertSame('20 Nov 2026', $player['updatedLabel']);

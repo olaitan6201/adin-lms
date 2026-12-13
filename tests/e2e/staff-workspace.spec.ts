@@ -35,15 +35,20 @@ test('staff sign-in requires MFA and opens the appropriate workspace', async ({ 
     await expect(page.locator('.workspace-shell')).toHaveCount(0);
     await page.getByLabel('Authenticator code').fill(fixtureCode(role));
     await page.getByRole('button', { name: /verify code/i }).click();
-    await expect(page).toHaveURL(role === 'officer' ? /\/admin\/overview$/ : /\/dashboard$/);
+    await expect(page).toHaveURL(role === 'officer' ? /\/admin\/overview$/ : /\/lecturer\/overview$/);
+    if (role === 'lecturer') {
+        await page.goto('/dashboard');
+    }
     await expect(page.getByRole('heading', { name: expectedHeading, exact: true })).toBeVisible();
     if (role === 'officer') {
         await expect(page.locator('nav a[href="/admin/overview"]')).toHaveAttribute('aria-current', 'page');
         const readiness = page.locator('main section').filter({
             has: page.getByRole('heading', { name: 'Examination readiness' }),
         });
-        await expect(readiness.getByText('Examination management access is required.')).toBeVisible();
-        await expect(readiness.getByText('Bank coverage')).toHaveCount(0);
+        // The demo officer holds examinations.manage, so the card reads coverage rather than the denial line.
+        await expect(readiness.getByText(/Objective bank coverage/)).toBeVisible();
+        await expect(readiness.getByText('Bank coverage', { exact: true })).toBeVisible();
+        await expect(readiness.getByText('Examination management access is required.')).toHaveCount(0);
     }
     await expect(page.locator('.workspace-shell')).toHaveCount(1);
     await expect(page.getByRole('main')).toHaveCount(1);

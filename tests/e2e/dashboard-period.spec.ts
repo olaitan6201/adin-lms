@@ -43,7 +43,8 @@ for (const role of ['learner', 'officer', 'lecturer']) {
                 await expect(page.getByText('Draft offering', { exact: true })).toHaveCount(drafts);
             }
         } else if (role === 'lecturer') {
-            await expect(page).toHaveURL(/\/dashboard$/);
+            await expect(page).toHaveURL(/\/lecturer\/overview$/);
+            await page.goto('/dashboard');
             await expect(page.getByRole('heading', { name: 'Upcoming examinations' })).toBeVisible();
             await expect(page.getByRole('link', { name: 'Scheduled writing paper' })).toBeVisible();
             await page.getByText('Roster and recent uploads').press('Enter');

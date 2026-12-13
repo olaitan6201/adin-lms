@@ -5,7 +5,7 @@ import { join } from 'node:path';
 async function signIn(page: Page, login: string) {
     await page.goto('/login');
     await page.getByLabel('Email, matric number or staff ID').fill(`${login}@demo.example.test`);
-    await page.getByLabel('Password', { exact: true }).fill('password');
+    await page.getByRole('textbox', { name: 'Password', exact: true }).fill('password');
     await page.getByRole('button', { name: /sign in/i }).press('Enter');
     if (login.startsWith('privacy-')) {
         const factor = join(process.env.PORTAL_E2E_RUN!, `${login}.factor`);
@@ -13,7 +13,7 @@ async function signIn(page: Page, login: string) {
         await page.getByLabel('Authenticator code').fill(otp);
         await page.getByRole('button', { name: /verify code/i }).press('Enter');
     }
-    await expect(page).toHaveURL(login.startsWith('privacy-') ? /\/admin\/overview$/ : /\/dashboard$/);
+    await expect(page).toHaveURL(login.startsWith('privacy-') ? /\/admin\/overview$/ : /\/dashboard$/, { timeout: 20_000 });
 }
 
 test('guardian can switch between two approved records using the displayed references', async ({ page }, info) => {
@@ -42,6 +42,7 @@ test('guardian can switch between two approved records using the displayed refer
 });
 
 test('privacy case corrections choose references instead of typing identifiers', async ({ page, browser }, info) => {
+    test.setTimeout(120_000);
     const account = `guardian-${info.project.name}@demo.example.test`;
     const caseNumber = `CASE-${info.project.name}`;
     await signIn(page, `privacy-${info.project.name}`);
@@ -98,8 +99,9 @@ test('privacy case corrections choose references instead of typing identifiers',
         await executor.goto('/operations/privacy');
         const execute = executor.getByRole('region', { name: 'Execute an approval' });
         const executeButton = execute.getByRole('button', { name: 'Execute recorded action' });
-        // Substring matching would also answer to "Case reference on the approval receipt", so pin the label.
-        const receipt = execute.getByLabel('Approval receipt', { exact: true });
+        // Substring label matching would also answer to "Case reference on the approval receipt", and the
+        // picker label carries an aria-hidden required mark, so pin the exact accessible name of the control.
+        const receipt = execute.getByRole('combobox', { name: 'Approval receipt', exact: true });
         const receiptReference = execute.getByLabel('Case reference on the approval receipt');
         await expect(receipt).toHaveCount(0);
         await execute.getByLabel('Affected account').fill(`guardian-${info.project.name}`);

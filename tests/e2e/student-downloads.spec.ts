@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-const CLOSING_NOTE = 'Open your browser’s downloads to find a saved file. If your lecturer replaces it, download the new version here. Copies on your device do not update automatically.';
+const CLOSING_NOTE = 'Offline copies hold the material as it was when it was saved. Replacing a file on the server does not change a copy already on your device. A saved file still reaches you when the course server cannot answer, because this browser holds the bytes; opening this page needs a connection.';
 
 test('a student with no downloadable files sees an empty library', async ({ page }, info) => {
     await page.goto('/student/downloads');

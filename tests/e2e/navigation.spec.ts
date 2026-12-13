@@ -63,7 +63,7 @@ test('the account forms reflow at narrow widths and preserve sign-in error recov
 
     await page.goto('/login');
     const identifier = page.getByLabel('Email, matric number or staff ID');
-    const password = page.getByLabel('Password', { exact: true });
+    const password = page.getByRole('textbox', { name: 'Password', exact: true });
     const submit = page.getByRole('button', { name: 'Sign in', exact: true });
     for (const [palette, color] of [['navy', 'rgb(25, 56, 91)'], ['teal', 'rgb(19, 78, 74)']]) {
         await page.evaluate(value => { document.body.dataset.palette = value; }, palette);
@@ -83,7 +83,9 @@ test('offline navigation never replays a submission or displays a cached private
     await page.locator('input[name="email"]').fill('ada@demo.example.test');
     await page.locator('input[name="password"]').fill('password');
     await page.getByRole('button', { name: /sign in/i }).click();
-    await expect(page.getByRole('heading', { name: 'My study desk' })).toBeVisible();
+    // The password round trip is the slowest request the shell makes, so wait on the landing before the desk.
+    await expect(page).toHaveURL(/\/student\/overview$/, { timeout: 20_000 });
+    await expect(page.getByRole('heading', { name: 'Continue learning' })).toBeVisible();
     await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
     await page.reload();
     await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
@@ -116,6 +118,7 @@ test('offline navigation never replays a submission or displays a cached private
 
     await context.setOffline(false);
     await page.getByRole('link', { name: /reconnect/i }).click();
+    await expect(page).toHaveURL(/\/dashboard$/);
     await expect(page.getByRole('heading', { name: 'My study desk' })).toBeVisible();
     const privateUrl = page.url();
     const menu = page.getByRole('button', { name: 'Menu', exact: true });

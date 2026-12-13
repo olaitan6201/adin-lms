@@ -61,7 +61,7 @@ final class StudentOverviewFigures
         $opens = DB::table('examinations as ex')->where('ex.item_id', $quiz->item_id)->min('ex.opens_at');
 
         return [
-            'value' => $opens === null ? 'In '.$quiz->title : $this->day(Carbon::parse($opens)->timezone(config('app.timezone'))),
+            'value' => $opens === null ? 'No date set' : $this->day(Carbon::parse($opens)->timezone(config('app.timezone'))),
             'hint' => (string) $quiz->quiz.' · '.Str::limit((string) $quiz->title, 40),
         ];
     }

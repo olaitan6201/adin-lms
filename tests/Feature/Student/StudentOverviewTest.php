@@ -137,7 +137,8 @@ final class StudentOverviewTest extends StudentOverviewCase
         $this->assertSame('0', $tiles['courses']['value']);
         $this->assertSame('0 units', $tiles['courses']['changeLabel']);
         $this->assertSame('0', $tiles['lessons']['value']);
-        $this->assertSame('+0', $tiles['lessons']['change']);
+        $this->assertNull($tiles['lessons']['change']);
+        $this->assertSame('none this week', $tiles['lessons']['changeLabel']);
         $this->assertNull($tiles['lessons']['changeTone']);
         $this->assertNull($tiles['attendance']['value']);
         $this->assertNull($tiles['attendance']['change']);
@@ -167,6 +168,39 @@ final class StudentOverviewTest extends StudentOverviewCase
         $this->assertSame('sky', $row['tone']);
         $this->assertSame('Tomorrow, 09:30', $overview['upcoming'][2]['when']);
         $this->assertSame('DEMO-CSC101 · live class', $overview['upcoming'][2]['meta']);
+    }
+
+    public function test_the_quiz_figure_gives_a_date_in_its_value_and_names_the_quiz_in_its_hint(): void
+    {
+        $this->travelTo(self::NOON);
+        $ada = $this->loginAs('ada');
+        $course = $this->assessmentFixture($ada);
+        $lesson = DB::table('modules')->where('offering_id', $course->id)->orderBy('position')->value('id');
+        $this->linkQuiz((string) $lesson, (string) DB::table('assessment_items')->where('title', 'Exam One')->value('id'));
+        $quiz = $this->overview()['study']['figures'][1];
+
+        $this->assertSame('Thursday', $quiz['value']);
+        $this->assertSame('Exam One · Getting started: Introduction to Computi...', $quiz['hint']);
+    }
+
+    public function test_an_unscheduled_quiz_says_so_instead_of_borrowing_the_lesson_title(): void
+    {
+        $this->travelTo(self::NOON);
+        $ada = $this->loginAs('ada');
+        $course = $this->assessmentFixture($ada);
+        $lesson = DB::table('modules')->where('offering_id', $course->id)->orderBy('position')->value('id');
+        $item = $this->record('assessment_items', ['gradebook_id' => DB::table('gradebooks')->where('offering_id', $course->id)->value('id'),
+            'weight_percent' => 10, 'maximum_score' => 50, 'title' => 'Paper without a slot', 'kind' => 'exam']);
+        $this->linkQuiz((string) $lesson, $item);
+        $quiz = $this->overview()['study']['figures'][1];
+
+        $this->assertSame('No date set', $quiz['value']);
+        $this->assertSame('Paper without a slot · Getting started: Introduction to Computi...', $quiz['hint']);
+    }
+
+    private function linkQuiz(string $lessonId, string $itemId): void
+    {
+        $this->record('module_quizzes', ['module_id' => $lessonId, 'assessment_item_id' => $itemId]);
     }
 
     private function tunde(): User

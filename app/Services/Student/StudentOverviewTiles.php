@@ -37,9 +37,9 @@ final class StudentOverviewTiles
                 'id' => 'lessons',
                 'label' => 'Lessons completed',
                 'value' => (string) $lessons,
-                'change' => '+'.$lessonsThisWeek,
+                'change' => $lessonsThisWeek > 0 ? '+'.$lessonsThisWeek : null,
                 'changeTone' => $lessonsThisWeek > 0 ? 'up' : null,
-                'changeLabel' => 'this week',
+                'changeLabel' => $lessonsThisWeek > 0 ? 'this week' : 'none this week',
                 'icon' => 'check',
             ],
             [

@@ -36,7 +36,8 @@ export type StudentFeedbackRow = {
 
 /** The soonest open assignment's own rules; the card is absent when no assignment is open. */
 export type StudentAssignmentRules = {
-    title: string;
+    /** Names the assignment these rules belong to, course code included: the register below holds many. */
+    subtitle: string;
     formats: string;
     maxSize: string;
     late: string;

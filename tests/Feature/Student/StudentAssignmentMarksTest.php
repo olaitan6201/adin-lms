@@ -81,12 +81,12 @@ final class StudentAssignmentMarksTest extends StudentAssignmentsCase
         $register = $this->register();
 
         $this->assertSame(self::RULES, array_keys($register['rules']));
-        $this->assertSame(['Owed', 'PDF, TXT', '5 MB', 'Not accepted', 'Not allowed after the first upload', 'Group'], array_values($register['rules']));
+        $this->assertSame(['Applied to Owed on DEMO-CSC101', 'PDF, TXT', '5 MB', 'Not accepted', 'Not allowed after the first upload', 'Group'], array_values($register['rules']));
         $this->assertSame(2, $register['outstanding']);
         $this->assertSame('Five assignments across one registered course, two outstanding.', $register['description']);
         $this->assertSame('2 assignments still open for you to submit. A mark and any written feedback appear here once the lecturer releases them.', $register['note']);
         $this->send($owed, $own, $ada, now()->subHour());
-        $this->assertSame(['Later open', 'PDF, DOCX', '20 MB', 'Accepted, 10% penalty', 'Until 1 Dec, 12:00', 'Individual'], array_values($this->register()['rules']));
+        $this->assertSame(['Applied to Later open on DEMO-CSC101', 'PDF, DOCX', '20 MB', 'Accepted, 10% penalty', 'Until 1 Dec, 12:00', 'Individual'], array_values($this->register()['rules']));
         $this->send($later, $own, $ada, now()->subHour());
         $cleared = $this->register();
         $this->assertNull($cleared['rules']);

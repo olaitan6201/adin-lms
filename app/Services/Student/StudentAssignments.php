@@ -35,7 +35,7 @@ final class StudentAssignments
             'rows' => $rows,
             'outstanding' => $outstanding,
             'outstandingLabel' => $outstanding.' outstanding',
-            'rules' => $found['open'] === null ? null : $this->rules($found['open']),
+            'rules' => $found['open'] === null ? null : $this->rules($found['open'], $scope['codes']),
             'submissions' => $this->panels->submissions($rows, $found['uploads']),
             'feedback' => $this->panels->feedback($rows, $found['returned']),
             'note' => $this->note($rows, $outstanding),
@@ -55,13 +55,14 @@ final class StudentAssignments
     }
 
     /**
-     * The soonest-due open row's own rules, the only assignment the card may speak for. The page names
-     * the assignment by its title, so no course code travels with these rows.
+     * The soonest-due open row's own rules. The register lists every assignment, so the card has to name
+     * the one it speaks for — course code included, because two courses can set the same title.
      *
-     * @return array{title: string, formats: string, maxSize: string, late: string, revision: string,
+     * @param  array<string, string>  $codes
+     * @return array{subtitle: string, formats: string, maxSize: string, late: string, revision: string,
      *     individualOrGroup: string}
      */
-    private function rules(object $record): array
+    private function rules(object $record, array $codes): array
     {
         $formats = json_decode((string) $record->accepted_formats, true) ?: [];
         $policy = json_decode((string) $record->late_policy, true) ?: [];
@@ -69,7 +70,7 @@ final class StudentAssignments
         $penalty = max(0, min(100, (int) ($policy['penalty_percent'] ?? 0)));
 
         return [
-            'title' => (string) $record->title,
+            'subtitle' => 'Applied to '.(string) $record->title.' on '.($codes[$record->offering_id] ?? 'Course'),
             'formats' => $formats === []
                 ? 'None recorded'
                 : Str::upper(implode(', ', array_map(strval(...), $formats))),

@@ -13,8 +13,8 @@ function ruleRows(rules: StudentAssignmentRules) {
 }
 
 /**
- * Rules belong to a single assignment, so the card speaks only when the read model picked one.
- * `null` means nothing in this register is open, and the screen states no rule it cannot name.
+ * Rules belong to a single assignment, so the server names that assignment in the subtitle. `null` means
+ * nothing in this register is open, and the screen states no rule it cannot name.
  */
 export function AssignmentsRules({ rules }: { rules: StudentAssignmentRules | null }) {
     if (rules === null) {
@@ -24,7 +24,7 @@ export function AssignmentsRules({ rules }: { rules: StudentAssignmentRules | nu
     return (
         <Section
             title="Submission rules"
-            subtitle={`Applied to ${rules.title}`}
+            subtitle={rules.subtitle}
         >
             <ul className="divide-y divide-ink-100">
                 {ruleRows(rules).map((rule) => (

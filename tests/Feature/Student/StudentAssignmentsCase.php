@@ -15,7 +15,7 @@ abstract class StudentAssignmentsCase extends StudentOverviewCase
 
     protected const ROW = ['id', 'title', 'code', 'due', 'state', 'tone', 'score', 'href', 'actionLabel'];
 
-    protected const RULES = ['title', 'formats', 'maxSize', 'late', 'revision', 'individualOrGroup'];
+    protected const RULES = ['subtitle', 'formats', 'maxSize', 'late', 'revision', 'individualOrGroup'];
 
     protected const UPLOAD = ['id', 'title', 'filename', 'size', 'submitted', 'receipt', 'state', 'tone'];
 

@@ -30,6 +30,10 @@
              only switch. Tests run against a connection name no live credential is ever configured under, so
              a developer's .env can never make a test dial 127.0.0.1:3306. -->
         <env name="PORTAL_CONNECTION" value="portal_test"/>
+        <!-- Which record carries the shared general studies units is an installation's decision, and a developer
+             who has hydrated a real campus names theirs here. Tests that want it set say so on the config, so a
+             .env line can never add a refusal to a suite that expects the view's own owners. -->
+        <env name="PORTAL_GENERAL_STUDIES_DEPARTMENT" value=""/>
         <!-- Server-side rendering would post to the Vite dev server whenever `public/hot` exists, so a running
              `npm run dev` on the machine would decide whether a page test can fake its HTTP calls. -->
         <env name="INERTIA_SSR_ENABLED" value="false"/>

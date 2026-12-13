@@ -28,5 +28,7 @@ return [
     // answers a unit with one owning department, which for a unit several programmes carry is whichever code
     // sorts first rather than the school that teaches it. Naming a record here gives those shared units that
     // owner; the feed never creates it, and an unset value leaves every course with the owner the view says.
-    'general_studies_department' => env('PORTAL_GENERAL_STUDIES_DEPARTMENT'),
+    // A line present but blank says the same thing as no line, so an installation that uncomments the
+    // example without filling it in keeps the owners the view gives.
+    'general_studies_department' => env('PORTAL_GENERAL_STUDIES_DEPARTMENT') ?: null,
 ];

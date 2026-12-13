@@ -5,23 +5,43 @@ import {
     removeSavedMaterial,
     saveMaterial,
     type SavedMaterial,
+    type SavedMaterialTarget,
 } from '@/lib/savedMaterials';
 import type { StudentDownloadFile } from '@/types/student/downloads';
+
+/** A remove control's whole ask: which row is in flight, what to name in the notice, which copies to release. */
+export type RemoveRequest = SavedMaterialTarget & { rowId: string; filename: string };
 
 export type SavedMaterialLibrary = {
     supported: boolean;
     loaded: boolean;
     entries: SavedMaterial[];
     bytes: number;
-    /** Saved copies whose file is still offered at a different revision. */
+    /** Saved copies whose material the courses still offer, at a revision other than the one on the device. */
     outdated: number;
+    /** Copies held against no offered file at all, so no tile may call them current. */
+    unmatched: number;
     /** When this visit last finished reading the device against the server's list. */
     checkedAt: number | null;
-    entryFor: (id: string) => SavedMaterial | undefined;
+    /** The newest copy of one material, matched by `materials.id` so a replaced file still finds its own bytes. */
+    entryFor: (materialId: string) => SavedMaterial | undefined;
     save: (file: StudentDownloadFile) => Promise<SavedMaterial>;
     /** Resolves true only when the browser actually released a copy. */
-    remove: (id: string) => Promise<boolean>;
+    remove: (request: RemoveRequest) => Promise<boolean>;
 };
+
+/** The newest copy this browser holds of each material it can name, entries arriving newest saved first. */
+function newestPerMaterial(entries: readonly SavedMaterial[]): Map<string, SavedMaterial> {
+    const found = new Map<string, SavedMaterial>();
+
+    for (const entry of entries) {
+        if (entry.materialId !== '' && !found.has(entry.materialId)) {
+            found.set(entry.materialId, entry);
+        }
+    }
+
+    return found;
+}
 
 /**
  * The device half of the screen. The server list arrives as props and is never rewritten here; this
@@ -67,29 +87,41 @@ export function useSavedMaterials(materials: readonly StudentDownloadFile[]): Sa
         }
     }, [reload]);
 
-    const remove = useCallback(async (id: string) => {
+    const remove = useCallback(async (request: RemoveRequest) => {
         try {
-            return await removeSavedMaterial(id);
+            return await removeSavedMaterial(request);
         } finally {
             reload();
         }
     }, [reload]);
 
-    const byId = useMemo(() => new Map(entries.map((entry) => [entry.id, entry])), [entries]);
-    const offered = useMemo(() => new Map(materials.map((file) => [file.id, file.revision])), [materials]);
+    const byMaterial = useMemo(() => newestPerMaterial(entries), [entries]);
+    const offered = useMemo(() => new Map(materials.map((file) => [file.materialId, file.revision])), [materials]);
     const bytes = useMemo(() => entries.reduce((total, entry) => total + entry.bytes, 0), [entries]);
-    const outdated = useMemo(() => entries.filter((entry) => {
-        return offered.has(entry.id) && offered.get(entry.id) !== entry.revision;
-    }).length, [entries, offered]);
+    const standing = useMemo(() => {
+        let outdated = 0;
+        let unmatched = entries.filter((entry) => entry.materialId === '').length;
+
+        for (const entry of byMaterial.values()) {
+            if (!offered.has(entry.materialId)) {
+                unmatched += 1;
+            } else if (offered.get(entry.materialId) !== entry.revision) {
+                outdated += 1;
+            }
+        }
+
+        return { outdated, unmatched };
+    }, [byMaterial, entries, offered]);
 
     return {
         supported,
         loaded,
         entries,
         bytes,
-        outdated,
+        outdated: standing.outdated,
+        unmatched: standing.unmatched,
         checkedAt,
-        entryFor: (id: string) => byId.get(id),
+        entryFor: (materialId: string) => byMaterial.get(materialId),
         save,
         remove,
     };

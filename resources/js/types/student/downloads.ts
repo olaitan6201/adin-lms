@@ -5,6 +5,11 @@
  */
 export type StudentDownloadFile = {
     id: string;
+    /**
+     * `materials.id` — the stable file behind a replaced version. A device copy is matched by this, never
+     * by `id`: replacing a file mints a new version row, so `id` and `download` both change underneath it.
+     */
+    materialId: string;
     title: string;
     /** Not displayed. It is the value the server counts for `summary.courseCount`. */
     courseCode: string;

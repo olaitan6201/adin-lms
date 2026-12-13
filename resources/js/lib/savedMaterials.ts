@@ -9,10 +9,12 @@ export const savedMaterialsCache = 'adin-saved-materials';
 /**
  * Each entry is self-describing through response headers on the stored copy, so the library is
  * enumerable with `cache.keys()` plus a header read and never needs a server round trip to be listed.
- * Header values are ASCII, so the filename travels percent-encoded.
+ * Header values are ASCII, so the filename travels percent-encoded. `adin-material-id` is kept as the
+ * version key: a copy already on a device has no material header, and renaming the pair would orphan it.
  */
 const entryHeaders = {
-    id: 'adin-material-id',
+    versionId: 'adin-material-id',
+    materialId: 'adin-material-key',
     filename: 'adin-material-filename',
     revision: 'adin-material-revision',
     savedAt: 'adin-material-saved-at',
@@ -20,12 +22,24 @@ const entryHeaders = {
 
 /** One file the browser actually holds. `url` is the server's own authorised download address. */
 export type SavedMaterial = {
+    /** `material_versions.id` — the exact bytes this copy is, so two revisions never share a key. */
     id: string;
+    /**
+     * `materials.id` — what the register lists and what staleness is judged against. Empty on a copy
+     * saved before the key existed: unknown, never assumed current.
+     */
+    materialId: string;
     filename: string;
     url: string;
     bytes: number;
     revision: number;
     savedAt: number;
+};
+
+/** One stored copy the learner is pointing at: its material, and the address its bytes live under. */
+export type SavedMaterialTarget = {
+    materialId: string;
+    url: string;
 };
 
 /**
@@ -57,13 +71,14 @@ function storedFilename(headers: Headers): string {
 
 function savedEntry(url: string, response: Response): SavedMaterial | null {
     const headers = response.headers;
-    const id = headers.get(entryHeaders.id);
+    const id = headers.get(entryHeaders.versionId);
     if (!id) {
         return null;
     }
 
     return {
         id,
+        materialId: headers.get(entryHeaders.materialId) ?? '',
         filename: storedFilename(headers),
         url,
         bytes: headerNumber(headers, 'content-length'),
@@ -74,6 +89,31 @@ function savedEntry(url: string, response: Response): SavedMaterial | null {
 
 async function openLibrary(): Promise<Cache> {
     return caches.open(savedMaterialsCache);
+}
+
+/**
+ * Releases every stored address that holds one copy: each keyed to the same material, plus the exact
+ * address the learner pointed at. A copy taken before material keys existed has nothing to match on, so
+ * its own address is the only honest way to reach it. Reports how many copies the device gave back.
+ */
+async function releaseCopies(cache: Cache, target: SavedMaterialTarget): Promise<number> {
+    const held: Request[] = [];
+
+    for (const key of await cache.keys()) {
+        const response = await cache.match(key);
+        const material = response?.headers.get(entryHeaders.materialId) ?? '';
+        const sameMaterial = target.materialId !== '' && material === target.materialId;
+
+        if (sameMaterial || key.url === target.url) {
+            held.push(key);
+        }
+    }
+
+    for (const key of held) {
+        await cache.delete(key);
+    }
+
+    return held.length;
 }
 
 /** Every file this browser holds for this site, newest first. */
@@ -109,7 +149,8 @@ function storedCopy(response: Response, body: ArrayBuffer, file: StudentDownload
         }
     }
     headers.set('content-length', String(body.byteLength));
-    headers.set(entryHeaders.id, file.id);
+    headers.set(entryHeaders.versionId, file.id);
+    headers.set(entryHeaders.materialId, file.materialId);
     headers.set(entryHeaders.filename, encodeURIComponent(file.filename));
     headers.set(entryHeaders.revision, String(file.revision));
     headers.set(entryHeaders.savedAt, String(savedAt));
@@ -120,6 +161,8 @@ function storedCopy(response: Response, body: ArrayBuffer, file: StudentDownload
 /**
  * Fetches the URL the server put in this learner's own list and stores those bytes under that URL.
  * The measured body is the reported size, so a streamed reply with no `Content-Length` still counts.
+ * Any older copy of the same material is released first: a replacement arrives at a new address, and
+ * two live copies of one file would make every count on the screen a guess.
  */
 export async function saveMaterial(file: StudentDownloadFile): Promise<SavedMaterial> {
     const response = await fetch(file.download, { method: 'GET', credentials: 'same-origin', cache: 'no-store' });
@@ -130,10 +173,12 @@ export async function saveMaterial(file: StudentDownloadFile): Promise<SavedMate
     const body = await response.arrayBuffer();
     const savedAt = Date.now();
     const cache = await openLibrary();
+    await releaseCopies(cache, { materialId: file.materialId, url: file.download });
     await cache.put(new Request(file.download, { method: 'GET', mode: 'same-origin' }), storedCopy(response, body, file, savedAt));
 
     return {
         id: file.id,
+        materialId: file.materialId,
         filename: file.filename,
         url: file.download,
         bytes: body.byteLength,
@@ -143,23 +188,12 @@ export async function saveMaterial(file: StudentDownloadFile): Promise<SavedMate
 }
 
 /** Deletes every stored copy of one material and reports whether the device held anything. */
-export async function removeSavedMaterial(id: string): Promise<boolean> {
+export async function removeSavedMaterial(target: SavedMaterialTarget): Promise<boolean> {
     if (!deviceLibraryAvailable()) {
         return false;
     }
 
     const cache = await openLibrary();
-    const keys = await cache.keys();
-    const matches: Request[] = [];
-    for (const key of keys) {
-        const response = await cache.match(key);
-        if (response && response.headers.get(entryHeaders.id) === id) {
-            matches.push(key);
-        }
-    }
-    for (const key of matches) {
-        await cache.delete(key);
-    }
 
-    return matches.length > 0;
+    return (await releaseCopies(cache, target)) > 0;
 }

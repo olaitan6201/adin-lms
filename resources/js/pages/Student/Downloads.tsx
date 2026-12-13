@@ -5,7 +5,7 @@ import { DownloadsDeviceTiles } from '@/components/student/DownloadsDeviceTiles'
 import { DownloadsMaterialTable } from '@/components/student/DownloadsMaterialTable';
 import { DownloadsSaveBatch, batchNotice } from '@/components/student/DownloadsSaveBatch';
 import { DownloadsSavedMaterials } from '@/components/student/DownloadsSavedMaterials';
-import { useSavedMaterials } from '@/components/student/useSavedMaterials';
+import { useSavedMaterials, type RemoveRequest } from '@/components/student/useSavedMaterials';
 import { Note } from '@/components/ui/feedback/Note';
 import { PageHeader } from '@/components/ui/layout/PageHeader';
 import { InstallPortal } from '@/layouts/portal/InstallPortal';
@@ -53,11 +53,11 @@ export default function Downloads({ materials, summary }: StudentDownloadsData) 
         }
     }
 
-    async function removeOne(id: string) {
-        const label = materials.find((file) => file.id === id)?.filename ?? 'Saved copy';
-        setPending({ id, action: 'remove' });
+    async function removeOne(request: RemoveRequest) {
+        const label = request.filename;
+        setPending({ id: request.rowId, action: 'remove' });
         try {
-            const released = await library.remove(id);
+            const released = await library.remove(request);
             const message = released
                 ? `Removed ${label} from this device.`
                 : `No saved copy of ${label} was on this device.`;

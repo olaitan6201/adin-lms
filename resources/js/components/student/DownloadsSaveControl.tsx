@@ -1,3 +1,4 @@
+import type { RemoveRequest } from '@/components/student/useSavedMaterials';
 import type { SavedMaterial } from '@/lib/savedMaterials';
 import type { PendingMaterial, StudentDownloadFile } from '@/types/student/downloads';
 
@@ -33,25 +34,25 @@ export function DownloadCell({ file }: { file: StudentDownloadFile }) {
 }
 
 /**
- * Deletes one copy from this browser. The page keys by material id, because a device entry the current
- * register no longer lists still has to be removable.
+ * Releases one material's copies from this browser. The register row and the device row each name
+ * themselves as the row in flight, because a device entry the current register no longer lists still
+ * has to be removable.
  */
-export function RemoveCell({ id, filename, pending, busy, onRemove }: {
-    id: string;
-    filename: string;
+export function RemoveCell({ request, pending, busy, onRemove }: {
+    request: RemoveRequest;
     pending: PendingMaterial | null;
     busy: boolean;
-    onRemove: (id: string) => void;
+    onRemove: (request: RemoveRequest) => void;
 }) {
     return (
         <button
             type="button"
             className="btn btn-ghost btn-sm"
             disabled={busy}
-            onClick={() => onRemove(id)}
-            aria-label={`Remove ${filename} from this device`}
+            onClick={() => onRemove(request)}
+            aria-label={`Remove ${request.filename} from this device`}
         >
-            {occupied(pending, id, 'remove') ? 'Removing…' : 'Remove'}
+            {occupied(pending, request.rowId, 'remove') ? 'Removing…' : 'Remove'}
         </button>
     );
 }
@@ -93,16 +94,21 @@ export function SaveControl({ file, entry, pending, busy, onSave, onRemove }: {
     pending: PendingMaterial | null;
     busy: boolean;
     onSave: (file: StudentDownloadFile) => void;
-    onRemove: (id: string) => void;
+    onRemove: (request: RemoveRequest) => void;
 }) {
     const stale = isStale(file, entry);
+    const request: RemoveRequest = {
+        rowId: file.id,
+        filename: file.filename,
+        materialId: file.materialId,
+        url: file.download,
+    };
 
     return (
         <div className="flex flex-wrap justify-end gap-2">
             {entry && (
                 <RemoveCell
-                    id={file.id}
-                    filename={file.filename}
+                    request={request}
                     pending={pending}
                     busy={busy}
                     onRemove={onRemove}

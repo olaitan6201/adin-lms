@@ -13,11 +13,14 @@ function checkedState(library: SavedMaterialLibrary): string {
     if (library.entries.length === 0) {
         return 'Nothing saved yet';
     }
-    if (library.outdated === 0) {
-        return 'All saved copies current';
+    if (library.outdated > 0) {
+        return `${library.outdated} saved ${library.outdated === 1 ? 'copy' : 'copies'} need updating`;
+    }
+    if (library.unmatched > 0) {
+        return `${library.unmatched} saved ${library.unmatched === 1 ? 'copy' : 'copies'} match no course file`;
     }
 
-    return `${library.outdated} saved ${library.outdated === 1 ? 'copy' : 'copies'} need updating`;
+    return 'All saved copies current';
 }
 
 function savedValue(library: SavedMaterialLibrary): string {

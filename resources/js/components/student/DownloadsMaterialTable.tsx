@@ -6,7 +6,7 @@ import { SavedCell, StatusCell } from '@/components/student/DownloadsDeviceCells
 import { DownloadCell, SaveControl } from '@/components/student/DownloadsSaveControl';
 import { fileSize } from '@/lib/fileSize';
 import type { SavedMaterial } from '@/lib/savedMaterials';
-import type { SavedMaterialLibrary } from '@/components/student/useSavedMaterials';
+import type { RemoveRequest, SavedMaterialLibrary } from '@/components/student/useSavedMaterials';
 import type {
     PendingMaterial,
     StudentDownloadFile,
@@ -29,7 +29,7 @@ export type RegisterControls = {
     /** Any device write in progress, including a batch, so two writes never overlap. */
     busy: boolean;
     onSave: (file: StudentDownloadFile) => void;
-    onRemove: (id: string) => void;
+    onRemove: (request: RemoveRequest) => void;
 };
 
 function materialCell(file: StudentDownloadFile) {
@@ -83,7 +83,7 @@ function actionCell(file: StudentDownloadFile, entry: SavedMaterial | undefined,
 
 function rowCells(file: StudentDownloadFile, controls: RegisterControls): ReactNode[] {
     const { library } = controls;
-    const entry = library.supported ? library.entryFor(file.id) : undefined;
+    const entry = library.supported ? library.entryFor(file.materialId) : undefined;
     const cells = [materialCell(file), sizeCell(file)];
     if (library.supported) {
         cells.push(<SavedCell key="saved" entry={entry} />);

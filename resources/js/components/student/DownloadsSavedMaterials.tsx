@@ -5,7 +5,7 @@ import { SavedCell, StatusCell } from '@/components/student/DownloadsDeviceCells
 import { RemoveCell } from '@/components/student/DownloadsSaveControl';
 import { fileSize } from '@/lib/fileSize';
 import type { SavedMaterial } from '@/lib/savedMaterials';
-import type { SavedMaterialLibrary } from '@/components/student/useSavedMaterials';
+import type { RemoveRequest, SavedMaterialLibrary } from '@/components/student/useSavedMaterials';
 import type { PendingMaterial, StudentDownloadFile } from '@/types/student/downloads';
 
 const COLUMNS = ['Material', 'Size', 'Saved', 'Status', ''];
@@ -44,10 +44,16 @@ function rowCells(
     files: readonly StudentDownloadFile[],
     pending: PendingMaterial | null,
     busy: boolean,
-    onRemove: (id: string) => void,
+    onRemove: (request: RemoveRequest) => void,
 ) {
-    const file = files.find((candidate) => candidate.id === entry.id);
+    const file = files.find((candidate) => candidate.materialId === entry.materialId);
     const stale = file !== undefined && file.revision !== entry.revision;
+    const request: RemoveRequest = {
+        rowId: entry.id,
+        filename: entry.filename,
+        materialId: entry.materialId,
+        url: entry.url,
+    };
 
     return [
         labelCell(entry, file),
@@ -56,8 +62,7 @@ function rowCells(
         <StatusCell key="status" entry={entry} stale={stale} />,
         <RemoveCell
             key="remove"
-            id={entry.id}
-            filename={entry.filename}
+            request={request}
             pending={pending}
             busy={busy}
             onRemove={onRemove}
@@ -74,7 +79,7 @@ export function DownloadsSavedMaterials({ files, library, pending, busy, onRemov
     library: SavedMaterialLibrary;
     pending: PendingMaterial | null;
     busy: boolean;
-    onRemove: (id: string) => void;
+    onRemove: (request: RemoveRequest) => void;
 }) {
     if (library.entries.length === 0) {
         return (

@@ -2,6 +2,8 @@ import { expect, test, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 
+import { demoOfferingId } from './write-flow-db';
+
 function lecturerCode(login: string): string {
     const run = process.env.PORTAL_E2E_RUN;
 
@@ -28,7 +30,7 @@ async function signIn(page: Page, login: string): Promise<void> {
     await expect(page).toHaveURL(/\/security\/challenge$/);
     await page.getByLabel('Authenticator code').fill(lecturerCode(login));
     await page.getByRole('button', { name: /verify code/i }).click();
-    await expect(page).toHaveURL(/\/dashboard$/);
+    await expect(page).toHaveURL(/\/lecturer\/overview$/);
 }
 
 test('lecturer study-group history is reachable at the shared anchor', async ({ page }, info) => {
@@ -36,16 +38,7 @@ test('lecturer study-group history is reachable at the shared anchor', async ({ 
     const renamed = `${name} revised`;
 
     await signIn(page, `group-${info.project.name}`);
-    await page.goto('/courses');
-    const course = page.locator('a[href^="/courses/"]').first();
-    await expect(course).toBeVisible();
-    const href = await course.getAttribute('href');
-    const offering = href?.match(/\/courses\/([^/?#]+)/)?.[1];
-
-    if (!offering) {
-        throw new Error('Course link did not contain an offering UUID.');
-    }
-
+    const offering = demoOfferingId();
     await page.goto(`/community/courses/${offering}#study-groups`);
     await expect(page.locator('#study-groups')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Study groups', exact: true })).toBeVisible();
@@ -54,7 +47,9 @@ test('lecturer study-group history is reachable at the shared anchor', async ({ 
     await createTrigger.click();
     const create = page.locator('[data-slot="collapsible"]').filter({ has: createTrigger });
     await create.getByLabel('Group name').fill(name);
-    await create.getByLabel('Ada Demo', { exact: true }).check();
+    // The member control is a Radix checkbox button, and its label carries an aria-hidden required mark,
+    // so the accessible name is the only stable handle.
+    await create.getByRole('checkbox', { name: 'Ada Demo', exact: true }).check();
     await page.getByRole('button', { name: 'Create study group', exact: true }).click();
     const editTrigger = page.getByRole('button', { name: `${name} · Edit membership`, exact: true });
     await expect(editTrigger).toBeVisible();
@@ -67,7 +62,7 @@ test('lecturer study-group history is reachable at the shared anchor', async ({ 
     await expect(page.getByText(`Created as “${name}”.`, { exact: true })).toBeVisible();
 
     await editor.getByLabel('Group name').fill(renamed);
-    await editor.getByLabel('Ada Demo', { exact: true }).uncheck();
+    await editor.getByRole('checkbox', { name: 'Ada Demo', exact: true }).uncheck();
     await editor.getByRole('button', { name: 'Save membership', exact: true }).click();
     await expect(page.getByRole('button', { name: `${renamed} · Edit membership`, exact: true })).toBeVisible();
     await expect(page.getByText(`Renamed from “${name}” to “${renamed}”.`, { exact: true })).toBeVisible();

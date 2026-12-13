@@ -3,6 +3,7 @@
 namespace App\Services\Student;
 
 use App\Models\User;
+use App\Services\Academics\AcademicPeriod;
 use Illuminate\Support\Str;
 
 /**
@@ -19,6 +20,7 @@ final class StudentOverview
         private readonly StudentOverviewStudy $study,
         private readonly StudentOverviewResults $results,
         private readonly StudentOverviewNotices $notices,
+        private readonly AcademicPeriod $period,
     ) {}
 
     /** @return array<string, mixed> */
@@ -28,10 +30,11 @@ final class StudentOverview
         $pending = $this->pending->build($courses);
         $study = $this->study->build($user, $courses);
         $attendance = $this->attendance->build($user, $courses['ids']);
+        $span = $this->span($this->period->current());
 
         return [
             'greeting' => $this->greeting($user),
-            'description' => $this->description(count($courses['rows']), $pending['count'], $pending['note']),
+            'description' => $this->description(count($courses['rows']), $pending['count'], $pending['note'], $span),
             'resume' => $study['resume'],
             'downloadsHref' => $study['downloadable'] ? route('student.downloads', [], false) : null,
             'tiles' => $this->tiles->build(
@@ -50,7 +53,7 @@ final class StudentOverview
             'upcoming' => $this->agenda->build($user, $courses),
             'upcomingSubtitle' => 'Deadlines and sessions in the next two weeks',
             'courses' => $courses['rows'],
-            'coursesSubtitle' => $this->coursesSubtitle(count($courses['rows'])),
+            'coursesSubtitle' => $this->coursesSubtitle(count($courses['rows']), $span),
             'coursesHref' => $courses['rows'] === [] ? null : route('student.courses', [], false),
             'pending' => $pending['rows'],
             'pendingCount' => $pending['count'],
@@ -76,19 +79,34 @@ final class StudentOverview
         return "Good {$part}, {$name}";
     }
 
-    private function coursesSubtitle(int $courses): string
+    /**
+     * The period the counts belong to, named from the calendar rather than from the wall clock. A school
+     * with no academic session on file gets no period clause instead of an unverified "this semester".
+     *
+     * @param  array{year: string, semester: string}|null  $term
+     */
+    private function span(?array $term): string
     {
-        return $courses.' registered '.Str::plural('course', $courses).' this semester';
+        if ($term === null) {
+            return '';
+        }
+
+        return ' for the '.$term['year'].' '.Str::lower($term['semester']);
     }
 
-    private function description(int $courses, int $pending, string $note): string
+    private function coursesSubtitle(int $courses, string $span): string
+    {
+        return $courses.' registered '.Str::plural('course', $courses).$span;
+    }
+
+    private function description(int $courses, int $pending, string $note, string $span): string
     {
         if ($courses === 0) {
             return 'No registered course is published to you yet.';
         }
 
         $running = $courses.' registered '.Str::plural('course', $courses)
-            .($courses === 1 ? ' is' : ' are').' running this semester.';
+            .($courses === 1 ? ' is' : ' are').' running'.$span.'.';
 
         if ($pending === 0) {
             return $running.' No assignment is waiting for you.';

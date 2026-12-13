@@ -22,7 +22,7 @@ final class StudentOverviewTest extends StudentOverviewCase
 
         $this->assertSame(self::KEYS, array_keys($overview));
         $this->assertStringContainsString((string) $ada->full_name, $overview['greeting']);
-        $this->assertSame('2 registered courses are running this semester. 1 assignment outstanding, 1 due today.', $overview['description']);
+        $this->assertSame('2 registered courses are running for the 2026/2027 first semester. 1 assignment outstanding, 1 due today.', $overview['description']);
         $this->assertSame(self::TILES, array_column($overview['tiles'], 'id'));
         $this->assertSame(self::TILE_KEYS, array_keys($overview['tiles'][0]));
         $this->assertSame(self::TILES, array_keys($tiles = array_column($overview['tiles'], null, 'id')));
@@ -51,7 +51,7 @@ final class StudentOverviewTest extends StudentOverviewCase
         $this->assertSame(['DEMO-CSC101', 'DEMO-CSC102'], array_column($overview['courses'], 'code'));
         $this->assertSame([100, 0], array_column($overview['courses'], 'progress'));
         $this->assertSame([1, 0], array_column($overview['courses'], 'lessonsCompleted'));
-        $this->assertSame('2 registered courses this semester', $overview['coursesSubtitle']);
+        $this->assertSame('2 registered courses for the 2026/2027 first semester', $overview['coursesSubtitle']);
         $this->assertSame(route('student.courses', [], false), $overview['coursesHref']);
         $this->get($overview['courses'][0]['href'])->assertOk();
 
@@ -131,7 +131,7 @@ final class StudentOverviewTest extends StudentOverviewCase
         $this->assertSame([], $overview['results']);
         $this->assertSame([], $overview['notices']);
         $this->assertSame(0, $overview['pendingCount']);
-        $this->assertSame('0 registered courses this semester', $overview['coursesSubtitle']);
+        $this->assertSame('0 registered courses for the 2026/2027 first semester', $overview['coursesSubtitle']);
         $this->assertSame(self::TILES, array_column($overview['tiles'], 'id'));
         $tiles = array_column($overview['tiles'], null, 'id');
         $this->assertSame('0', $tiles['courses']['value']);

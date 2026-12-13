@@ -5,34 +5,56 @@ import { expect, test, type Page } from '@playwright/test';
 
 test.describe.configure({ timeout: 300_000 });
 
-/** The register is a Drawer headed by the class title with the Card subtitle naming the roster size. */
-async function registerIsOpen(page: Page, title: string, learners: number) {
-    await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible({ timeout: 20_000 });
-    await expect(page.getByRole('heading', { level: 2, name: 'Register', exact: true })).toBeVisible();
-    await expect(page.getByText(`${learners} editable learners`)).toBeVisible();
+/**
+ * The editable register is mounted only by the classroom desk, so a person reaches it through the class
+ * row: Details on the table, then the register control inside the collapsed attendance section of the drawer.
+ * Both drawers carry the session title, so the register panel is found through its own card heading.
+ */
+function registerPanel(page: Page) {
+    return page.getByRole('dialog').filter({
+        has: page.getByRole('heading', { level: 2, name: 'Register', exact: true }),
+    });
+}
+
+async function openRegister(page: Page, title: string, learners: number) {
+    await page.goto(`/admin/classroom/${demoOfferingId()}`);
+    const row = page.getByRole('row').filter({ hasText: title });
+    await row.getByRole('button', { name: /^(Details|Link recording): / }).press('Enter');
+    // The drawer keeps its sections collapsed, and a hidden body is outside the accessibility tree.
+    await page.getByRole('button', { name: 'Attendance and questions' }).press('Enter');
+    const open = page.getByRole('button', { name: `Open attendance register: ${title}` });
+    await expect(open).toBeVisible({ timeout: 20_000 });
+    await open.press('Enter');
+    const register = registerPanel(page);
+    await expect(register.getByRole('heading', { name: title, exact: true })).toBeVisible({ timeout: 20_000 });
+    await expect(register.getByText(`${learners} editable learners`)).toBeVisible();
+}
+
+async function closeRegister(page: Page) {
+    await registerPanel(page).getByRole('button', { name: 'Close panel' }).press('Enter');
+    await expect(page.getByRole('heading', { level: 2, name: 'Register', exact: true })).toHaveCount(0);
 }
 
 /**
- * Drives the officer register the way a person does: open the drawer, pick a status, save, reopen.
+ * Drives the register the way a person does: open the drawer, pick a status, save, reopen.
  * The audit action is LearningEvent::AttendanceRecorded, whose wire value is "attendance.recorded".
  */
-test('attendance desk: saving the register in the UI persists marks and audits them', async ({ page }) => {
+test('classroom desk: saving the register in the UI persists marks and audits them', async ({ page }) => {
     const learner = demoLearners(1)[0];
     const rosterSize = demoLearners(50).length;
     expect(learner, 'the demo offering must have at least one registered learner').toBeTruthy();
     const session = newClass('held', -3);
     const title = `E2E held ${session.slice(0, 8)}`;
     try {
-        await loginAs(page, 'exam-office-desktop');
-        await page.goto(`/admin/attendance/${session}/register`);
-        await registerIsOpen(page, title, rosterSize);
+        await loginAs(page, 'officer');
+        await openRegister(page, title, rosterSize);
 
         const group = page.getByRole('radiogroup', { name: learner.name });
         await expect(group).toHaveCount(1);
         await group.getByText('present', { exact: true }).click();
         await page.getByRole('button', { name: 'Save register' }).last().press('Enter');
         await expect(page.getByRole('status').filter({ hasText: 'Attendance saved.' })).toBeVisible({ timeout: 20_000 });
-        await expect(page.getByRole('heading', { name: title, exact: true })).toHaveCount(0);
+        await closeRegister(page);
 
         const saved = attendanceRows(session);
         record(`attendance-ui | rows after UI save | ${JSON.stringify(saved)}`);
@@ -48,8 +70,7 @@ test('attendance desk: saving the register in the UI persists marks and audits t
         expect(String(audit[0].after)).toBe('present');
         expect(audit[0].actor_id, 'the audit entry must name the officer who saved it').toBeTruthy();
 
-        await page.goto(`/admin/attendance/${session}/register`);
-        await registerIsOpen(page, title, rosterSize);
+        await openRegister(page, title, rosterSize);
         const present = page.getByRole('radiogroup', { name: learner.name }).getByRole('radio', { name: 'present' });
         await expect(present, 'the desk must reopen with the persisted mark selected').toBeChecked();
     } finally {
@@ -58,16 +79,15 @@ test('attendance desk: saving the register in the UI persists marks and audits t
 });
 
 /** The learner reads their own mark from ClassroomWorkspace::props, never from a props leak. */
-test('attendance desk: a saved mark reaches that learner on their classroom page', async ({ page, browser }) => {
+test('classroom desk: a saved mark reaches that learner on their classroom page', async ({ page, browser }) => {
     const roster = demoLearners(50);
     const ada = roster.find((learner) => learner.name === 'Ada Demo');
     expect(ada, 'DemoCampusSeeder must enrol Ada Demo in the demo offering').toBeTruthy();
     const session = newClass('held', -3);
     const title = `E2E held ${session.slice(0, 8)}`;
     try {
-        await loginAs(page, 'exam-office-desktop');
-        await page.goto(`/admin/attendance/${session}/register`);
-        await registerIsOpen(page, title, roster.length);
+        await loginAs(page, 'officer');
+        await openRegister(page, title, roster.length);
         await page.getByRole('radiogroup', { name: ada!.name }).getByText('absent', { exact: true }).click();
         await page.getByRole('button', { name: 'Save register' }).last().press('Enter');
         await expect(page.getByRole('status').filter({ hasText: 'Attendance saved.' })).toBeVisible({ timeout: 20_000 });

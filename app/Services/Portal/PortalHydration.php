@@ -40,6 +40,7 @@ final class PortalHydration
         'photographs' => ['institution', 'file_objects'],
         'identity' => ['student_account_links'],
         'staff' => ['staff'],
+        'authorities' => ['staff_role_assignments'],
         'roster' => ['enrolments'],
     ];
 
@@ -55,6 +56,7 @@ final class PortalHydration
         private readonly PortalPhotographWriter $photographs,
         private readonly PortalAccountWriter $identity,
         private readonly PortalStaffWriter $staff,
+        private readonly PortalAuthorityWriter $authorities,
         private readonly PortalRosterWriter $roster,
     ) {}
 
@@ -125,6 +127,11 @@ final class PortalHydration
 
         $this->staff->write($run, $feed, $withLecturers);
         if ($pass === 'staff') {
+            return $run->ledger();
+        }
+
+        $this->authorities->write($run, $feed);
+        if ($pass === 'authorities') {
             return $run->ledger();
         }
 

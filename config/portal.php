@@ -36,11 +36,14 @@ return [
     // guessed at, because a guess decides what authority an officer is being handed. A portal word that already
     // names a case needs no line. Each translation is many-to-one on purpose, so the reported claim carries both
     // names and an officer sees the coarser one before running the grant.
+    //
+    // The advisorship word is deliberately absent: it is not a role these registers grant over but a list of the
+    // units a programme carries, which {@see \App\Services\Portal\PortalAdviserHandover} reads that way. A line
+    // here would hand institutional authority for a teaching assignment.
     'role_codes' => [
         'registry' => 'registrar',
         'admin' => 'institutional_admin',
         'bursary' => 'institutional_admin',
-        'course_advisor' => 'head_of_department',
     ],
 
     // The code of the department these registers keep for institution-wide general studies. The course view

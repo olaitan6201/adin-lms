@@ -3,8 +3,6 @@
 namespace App\Services\Portal;
 
 use App\Enums\RoleCode;
-use App\Enums\ScopeType;
-use App\Services\Authority\ChangeRoleGrant;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -17,42 +15,74 @@ use Illuminate\Support\Facades\DB;
  * it — so a read-only reconciliation has no business doing it, and a portal role that reaches a LMS account is a
  * decision an officer takes on the authority desk.
  *
- * Reading it is still worth doing, because the view answers in vocabularies the registers do not share. A portal
- * role is institutional wording, so `portal.role_codes` carries this installation's reading of it, and the
- * portal scopes an advisorship to a programme, which is not one of the four places a grant can land. Both are
- * carried over rather than dropped, and the reported line keeps the portal's own words beside the register's, so
- * an officer sees the coarser reading before accepting it. A role nobody translated, a place these scopes cannot
- * name and a staff member with no account here are each reported as the specific gap.
+ * Reading it is still worth doing, because the view answers in a vocabulary the registers do not share. A portal
+ * role is institutional wording, so `portal.role_codes` carries this installation's reading of it, and a role the
+ * portal names that no row translates is reported as the gap rather than guessed at. Both vocabularies are kept
+ * on the handed-over line, so an officer sees the coarser reading before accepting it. An advisorship is the one
+ * word that is not a role at all: it is a list of units, and {@see PortalAdviserHandover} reads it that way.
+ * A role nobody translated and a staff member with no account here are each reported as the specific gap.
  */
 final class PortalAuthorityWriter
 {
-    /** The portal's word for an academic programme, which no scope these registers grant over is. */
-    private const string PROGRAMME = 'programme';
-
     /** Where this installation records its reading of the portal's role wording. */
     private const string TRANSLATION = 'portal.role_codes';
 
+    public function __construct(
+        private readonly PortalGrantScope $scopes,
+        private readonly PortalAdviserHandover $advisers,
+    ) {}
+
     public function write(PortalHydrationRun $run, PortalViewFeed $feed): void
     {
-        $feed->walk($run, 'staff_role_assignments', function (PortalHydrationRun $run, PortalRow $row) use ($feed): void {
-            $this->claim($run, $feed, $row);
+        $units = $this->advisers->units();
+
+        $feed->walk($run, 'staff_role_assignments', function (PortalHydrationRun $run, PortalRow $row) use ($feed, $units): void {
+            $this->claim($run, $feed, $row, $units);
         });
     }
 
-    private function claim(PortalHydrationRun $run, PortalViewFeed $feed, PortalRow $row): void
+    /**
+     * One assignment read as the claim it is: an advisorship becomes one handover per unit the programme
+     * carries, and anything else becomes the single grant its role and place name.
+     *
+     * @param  array<string, list<string>>  $units
+     */
+    private function claim(PortalHydrationRun $run, PortalViewFeed $feed, PortalRow $row, array $units): void
     {
+        if (strtolower($row->required('role_code')) === PortalAdviserHandover::WORD) {
+            $this->advise($run, $feed, $row, $units);
+
+            return;
+        }
+
         $role = $this->role($run, $row);
         if ($role === null) {
             return;
         }
 
         $account = $this->account($run, $row);
-        $scope = $this->scope($run, $feed, $row, $role);
+        $scope = $account === null ? null : $this->scopes->key($run, $feed, $row, $role);
         if ($account === null || $scope === null) {
             return;
         }
 
         $run->refuse($this->handover($row, $role, $account, $scope));
+    }
+
+    /**
+     * An advisorship reaches the units it covers through the person it was given to, so an unregistered member
+     * of staff has nowhere for any of them to land and is reported once.
+     *
+     * @param  array<string, list<string>>  $units
+     */
+    private function advise(PortalHydrationRun $run, PortalViewFeed $feed, PortalRow $row, array $units): void
+    {
+        $account = $this->account($run, $row);
+        if ($account === null) {
+            return;
+        }
+
+        $this->advisers->hand($run, $feed, $row, $account, $units);
     }
 
     /**
@@ -80,17 +110,15 @@ final class PortalAuthorityWriter
 
     /**
      * The register's words for the same claim, said only when they differ from the portal's: a role read through
-     * `portal.role_codes`, or a programme carried to the department that owns it.
+     * `portal.role_codes`, which is the only way one portal word becomes a wider authority than it claimed.
      */
     private function held(PortalRow $row, RoleCode $role): string
     {
-        $renamed = $role->value !== strtolower($row->required('role_code'));
-        $narrowed = strtolower($row->required('scope_kind')) === self::PROGRAMME;
-        if (! $renamed && ! $narrowed) {
+        if ($role->value === strtolower($row->required('role_code'))) {
             return '';
         }
 
-        $shape = $role->scope() === ScopeType::Institution ? 'institution-wide' : 'over a '.$role->scope()->value;
+        $shape = $role->scope()->value === 'institution' ? 'institution-wide' : 'over a '.$role->scope()->value;
 
         return ' (these registers call it '.$role->value.' '.$shape.')';
     }
@@ -134,124 +162,5 @@ final class PortalAuthorityWriter
         }
 
         return $held === null ? null : (string) $held;
-    }
-
-    /**
-     * The canonical scope key a grant would carry, resolved through the place the portal named and the shape
-     * {@see ChangeRoleGrant} reads it in. Each half can fail on its own: a word with no scope at all, a faculty
-     * or department claim that names no record, an institution-wide grant that carries a code it does not need.
-     * A programme is the one place that has no scope of its own, so it is carried to the department that owns it.
-     */
-    private function scope(PortalHydrationRun $run, PortalViewFeed $feed, PortalRow $row, RoleCode $role): ?string
-    {
-        $kind = strtolower($row->required('scope_kind'));
-        $code = $row->optional('scope_code');
-        $type = ScopeType::tryFrom($kind);
-
-        if ($type === null) {
-            return $kind === self::PROGRAMME
-                ? $this->narrowed($run, $row, $role, $code)
-                : $this->unscoped($run, $row, $kind, $code);
-        }
-
-        if ($code === null && $type !== ScopeType::Institution) {
-            return $this->nameless($run, $row, $type);
-        }
-
-        if ($code === null) {
-            return $this->fit($run, $row, $role, $type, null);
-        }
-
-        $id = $this->place($run, $feed, $row, $type, $code);
-
-        return $id === null ? null : $this->fit($run, $row, $role, $type, $id);
-    }
-
-    /**
-     * A claim the portal scopes to a programme, carried to the department that owns it. The owner's ruling for
-     * this installation: the owning department is where an advisorship lands, since no scope a grant can name is
-     * a programme. The department is wider than the one programme, and the handover line says it moved.
-     */
-    private function narrowed(PortalHydrationRun $run, PortalRow $row, RoleCode $role, ?string $code): ?string
-    {
-        if ($code === null) {
-            $run->refuse($row->label().': the portal scopes it to a programme without naming one.');
-
-            return null;
-        }
-
-        $department = $this->owner($run, $code)
-            ?? DB::table('programmes')->where('code', $code)->value('department_id');
-        if ($department === null) {
-            $run->refuse($row->label().': the portal scopes it to programme '.$code
-                .', and no programme of that code here names a department to narrow it into.');
-
-            return null;
-        }
-
-        return $this->fit($run, $row, $role, ScopeType::Department, (string) $department);
-    }
-
-    /**
-     * The department this run placed for the programme, which is how a preview of a register that does not hold
-     * the programme yet still learns where an advisorship would land. Read by the portal's code rather than by a
-     * placeholder id, so a preview never sends an id its own columns would reject.
-     */
-    private function owner(PortalHydrationRun $run, string $code): ?string
-    {
-        $placed = $run->written('programmes', ['code' => $code])['department_id'] ?? null;
-
-        return $placed === null ? null : (string) $placed;
-    }
-
-    /**
-     * The key in the shape a grant for this role takes. A role is granted over exactly one kind of place, and a
-     * claim naming another is reported rather than carried to a neighbour: the feed would be choosing the
-     * breadth of the authority, and the desk would reject the command this line hands over anyway.
-     */
-    private function fit(PortalHydrationRun $run, PortalRow $row, RoleCode $role, ScopeType $place, ?string $id): ?string
-    {
-        $type = $role->scope();
-        if ($type !== $place) {
-            $run->refuse($row->label().': the portal scopes it over a '.$place->value.', and a '
-                .$role->value.' is granted over a '.$type->value.'.');
-
-            return null;
-        }
-
-        return $id === null ? $type->key() : $type->key($id);
-    }
-
-    private function unscoped(PortalHydrationRun $run, PortalRow $row, string $kind, ?string $code): ?string
-    {
-        $run->refuse($row->label().': the portal scopes it to '.$kind.' '.($code ?? 'nothing')
-            .', which is not a place these registers grant over.');
-
-        return null;
-    }
-
-    private function nameless(PortalHydrationRun $run, PortalRow $row, ScopeType $type): ?string
-    {
-        $run->refuse($row->label().': the portal scopes it to a '.$type->value.' without naming one'
-            .', which a grant over a record needs.');
-
-        return null;
-    }
-
-    private function place(PortalHydrationRun $run, PortalViewFeed $feed, PortalRow $row, ScopeType $type, string $code): ?string
-    {
-        $table = match ($type) {
-            ScopeType::Faculty => ['faculties', 'code'],
-            ScopeType::Department => ['departments', 'code'],
-            ScopeType::Offering => ['offerings', 'external_offering_id'],
-            ScopeType::Institution => null,
-        };
-        if ($table === null) {
-            $run->refuse($row->label().': the portal names a code for an institution-wide grant, which needs none.');
-
-            return null;
-        }
-
-        return $feed->refer($run, $row, $table[0], [$table[1] => $code]);
     }
 }

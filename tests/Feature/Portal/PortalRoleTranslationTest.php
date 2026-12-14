@@ -13,12 +13,14 @@ use Tests\TestCase;
 /**
  * The two vocabularies the authority view arrives in, and what this installation makes of each.
  *
- * The role column is institutional wording rather than the LMS's closed catalogue, and the place column scopes an
- * advisorship to a programme, which is not one of the four places a grant can name. Both are carried over — the
- * reading lives in `portal.role_codes`, and a programme is carried to the department that owns it — because a
- * reconciliation that dropped them would leave an officer with no way to learn the assignment exists. What is kept
- * is the portal's own wording beside the register's, since a many-to-one reading hands over more breadth than the
- * roster claimed and the person accepting it has to see that.
+ * The role column is institutional wording rather than the LMS's closed catalogue, so the reading lives in
+ * `portal.role_codes` and the handed-over line carries both names: a many-to-one reading gives an officer more
+ * breadth than the roster claimed, and the person accepting it has to see that. The place column is institutional
+ * wording too, and a place these registers cannot grant over is reported rather than moved to a neighbour of a
+ * similar shape — an advisorship is the one word that is read differently rather than refused, and
+ * {@see PortalAdviserHandoverTest} covers it. What is never dropped is the gap itself: an untranslated role and a
+ * role placed nowhere each leave a line saying which, because a reconciliation that skipped them silently would
+ * tell an officer the roster had no such assignment.
  */
 final class PortalRoleTranslationTest extends TestCase
 {
@@ -116,37 +118,20 @@ final class PortalRoleTranslationTest extends TestCase
     }
 
     #[Test]
-    public function a_programme_advisorship_is_carried_to_the_department_that_owns_the_programme(): void
-    {
-        $this->publishDelivery();
-        $account = $this->account('STF-00001');
-        $this->assign('ASG-ADV', 'STF-00001', 'course_advisor', 'programme', 'BSC');
-
-        $ledger = $this->publishDelivery();
-        $claim = $this->exceptionAbout($ledger, 'staff_role_assignments ASG-ADV');
-
-        $this->assertStringContainsString('the portal gives course_advisor over programme BSC', $claim);
-        $this->assertStringContainsString('over a department', $claim);
-        $this->assertStringContainsString(
-            'authority:grant '.$account.' head_of_department department:'.$this->department('CSC'),
-            $claim,
-        );
-    }
-
-    #[Test]
-    public function a_programme_that_names_no_department_here_is_not_placed_beside_a_nearby_one(): void
+    public function a_role_the_portal_scopes_to_a_programme_has_no_place_to_be_granted_over(): void
     {
         $this->publishDelivery();
         $this->account('STF-00001');
-        $this->assign('ASG-MBA', 'STF-00001', 'course_advisor', 'programme', 'MBA');
+        config(['portal.role_codes.provost' => 'dean']);
+        $this->assign('ASG-PROVOST', 'STF-00001', 'provost', 'programme', 'BSC');
 
         $ledger = $this->publishDelivery();
 
         $this->assertStringContainsString(
-            'no programme of that code here names a department',
-            $this->exceptionAbout($ledger, 'staff_role_assignments ASG-MBA'),
+            'the portal scopes it to programme BSC, which is not a place these registers grant over',
+            $this->exceptionAbout($ledger, 'staff_role_assignments ASG-PROVOST'),
         );
-        $this->assertCount(1, $this->refusalsFor($ledger, 'ASG-MBA'));
+        $this->assertStringNotContainsString('authority:grant', $this->exceptionAbout($ledger, 'ASG-PROVOST'));
     }
 
     private function account(string $number): string

@@ -176,6 +176,28 @@ trait BuildsPortalDelivery
         ]]);
     }
 
+    /**
+     * The portal's own record of the requirement an offering was scheduled against. Published only for the tests
+     * that read the link: it is what ties a unit to a programme, both for the equivalences pass and for the
+     * advisorship the roster scopes to a programme rather than to a place a grant can name.
+     */
+    private function answer(
+        string $key,
+        string $offering,
+        string $requirement,
+        ?string $reason = null,
+        ?string $approved = null,
+    ): void {
+        PortalFeed::insert('offering_requirements', [[
+            'link_key' => $key,
+            'offering_code' => $offering,
+            'requirement_key' => $requirement,
+            'substitution_reason' => $reason,
+            'approved_by_staff_code' => $approved,
+            'approved_at' => $approved === null ? null : '2026-11-20 09:00:00',
+        ]]);
+    }
+
     private function faculty(string $code): string
     {
         return (string) DB::table('faculties')->where('code', $code)->value('id');

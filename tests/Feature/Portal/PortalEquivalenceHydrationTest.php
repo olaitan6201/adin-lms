@@ -107,19 +107,4 @@ final class PortalEquivalenceHydrationTest extends TestCase
         $this->assertSame($sealed + 1, $this->trail());
         $this->assertSame(1, DB::table('offering_curriculum_courses')->count());
     }
-
-    /**
-     * The portal's own record of the requirement an offering was scheduled against.
-     */
-    private function answer(string $key, string $offering, string $requirement, ?string $reason = null, ?string $approved = null): void
-    {
-        PortalFeed::insert('offering_requirements', [[
-            'link_key' => $key,
-            'offering_code' => $offering,
-            'requirement_key' => $requirement,
-            'substitution_reason' => $reason,
-            'approved_by_staff_code' => $approved,
-            'approved_at' => $approved === null ? null : '2026-11-20 09:00:00',
-        ]]);
-    }
 }

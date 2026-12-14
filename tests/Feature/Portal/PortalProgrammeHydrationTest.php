@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Portal;
 
+use App\Enums\PortalFeedAuditAction;
+use App\Models\AuditLog;
 use App\Services\Portal\PortalHydration;
 use App\Services\Portal\PortalHydrationLedger;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -109,6 +111,51 @@ final class PortalProgrammeHydrationTest extends TestCase
         $this->assertSame(0, $second->totals()['updated']);
         $this->assertSame(1, DB::table('academic_programmes')->count());
         $this->assertSame(2, DB::table('programme_levels')->count());
+    }
+
+    #[Test]
+    public function the_owning_school_the_portal_names_moves_a_programme_held_under_another(): void
+    {
+        $this->publish();
+        $programme = DB::table('programmes')->where('code', 'BSC')->sole();
+        DB::table('programmes')->where('id', $programme->id)->update([
+            'department_id' => $this->another_school(),
+            'updated_at' => now(),
+        ]);
+
+        $ledger = $this->hydrate();
+
+        // Which school owns a programme is institutional master data the portal keeps, not a shape a desk gave
+        // a record of its own, so the feed corrects the one column and leaves the code every plan hangs off.
+        $this->assertSame(
+            DB::table('departments')->where('code', 'CSC')->value('id'),
+            DB::table('programmes')->where('code', 'BSC')->value('department_id')
+        );
+        $this->assertSame(1, $ledger->tables()['programmes']['updated']);
+        $this->assertSame(0, $ledger->totals()['refused']);
+        $this->assertSame(1, AuditLog::where('action', PortalFeedAuditAction::Corrected->value)
+            ->where('subject_key', AuditLog::key('programmes', $programme->id))
+            ->count());
+    }
+
+    /**
+     * A school these registers hold locally that the published feed says owns nothing, which is what makes a
+     * move observable rather than a no-op.
+     */
+    private function another_school(): string
+    {
+        $id = (string) str()->uuid7();
+        $faculty = (string) DB::table('faculties')->where('code', 'FOC')->value('id');
+        DB::table('departments')->insert([
+            'id' => $id,
+            'faculty_id' => $faculty,
+            'code' => 'MTH',
+            'name' => 'Mathematics',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return $id;
     }
 
     private function publish(): PortalHydrationLedger

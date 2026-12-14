@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Portal;
 
+use App\Models\AcademicPathway;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Test;
@@ -98,12 +99,42 @@ final class PortalCurriculumHydrationTest extends TestCase
         $this->publish();
         $plan = DB::table('curricula')->where('programme_id', $this->programme('BSC'))->sole();
         DB::table('curricula')->where('id', $plan->id)->update(['status' => 'reviewed', 'updated_at' => now()]);
+        $sealed = $this->trail();
 
         $ledger = $this->publish();
 
+        // An approval is a named officer's act, so the column is not one the feed claims: it neither moves it
+        // nor reports it, which is what keeps a settled register at silence.
         $this->assertSame('reviewed', DB::table('curricula')->where('id', $plan->id)->value('status'));
-        $this->assertSame(1, $ledger->totals()['refused']);
-        $this->assertStringContainsString('would move its status', $this->exceptionAbout($ledger, 'curricula '));
+        $this->assertSame(0, $ledger->totals()['refused']);
+        $this->assertSame(0, $ledger->tables()['curricula']['updated'] ?? 0);
+        $this->assertSame($sealed, $this->trail());
+    }
+
+    #[Test]
+    public function a_plan_the_registers_left_without_an_academic_tuple_is_filled_by_the_feed(): void
+    {
+        $this->publish();
+        $plan = DB::table('curricula')->where('programme_id', $this->programme('BSC'))->sole();
+        DB::table('curriculum_courses')->where('curriculum_id', $plan->id)->delete();
+
+        // A plan written before the academic core has the tuple as a gap rather than a choice, and the state it
+        // carries beside the gap stays the desk's.
+        DB::table('curricula')->where('id', $plan->id)->update([
+            'academic_programme_id' => null,
+            'academic_pathway_id' => null,
+            'status' => 'reviewed',
+            'updated_at' => now(),
+        ]);
+
+        $ledger = $this->publish();
+        $held = DB::table('curricula')->where('id', $plan->id)->first();
+
+        $this->assertSame($this->academic('BSC'), $held->academic_programme_id);
+        $this->assertSame($this->pathway('BSC'), $held->academic_pathway_id);
+        $this->assertSame('reviewed', $held->status);
+        $this->assertSame(3, DB::table('curriculum_courses')->where('curriculum_id', $plan->id)->count());
+        $this->assertSame(0, $ledger->totals()['refused']);
     }
 
     #[Test]
@@ -111,13 +142,14 @@ final class PortalCurriculumHydrationTest extends TestCase
     {
         $this->publish();
         $plan = DB::table('curricula')->where('programme_id', $this->programme('BSC'))->sole();
+        $elsewhere = AcademicPathway::factory()->create();
         DB::table('curriculum_courses')->where('curriculum_id', $plan->id)->delete();
 
-        // A plan written before the academic core carries no tuple of its own, so a course placed under it
-        // would be checked against a composite key that record cannot match.
+        // A plan an officer merged into a programme the portal does not publish: the tuple is the desk's, and the
+        // courses hanging off it are checked against a composite key this record no longer answers.
         DB::table('curricula')->where('id', $plan->id)->update([
-            'academic_programme_id' => null,
-            'academic_pathway_id' => null,
+            'academic_programme_id' => $elsewhere->academic_programme_id,
+            'academic_pathway_id' => $elsewhere->id,
             'updated_at' => now(),
         ]);
         $sealed = $this->trail();
@@ -128,6 +160,7 @@ final class PortalCurriculumHydrationTest extends TestCase
         $this->assertSame(1, DB::table('curriculum_courses')->count());
         $this->assertSame(0, $ledger->tables()['curriculum_courses']['created'] ?? 0);
         $this->assertSame(0, $ledger->tables()['curriculum_courses']['updated'] ?? 0);
+        $this->assertStringContainsString('would move its academic_programme_id', $this->exceptionAbout($ledger, 'curricula '));
         $this->assertStringContainsString('is not one this feed writes', $this->exceptionAbout($ledger, 'BSC-100-CSC101'));
 
         // Nothing moved, so the trail stays closed: a refused row cannot file a reconciliation it did not write.

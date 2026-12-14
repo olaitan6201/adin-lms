@@ -15,6 +15,10 @@ namespace App\Services\Portal;
  * The pathway view publishes no specialization code while `academic_pathways.specialization_id` is NOT NULL,
  * so each pathway is given its owning department's general track under the code the demo registers already
  * use. Keyed by department, that record is a neighbour of the demo one rather than a collision.
+ *
+ * The owning department is institutional master data, which the portal holds and a desk does not decide, so a
+ * feed that names a new home for a programme moves it. Only the department moves: the code the registers key
+ * the programme by, and every record hanging off it, are untouched by the correction.
  */
 final class PortalProgrammeWriter
 {
@@ -63,7 +67,7 @@ final class PortalProgrammeWriter
             }
 
             $name = $row->required('title');
-            $run->place($row->view, 'programmes', $key, ['department_id' => $department, 'name' => $name], ['department_id']);
+            $run->place($row->view, 'programmes', $key, ['department_id' => $department, 'name' => $name]);
             $run->place($row->view, 'academic_programmes', $key, ['name' => $name]);
             $owners[$row->required('programme_code')] = $owning;
         });

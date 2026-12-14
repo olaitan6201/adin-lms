@@ -4,6 +4,7 @@ namespace App\Services\Portal;
 
 use App\Enums\OfferingStatus;
 use App\Services\Academics\OfferingLifecycle;
+use Illuminate\Support\Facades\DB;
 
 /**
  * The delivery register: an offering the institution scheduled, arriving as the draft a desk finishes.
@@ -54,7 +55,12 @@ final class PortalOfferingWriter
         $semester = $this->semester($run, $row, $terms);
         if ($semester !== null) {
             $attributes['semester_id'] = $semester;
-            $parents[] = 'semester_id';
+
+            // An offering the desk has not scheduled yet is a gap the feed fills with the term the portal
+            // published. One that already names a semester keeps it: the calendar a person chose is not news.
+            if ($this->scheduled($key)) {
+                $parents[] = 'semester_id';
+            }
         }
 
         $mode = $this->mode($run, $row);
@@ -63,6 +69,16 @@ final class PortalOfferingWriter
         }
 
         $run->place($row->view, 'offerings', $key, $attributes, $parents);
+    }
+
+    /**
+     * Whether the delivery register already places this offering in a semester.
+     *
+     * @param  array<string, mixed>  $key
+     */
+    private function scheduled(array $key): bool
+    {
+        return DB::table('offerings')->where($key)->whereNotNull('semester_id')->exists();
     }
 
     /**

@@ -77,6 +77,29 @@ final class PortalOfferingHydrationTest extends TestCase
     }
 
     #[Test]
+    public function a_term_the_calendar_later_publishes_fills_the_offering_that_arrived_without_one(): void
+    {
+        $this->publishDelivery();
+        PortalFeed::insert('offerings', [$this->offering('ACC111-2031-2032-1', 'ACC111', '2031-2032-1')]);
+        $this->publishDelivery();
+
+        PortalFeed::insert('academic_sessions', [[
+            'session_code' => '2031-2032', 'label' => '2031/2032', 'starts_on' => '2031-10-01', 'ends_on' => '2032-08-31', 'is_current' => '0', 'status' => 'active',
+        ]]);
+        PortalFeed::insert('terms', [[
+            'term_code' => '2031-2032-1', 'session_code' => '2031-2032', 'position' => 1, 'label' => 'First', 'starts_on' => '2031-10-01', 'ends_on' => '2032-02-28', 'status' => 'active',
+        ]]);
+
+        $ledger = $this->publishDelivery();
+        $offering = DB::table('offerings')->where('external_offering_id', 'ACC111-2031-2032-1')->sole();
+
+        // A semester no one chose is a gap the calendar closes rather than a decision the feed is overwriting.
+        $this->assertSame($this->semester('2031-2032', 1), $offering->semester_id);
+        $this->assertSame(1, $ledger->tables()['offerings']['updated']);
+        $this->assertSame([], $this->refusalsFor($ledger, 'ACC111-2031-2032-1'));
+    }
+
+    #[Test]
     public function a_delivery_mode_the_registers_do_not_hold_leaves_the_desk_value_in_place(): void
     {
         $this->publishDelivery();

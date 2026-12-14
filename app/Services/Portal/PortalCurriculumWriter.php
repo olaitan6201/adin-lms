@@ -5,6 +5,7 @@ namespace App\Services\Portal;
 use App\Enums\CurriculumCourseCategory;
 use App\Enums\CurriculumRequirementMode;
 use App\Enums\CurriculumStatus;
+use Illuminate\Support\Facades\DB;
 
 /**
  * The plan a programme follows: one curriculum per pathway and every course it requires.
@@ -17,14 +18,15 @@ use App\Enums\CurriculumStatus;
  *
  * A placement repeats the wording the catalogue pass gave the revision it points at, which is how the academic
  * core desk and the versioned copy are kept reading the same course. An approval is a named officer's act, so a
- * plan arrives as a draft and its status is a parent the feed refuses to move. A plan the registers already
- * hold under another academic programme carries no placements: a course checked against it would be checked
+ * plan the feed creates arrives as a draft and a plan it finds already there keeps the status it was given. The
+ * academic tuple is filled only where a plan is still waiting for one: a plan the registers already hold under
+ * another academic programme carries no placements, because a course checked against it would be checked
  * against a tuple that record does not have.
  */
 final class PortalCurriculumWriter
 {
     /** The plan the import writes, the portal publishing no version numbering of its own. */
-    private const int PLAN_VERSION = 1;
+    public const int PLAN_VERSION = 1;
 
     /**
      * @param  array<string, string>  $pathways  the portal's pathway codes mapped to the records placed for them
@@ -73,19 +75,25 @@ final class PortalCurriculumWriter
     private function plan(PortalHydrationRun $run, PortalRow $row, string $legacy, string $core, string $pathway): ?string
     {
         $key = ['programme_id' => $legacy, 'version' => self::PLAN_VERSION];
-        $attributes = [
-            'academic_programme_id' => $core,
-            'academic_pathway_id' => $pathway,
-            'status' => CurriculumStatus::Draft->value,
-        ];
-        $parents = ['academic_programme_id', 'academic_pathway_id', 'status'];
+        $held = DB::table('curricula')->where($key)->first(['academic_programme_id', 'status']);
+        $attributes = ['academic_programme_id' => $core, 'academic_pathway_id' => $pathway];
+
+        // A plan whose academic tuple is still empty is a gap this feed was asked to fill. One that already
+        // names a programme belongs to the officer who set it, so the columns are guarded as parents: the
+        // disagreement is reported and the row is left as the desk has it.
+        $parents = $held?->academic_programme_id === null ? [] : array_keys($attributes);
+        if ($held === null) {
+            $attributes['status'] = CurriculumStatus::Draft->value;
+            $parents[] = 'status';
+        }
+
         $id = $run->place($row->view, 'curricula', $key, $attributes, $parents);
 
         // A plan the registers hold under another academic programme has no row for the composite key its
         // courses are checked against, so nothing is written under it.
-        $held = $run->disputed('curricula', $key, 'academic_programme_id');
+        $disputed = $run->disputed('curricula', $key, 'academic_programme_id');
 
-        return $id === null || $held ? null : $id;
+        return $id === null || $disputed ? null : $id;
     }
 
     private function placement(PortalHydrationRun $run, PortalViewFeed $feed, PortalRow $row, string $plan, string $core): void

@@ -6,12 +6,12 @@ use App\Services\Portal\PortalHydration;
 use App\Services\Portal\PortalHydrationLedger;
 use App\Services\Portal\PortalHydrationReceipt;
 use App\Services\Portal\PortalReader;
+use DomainException;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Validator;
-use Illuminate\Validation\Rule;
 
 #[Signature('portal:hydrate {--view= : Stop after the pass that publishes this portal view, keeping the passes it depends on} {--limit= : Read at most this many rows from each view} {--dry-run : Report what the load would do without writing a row} {--with-lecturers : Let the feed correct the department of a lecturer the register already holds}')]
 #[Description('Move the institutional portal feed into the academic registers')]
@@ -64,17 +64,21 @@ class HydratePortalAcademicRecords extends Command
 
     /**
      * Whether the operator asked for something the feed cannot do, reported once rather than after a walk.
+     *
+     * A view name is answered by the pipeline rather than by a list held here, so the reason a published view
+     * is kept out of the registers reaches the terminal from the one place that decides it.
      */
     private function invalidOptions(): bool
     {
+        if ($this->viewHasNoPass()) {
+            return true;
+        }
+
         $validator = Validator::make([
-            'view' => $this->option('view'),
             'limit' => $this->option('limit'),
         ], [
-            'view' => ['nullable', 'string', Rule::in(PortalHydration::views())],
             'limit' => ['nullable', 'integer', 'min:1'],
         ], [
-            'view.in' => 'The academic portal feed does not hydrate that view. Stop after one of: :values.',
             'limit.min' => 'Read at least one row per view, or drop --limit to read the whole view.',
         ]);
 
@@ -85,6 +89,25 @@ class HydratePortalAcademicRecords extends Command
         $this->error($validator->errors()->first());
 
         return true;
+    }
+
+    private function viewHasNoPass(): bool
+    {
+        $view = $this->option('view');
+        if ($view === null) {
+            return false;
+        }
+
+        try {
+            PortalHydration::pass((string) $view);
+
+            return false;
+        } catch (DomainException $unhydrated) {
+            $this->error($unhydrated->getMessage());
+            $this->line('Stop after one of: '.implode(', ', PortalHydration::views()).'.');
+
+            return true;
+        }
     }
 
     private function report(PortalHydrationReceipt $receipt, bool $preview): void

@@ -13,15 +13,16 @@ use DomainException;
  * audit trail themselves, which keeps a target and the rule that writes it in the same file.
  *
  * The academic catalogue arrived with the curriculum that reads it, because a course the feed cannot place has
- * nowhere to be required from. The delivery chain follows the calendar and the plan it is drawn from, the
- * people registers follow the programmes a learner is admitted to, the staff register follows the departments
- * that employ it, and the enrolments come last because an importer that finds neither side would have to invent
- * one.
+ * nowhere to be required from. The delivery chain follows the calendar and the plan it is drawn from: an
+ * equivalence is drawn against a plan, and a picture is hung on the learner whose record names its file key. The
+ * people registers follow the programmes a learner is admitted to, the staff register follows the departments that
+ * employ it, the reconciliations of authority and of sign-in follow the people they name, and the enrolments come
+ * last because an importer that finds neither side would have to invent one.
  */
 final class PortalHydration
 {
     /**
-     * The passes in the order their targets depend on each other, each naming the portal views it publishes.
+     * The passes in the order their targets depend on each other, each naming the portal views it reads.
      *
      * An operator may stop a load after a view, never start it at one: a pass resolves its references against
      * the records the passes ahead of it placed, so a lone offering or enrolment row would report everything it
@@ -42,6 +43,19 @@ final class PortalHydration
         'staff' => ['staff'],
         'authorities' => ['staff_role_assignments'],
         'roster' => ['enrolments'],
+    ];
+
+    /**
+     * The published views no pass writes, each with the reason the registers leave it out.
+     *
+     * A view held back on purpose is named here so a stopped load says who owns the record instead of sounding
+     * like an oversight. `applications` is the one: an admission is the platform's act, and these registers
+     * begin at the roster it produces, so nothing here may pre-empt a decision the platform has not made.
+     *
+     * @var array<string, string>
+     */
+    public const KEPT_OUT = [
+        'applications' => 'admission is the platform\'s act and these registers start at the roster it produces',
     ];
 
     public function __construct(
@@ -153,7 +167,11 @@ final class PortalHydration
             }
         }
 
-        throw new DomainException("The academic portal feed does not hydrate {$view}.");
+        $reason = self::KEPT_OUT[$view] ?? (in_array($view, PortalViewContract::views(), true)
+            ? 'no pass reads it'
+            : 'the portal publishes no view of that name');
+
+        throw new DomainException('The academic portal feed does not hydrate '.$view.', because '.$reason.'.');
     }
 
     /**

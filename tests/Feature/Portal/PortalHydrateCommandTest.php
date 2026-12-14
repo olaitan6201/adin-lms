@@ -104,6 +104,7 @@ final class PortalHydrateCommandTest extends TestCase
 
         $this->assertSame(1, $run['exit']);
         $this->assertStringContainsString('does not hydrate', $run['output']);
+        $this->assertStringContainsString('admission is the platform', $run['output']);
         $this->assertStringContainsString('offerings', $run['output']);
         $this->assertSame(0, DB::table('offerings')->count());
     }

@@ -118,6 +118,13 @@ trait BuildsPortalCatalogue
         return (string) DB::table('academic_programmes')->where('code', $code)->value('id');
     }
 
+    private function pathway(string $programme): string
+    {
+        return (string) DB::table('academic_pathways')
+            ->where('academic_programme_id', $this->academic($programme))
+            ->value('id');
+    }
+
     private function stage(string $programme, string $level): string
     {
         return (string) DB::table('programme_levels')
@@ -140,5 +147,21 @@ trait BuildsPortalCatalogue
         }
 
         $this->fail('No reported exception names '.$subject.'.');
+    }
+
+    /**
+     * Every reported line naming one record, which is how a pass that quietly leaves a row out is told apart
+     * from one that rejected it.
+     *
+     * @return list<string>
+     */
+    protected function refusalsFor(PortalHydrationLedger $ledger, string $subject): array
+    {
+        return array_values(array_filter(
+            $ledger->exceptions(),
+            function (string $reason) use ($subject): bool {
+                return str_contains($reason, $subject);
+            },
+        ));
     }
 }

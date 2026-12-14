@@ -3,7 +3,7 @@
 /*
 | The institutional e-portal publishes a database of read-only views that project its own
 | academic tables into this LMS's vocabulary. This file owns that inbound feed: which connection
-| carries it, the two schema names the views span, and where a developer keeps the reference
+| carries it, the schema the views are published in, and where a developer keeps the reference
 | dumps. Nothing here is needed to boot the LMS.
 |
 | There is no separate switch. Credentials are the switch: a connection with a database and an
@@ -14,11 +14,12 @@ return [
     // The name in config/database.php connections. Tests point it at a local stand-in.
     'connection' => env('PORTAL_CONNECTION', 'portal'),
 
-    // Every view selects from the base schema while living in the read-only one, so both names are
-    // needed: the connection default reaches the views, and the information_schema probes and the
-    // DDL rewrite address each schema explicitly.
+    // The published views are the whole feed: every read this integration makes is an unqualified
+    // select against this schema, which is the connection's database. The name is kept separately
+    // because the developer loader rewrites a dumped view script to point at it, not at wherever the
+    // portal vendor happened to build it. Whatever base tables the views select from belong to the
+    // portal and are never addressed from here.
     'view_schema' => env('PORTAL_VIEW_SCHEMA', env('PORTAL_DATABASE', 'myyoujmp_portalro')),
-    'source_schema' => env('PORTAL_SOURCE_SCHEMA', 'myyoujmp_portail'),
 
     // Where portal:load-reference looks when no dump path is given. The dumps carry real personal
     // data and are gitignored; nothing under here is ever committed.

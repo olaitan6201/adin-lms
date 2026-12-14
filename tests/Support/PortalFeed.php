@@ -34,7 +34,6 @@ final class PortalFeed
             ],
             'portal.connection' => self::CONNECTION,
             'portal.view_schema' => 'portalro_test',
-            'portal.source_schema' => 'portail_test',
         ]);
 
         $connection = DB::connection(self::CONNECTION);

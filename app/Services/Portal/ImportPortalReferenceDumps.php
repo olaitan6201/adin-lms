@@ -7,57 +7,59 @@ use RuntimeException;
 /**
  * Builds the local portal reference the feed reads from.
  *
- * The 21 published views select from `myyoujmp_portail` while living in `myyoujmp_portalro`, so both
- * schemas must exist on one server before a single view can resolve. The export contains no CREATE
- * DATABASE and no USE statement, so the schema names come from config and each script is loaded against
- * its own default database. Neither dump is touched on disk: the base schema goes in verbatim and the
- * view script is filtered in memory by PortalViewDdl.
+ * The published views select from a base schema while living in the read-only one, so both must exist on one
+ * server before a single view can resolve. Only the view schema is ever configured: the export names its own base
+ * on every table it reads, so {@see PortalViewDdl::bases()} supplies it. The export contains no CREATE DATABASE
+ * and no USE statement, so each script is loaded against its own default database. Neither dump is touched on
+ * disk: the base schema goes in verbatim and the view script is filtered in memory by PortalViewDdl.
  */
 final class ImportPortalReferenceDumps
 {
     private const ENGINES = ['mysql', 'mariadb'];
 
+    public function __construct(private readonly PortalReferenceDumpFiles $files) {}
+
     /**
+     * @param  string|null  $baseDump  the portal's own tables, exported under the name the vendor shipped
+     * @param  string|null  $viewDump  the published views, which is the schema the feed reads
      * @return array<string, mixed>
      */
-    public function load(?string $portail = null, ?string $portalro = null, bool $dryRun = false): array
+    public function load(?string $baseDump = null, ?string $viewDump = null, bool $dryRun = false): array
     {
-        $schemas = [
-            'source' => (string) config('portal.source_schema'),
-            'view' => (string) config('portal.view_schema'),
+        $paths = [
+            'base' => $this->files->find($baseDump, 'base', 'portail'),
+            'views' => $this->files->find($viewDump, 'views', 'portalro'),
         ];
-        if ($schemas['source'] === $schemas['view']) {
+        $extract = $this->read($paths['base']);
+        $export = $this->read($paths['views']);
+        $schemas = ['base' => $this->base($export), 'view' => (string) config('portal.view_schema')];
+        if ($schemas['base'] === $schemas['view']) {
             throw new RuntimeException(
-                'The portal reference needs two schemas: the base extract and the published views cannot both be '.$schemas['source'].'.'
+                'The portal reference needs two schemas: the base extract and the published views cannot both be '.$schemas['base'].'.'
             );
         }
 
-        $files = [
-            'portail' => $this->dump($portail, 'portail'),
-            'portalro' => $this->dump($portalro, 'portalro'),
-        ];
-        $base = $this->read($files['portail']);
-        $script = PortalViewDdl::rewrite($this->read($files['portalro']));
+        $script = PortalViewDdl::rewrite($export, $schemas['base']);
         $credentials = PortalReferenceMysql::credentials();
 
         if ($dryRun) {
             return [
                 'writes' => false,
                 'schemas' => $schemas,
-                'files' => $files,
+                'files' => $paths,
                 'rewrite' => $script['report'],
                 'account' => $credentials['shared'] ? 'the LMS server account' : 'the portal account',
             ];
         }
 
-        $this->assertEngine($base);
+        $this->assertEngine($extract);
         PortalReferenceMysql::assertClient();
         $client = new PortalReferenceMysql($credentials);
 
         try {
-            $client->recreateSchema($schemas['source']);
+            $client->recreateSchema($schemas['base']);
             $client->recreateSchema($schemas['view']);
-            $client->import($base, $schemas['source'], 'base schema');
+            $client->import($extract, $schemas['base'], 'base schema');
             $client->import($script['sql'], $schemas['view'], 'view schema');
             $verified = $this->verify($client, $schemas['view']);
         } finally {
@@ -67,7 +69,7 @@ final class ImportPortalReferenceDumps
         return [
             'writes' => true,
             'schemas' => $schemas,
-            'files' => $files,
+            'files' => $paths,
             'rewrite' => $script['report'],
             'account' => $credentials['shared'] ? 'the LMS server account' : 'the portal account',
             'credentials_shared' => $credentials['shared'],
@@ -75,7 +77,28 @@ final class ImportPortalReferenceDumps
         ];
     }
 
-    private function assertEngine(string $base): void
+    /**
+     * The schema the published views read, taken from the script that points at it. Anything other than exactly
+     * one is a dump this loader cannot place: two bases means a script whose views do not share a source, and no
+     * base means the script resolves wherever it runs, which leaves the extract with no schema to go in.
+     */
+    private function base(string $export): string
+    {
+        $bases = PortalViewDdl::bases($export);
+        if (count($bases) !== 1) {
+            $stated = $bases === [] ? 'names no schema of its own' : 'reads '.implode(' and ', $bases);
+
+            throw new RuntimeException(
+                "The published view script {$stated}, so the reference loader cannot name the base schema to build beside ".config('portal.view_schema').'.'
+            );
+        }
+
+        PortalReferenceMysql::assertDisposable($bases[0]);
+
+        return $bases[0];
+    }
+
+    private function assertEngine(string $extract): void
     {
         $driver = (string) config('database.connections.portal.driver', 'mysql');
         if (! in_array($driver, self::ENGINES, true)) {
@@ -84,8 +107,8 @@ final class ImportPortalReferenceDumps
             );
         }
 
-        if (! str_contains($base, 'CREATE TABLE `users`')) {
-            throw new RuntimeException('The base dump does not look like the portal source schema.');
+        if (! str_contains($extract, 'CREATE TABLE `users`')) {
+            throw new RuntimeException('The base dump does not look like the portal schema the views read from.');
         }
     }
 
@@ -136,47 +159,5 @@ final class ImportPortalReferenceDumps
         }
 
         return $sql;
-    }
-
-    private function dump(?string $path, string $kind): string
-    {
-        $candidate = $this->expand($path ?? rtrim((string) config('portal.dump_directory'), '/').'/myyoujmp_'.$kind.'.sql');
-        if (str_ends_with($candidate, '.zip')) {
-            $candidate = $this->unpack($candidate, $kind);
-        }
-
-        if (! is_file($candidate) || ! is_readable($candidate)) {
-            throw new RuntimeException(
-                "No {$kind} dump at {$candidate}. Pass --{$kind}=/path/to/myyoujmp_{$kind}.sql or put it in the portal dump directory."
-            );
-        }
-
-        return $candidate;
-    }
-
-    private function expand(string $path): string
-    {
-        if (! str_starts_with($path, '~')) {
-            return $path;
-        }
-
-        return (string) (getenv('HOME') ?: getcwd()).substr($path, 1);
-    }
-
-    private function unpack(string $zip, string $kind): string
-    {
-        if (! is_file($zip)) {
-            throw new RuntimeException("No {$kind} dump archive at {$zip}. Pass --{$kind}=/path/to/myyoujmp_{$kind}.sql.zip.");
-        }
-
-        $target = sys_get_temp_dir().'/portal-'.$kind.'-'.getmypid();
-        $result = PortalReferenceMysql::runExternal(['unzip', '-o', '-q', $zip, '-d', $target]);
-        if ($result !== '') {
-            throw new RuntimeException("The {$kind} archive could not be unpacked: {$result}");
-        }
-
-        $found = glob($target.'/*.sql') ?: [];
-
-        return $found[0] ?? throw new RuntimeException("The {$kind} archive holds no .sql file.");
     }
 }

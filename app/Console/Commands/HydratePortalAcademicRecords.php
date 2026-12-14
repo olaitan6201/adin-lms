@@ -52,7 +52,7 @@ class HydratePortalAcademicRecords extends Command
             }
 
             $this->error('The portal reference could not be read: '.$unreadable->getMessage());
-            $this->line('Build it with php artisan portal:load-reference --portail=<dump> --portalro=<dump>.');
+            $this->line('Build it with php artisan portal:load-reference --base=<dump> --views=<dump>.');
 
             return self::FAILURE;
         }

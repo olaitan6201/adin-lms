@@ -13,6 +13,9 @@ use Tests\TestCase;
 
 final class PortalReferenceLoaderTest extends TestCase
 {
+    /** The schema the export reads from, which the dump itself names and no setting repeats. */
+    private const BASE = 'myyoujmp_portail';
+
     /** Verbatim from the export, including the CASE with no WHEN that neither engine can parse. */
     private const BROKEN = 'CREATE ALGORITHM=UNDEFINED DEFINER=`myyoujmp`@`localhost` SQL SECURITY DEFINER '
         .'VIEW `staff_role_assignments`  AS SELECT concat(\'ROLE-USR-\',`u`.`id`) AS `assignment_key`, '
@@ -25,9 +28,16 @@ final class PortalReferenceLoaderTest extends TestCase
         .'FROM `myyoujmp_portail`.`academic_sessions` AS `s` ;';
 
     #[Test]
+    public function the_export_names_the_base_it_reads_and_aliases_are_not_schemas(): void
+    {
+        $this->assertSame([self::BASE], PortalViewDdl::bases(self::SESSIONS."\n".self::BROKEN));
+        $this->assertSame([], PortalViewDdl::bases('SELECT `u`.`id` FROM `users` AS `u` WHERE `p`.`id` = 1;'));
+    }
+
+    #[Test]
     public function it_drops_the_phantom_definer_and_reads_as_the_caller_instead(): void
     {
-        $result = PortalViewDdl::rewrite(self::SESSIONS."\n".self::BROKEN);
+        $result = PortalViewDdl::rewrite(self::SESSIONS."\n".self::BROKEN, self::BASE);
 
         $this->assertStringNotContainsString('myyoujmp`@`localhost', $result['sql']);
         $this->assertStringNotContainsString('DEFINER=', $result['sql']);
@@ -40,7 +50,7 @@ final class PortalReferenceLoaderTest extends TestCase
     #[Test]
     public function a_published_definition_survives_the_rewrite_untouched(): void
     {
-        $result = PortalViewDdl::rewrite(self::SESSIONS);
+        $result = PortalViewDdl::rewrite(self::SESSIONS, self::BASE);
 
         $this->assertStringContainsString(
             "CREATE OR REPLACE ALGORITHM=UNDEFINED SQL SECURITY INVOKER VIEW `academic_sessions` AS\n"
@@ -53,7 +63,7 @@ final class PortalReferenceLoaderTest extends TestCase
     #[Test]
     public function the_invalid_view_is_replaced_with_the_shape_its_own_stand_in_declares(): void
     {
-        $result = PortalViewDdl::rewrite(self::BROKEN);
+        $result = PortalViewDdl::rewrite(self::BROKEN, self::BASE);
 
         $this->assertStringNotContainsString('CASE `role_code` ELSE', $result['sql']);
         $this->assertStringNotContainsString('AS `end`', $result['sql']);
@@ -68,7 +78,7 @@ final class PortalReferenceLoaderTest extends TestCase
     #[Test]
     public function both_branches_of_the_authored_view_read_in_one_collation(): void
     {
-        $sql = PortalViewDdl::rewrite(self::BROKEN)['sql'];
+        $sql = PortalViewDdl::rewrite(self::BROKEN, self::BASE)['sql'];
 
         // MySQL refuses to read a UNION whose branches disagree on collation (error 1271), and the collation
         // the export was written under is not the one the reference copy's columns carry, so each text column
@@ -82,7 +92,7 @@ final class PortalReferenceLoaderTest extends TestCase
     public function a_view_this_contract_has_never_seen_is_left_for_a_human(): void
     {
         $result = PortalViewDdl::rewrite('CREATE ALGORITHM=UNDEFINED DEFINER=`myyoujmp`@`localhost` '
-            .'SQL SECURITY DEFINER VIEW `tuition_invoices` AS SELECT 1 AS `x` ;');
+            .'SQL SECURITY DEFINER VIEW `tuition_invoices` AS SELECT 1 AS `x` ;', self::BASE);
 
         $this->assertStringContainsString('SQL SECURITY DEFINER', $result['sql']);
         $this->assertSame(['views' => 1, 'definer_scoped' => 1, 'invoker_scoped' => 0, 'authored' => [], 'unknown' => ['tuition_invoices']], $result['report']);
@@ -94,13 +104,13 @@ final class PortalReferenceLoaderTest extends TestCase
         $dump = $this->dump();
 
         try {
-            $receipt = (new ImportPortalReferenceDumps)->load($dump, $dump, true);
+            $receipt = app(ImportPortalReferenceDumps::class)->load($dump, $dump, true);
         } finally {
             File::delete($dump);
         }
 
         $this->assertFalse($receipt['writes']);
-        $this->assertSame(['source' => 'myyoujmp_portail', 'view' => 'myyoujmp_portalro'], $receipt['schemas']);
+        $this->assertSame(['base' => 'myyoujmp_portail', 'view' => 'myyoujmp_portalro'], $receipt['schemas']);
         $this->assertSame(['views' => 1, 'definer_scoped' => 1, 'invoker_scoped' => 1, 'authored' => [], 'unknown' => []], $receipt['rewrite']);
         $this->assertArrayNotHasKey('verified', $receipt, 'nothing was resolved because nothing was loaded');
     }
@@ -108,12 +118,35 @@ final class PortalReferenceLoaderTest extends TestCase
     #[Test]
     public function one_schema_cannot_carry_both_the_extract_and_the_published_views(): void
     {
-        config(['portal.source_schema' => 'campus_feed', 'portal.view_schema' => 'campus_feed']);
+        config(['portal.view_schema' => 'myyoujmp_portail']);
+        $dumps = [$this->dump(), $this->dump()];
 
-        $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('cannot both be campus_feed');
+        try {
+            $this->expectException(RuntimeException::class);
+            $this->expectExceptionMessage('cannot both be myyoujmp_portail');
 
-        (new ImportPortalReferenceDumps)->load(dryRun: true);
+            app(ImportPortalReferenceDumps::class)->load($dumps[0], $dumps[1], true);
+        } finally {
+            File::delete($dumps);
+        }
+    }
+
+    #[Test]
+    public function a_script_that_names_no_base_of_its_own_leaves_the_extract_nowhere_to_go(): void
+    {
+        $views = (string) tempnam(sys_get_temp_dir(), 'portal-views-');
+        File::put($views, 'CREATE OR REPLACE VIEW `academic_sessions` AS'
+            .' SELECT `s`.`name` AS `session_code` FROM `academic_sessions` AS `s`;');
+        $dump = $this->dump();
+
+        try {
+            $this->expectException(RuntimeException::class);
+            $this->expectExceptionMessage('names no schema of its own');
+
+            app(ImportPortalReferenceDumps::class)->load($dump, $views, true);
+        } finally {
+            File::delete([$views, $dump]);
+        }
     }
 
     #[Test]

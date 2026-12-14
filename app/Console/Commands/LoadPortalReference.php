@@ -8,7 +8,7 @@ use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use RuntimeException;
 
-#[Signature('portal:load-reference {--portail= : Path to the portal base-schema dump (.sql or .zip)} {--portalro= : Path to the portal view dump (.sql or .zip)} {--dry-run : Report what would be loaded without touching the server}')]
+#[Signature('portal:load-reference {--base= : Path to the portal base-table dump (.sql or .zip)} {--views= : Path to the published-view dump (.sql or .zip)} {--dry-run : Report what would be loaded without touching the server}')]
 #[Description('Build the local portal reference so the academic feed has something to read')]
 class LoadPortalReference extends Command
 {
@@ -18,14 +18,14 @@ class LoadPortalReference extends Command
     public function handle(ImportPortalReferenceDumps $loader): int
     {
         try {
-            $receipt = $loader->load($this->option('portail'), $this->option('portalro'), (bool) $this->option('dry-run'));
+            $receipt = $loader->load($this->option('base'), $this->option('views'), (bool) $this->option('dry-run'));
         } catch (RuntimeException $exception) {
             $this->error($exception->getMessage());
 
             return self::FAILURE;
         }
 
-        $this->components->info("Portal reference loaded into {$receipt['schemas']['view']} from {$receipt['schemas']['source']}.");
+        $this->components->info("Portal reference loaded into {$receipt['schemas']['view']} from {$receipt['schemas']['base']}.");
         $this->table(
             ['Check', 'Result'],
             $this->rows($receipt)

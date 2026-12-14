@@ -13,6 +13,10 @@ namespace App\Services\Portal;
  * removes the phantom account and makes the read-only posture real: a view can never exceed the
  * caller's own SELECT. The cost is that the reader also needs SELECT on the base schema, which is
  * correct for a reference copy and a reason this stays a developer-machine feed.
+ *
+ * The script also names the base schema it reads, on every table it selects from, so a developer
+ * rebuilding the copy learns the name from the dump rather than configuring it: {@see bases()} reads it
+ * back out. Nothing else in this installation ever needs it — the published views are the feed.
  */
 final class PortalViewDdl
 {
@@ -27,6 +31,9 @@ final class PortalViewDdl
 
     /** The collation every text projection of the authored view is written in. */
     public const PIN = 'utf8mb4_unicode_ci';
+
+    /** Where the authored branch reads, left open here because the export says: see {@see bases()}. */
+    private const BASE = '{{base}}';
 
     private const PATTERN = '/CREATE\s+(?:OR\s+REPLACE\s+)?(?:ALGORITHM\s*=\s*\w+\s+)?'
         .'(?:DEFINER\s*=\s*(?:`[^`]*`|\'[^\']*\'|"[^"]*"|[^\s])+'.
@@ -54,7 +61,7 @@ final class PortalViewDdl
             cast(NULL as date) AS `valid_to`,
             greatest(1, unix_timestamp(coalesce(`u`.`updated_at`, `u`.`created_at`, current_timestamp())) - 1700000000) AS `source_revision`,
             coalesce(`u`.`updated_at`, `u`.`created_at`, current_timestamp()) AS `last_seen_at`
-        FROM `myyoujmp_portail`.`users` AS `u`
+        FROM `{{base}}`.`users` AS `u`
         WHERE `u`.`role` not in ('applicant', 'student')
         union all
         select concat('ROLE-ADV-', `pca`.`id`) collate utf8mb4_unicode_ci AS `assignment_key`,
@@ -66,17 +73,35 @@ final class PortalViewDdl
             cast(NULL as date) AS `valid_to`,
             greatest(1, unix_timestamp(coalesce(`pca`.`updated_at`, `pca`.`created_at`, current_timestamp())) - 1700000000) AS `source_revision`,
             coalesce(`pca`.`updated_at`, `pca`.`created_at`, current_timestamp()) AS `last_seen_at`
-        from (`myyoujmp_portail`.`programme_course_advisers` `pca`
-            join `myyoujmp_portail`.`programmes` `p` on (`p`.`id` = `pca`.`programme_id`))
+        from (`{{base}}`.`programme_course_advisers` `pca`
+            join `{{base}}`.`programmes` `p` on (`p`.`id` = `pca`.`programme_id`))
         SQL;
 
     /**
+     * The base schema the export reads, named by the export itself.
+     *
+     * Every table a view selects from is qualified with it, and an alias never sits where a FROM or JOIN puts a
+     * source, so the only names collected here are the schemas the script depends on. A reference copy has to
+     * create whatever the script points at, which is why the name is read out of the dump rather than configured:
+     * production is given the views and never needs to know where the portal keeps its own tables.
+     *
+     * @return list<string> the distinct schemas, in the order the script first names them
+     */
+    public static function bases(string $sql): array
+    {
+        $found = preg_match_all('/(?:from|join)\s+\(?`([A-Za-z0-9_]{1,64})`\.`/i', $sql, $matches);
+
+        return $found === false ? [] : array_values(array_unique($matches[1]));
+    }
+
+    /**
+     * @param  string  $base  the schema the authored branch reads, which is the one {@see bases()} found
      * @return array{sql: string, report: array{views: int, definer_scoped: int, invoker_scoped: int, authored: list<string>, unknown: list<string>}}
      */
-    public static function rewrite(string $sql): array
+    public static function rewrite(string $sql, string $base): array
     {
         $report = ['views' => 0, 'definer_scoped' => 0, 'invoker_scoped' => 0, 'authored' => [], 'unknown' => []];
-        $rewritten = preg_replace_callback(self::PATTERN, function (array $match) use (&$report): string {
+        $rewritten = preg_replace_callback(self::PATTERN, function (array $match) use (&$report, $base): string {
             $view = $match['view'];
             $report['views']++;
             $report['definer_scoped'] += (int) str_contains($match[0], 'SQL SECURITY DEFINER');
@@ -85,7 +110,7 @@ final class PortalViewDdl
                 $report['authored'][] = $view;
                 $report['invoker_scoped']++;
 
-                return self::statement($view, self::AUTHORED_BODY);
+                return self::statement($view, str_replace(self::BASE, $base, self::AUTHORED_BODY));
             }
 
             if (! PortalViewContract::has($view)) {

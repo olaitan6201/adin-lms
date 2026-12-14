@@ -6,6 +6,7 @@ use App\Enums\CurriculumCourseCategory;
 use App\Enums\CurriculumRequirementMode;
 use App\Enums\CurriculumStatus;
 use Illuminate\Support\Facades\DB;
+use stdClass;
 
 /**
  * The plan a programme follows: one curriculum per pathway and every course it requires.
@@ -75,7 +76,7 @@ final class PortalCurriculumWriter
     private function plan(PortalHydrationRun $run, PortalRow $row, string $legacy, string $core, string $pathway): ?string
     {
         $key = ['programme_id' => $legacy, 'version' => self::PLAN_VERSION];
-        $held = DB::table('curricula')->where($key)->first(['academic_programme_id', 'status']);
+        $held = $this->held($key);
         $attributes = ['academic_programme_id' => $core, 'academic_pathway_id' => $pathway];
 
         // A plan whose academic tuple is still empty is a gap this feed was asked to fill. One that already
@@ -94,6 +95,24 @@ final class PortalCurriculumWriter
         $disputed = $run->disputed('curricula', $key, 'academic_programme_id');
 
         return $id === null || $disputed ? null : $id;
+    }
+
+    /**
+     * The plan the registers already hold for this programme, read as nothing when the programme is a preview
+     * placeholder: a preview carries ids for records it never wrote, no register can hold a plan beneath one,
+     * and a uuid column rejects the parameter rather than answering with no row.
+     *
+     * @param  array<string, mixed>  $key
+     */
+    private function held(array $key): ?stdClass
+    {
+        if (PortalHydrationValues::provisional($key)) {
+            return null;
+        }
+
+        $stored = DB::table('curricula')->where($key)->first(['academic_programme_id', 'status']);
+
+        return $stored === null ? null : (object) $stored;
     }
 
     private function placement(PortalHydrationRun $run, PortalViewFeed $feed, PortalRow $row, string $plan, string $core): void

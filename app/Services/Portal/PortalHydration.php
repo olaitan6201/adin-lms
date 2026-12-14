@@ -35,6 +35,7 @@ final class PortalHydration
         'catalogue' => ['courses'],
         'curriculum' => ['programme_requirements'],
         'offerings' => ['offerings'],
+        'equivalences' => ['offering_requirements'],
         'people' => ['students', 'student_registrations'],
         'staff' => ['staff'],
         'roster' => ['enrolments'],
@@ -47,6 +48,7 @@ final class PortalHydration
         private readonly PortalCatalogueWriter $catalogue,
         private readonly PortalCurriculumWriter $curriculum,
         private readonly PortalOfferingWriter $offerings,
+        private readonly PortalEquivalenceWriter $equivalences,
         private readonly PortalPeopleWriter $people,
         private readonly PortalStaffWriter $staff,
         private readonly PortalRosterWriter $roster,
@@ -94,6 +96,11 @@ final class PortalHydration
 
         $this->offerings->write($run, $feed, $calendar['terms']);
         if ($pass === 'offerings') {
+            return $run->ledger();
+        }
+
+        $this->equivalences->write($run, $feed);
+        if ($pass === 'equivalences') {
             return $run->ledger();
         }
 

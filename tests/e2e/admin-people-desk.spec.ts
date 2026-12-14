@@ -11,10 +11,10 @@ const admin = (project: string) => `privacy-${project}`;
 type Account = { full_name: string; email: string; id: string; status: string };
 
 /** Reads the account the directory is asked to find, so no assertion types an institutional reference from memory. */
-function officer(): Account {
+function officer(project: string): Account {
     const db = examDatabase();
     const account = db.prepare(`SELECT id, full_name, email, status FROM users
-        WHERE email='exam-office@demo.example.test'`).get() as Account;
+        WHERE email=?`).get(`exam-office-${project}@demo.example.test`) as Account;
     db.close();
 
     return account;
@@ -43,7 +43,7 @@ async function openDirectory(page: Page, account: Account) {
 }
 
 test('the directory searches read recorded accounts and its facets come from the server', async ({ page }, info) => {
-    const account = officer();
+    const account = officer(info.project.name);
     await signIn(page, info.project.name);
     await openDirectory(page, account);
     await expect(page.getByText(account.full_name)).toBeVisible();
@@ -78,7 +78,7 @@ test('the directory searches read recorded accounts and its facets come from the
 });
 
 test('the drawer saves role, idle and reference changes through its live controls', async ({ page }, info) => {
-    const account = officer();
+    const account = officer(info.project.name);
     await signIn(page, info.project.name);
     await openDirectory(page, account);
     await page.getByRole('link', { name: `Details for ${account.full_name}` }).click();

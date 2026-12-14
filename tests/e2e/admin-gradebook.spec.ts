@@ -61,8 +61,8 @@ function seedMark(db: ReturnType<typeof examDatabase>, project: string): SheetFi
         JOIN students s ON s.id = e.student_id JOIN users u ON u.id = s.user_id
         WHERE e.offering_id = ? AND e.status = 'registered' AND u.full_name IS NOT NULL
         ORDER BY e.id LIMIT 1`).get(book.offering) as { id: string; matric: string };
-    const officer = db.prepare("SELECT id FROM users WHERE email = 'exam-office@demo.example.test'")
-        .get() as { id: string };
+    const officer = db.prepare('SELECT id FROM users WHERE email = ?')
+        .get(`exam-office-${project}@demo.example.test`) as { id: string };
     // The run database is shared by every spec in the shard, so a mark left by an aborted run is replaced
     // rather than duplicated underneath this one.
     db.prepare('DELETE FROM assessment_scores WHERE item_id IN (SELECT id FROM assessment_items WHERE gradebook_id = ? AND title = ?)')

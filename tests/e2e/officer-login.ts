@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -107,8 +107,14 @@ export async function loginAs(page: Page, role: string) {
     throw new Error(`The authenticator code for ${role} was refused three times.`);
 }
 
+/**
+ * Signs the seeded examination officer in. Each browser project has its own officer account because the
+ * server refuses a code replayed inside a window it already accepted, so desktop and phone cannot both sign
+ * one factor in from cold sessions. The project comes from the running test, so a spec never picks an
+ * identity that belongs to the other viewport.
+ */
 export async function loginOffice(page: Page) {
-    await loginAs(page, 'exam-office');
+    await loginAs(page, `exam-office-${test.info().project.name}`);
 }
 
 /**

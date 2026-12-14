@@ -4,6 +4,10 @@ import { join } from 'node:path';
 
 import { demoOfferingId } from './write-flow-db';
 
+// The flow signs two accounts in, saves two authored lessons and follows three player visits. Measured at
+// 23s on desktop and 19s on phone, so the 30s default budget has no room left for a busy host.
+test.describe.configure({ timeout: 90_000 });
+
 test('a learner follows the prerequisite link and unlocks the next reading', async ({ page, browser }, info) => {
     const author = `lesson-${info.project.name}`;
     const learner = info.project.name === 'desktop' ? 'ada' : 'tunde';

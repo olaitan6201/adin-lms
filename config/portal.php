@@ -30,6 +30,19 @@ return [
     // photographs the portal publishes are reported as staying in the portal, and every other view still loads.
     'media_host' => env('PORTAL_MEDIA_HOST') ?: null,
 
+    // How this installation reads the portal's role wording. The assignment view answers in the portal's own
+    // vocabulary and the LMS catalogue is a closed enum, so the bridge is a person's, written once per role:
+    // several portal names may share one case, and a name missing here is reported as the gap rather than
+    // guessed at, because a guess decides what authority an officer is being handed. A portal word that already
+    // names a case needs no line. Each translation is many-to-one on purpose, so the reported claim carries both
+    // names and an officer sees the coarser one before running the grant.
+    'role_codes' => [
+        'registry' => 'registrar',
+        'admin' => 'institutional_admin',
+        'bursary' => 'institutional_admin',
+        'course_advisor' => 'head_of_department',
+    ],
+
     // The code of the department these registers keep for institution-wide general studies. The course view
     // answers a unit with one owning department, which for a unit several programmes carry is whichever code
     // sorts first rather than the school that teaches it. Naming a record here gives those shared units that

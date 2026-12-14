@@ -154,6 +154,34 @@ trait BuildsPortalDelivery
     }
 
     /**
+     * One line of the portal's account of who runs the institution: a role code, the staff member it was given
+     * to, and the place it applies in. Written as the view publishes it, portal vocabulary and all, so a test of
+     * the authority pass exercises the reading rather than a translation the fixture already made.
+     */
+    private function assign(
+        string $key,
+        string $staff,
+        string $role,
+        string $scope,
+        ?string $code = null,
+    ): void {
+        PortalFeed::insert('staff_role_assignments', [[
+            'assignment_key' => $key,
+            'staff_code' => $staff,
+            'role_code' => $role,
+            'scope_kind' => $scope,
+            'scope_code' => $code,
+            'valid_from' => '2026-10-01',
+            'valid_to' => null,
+        ]]);
+    }
+
+    private function faculty(string $code): string
+    {
+        return (string) DB::table('faculties')->where('code', $code)->value('id');
+    }
+
+    /**
      * The semester the calendar placed for one term of one session.
      */
     private function semester(string $session, int $position): string

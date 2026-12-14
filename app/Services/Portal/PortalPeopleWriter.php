@@ -23,8 +23,10 @@ use App\Enums\StudentStatus;
  * the detail column beside it, which the pass reads back. A state outside that set is the walk's to report as a
  * record that has left the institution, and it never reaches these columns.
  *
- * The portal's personal e-mail, phone, date of birth, gender, nationality, photo and access requirement have no
- * column in these registers, and the feed writes the institutional address only.
+ * The portal's personal e-mail, phone, date of birth, gender, nationality and access requirement have no column
+ * in these registers, and the feed writes the institutional address only. The picture is a different case: it has
+ * a register of its own, and the file key that names it is carried to the photographs pass because the learner row
+ * holds nothing to look it up by afterwards.
  */
 final class PortalPeopleWriter
 {
@@ -51,23 +53,36 @@ final class PortalPeopleWriter
 
     /**
      * @param  array<string, string>  $sessions  the portal's session codes mapped to the records placed for them
+     * @return array<string, string> the portal's file keys mapped to the learner whose picture each one is
      */
-    public function write(PortalHydrationRun $run, PortalViewFeed $feed, array $sessions): void
+    public function write(PortalHydrationRun $run, PortalViewFeed $feed, array $sessions): array
     {
-        $this->learners($run, $feed);
+        $photographs = $this->learners($run, $feed);
         $this->registrations($run, $feed, $sessions);
 
         foreach (['students', 'student_sessions'] as $table) {
             $run->record($table);
         }
+
+        return $photographs;
     }
 
-    private function learners(PortalHydrationRun $run, PortalViewFeed $feed): void
+    /**
+     * @return array<string, string> the portal's file keys mapped to the learner whose picture each one is
+     */
+    private function learners(PortalHydrationRun $run, PortalViewFeed $feed): array
     {
-        $feed->walk($run, 'students', function (PortalHydrationRun $run, PortalRow $row): void {
+        $photographs = [];
+        $feed->walk($run, 'students', function (PortalHydrationRun $run, PortalRow $row) use (&$photographs): void {
             $key = ['external_student_id' => $row->required('student_code')];
-            $run->place($row->view, 'students', $key, $this->profile($row));
+            $placed = $run->place($row->view, 'students', $key, $this->profile($row));
+            $file = $row->optional('photo_file_key');
+            if ($placed !== null && $file !== null) {
+                $photographs[$file] = $placed;
+            }
         });
+
+        return $photographs;
     }
 
     /**

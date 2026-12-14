@@ -24,6 +24,12 @@ return [
     // data and are gitignored; nothing under here is ever committed.
     'dump_directory' => env('PORTAL_DUMP_DIRECTORY', database_path('portal/dumps')),
 
+    // The only host the feed will ask for a published file from. The file view carries a full download URL, and
+    // a feed that followed wherever that link pointed could be sent at any address the portal invented, so the
+    // link is read as a path on this host and nowhere else. It is an allow-list rather than a switch: unset, the
+    // photographs the portal publishes are reported as staying in the portal, and every other view still loads.
+    'media_host' => env('PORTAL_MEDIA_HOST') ?: null,
+
     // The code of the department these registers keep for institution-wide general studies. The course view
     // answers a unit with one owning department, which for a unit several programmes carry is whichever code
     // sorts first rather than the school that teaches it. Naming a record here gives those shared units that

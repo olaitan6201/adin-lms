@@ -37,6 +37,7 @@ final class PortalHydration
         'offerings' => ['offerings'],
         'equivalences' => ['offering_requirements'],
         'people' => ['students', 'student_registrations'],
+        'photographs' => ['institution', 'file_objects'],
         'staff' => ['staff'],
         'roster' => ['enrolments'],
     ];
@@ -50,6 +51,7 @@ final class PortalHydration
         private readonly PortalOfferingWriter $offerings,
         private readonly PortalEquivalenceWriter $equivalences,
         private readonly PortalPeopleWriter $people,
+        private readonly PortalPhotographWriter $photographs,
         private readonly PortalStaffWriter $staff,
         private readonly PortalRosterWriter $roster,
     ) {}
@@ -104,8 +106,13 @@ final class PortalHydration
             return $run->ledger();
         }
 
-        $this->people->write($run, $feed, $calendar['sessions']);
+        $photographs = $this->people->write($run, $feed, $calendar['sessions']);
         if ($pass === 'people') {
+            return $run->ledger();
+        }
+
+        $this->photographs->write($run, $feed, $photographs);
+        if ($pass === 'photographs') {
             return $run->ledger();
         }
 

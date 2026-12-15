@@ -19,6 +19,7 @@ use App\Services\Assessment\PrivateScripts;
 use App\Services\Assessment\RecordSubmissionMark;
 use App\Services\Assessment\SubmissionIntake;
 use App\Services\Assessment\SubmissionVisibility;
+use App\Services\Integrity\OriginalityNotice;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -28,7 +29,10 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AssignmentController
 {
-    public function __construct(private SubmissionVisibility $visibility) {}
+    public function __construct(
+        private SubmissionVisibility $visibility,
+        private OriginalityNotice $originality,
+    ) {}
 
     public function show(Request $request, Assignment $assignment, AssessmentItemPolicy $access): Response
     {
@@ -84,6 +88,7 @@ class AssignmentController
             'title' => $item->title,
             'rubric' => $rubricVisible ? $item->rubric : null,
             'marker' => $marker,
+            'originality' => $this->originality->forLearner(),
             'pending' => $pending,
             'rows' => $rows,
             'references' => AssignmentReference::where('assignment_id', $assignment->id)->pluck('file_id'),

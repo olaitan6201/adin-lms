@@ -60,11 +60,18 @@ class MatchingPairs
             return [];
         }
 
-        $left = array_column($matching['left'] ?? [], 'label', 'id');
         $right = array_column($matching['right'] ?? [], 'label', 'id');
+        $pairs = $matching['pairs'] ?? [];
         $rows = [];
-        foreach ($matching['pairs'] ?? [] as $leftId => $rightId) {
-            $rows[] = ['left' => (string) ($left[$leftId] ?? ''), 'right' => (string) ($right[$rightId] ?? '')];
+
+        // `pairs` is keyed by opaque ids, and a jsonb column hands an object's keys back sorted rather than in
+        // the order written, so the row order comes from `left` — the list form, which both engines preserve.
+        foreach ($matching['left'] ?? [] as $item) {
+            $answer = $pairs[(string) ($item['id'] ?? '')] ?? null;
+            $rows[] = [
+                'left' => (string) ($item['label'] ?? ''),
+                'right' => (string) ($right[$answer] ?? ''),
+            ];
         }
 
         return $rows;

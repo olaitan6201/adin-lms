@@ -6,6 +6,7 @@ use App\Models\QuestionBank;
 use App\Models\QuestionVersion;
 use Tests\Feature\Assessment\AssessmentCase;
 use Tests\Support\BuildsCbtDesk;
+use Tests\Support\StoredJson;
 
 /**
  * The answer sections the remaining kinds keep: matching rows as the key, and the marking guide and its
@@ -110,12 +111,12 @@ class CbtAnswerKeyTest extends AssessmentCase
         $version = QuestionVersion::where('kind', 'programming')->sole();
         $this->assertSame([], $version->options);
         $this->assertSame(
-            [
+            StoredJson::ordered([
                 'accepted' => [],
                 'guide' => "Two marks for the definition.\nTwo marks for one worked example.",
                 'keywords' => ['definition', 'example'],
-            ],
-            $version->marking_key,
+            ]),
+            StoredJson::ordered($version->marking_key),
         );
         $this->as($this->officer)->getJson('/admin/cbt/banks/'.$version->question->bank_id)
             ->assertOk()
@@ -196,8 +197,9 @@ class CbtAnswerKeyTest extends AssessmentCase
         $left = array_column($matching['left'], 'label', 'id');
         $right = array_column($matching['right'], 'label', 'id');
         $key = [];
-        foreach ($matching['pairs'] as $item => $match) {
-            $key[$left[$item]] = $right[$match];
+        foreach ($matching['left'] as $item) {
+            $id = $item['id'];
+            $key[$left[$id]] = $right[$matching['pairs'][$id]];
         }
 
         return $key;

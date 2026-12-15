@@ -166,12 +166,16 @@ function closeRoundtrip(db: DatabaseSync, book: string, item: string): void {
     const versions = 'SELECT v.id FROM submission_versions v JOIN submissions s ON s.id = v.submission_id JOIN assignments a ON a.id = s.assignment_id WHERE a.item_id = ?';
     const submissions = 'SELECT s.id FROM submissions s JOIN assignments a ON a.id = s.assignment_id WHERE a.item_id = ?';
     const assignments = 'SELECT id FROM assignments WHERE item_id = ?';
+    const reports = 'SELECT r.id FROM originality_reports r JOIN submission_versions v ON v.id = r.submission_version_id JOIN submissions s ON s.id = v.submission_id JOIN assignments a ON a.id = s.assignment_id WHERE a.item_id = ?';
 
     db.prepare(`DELETE FROM assessment_criterion_feedback WHERE score_id IN (${scores})`).run(item);
     db.prepare(`DELETE FROM grade_inputs WHERE score_id IN (${scores})`).run(item);
     db.prepare('DELETE FROM assessment_scores WHERE item_id = ?').run(item);
     db.prepare(`DELETE FROM submission_recipients WHERE version_id IN (${versions})`).run(item);
     db.prepare(`DELETE FROM submission_files WHERE version_id IN (${versions})`).run(item);
+    db.prepare(`DELETE FROM submission_reviews WHERE submission_version_id IN (${versions})`).run(item);
+    db.prepare(`DELETE FROM originality_matches WHERE report_id IN (${reports}) OR against_submission_version_id IN (${versions})`).run(item, item);
+    db.prepare(`DELETE FROM originality_reports WHERE submission_version_id IN (${versions})`).run(item);
     db.prepare(`DELETE FROM submission_versions WHERE submission_id IN (${submissions})`).run(item);
     db.prepare(`DELETE FROM submissions WHERE assignment_id IN (${assignments})`).run(item);
     db.prepare(`DELETE FROM assignment_references WHERE assignment_id IN (${assignments})`).run(item);

@@ -2,6 +2,7 @@
 
 namespace App\Services\Student;
 
+use App\Enums\BookingState;
 use App\Enums\CalendarEventKind;
 use App\Enums\EnrolmentStatus;
 use App\Enums\Learning\ClassStatus;
@@ -33,6 +34,7 @@ final class StudentCalendarEvents
 
         $rows = [
             ...$this->classes($scope, $from, $until),
+            ...$this->meetings($user, $scope, $from, $until),
             ...$this->deadlines($scope, $from, $until),
             ...$this->examinations($user, $scope, $from, $until),
             ...$this->institutional($scope, $from, $until),
@@ -66,6 +68,40 @@ final class StudentCalendarEvents
                 $this->code($scope, (string) $row->offering_id),
                 CalendarEventKind::Teaching,
                 trim((string) $row->full_name) ?: 'Course team',
+            ))
+            ->all();
+    }
+
+    /**
+     * A meeting the lecturer has accepted is a date the learner keeps, so it appears beside their classes.
+     * An unanswered request stays off the calendar and on the bookings board alone: a date nobody agreed to
+     * is not a commitment the desk can honour, and the learner still has a time to be free at.
+     *
+     * @param  ScopeShape  $scope
+     * @return list<array<string, string>>
+     */
+    private function meetings(User $user, array $scope, CarbonImmutable $from, CarbonImmutable $until): array
+    {
+        return DB::table('bookings as b')
+            ->join('booking_slots as s', 's.id', '=', 'b.slot_id')
+            ->join('students as st', 'st.id', '=', 'b.student_id')
+            ->leftJoin('lecturers as l', 'l.id', '=', 's.lecturer_id')
+            ->leftJoin('users as u', 'u.id', '=', 'l.user_id')
+            ->where('st.user_id', $user->id)
+            ->where('b.state', BookingState::Confirmed->value)
+            ->whereNull('s.withdrawn_at')
+            ->whereBetween('s.starts_at', [$from->utc(), $until->utc()])
+            ->orderBy('s.starts_at')
+            ->orderBy('b.id')
+            ->limit(60)
+            ->get(['b.id', 's.starts_at', 's.topic', 's.offering_id', 'u.full_name'])
+            ->map(fn (object $row): array => $this->row(
+                (string) $row->id,
+                (string) $row->starts_at,
+                (string) $row->topic,
+                $this->code($scope, (string) $row->offering_id),
+                CalendarEventKind::Booking,
+                trim((string) $row->full_name) ?: 'Lecturer',
             ))
             ->all();
     }

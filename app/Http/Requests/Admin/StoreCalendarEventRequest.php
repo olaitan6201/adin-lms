@@ -30,7 +30,7 @@ final class StoreCalendarEventRequest extends FormRequest
 
         return [
             'title' => ['required', 'string', 'max:191', 'regex:/\S/'],
-            'kind' => ['required', Rule::enum(CalendarEventKind::class)],
+            'kind' => ['required', Rule::enum(CalendarEventKind::class)->only(CalendarEventKind::recordable())],
             'date' => ['required', 'date_format:Y-m-d', 'after_or_equal:'.$first, 'before_or_equal:'.$last],
             'time' => ['required', 'date_format:H:i'],
             'reference' => ['nullable', 'string', 'max:191', Rule::exists('courses', 'code')],

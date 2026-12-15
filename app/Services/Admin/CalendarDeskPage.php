@@ -56,7 +56,7 @@ final class CalendarDeskPage
             'events' => $events,
             'kinds' => array_map(
                 fn (CalendarEventKind $kind): array => ['kind' => $kind->value, 'tone' => $kind->tone()],
-                CalendarEventKind::cases(),
+                CalendarEventKind::recordable(),
             ),
             'milestones' => [],
             'defaultTime' => '09:00',

@@ -100,7 +100,12 @@ final class StudentCalendarTest extends StudentOverviewCase
             ['label' => '2026/2027 First Semester ends', 'date' => '31 Jan 2027', 'passed' => false],
         ], $desk['milestones']);
         $this->assertSame(
-            [['kind' => 'Teaching', 'tone' => 'sky'], ['kind' => 'Deadline', 'tone' => 'amber'], ['kind' => 'Examination', 'tone' => 'rose']],
+            [
+                ['kind' => 'Teaching', 'tone' => 'sky'],
+                ['kind' => 'Deadline', 'tone' => 'amber'],
+                ['kind' => 'Examination', 'tone' => 'rose'],
+                ['kind' => 'Booking', 'tone' => 'emerald'],
+            ],
             $desk['kinds'],
         );
         $this->assertNull($desk['create_href'], 'Recording a date stays on the staff desk.');

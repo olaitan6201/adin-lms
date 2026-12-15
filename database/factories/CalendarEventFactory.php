@@ -16,7 +16,7 @@ final class CalendarEventFactory extends Factory
     {
         return [
             'title' => fake()->words(3, true),
-            'kind' => fake()->randomElement(CalendarEventKind::cases())->value,
+            'kind' => fake()->randomElement(CalendarEventKind::recordable())->value,
             'starts_at' => CarbonImmutable::now()->addDays(fake()->numberBetween(1, 30))->setTime(9, 0),
             'reference' => strtoupper(fake()->bothify('??? ###')),
             'recorded_by' => User::factory(),

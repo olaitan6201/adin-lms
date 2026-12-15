@@ -10,14 +10,18 @@ use App\Models\Submission;
 use App\Models\SubmissionFile;
 use App\Models\SubmissionRecipient;
 use App\Models\SubmissionVersion;
+use App\Services\Integrity\OriginalityDeskReads;
 use Illuminate\Support\Collection;
 
 /**
  * Batch reads behind the assignment marking queue: submissions, their latest versions, attempt counts,
- * recipients, attached files, scores and cohort totals for the assignments currently on screen.
+ * recipients, attached files, scores, originality state and cohort totals for the assignments currently on
+ * screen.
  */
 final class AssignmentQueueReads
 {
+    public function __construct(private OriginalityDeskReads $originality) {}
+
     /**
      * @param  Collection<int, Assignment>  $assignments
      * @return array<string, mixed>
@@ -52,6 +56,7 @@ final class AssignmentQueueReads
                 ->unique(fn (AssessmentScore $score): string => $score->submission_version_id.'|'.$score->enrolment_id)
                 ->groupBy('submission_version_id'),
             'totals' => $this->totals($assignments),
+            'originality' => $this->originality->summaries($latest->keys()->all()),
         ];
     }
 

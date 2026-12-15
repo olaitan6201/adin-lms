@@ -3,6 +3,7 @@
 namespace App\Services\Assessment;
 
 use App\Enums\EnrolmentStatus;
+use App\Jobs\RunOriginalityCheck;
 use App\Models\Assignment;
 use App\Models\Enrolment;
 use App\Models\GroupMember;
@@ -99,6 +100,8 @@ class SubmissionIntake
                     'file_id' => $this->files->store($file)->id,
                 ]);
             }
+
+            RunOriginalityCheck::dispatch($version->id)->afterCommit();
 
             return $version;
         });

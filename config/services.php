@@ -35,4 +35,11 @@ return [
         ],
     ],
 
+    // Similarity checking against a paid provider. Both entries stay empty on a demo install, which is the
+    // switch: config/integrity.php reads this block and reports `unsupported` rather than guessing.
+    'originality' => [
+        'base_url' => env('ORIGINALITY_BASE_URL'),
+        'key' => env('ORIGINALITY_API_KEY'),
+    ],
+
 ];

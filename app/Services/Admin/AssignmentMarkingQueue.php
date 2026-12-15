@@ -99,6 +99,8 @@ final class AssignmentMarkingQueue
                 ['assignment' => $assignment->id, 'file' => $file->id],
                 absolute: false,
             ),
+            'originality' => $context['originality'][$version->id] ?? null,
+            'originalityUrl' => route('originality.show', ['version' => $version->id], absolute: false),
             'maximum' => (float) $assignment->item->maximum_score,
             'rubric' => $assignment->item->rubric['criteria'] ?? [],
             'mark' => $markUrl === null

@@ -71,6 +71,7 @@ export function navigationGroups(
             academicLinks.find(link => link.href === '/lecturer/classroom'),
             academicLinks.find(link => link.href === '/lecturer/attendance'),
             academicLinks.find(link => link.href === '/lecturer/gradebook'),
+            supplied('/lecturer/availability'),
             supplied('/calendar'),
             routes.reports,
             supplied('/community/notification-settings'),
@@ -86,6 +87,7 @@ export function navigationGroups(
             supplied('/student/exams'),
             supplied('/student/results'),
             supplied('/student/communication'),
+            supplied('/student/bookings'),
             supplied('/calendar'),
             supplied('/community/notification-settings'),
         );

@@ -3,6 +3,7 @@ import {
     Bell,
     BookOpen,
     CalendarDays,
+    CalendarPlus,
     ClipboardList,
     Download,
     LayoutDashboard,
@@ -24,6 +25,7 @@ export function studentNavigationGroups(
     examsHref: string | undefined,
     resultsHref: string | undefined,
     communicationHref: string | undefined,
+    bookingsHref: string | undefined,
     calendarHref: string | undefined,
     notificationHref: string | undefined,
 ): NavigationGroup[] {
@@ -44,6 +46,7 @@ export function studentNavigationGroups(
         ]),
         group('Engagement', [
             ...row('Communication', communicationHref, MessageSquare),
+            ...row('Book a lecturer', bookingsHref, CalendarPlus),
             ...row('Calendar', calendarHref, CalendarDays),
         ]),
         group('Personal', [

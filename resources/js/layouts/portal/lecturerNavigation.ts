@@ -2,6 +2,7 @@ import {
     Bell,
     BookOpen,
     CalendarCheck,
+    CalendarClock,
     CalendarDays,
     ChartNoAxesCombined,
     ClipboardList,
@@ -26,6 +27,7 @@ export function lecturerNavigationGroups(
     classroom: PickerDestination | undefined,
     attendance: PickerDestination | undefined,
     gradebook: PickerDestination | undefined,
+    availabilityHref: string | undefined,
     calendarHref: string | undefined,
     reportsHref: string | undefined,
     notificationHref: string | undefined,
@@ -43,6 +45,9 @@ export function lecturerNavigationGroups(
                     : []),
                 ...(classroom
                     ? [{ label: 'Live classroom', href: classroom.href, picker: classroom.picker, Icon: Video }]
+                    : []),
+                ...(availabilityHref
+                    ? [{ label: 'My availability', href: availabilityHref, Icon: CalendarClock }]
                     : []),
             ],
         },

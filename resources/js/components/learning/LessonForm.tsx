@@ -8,6 +8,18 @@ import { AvailabilityFields } from './AvailabilityFields';
 import type { Choice, Lesson } from './contracts';
 import { ManuscriptEditor } from './ManuscriptEditor';
 
+/**
+ * Who the desk is editing against. Two lecturers may teach one offering, so the form states the revision it
+ * will post back and the person whose write it follows; a refused save names them again in its error.
+ */
+function savedByLine(lesson: Lesson) {
+    if (lesson.last_edited_by) {
+        return `Revision ${lesson.revision ?? 1}, last changed by ${lesson.last_edited_by}.`;
+    }
+
+    return `Revision ${lesson.revision ?? 1}, with no earlier editor recorded.`;
+}
+
 export function LessonForm({
     base,
     lesson,
@@ -26,6 +38,7 @@ export function LessonForm({
     startOverview?: boolean;
 }) {
     const [order, setOrder] = useState(position);
+
     return (
         <CourseDisclosure defaultOpen={startOverview} label={lesson ? 'Edit lesson or publish' : 'Author a lesson'}>
             <EntryForm
@@ -33,6 +46,12 @@ export function LessonForm({
                 action={`${base}/lessons${lesson ? `/${lesson.id}` : ''}`}
                 label="Save lesson"
             >
+                {lesson && lesson.revision !== undefined && (
+                    <div className="grid gap-1">
+                        <input type="hidden" name="expected_revision" value={lesson.revision} />
+                        <p className="text-xs text-ink-500">{savedByLine(lesson)}</p>
+                    </div>
+                )}
                 <Label className="grid gap-2">
                     Title
                     <Input

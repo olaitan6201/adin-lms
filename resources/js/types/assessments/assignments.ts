@@ -1,3 +1,5 @@
+import type { OriginalitySummary } from './originality';
+
 export interface Assignment {
     id: string;
     title: string;
@@ -119,6 +121,10 @@ export interface DeskAssignment extends Assignment {
     update: string;
 }
 
+/**
+ * The similarity standing of one hand-in lives in `types/assessments/originality`, beside the rest of the
+ * integrity wire shapes. A queue row carries it, or nothing at all when the version has never been checked.
+ */
 export interface DeskSubmission extends Submission {
     attempt: number;
     attempts: number;
@@ -129,6 +135,10 @@ export interface DeskSubmission extends Submission {
     body: string | null;
     fileId: string | null;
     download: string | null;
+    /** The similarity standing on this version, or null when it has never been checked. */
+    originality: OriginalitySummary | null;
+    /** Same-origin URL of the marker's matched-pairs report, authorised by the marking gate. */
+    originalityUrl: string;
     maximum: number;
     rubric: RubricCriterion[];
     mark: string;

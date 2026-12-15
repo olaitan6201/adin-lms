@@ -1,16 +1,9 @@
-import { expect, test, type Page } from '@playwright/test';
-import { loginWithPassword, openPaper, paper } from './exam-fixture';
+import { expect, test } from '@playwright/test';
+import { hide, loginWithPassword, observed, openPaper, paper } from './exam-fixture';
 import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
 
 test.use({ serviceWorkers: 'block' });
-
-async function hide(page: Page) {
-    await page.evaluate(() => {
-        Object.defineProperty(document, 'hidden', { configurable: true, value: true });
-        document.dispatchEvent(new Event('visibilitychange'));
-    });
-}
 
 test('replays a committed signal after a lost response and reload', async ({ page }, info) => {
     const learner = `exam-learner-${info.project.name}`;
@@ -20,7 +13,8 @@ test('replays a committed signal after a lost response and reload', async ({ pag
         const ids: string[] = [];
         await page.route(`**/attempts/${attempt}/visibility-signal`, async route => {
             const body = route.request().postDataJSON();
-            expect(Object.keys(body)).toEqual(['observation_id']);
+            expect(Object.keys(body).sort()).toEqual(['event', 'observation_id']);
+            expect(body.event).toBe('exam.page_hidden');
             ids.push(body.observation_id);
             if (ids.length === 1) {
                 expect((await route.fetch()).status()).toBe(204);
@@ -112,5 +106,92 @@ test('keeps an offline observation scoped to its attempt and shows receipt time 
         await staff.close();
         first.db.close();
         second.db.close();
+    }
+});
+
+test('reports each browser condition the hall switched on, once per kind', async ({ page }, info) => {
+    const learner = `exam-learner-${info.project.name}`;
+    const strict = '{"observe_visibility":true,"prevent_copy":true,"prevent_print":true,"block_devtools":true}';
+    const { db, attempt } = paper(learner, strict);
+    try {
+        await openPaper(page, learner, attempt);
+        const events = observed(page, attempt);
+        const conditions = page.getByLabel('Exam conditions');
+        await conditions.click({ button: 'right' });
+        await expect.poll(() => events).toEqual(['exam.copy_attempt']);
+        // A storm of gestures inside the hall's own recording window is one observation, not a row each.
+        await conditions.click({ button: 'right' });
+        await conditions.click({ button: 'right' });
+        expect(events).toEqual(['exam.copy_attempt']);
+        await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
+        await expect.poll(() => events).toEqual(['exam.copy_attempt', 'exam.print_attempt']);
+        await page.keyboard.press('Control+p');
+        // The shortcut is stopped where the browser allows it, and the print already reported is not counted twice.
+        const another = await page.waitForResponse(resp => resp.url().endsWith('/visibility-signal'), { timeout: 1500 })
+            .then(() => true)
+            .catch(() => false);
+        expect(another).toBe(false);
+        await page.keyboard.press('F12');
+        await expect.poll(() => events).toEqual(['exam.copy_attempt', 'exam.print_attempt', 'exam.devtools_open']);
+        for (const action of ['exam.copy_attempt', 'exam.print_attempt', 'exam.devtools_open']) {
+            const row = db.prepare('SELECT COUNT(*) AS n FROM audit_logs WHERE attempt_id=? AND action=?').get(attempt, action);
+            expect(row?.n).toBe(1);
+        }
+    } finally {
+        db.close();
+    }
+});
+
+test('states the full screen condition without holding the paper hostage', async ({ page }, info) => {
+    const learner = `exam-learner-${info.project.name}`;
+    const { db, attempt } = paper(learner, '{"observe_visibility":true,"require_fullscreen":true}');
+    const faults: string[] = [];
+    page.on('pageerror', error => faults.push(error.message));
+    try {
+        await openPaper(page, learner, attempt);
+        const gate = page.getByLabel('Full screen');
+        await expect(gate).toContainText('sat in full screen');
+        await gate.getByRole('button', { name: 'Enter full screen' }).click();
+        await expect.poll(() => page.evaluate(() => document.fullscreenElement !== null)).toBe(true);
+        await expect(gate).toContainText('The paper is in full screen');
+        const signals = observed(page, attempt);
+        // A candidate leaves through browser chrome this harness has no keys for; the exit API produces
+        // the same fullscreenchange the page watches.
+        await page.evaluate(() => document.exitFullscreen());
+        await expect.poll(() => signals).toEqual(['exam.fullscreen_exit']);
+        await expect(gate.getByRole('button', { name: 'Return to full screen' })).toBeVisible();
+        await page.evaluate(() => {
+            Element.prototype.requestFullscreen = () => Promise.reject(new TypeError('refused'));
+        });
+        // A refused request is answered in the notice and never reaches the paper as a fault.
+        await gate.getByRole('button', { name: 'Return to full screen' }).click();
+        await expect(gate).toContainText('would not give this paper full screen');
+        await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+        expect(faults).toEqual([]);
+        const row = db.prepare("SELECT COUNT(*) AS n FROM audit_logs WHERE attempt_id=? AND action='exam.fullscreen_exit'").get(attempt);
+        expect(row?.n).toBe(1);
+    } finally {
+        db.close();
+    }
+});
+
+test('stops watching once the hall answers that the attempt is closed', async ({ page }, info) => {
+    const learner = `exam-learner-${info.project.name}`;
+    const { db, attempt } = paper(learner);
+    try {
+        await openPaper(page, learner, attempt);
+        const events: string[] = [];
+        await page.route(`**/attempts/${attempt}/visibility-signal`, async route => {
+            events.push(route.request().postDataJSON().event);
+            await route.fulfill({ status: 409 });
+        });
+        await hide(page);
+        await expect(page.getByText('The hall has ended this attempt.')).toBeVisible();
+        await hide(page);
+        await page.evaluate(() => window.dispatchEvent(new Event('online')));
+        expect(events).toEqual(['exam.page_hidden']);
+        expect(await page.evaluate(key => sessionStorage.getItem(key), `exam-visibility:${attempt}`)).toBeNull();
+    } finally {
+        db.close();
     }
 });

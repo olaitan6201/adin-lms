@@ -26,13 +26,16 @@ export function examItem(db: DatabaseSync, title: string, maximumScore: string):
     return id;
 }
 
-export function paper(login: string) {
+/** The conditions a sitting runs under, as the hall stores them. */
+export const visibilityOnly = '{"observe_visibility":true}';
+
+export function paper(login: string, securityPolicy: string = visibilityOnly) {
     const db = examDatabase();
     const item = examItem(db, 'Visibility paper', '10');
     const exam = randomUUID();
     const attempt = randomUUID();
     db.prepare(`INSERT INTO examinations (id,item_id,opens_at,closes_at,duration_seconds,max_attempts,shuffle_options,security_policy)
-        VALUES (?,?,datetime('now','-1 hour'),datetime('now','+1 hour'),600,1,0,'{"observe_visibility":true}')`).run(exam, item);
+        VALUES (?,?,datetime('now','-1 hour'),datetime('now','+1 hour'),600,1,0,?)`).run(exam, item, securityPolicy);
     db.prepare(`INSERT INTO examination_attempts (id,exam_id,enrolment_id,ordinal,started_at,expires_at,state)
         SELECT ?,?,e.id,1,datetime('now'),datetime('now','+10 minutes'),'active' FROM enrolments e
         JOIN offerings o ON e.offering_id=o.id JOIN students s ON s.id=e.student_id JOIN users u ON u.id=s.user_id
@@ -52,6 +55,26 @@ export async function openPaper(page: Page, login: string, attempt: string) {
     await expect(page).toHaveURL(/\/student\/overview$/);
     await page.goto(`/attempts/${attempt}`);
     await expect(page.getByLabel('Exam conditions')).toContainText('records when the page becomes hidden');
+}
+
+/** Makes the tab hidden the way a real departure does, so the page's own listener answers it. */
+export async function hide(page: Page) {
+    await page.evaluate(() => {
+        Object.defineProperty(document, 'hidden', { configurable: true, value: true });
+        document.dispatchEvent(new Event('visibilitychange'));
+    });
+}
+
+/** Collects the kind of every observation the hall answered, so a later check cannot race its response. */
+export function observed(page: Page, attempt: string) {
+    const events: string[] = [];
+    page.on('response', response => {
+        if (response.url().endsWith(`/attempts/${attempt}/visibility-signal`) && response.status() === 204) {
+            events.push(response.request().postDataJSON().event);
+        }
+    });
+
+    return events;
 }
 
 export function questions(db: DatabaseSync, topic: string) {

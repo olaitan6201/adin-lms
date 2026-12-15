@@ -18,7 +18,24 @@ class StartAttempt
         private AssessmentItemPolicy $access,
         private ExamPaper $paper,
         private ScoreLedger $ledger,
+        private ExamIntegrity $integrity,
     ) {}
+
+    /**
+     * Note that this learner has read the conditions this sitting runs under.
+     *
+     * Written through the same learner door as {@see self::run()}, so a candidate can only accept the rules of
+     * a paper they are actually allowed to sit. Accepting again under unchanged conditions adds nothing to the
+     * ledger; a changed policy has to be accepted again, because it is a different set of rules.
+     */
+    public function acknowledge(User $user, Examination $exam): void
+    {
+        DB::transaction(function () use ($user, $exam) {
+            $exam = Examination::lockForUpdate()->findOrFail($exam->id);
+            $this->access->learner($user, $exam->item->gradebook->offering_id)->lockForUpdate()->firstOrFail();
+            $this->integrity->acknowledge($exam, $user);
+        }, 3);
+    }
 
     public function run(User $user, Examination $exam): ExaminationAttempt
     {
@@ -47,6 +64,8 @@ class StartAttempt
                 422,
                 'Exam is closed.',
             );
+            $accepted = $this->integrity->accepted($exam, $user, $exam->lockdown());
+            abort_if($this->integrity->demandsAcceptance($exam) && $accepted === null, 422, 'Read and accept the examination rules before you start.');
             $next = 1 + ($last->ordinal ?? 0);
             abort_if($next > ($rules['max_attempts'] ?? $exam->max_attempts), 409, 'Attempt limit reached.');
             $attempt = ExaminationAttempt::forceCreate([
@@ -55,6 +74,7 @@ class StartAttempt
                 'ordinal' => $next,
                 'started_at' => now(),
                 'expires_at' => now()->addSeconds($rules['duration_seconds'] ?? $exam->duration_seconds)->min($closes),
+                'acknowledged_at' => $accepted,
                 'state' => AttemptState::Active,
             ]);
             $this->paper->generate($attempt);

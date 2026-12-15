@@ -1,12 +1,13 @@
 import type { ReactNode } from 'react';
 import { Head } from '@inertiajs/react';
-import { ExamsStartAction } from '@/components/student/ExamsStartAction';
+import { ExamsRowControls } from '@/components/student/ExamsRowControls';
 import { LearnerTime } from '@/components/calendar/LearnerTime';
 import { Action } from '@/components/ui/controls/Action';
 import { Badge } from '@/components/ui/data-display/Badge';
 import { Table } from '@/components/ui/data-display/Table';
 import { Card } from '@/components/ui/layout/Card';
 import { EmptyState } from '@/components/ui/feedback/EmptyState';
+import { Toaster } from '@/components/ui/feedback/Toaster';
 import { PageHeader } from '@/components/ui/layout/PageHeader';
 import type { StudentExamRow, StudentExamsProps } from '@/types/student/exams';
 
@@ -40,7 +41,7 @@ function attemptsCell(row: StudentExamRow): ReactNode {
 /** The one control the start endpoint would honour: open a paper, resume a sitting one, read back a submitted one. */
 function rowControl(row: StudentExamRow): ReactNode {
     if (row.start_url !== null) {
-        return <ExamsStartAction title={row.title} url={row.start_url} />;
+        return <ExamsRowControls row={row} />;
     }
 
     if (row.href === null || (row.state !== 'in_progress' && row.state !== 'submitted')) {
@@ -72,7 +73,7 @@ function registerCells(rows: readonly StudentExamRow[]): ReactNode[][] {
         windowCell(row),
         attemptsCell(row),
         <Badge key="status" tone={row.tone}>{row.state_label}</Badge>,
-        <div key="action" className="flex justify-end">
+        <div key="action" className="flex flex-col items-end gap-2">
             {rowControl(row)}
         </div>,
     ]);
@@ -107,9 +108,10 @@ function hallCard(exams: StudentExamsProps['exams']): ReactNode {
 
 /**
  * The learner's exam hall. Every figure, word, tone and destination is the read model's, so a row can only
- * offer what the start endpoint would still accept and nothing is pre-disabled on a client guess. No mark,
- * question count, answer key or visibility record exists in these props: a released grade is the results
- * page's to publish.
+ * offer what the start endpoint would still accept and nothing is pre-disabled on a client guess. A row states
+ * the conditions its paper runs under, because a learner cannot accept rules they have not been shown. No
+ * mark, question count, answer key, breach tally or release record exists in these props: a released grade is
+ * the results page's to publish.
  */
 export default function Exams({ exams }: StudentExamsProps) {
     return (
@@ -123,6 +125,7 @@ export default function Exams({ exams }: StudentExamsProps) {
             <div className="space-y-5">
                 {hallCard(exams)}
             </div>
+            <Toaster />
         </main>
     );
 }

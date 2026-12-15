@@ -97,6 +97,8 @@ class ExamIntegrityTest extends AssessmentCase
         $this->post($url, $policy)->assertRedirect();
         $this->as($this->member->student->user)->get($url)->assertForbidden();
         $this->post($url, [])->assertForbidden();
+        // Copy is restricted, so the candidate has to accept that rule before the clock runs.
+        $this->as($this->member->student->user)->postJson("/examinations/$exam->id/acknowledge")->assertNoContent();
         $this->post("/examinations/$exam->id/start")->assertRedirect();
         $attempt = ExaminationAttempt::sole();
         $paper = "/attempts/$attempt->id";

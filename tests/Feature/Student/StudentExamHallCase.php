@@ -19,7 +19,7 @@ abstract class StudentExamHallCase extends StudentOverviewCase
 
     protected const HALL = ['description', 'rows'];
 
-    protected const ROW = ['id', 'title', 'course_code', 'opens_at', 'closes_at', 'attempts', 'state', 'state_label', 'tone', 'start_url', 'href'];
+    protected const ROW = ['id', 'title', 'course_code', 'opens_at', 'closes_at', 'attempts', 'state', 'state_label', 'tone', 'start_url', 'acknowledge_url', 'hall', 'href'];
 
     /** No prop key at any depth may even contain one of these stems, however the author names the field. */
     protected const DENY = ['mark', 'score', 'point', 'answer', 'key', 'rubric', 'weight', 'visibility', 'question',

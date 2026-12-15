@@ -49,10 +49,9 @@ class ExamSessionController
                 + $chrome->attempt($attempt, $questions),
             'questions' => $chrome->questions($questions, CandidateQuestionResource::collection($questions)->resolve($request)),
             'title' => $attempt->exam->item->title,
-            'integrity' => [
-                'observe_visibility' => (bool) ($attempt->exam->security_policy['observe_visibility'] ?? false),
-                'prevent_copy' => (bool) ($attempt->exam->security_policy['prevent_copy'] ?? false),
-            ],
+            // The conditions this sitting runs under, as the hall stored them. The candidate's own page reads
+            // its rules from here, and the breach tally is deliberately absent: it is the invigilator's.
+            'integrity' => $attempt->exam->lockdown(),
         ]);
     }
 

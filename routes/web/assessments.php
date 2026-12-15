@@ -39,6 +39,8 @@ Route::middleware('auth')->group(function (): void {
 
     Route::prefix('examinations/{exam}')->group(function (): void {
         Route::post('start', [ExamSessionController::class, 'start'])->name('assessment.start');
+        // The candidate's acceptance of the hall rules, written before the attempt that needs it exists.
+        Route::post('acknowledge', [ExamIntegrityController::class, 'acknowledge'])->name('assessment.acknowledge');
         Route::post('accommodations', [ExamAuthorController::class, 'accommodate'])->name('assessment.accommodate');
 
         Route::prefix('integrity')->controller(ExamIntegrityController::class)->group(function (): void {
@@ -54,8 +56,11 @@ Route::middleware('auth')->group(function (): void {
         Route::post('finish', [ExamSessionController::class, 'finish'])->name('assessment.finish');
         Route::get('review', [ExamAuthorController::class, 'script'])->name('assessment.script');
         Route::post('review', [ExamAuthorController::class, 'mark'])->name('assessment.mark');
+        // One endpoint carries every hall observation the paper makes: a hidden page, a fullscreen exit, a
+        // refused copy. The budget has to clear the burst a strict hall can produce, because a signal the
+        // route turns away is a breach the tally never sees.
         Route::post('visibility-signal', [ExamIntegrityController::class, 'signal'])
-            ->middleware('throttle:20,1')->name('assessment.integrity.signal');
+            ->middleware('throttle:60,1')->name('assessment.integrity.signal');
     });
 
     Route::controller(GradebookController::class)->group(function (): void {

@@ -16,9 +16,9 @@ class LecturerCbtDeskTest extends AssessmentCase
     {
         $version = $this->authorQuestion();
         $exam = $this->scheduleThroughLecturer($this->examItem());
-        app(ExamIntegrity::class)->configure($exam, $this->officer, true, true);
+        app(ExamIntegrity::class)->configure($exam, $this->officer, ['observe_visibility' => true, 'prevent_copy' => true]);
         $outside = $this->outsideTheDesk();
-        app(ExamIntegrity::class)->configure($outside->exam, $this->officer, false, true);
+        app(ExamIntegrity::class)->configure($outside->exam, $this->officer, ['observe_visibility' => false, 'prevent_copy' => true]);
 
         $this->as($this->officer)->get('/lecturer/cbt')->assertForbidden();
         $this->as($this->member->student->user)->get('/lecturer/cbt')->assertForbidden();

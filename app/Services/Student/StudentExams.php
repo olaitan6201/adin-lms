@@ -2,6 +2,7 @@
 
 namespace App\Services\Student;
 
+use App\Models\Examination;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Carbon;
@@ -15,11 +16,17 @@ use Illuminate\Support\Str;
  * window, attempt count and next action. These are the numbers StartAttempt enforces, not a second opinion:
  * an accommodation override wins over the examination column, a fresh start is refused once the newest ordinal
  * reaches the cap and an unsubmitted attempt is resumed rather than redrawn. A row only states which control
- * the server would accept; no mark, question count, answer key, rubric or visibility record is read here.
+ * the server would accept; no mark, question count, answer key, rubric or breach tally is read here.
+ *
+ * The row also carries the examination-hall conditions `StartAttempt` will hold this candidate to, because the
+ * rules and their penalty have to be on the page before the clock starts and not only on the paper after it.
+ * The conditions are the sitting's own stored policy, normalised the same way the server enforces it — the
+ * hall words them, it never invents them.
  *
  * @phpstan-type RowShape array{id: string, title: string, course_code: string, opens_at: string, closes_at: string,
  *     attempts: string, state: string, state_label: string, tone: string,
- *     start_url: string|null, href: string|null}
+ *     start_url: string|null, href: string|null, acknowledge_url: string|null,
+ *     hall: array<string, mixed>}
  */
 final class StudentExams
 {
@@ -74,7 +81,7 @@ final class StudentExams
             ->join('gradebooks as b', 'b.id', '=', 'i.gradebook_id')
             ->whereIn('b.offering_id', $offerings)
             ->orderBy('ex.id')
-            ->get(['ex.id', 'ex.opens_at', 'ex.closes_at', 'ex.max_attempts', 'b.offering_id', 'i.title']);
+            ->get(['ex.id', 'ex.opens_at', 'ex.closes_at', 'ex.max_attempts', 'ex.security_policy', 'b.offering_id', 'i.title']);
     }
 
     /**
@@ -124,6 +131,7 @@ final class StudentExams
             default => 'closed',
         };
         $label = self::LABELS[$state] ?? 'Opens '.$opens->format('j M');
+        $sittable = $state === 'open';
 
         return [
             self::RANKS[$state],
@@ -138,9 +146,37 @@ final class StudentExams
                 'state' => $state,
                 'state_label' => $label,
                 'tone' => self::TONES[$state],
-                'start_url' => $state === 'open' ? route('assessment.start', $paper->id, false) : null,
+                'start_url' => $sittable ? route('assessment.start', $paper->id, false) : null,
+                'acknowledge_url' => $sittable ? route('assessment.acknowledge', $paper->id, false) : null,
+                'hall' => $this->hall($paper),
                 'href' => $attempt === null ? null : route('assessment.paper', $attempt->id, false),
             ],
+        ];
+    }
+
+    /**
+     * The conditions this sitting holds this candidate to, in the hall's own words.
+     *
+     * Normalised by the same reader the service enforces, so the rules accepted here are the rules the paper
+     * applies. The names are the candidate's: the row says what the paper will and will not let them do.
+     *
+     * @return array<string, bool|int>
+     */
+    private function hall(object $paper): array
+    {
+        $stored = $paper->security_policy ?? null;
+        $decoded = is_string($stored) ? json_decode($stored, true) : $stored;
+        $policy = Examination::readLockdown(is_array($decoded) ? $decoded : []);
+
+        return [
+            'fullscreen' => $policy['require_fullscreen'],
+            'tabs' => $policy['block_tab_switching'],
+            'hidden' => $policy['observe_visibility'],
+            'copy' => $policy['prevent_copy'],
+            'print' => $policy['prevent_print'],
+            'devtools' => $policy['block_devtools'],
+            'limit' => $policy['max_violations'],
+            'auto_end' => $policy['auto_submit_on_breach'],
         ];
     }
 

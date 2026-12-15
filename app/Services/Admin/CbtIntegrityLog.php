@@ -49,11 +49,7 @@ final class CbtIntegrityLog
                 'time' => $log->occurred_at->timezone(config('app.timezone'))->format('d M, H:i'),
                 'event' => $this->label($log->action),
                 'actor' => $log->actor?->full_name ?? 'System',
-                'level' => match ($log->action) {
-                    IntegrityEvent::PageHidden->value => 'warn',
-                    IntegrityEvent::Reviewed->value => 'ok',
-                    default => 'info',
-                },
+                'level' => $this->level($log->action),
                 'exam' => $titles[$examId] ?? null,
             ];
         })->all();
@@ -77,18 +73,29 @@ final class CbtIntegrityLog
             return $log->attempt->exam_id;
         }
 
-        return in_array($log->action, [IntegrityEvent::PolicySet->value, IntegrityEvent::PageHidden->value], true)
+        return str_starts_with($log->subject_key, AuditLog::key('examinations', ''))
             ? Str::after($log->subject_key, 'examinations:')
             : null;
     }
 
+    /** The desk's own words for a stored outcome, so a reworded sentence never moves the ledger. */
     private function label(string $action): string
     {
-        return match ($action) {
-            IntegrityEvent::PolicySet->value => 'Integrity policy updated',
-            IntegrityEvent::PageHidden->value => 'Focus change detected',
-            IntegrityEvent::Reviewed->value => 'Integrity signal reviewed',
-            default => 'Integrity event',
+        return IntegrityEvent::tryFrom($action)?->label() ?? 'Integrity event';
+    }
+
+    /** How loudly the desk shows an event: an offence against the rules, its resolution, or a note of record. */
+    private function level(string $action): string
+    {
+        return match (IntegrityEvent::tryFrom($action)) {
+            IntegrityEvent::Reviewed => 'ok',
+            IntegrityEvent::PageHidden,
+            IntegrityEvent::FullscreenExit,
+            IntegrityEvent::CopyAttempt,
+            IntegrityEvent::PrintAttempt,
+            IntegrityEvent::DevToolsOpen,
+            IntegrityEvent::AutoSubmitted => 'warn',
+            default => 'info',
         };
     }
 }

@@ -14,6 +14,9 @@ final class ExamPaperChromeTest extends StudentOverviewCase
 
     private const QUESTION = ['id', 'kind', 'prompt', 'options', 'value', 'revision', 'marks'];
 
+    /** The conditions the hall hands the paper: every switch it owns, sorted so the page can read them as one block. */
+    private const HALL = ['auto_submit_on_breach', 'block_devtools', 'block_tab_switching', 'max_violations', 'observe_visibility', 'prevent_copy', 'prevent_print', 'require_fullscreen'];
+
     public function test_the_paper_keeps_its_pinned_props_and_adds_only_the_candidates_chrome(): void
     {
         $this->travelTo(self::NOON);
@@ -32,13 +35,13 @@ final class ExamPaperChromeTest extends StudentOverviewCase
         $this->assertSame(self::ATTEMPT, array_keys($paper['attempt']), 'The attempt block is the pinned three keys plus the five the candidate may be told.');
         $this->assertSame(self::QUESTION, array_keys($paper['questions'][0]));
         $this->assertSame([$attempt, 'active', '2026-11-26T13:00:00.000000Z', 'Mid-term'], [$paper['attempt']['id'], $paper['attempt']['state'], $paper['attempt']['expires_at'], $paper['title']], 'The pinned attempt values keep their names, order and shape.');
-        $this->assertSame(['observe_visibility', 'prevent_copy'], array_keys($paper['integrity']));
+        $this->assertSame(self::HALL, array_keys($paper['integrity']), 'The hall states every switch it runs, in one fixed order.');
         $this->assertSame([1, 2, '2.5'], [$paper['attempt']['ordinal'], $paper['attempt']['max_attempts'], $paper['attempt']['total_marks']]);
         $this->assertSame(['2026-11-26T11:00:00+00:00', '2026-11-28T12:00:00+00:00'], [$paper['attempt']['opens_at'], $paper['attempt']['closes_at']]);
         $this->assertSame(['2', '0.5'], array_column($paper['questions'], 'marks'), 'The marks are the drawn paper\'s own, not the bank\'s current figures.');
         $this->assertSame([5, '2026-12-05T12:00:00+00:00'], [$granted['attempt']['max_attempts'], $granted['attempt']['closes_at']], 'The paper is read under the override it was opened with.');
 
-        foreach (['marking_key', 'KEY_SECRET', 'awarded_points', 'visibility_receipts', 'possible_points', 'Well argued'] as $leak) {
+        foreach (['marking_key', 'KEY_SECRET', 'awarded_points', 'visibility_receipts', 'possible_points', 'violation_count', 'flagged_at', 'acknowledged_at', 'Well argued'] as $leak) {
             $this->assertStringNotContainsString($leak, $sheet);
         }
     }

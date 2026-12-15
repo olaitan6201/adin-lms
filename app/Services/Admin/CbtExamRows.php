@@ -66,7 +66,6 @@ final class CbtExamRows
 
         return $exams->map(function (Examination $exam) use ($totals, $attempts, $questions, $released, $detailRoute, $now): array {
             $offering = $exam->item->gradebook->offering;
-            $policy = $exam->security_policy ?? [];
 
             return [
                 'id' => $exam->id,
@@ -81,10 +80,21 @@ final class CbtExamRows
                 'accommodations' => $exam->accommodations()->count(),
                 'questions' => (int) ($questions[$exam->id] ?? 0),
                 'shuffle' => $exam->shuffle_options,
-                'guard' => ($policy['observe_visibility'] ?? false) || ($policy['prevent_copy'] ?? false),
+                // Any armed hall control, not just the two switches the desk started with: the pill warns the
+                // officer that candidates are held to constrained conditions and their breaches are counted.
+                'guard' => $this->guards($exam),
                 'conditions' => route('assessment.integrity', ['exam' => $exam->id], absolute: false),
                 'detail' => route($detailRoute, ['examination' => $exam->id], absolute: false),
             ];
         })->all();
+    }
+
+    /** Whether this sitting runs under any examination-hall control a candidate is held to. */
+    private function guards(Examination $exam): bool
+    {
+        $policy = $exam->lockdown();
+        $switches = array_diff_key($policy, ['max_violations' => null]);
+
+        return in_array(true, $switches, true);
     }
 }

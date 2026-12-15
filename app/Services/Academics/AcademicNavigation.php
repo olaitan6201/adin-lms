@@ -136,6 +136,7 @@ class AcademicNavigation
                 $this->link('Guardian progress', 'guardian.index', $institution->contains('progress.read_approved')),
                 $this->link('Downloads', 'student.downloads', $student),
                 $this->link('Communication', 'student.communication', $student),
+                $this->link('Book a lecturer', 'student.bookings.index', $student),
                 $this->link(
                     'Notification settings',
                     $guardian ? 'guardian.settings.notifications.index' : 'community.notifications.settings',

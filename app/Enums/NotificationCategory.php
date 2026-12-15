@@ -42,14 +42,20 @@ enum NotificationCategory: string
     }
 
     /**
-     * Families the portal produces notices for today. Security and approval
-     * notices are stored preferences with no producer yet.
+     * Families the portal produces notices for today. Security notices are stored preferences with no
+     * producer yet; approvals carries the meeting requests waiting on a lecturer's decision.
      *
      * @return list<string>
      */
     public static function producedValues(): array
     {
-        return [self::Assignments->value, self::Results->value, self::Examinations->value, self::Announcements->value];
+        return [
+            self::Assignments->value,
+            self::Results->value,
+            self::Examinations->value,
+            self::Announcements->value,
+            self::Approvals->value,
+        ];
     }
 
     /**

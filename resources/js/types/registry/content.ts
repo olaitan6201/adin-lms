@@ -45,6 +45,8 @@ export interface ContentModule {
     published: boolean;
     opensAt: string | null;
     closesAt: string | null;
+    revision: number;
+    lastEditedBy: string | null;
     update: string;
     materials: string;
 }

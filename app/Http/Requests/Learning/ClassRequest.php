@@ -23,6 +23,7 @@ class ClassRequest extends FormRequest
             'meeting_url' => 'nullable|url:https|max:2048',
             'recording_material_id' => 'nullable|uuid',
             'status' => ['required', Rule::enum(ClassStatus::class)],
+            'expected_revision' => 'nullable|integer|min:1',
         ];
     }
 }

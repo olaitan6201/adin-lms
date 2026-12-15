@@ -47,6 +47,7 @@ export function SessionDefinition({ session, save, close, offeringLookup, offeri
             : 'none',
         status: session?.details?.status ?? (session?.state === 'completed' ? 'held' : 'scheduled'),
         recordingMaterialId: session?.details?.recordingMaterialId ?? null,
+        expectedRevision: session?.details?.revision,
     }));
 
     function update(changes: Partial<SessionDraft>) {
@@ -86,11 +87,27 @@ export function SessionDefinition({ session, save, close, offeringLookup, offeri
         : 'Save locally';
     const summary = session ? `${draft.course} · ${draft.date} · ${draft.start}` : 'New session';
     const invalid = definitionFields.some((field) => Boolean(errors[field]));
+    const conflict = errors.expected_revision;
 
     return (
         <form className="flex min-h-0 flex-1 flex-col" onSubmit={submit} aria-busy={busy}>
             <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5" data-scroll>
-                {Object.keys(errors).length > 0 && (
+                {conflict !== undefined && (
+                    <div
+                        className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900"
+                        role="alert"
+                    >
+                        {conflict}
+                        <button
+                            type="button"
+                            className="btn btn-outline btn-sm ml-2"
+                            onClick={() => window.location.reload()}
+                        >
+                            Reload the session
+                        </button>
+                    </div>
+                )}
+                {conflict === undefined && Object.keys(errors).length > 0 && (
                     <div className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800" role="alert">
                         {errors.form ?? 'Check the highlighted fields. Your changes have not been saved.'}
                     </div>

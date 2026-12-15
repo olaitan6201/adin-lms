@@ -13,7 +13,7 @@ import { openManuscript } from './manuscriptDialog';
 import { ResourceForm } from './ResourceForm';
 import { openRestoreDialog } from './restoreDialog';
 
-const lessonFields = ['title', 'body', 'position', 'activity_type', 'duration_minutes', 'published', 'opens_at', 'closes_at'];
+const lessonFields = ['title', 'body', 'position', 'activity_type', 'duration_minutes', 'published', 'opens_at', 'closes_at', 'expected_revision'];
 const accessFields = ['download_allowed', 'opens_at', 'closes_at'];
 
 type ModuleChoice = Pick<ContentModule, 'id' | 'order' | 'title' | 'materials'>;

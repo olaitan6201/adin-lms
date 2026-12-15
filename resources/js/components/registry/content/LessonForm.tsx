@@ -26,6 +26,16 @@ export function LessonForm({
 }) {
     return (
         <div className="space-y-3">
+            {module && (
+                <div className="space-y-2">
+                    <input type="hidden" name="expected_revision" value={module.revision} />
+                    <p className="hint">
+                        {module.lastEditedBy
+                            ? `Revision ${module.revision}, last changed by ${module.lastEditedBy}.`
+                            : `Revision ${module.revision}, with no earlier editor recorded.`}
+                    </p>
+                </div>
+            )}
             <DeskText
                 name="title"
                 label="Topic title"

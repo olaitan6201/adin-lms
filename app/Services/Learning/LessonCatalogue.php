@@ -20,6 +20,7 @@ final class LessonCatalogue
     public function lessons(Offering $offering, bool $staff, ?Enrolment $enrolment): Collection
     {
         $lessons = Module::where('offering_id', $offering->id)
+            ->when($staff, fn ($query) => $query->with('updatedBy:id,full_name'))
             ->orderBy('position')
             ->get()
             ->filter(fn ($m) => $staff || $this->policy->released($m));
@@ -53,6 +54,12 @@ final class LessonCatalogue
 
                 return [
                     ...$lesson->only(['id', 'position', 'title', 'duration_minutes', 'opens_at', 'closes_at']),
+                    // The authoring desk posts the counter back and reads the name, so a co-teacher whose
+                    // copy has moved on is refused and told whose version is now live.
+                    ...($staff ? [
+                        'revision' => (int) $lesson->revision,
+                        'last_edited_by' => $lesson->updatedBy?->full_name,
+                    ] : []),
                     'body' => $unlocked->has($lesson->id) ? $lesson->body : null,
                     'locked' => ! $unlocked->has($lesson->id),
                     'prerequisite_id' => $titles->has($lesson->prerequisite_id) ? $lesson->prerequisite_id : null,

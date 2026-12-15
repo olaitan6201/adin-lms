@@ -36,6 +36,7 @@ final class ClassroomWorkspace
             ->keyBy('id');
         $sessions = ClassSession::withCasts(['mark' => AttendanceStatus::class])
             ->where('offering_id', $offering->id)
+            ->when($staff, fn ($query) => $query->with('updatedBy:id,full_name'))
             ->addSelect([
                 'mark' => Attendance::select('status')
                     ->whereColumn('class_id', 'classes.id')
@@ -60,6 +61,11 @@ final class ClassroomWorkspace
             'sessions' => $sessions->map(
                 fn ($s) => [
                     ...$s->only(['id', 'title', 'starts_at', 'ends_at']),
+                    // The authoring desk posts the counter back and reads the name; a learner has no write to date.
+                    ...($staff ? [
+                        'revision' => (int) $s->revision,
+                        'last_edited_by' => $s->updatedBy?->full_name,
+                    ] : []),
                     'accepts_marks' => $s->status !== ClassStatus::Cancelled,
                     'status' => $s->status->value,
                     'mark' => $s->mark?->value,

@@ -32,6 +32,7 @@ final class ContentLessonRows
 
         return Module::query()
             ->where('offering_id', $offering->id)
+            ->with('updatedBy:id,full_name')
             ->addSelect([
                 'resource_count' => LearningMaterial::selectRaw('count(*)')
                     ->whereColumn('module_id', 'modules.id'),
@@ -73,6 +74,10 @@ final class ContentLessonRows
             'published' => ! $this->release->draft($lesson),
             'opensAt' => $this->local($lesson->opens_at),
             'closesAt' => $this->local($lesson->closes_at),
+            // The desk posts the counter back so a co-teacher's stale save is refused, and shows whose
+            // version currently stands so the person reading the register knows who last wrote the row.
+            'revision' => (int) $lesson->revision,
+            'lastEditedBy' => $lesson->updatedBy?->full_name,
             'update' => route($routes['update'] ?? 'admin.content.lessons.save', ['offering' => $offering->id, 'lesson' => $lesson->id], absolute: false),
             'materials' => route($routes['materials'] ?? 'admin.content.materials.store', ['offering' => $offering->id, 'lesson' => $lesson->id], absolute: false),
         ];

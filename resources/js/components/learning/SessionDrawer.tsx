@@ -21,14 +21,32 @@ type Props = {
     openAttendance?: (session: ClassSession) => void;
 };
 
+/**
+ * Allocated lecturers share a classroom, so the header names the revision the form will post back and whoever
+ * last saved it. A person opening a class another lecturer has since edited sees that before they type.
+ */
+function editedSince(session?: ClassSession) {
+    const details = session?.details;
+    if (details?.revision === undefined) {
+        return null;
+    }
+
+    if (details.lastEditedBy) {
+        return `Revision ${details.revision}, last changed by ${details.lastEditedBy}`;
+    }
+
+    return `Revision ${details.revision}, with no earlier editor recorded`;
+}
+
 export function SessionDrawer({ selection, session, open, closeSession, openAttendance, ...editor }: Props) {
     const scheduling = selection.kind === 'schedule';
     const editable = scheduling || Boolean(session?.details);
     const origin = useRef<HTMLElement | null>(null);
     const title = scheduling ? 'Schedule class' : (session?.title ?? 'Session unavailable');
+    const heading = session ? `${session.course} · ${session.starts} · ${session.duration}` : '';
     const summary = scheduling
         ? 'Define a new classroom session.'
-        : session && `${session.course} · ${session.starts} · ${session.duration}`;
+        : [heading, editedSince(session)].filter(Boolean).join(' · ');
 
     return (
         <Sheet

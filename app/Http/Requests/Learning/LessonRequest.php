@@ -4,6 +4,7 @@ namespace App\Http\Requests\Learning;
 
 use App\Enums\Learning\LessonActivityType;
 use App\Policies\LearningPolicy;
+use App\Services\Learning\ConcurrentEditGuard;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -34,6 +35,16 @@ class LessonRequest extends FormRequest
             ],
             'opens_at' => 'nullable|date',
             'closes_at' => ['nullable', 'date', Rule::when($this->filled('opens_at'), 'after:opens_at')],
+            'expected_revision' => 'nullable|integer|min:1',
         ];
+    }
+
+    /**
+     * The lesson revision the editor's form was rendered from. A caller that sends none has nothing to
+     * defend, so the writer lets it through instead of refusing a save it cannot date.
+     */
+    public function expectedRevision(): ?int
+    {
+        return ConcurrentEditGuard::token($this->validated('expected_revision'));
     }
 }

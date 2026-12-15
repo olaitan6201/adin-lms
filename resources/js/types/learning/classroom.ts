@@ -53,6 +53,8 @@ export type SessionDetails = {
     announcement?: string;
     status?: ClassStatus;
     recordingMaterialId?: string | null;
+    revision?: number;
+    lastEditedBy?: string | null;
     checkin?: string;
 };
 
@@ -70,6 +72,7 @@ export type SessionDraft = {
     status?: ClassStatus;
     clearMeetingLink?: boolean;
     recordingMaterialId?: string | null;
+    expectedRevision?: number;
 };
 
 export type ClassSession = {

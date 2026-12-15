@@ -6,6 +6,7 @@ use App\Enums\Learning\ClassAnnouncementAudience;
 use App\Enums\Learning\ClassStatus;
 use App\Enums\Learning\MeetingProvider;
 use App\Models\ClassSession;
+use App\Services\Learning\ConcurrentEditGuard;
 use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
@@ -33,6 +34,7 @@ class ScheduleClassRequest extends FormRequest
             'announcement' => ['sometimes', Rule::enum(ClassAnnouncementAudience::class)],
             'status' => ['sometimes', Rule::enum(ClassStatus::class)],
             'recordingMaterialId' => ['sometimes', 'nullable', 'uuid'],
+            'expected_revision' => 'nullable|integer|min:1',
         ];
     }
 
@@ -54,8 +56,10 @@ class ScheduleClassRequest extends FormRequest
     }
 
     /**
+     * The columns the writer is asked to store, plus the concurrency token it must match before writing.
+     *
      * @param  array{provider: string|null, meeting_room: string|null, meeting_url: string|null}  $meeting
-     * @return array{title: string, starts_at: string, ends_at: string, meeting_url: string|null, meeting_provider: string|null, meeting_room: string|null, status: string, recording_material_id: string|null}
+     * @return array{title: string, starts_at: string, ends_at: string, meeting_url: string|null, meeting_provider: string|null, meeting_room: string|null, status: string, recording_material_id: string|null, expected_revision: int|null}
      */
     public function payload(array $meeting, ?ClassSession $session = null): array
     {
@@ -70,6 +74,7 @@ class ScheduleClassRequest extends FormRequest
             'meeting_room' => $meeting['meeting_room'],
             'status' => $this->validated('status', ($session?->status ?? ClassStatus::Scheduled)->value),
             'recording_material_id' => $this->validated('recordingMaterialId', $session?->recording_material_id),
+            'expected_revision' => ConcurrentEditGuard::token($this->validated('expected_revision')),
         ];
     }
 

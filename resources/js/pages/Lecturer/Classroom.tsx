@@ -30,6 +30,7 @@ export default function LecturerClassroom({ sessions, room, archive, store, offe
             announcement: draft.announcement,
             status: draft.status ?? 'scheduled',
             recordingMaterialId: draft.recordingMaterialId ?? null,
+            expected_revision: draft.expectedRevision === undefined ? null : String(draft.expectedRevision),
         });
         notify(draft.sessionId ? 'Session updated.' : 'Session scheduled.');
     }

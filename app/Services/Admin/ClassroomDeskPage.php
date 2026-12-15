@@ -67,7 +67,7 @@ final class ClassroomDeskPage
 
         return ClassSession::query()
             ->whereIn('offering_id', $offeringIds)
-            ->with(['offering.curriculumCourse.course:id,code', 'recordingMaterial:id,title,module_id', 'recordingMaterial.module:id,title,offering_id'])
+            ->with(['offering.curriculumCourse.course:id,code', 'recordingMaterial:id,title,module_id', 'recordingMaterial.module:id,title,offering_id', 'updatedBy:id,full_name'])
             ->addSelect([
                 'attendees' => Attendance::selectRaw('count(*)')
                     ->whereColumn('class_id', 'classes.id')

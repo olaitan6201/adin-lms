@@ -35,7 +35,7 @@ final class ClassroomController
         ClassSessionWriter $writer,
         ?ClassSession $session = null,
     ): RedirectResponse {
-        $writer->save($offering, $request->validated(), $session);
+        $writer->save($offering, $request->validated(), $session, $request->user());
 
         return to_route('learning.classes', $offering);
     }

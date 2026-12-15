@@ -28,6 +28,7 @@ export default function AdminClassroom({ sessions, room, archive, store, offerin
             announcement: draft.announcement,
             status: draft.status ?? 'scheduled',
             recordingMaterialId: draft.recordingMaterialId ?? null,
+            expected_revision: draft.expectedRevision === undefined ? null : String(draft.expectedRevision),
         });
         notify(draft.sessionId ? 'Session updated.' : 'Session scheduled.');
     }

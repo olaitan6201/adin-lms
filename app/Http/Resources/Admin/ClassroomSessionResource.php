@@ -59,6 +59,8 @@ class ClassroomSessionResource extends JsonResource
                 'announcement' => $this->announcement->value,
                 'status' => $this->status->value,
                 'recordingMaterialId' => $hasRecording ? $material->id : null,
+                'revision' => (int) $this->revision,
+                'lastEditedBy' => $this->updatedBy?->full_name,
             ],
             'recordingUrl' => $hasRecording ? $this->recordingUrl($material) : null,
             ...($recordingLookup === null ? [] : ['recordingLookup' => $recordingLookup]),

@@ -45,7 +45,7 @@ final class ClassroomSchedule
             }
 
             $created = $current === null;
-            $saved = $this->writer->save($offering, $data, $current);
+            $saved = $this->writer->save($offering, $data, $current, $request->user());
             $changed = $created || $saved->wasChanged(array_keys($data));
             $selectedAudience = array_key_exists('announcement', $request->validated()) ? $audience : null;
             if ($changed || $selectedAudience !== null) {

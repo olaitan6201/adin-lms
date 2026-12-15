@@ -6,6 +6,7 @@ use App\Models\Course;
 use App\Models\Question;
 use App\Models\QuestionBank;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Validator;
 
 /**
@@ -62,20 +63,24 @@ abstract class CopyBankRequest extends FormRequest
      * The named bank when the payload names one that exists. A payload that names none is the `from_bank`
      * rule's to answer for, so this stays a lookup rather than a failure. Each desk's authority check reads
      * the same memoised record the copy is about to use.
+     *
+     * The shape is checked before the query because authority is settled ahead of validation, and a server
+     * database types this column: PostgreSQL answers a malformed identifier with a failed statement rather
+     * than a missing row, so the door would 500 where its `uuid` rule means to answer 422.
      */
     protected function foundSource(): ?QuestionBank
     {
         $id = $this->input('from_bank');
 
-        return $this->source ??= is_string($id) ? QuestionBank::find($id) : null;
+        return $this->source ??= is_string($id) && Str::isUuid($id) ? QuestionBank::find($id) : null;
     }
 
-    /** The named course when the payload names one that exists. */
+    /** The named course when the payload names one that exists, read by the same rule as the source. */
     private function foundCourse(): ?Course
     {
         $id = $this->input('course');
 
-        return $this->target ??= is_string($id) ? Course::find($id) : null;
+        return $this->target ??= is_string($id) && Str::isUuid($id) ? Course::find($id) : null;
     }
 
     /**

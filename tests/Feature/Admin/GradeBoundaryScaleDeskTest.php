@@ -5,6 +5,7 @@ namespace Tests\Feature\Admin;
 use App\Enums\Assessment\GradeScaleAction;
 use App\Models\AcademicSession;
 use App\Models\AuditLog;
+use App\Models\EntryCohort;
 use App\Models\GradeScaleVersion;
 use App\Services\Assessment\GradeBoundaryScale;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -177,6 +178,24 @@ final class GradeBoundaryScaleDeskTest extends AssessmentCase
         ])->assertSessionHasErrors('session');
 
         $this->assertSame(1, GradeScaleVersion::count());
+    }
+
+    public function test_a_set_that_is_not_an_identifier_is_refused_even_beside_a_cohort(): void
+    {
+        $cohort = EntryCohort::factory()->create();
+        $saved = GradeScaleVersion::count();
+
+        $this->as($this->officer)->put('/admin/grade-boundaries', [
+            'session' => 'the 2026 intake',
+            'cohort' => $cohort->id,
+            'boundaries' => [['minimum' => '0', 'grade' => 'F', 'points' => '0']],
+        ])->assertSessionHasErrors('session');
+
+        $this->as($this->officer)->put('/admin/grade-boundaries', [
+            'cohort' => $cohort->id,
+            'boundaries' => [['minimum' => '0', 'grade' => 'F', 'points' => '0']],
+        ])->assertSessionHasErrors('session');
+        $this->assertSame($saved, GradeScaleVersion::count());
     }
 
     private function version(int $version): GradeScaleVersion

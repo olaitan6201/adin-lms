@@ -6,6 +6,7 @@ use App\Models\AcademicSession;
 use App\Models\EntryCohort;
 use App\Services\Assessment\GradeBoundaryRows;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 /**
@@ -25,12 +26,11 @@ final class GradeBoundaryScaleRequest extends FormRequest
     {
         return [
             'session' => ['required', 'uuid', Rule::exists('academic_sessions', 'id')],
-            'cohort' => [
-                'nullable', 'uuid', Rule::exists('entry_cohorts', 'id'),
-                Rule::exists('curriculum_adoption_decisions', 'entry_cohort_id')
-                    ->where('academic_session_id', $this->input('session')),
-                Rule::requiredIf(fn (): bool => $this->input('action') === 'remove-override'),
-            ],
+            'cohort' => array_merge(
+                ['nullable', 'uuid', Rule::exists('entry_cohorts', 'id')],
+                $this->adoptionRules(),
+                [Rule::requiredIf(fn (): bool => $this->input('action') === 'remove-override')],
+            ),
             'action' => ['nullable', Rule::in(['remove-override'])],
             'boundaries' => [
                 Rule::requiredIf(fn (): bool => $this->input('action') !== 'remove-override'),
@@ -57,6 +57,28 @@ final class GradeBoundaryScaleRequest extends FormRequest
     public function removingOverride(): bool
     {
         return $this->input('action') === 'remove-override';
+    }
+
+    /**
+     * The tie that keeps a cohort's override inside the set being edited.
+     *
+     * A failed rule only excuses the attribute it belongs to, so the `uuid` guard on `session` does not stop
+     * this clause from running while `cohort` is checked, and the set is read raw here. The column is typed on
+     * a server database, which answers a malformed identifier with a failed statement rather than a missing
+     * row, so the clause is composed only for a value that could be a set. A value that is not one is already
+     * refused by the `session` rules, and the desk answers 422 for the field that was actually wrong.
+     *
+     * @return list<mixed>
+     */
+    private function adoptionRules(): array
+    {
+        $session = $this->input('session');
+
+        if (! is_string($session) || ! Str::isUuid($session)) {
+            return [];
+        }
+
+        return [Rule::exists('curriculum_adoption_decisions', 'entry_cohort_id')->where('academic_session_id', $session)];
     }
 
     /** @return list<array{minimum: string, grade: string, points: string}> */

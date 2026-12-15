@@ -76,7 +76,8 @@ test('keeps an offline observation scoped to its attempt and shows receipt time 
             resolve(process.env.PORTAL_E2E_RUN!, `${reviewer}.factor`)], { encoding: 'utf8' });
         await staff.getByLabel('Authenticator code').fill(otp);
         await staff.getByRole('button', { name: /verify code/i }).click();
-        await expect(staff).toHaveURL(/\/dashboard$/);
+        // The reviewer account carries a lecturer profile, so its sign-in lands on the staff overview.
+        await expect(staff).toHaveURL(/\/lecturer\/overview$/);
         await openPaper(page, learner, first.attempt);
         await context.setOffline(true);
         await hide(page);

@@ -7,16 +7,12 @@ import { Card } from '@/components/ui/layout/Card';
 import { Table } from '@/components/ui/data-display/Table';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import type { DeskSubmission } from '@/types/assessments/assignments';
-import { RecordName } from '../RecordDetails';
 import { exportSheet } from '@/lib/csv';
+import { isMarked, markingQueueRow } from './MarkingQueueRow';
 
 const PAGE_SIZE = 10;
 
 type StatusFilter = 'all' | 'awaiting' | 'marked';
-
-function isMarked(submission: DeskSubmission) {
-    return submission.status === 'marked';
-}
 
 function matchesStatus(submission: DeskSubmission, status: StatusFilter) {
     if (status === 'all') {
@@ -115,36 +111,11 @@ export function MarkingQueue({
                 </label>
             </div>
             <Table
-                columns={['Student', 'Assignment', 'Submitted', 'Timing', 'Status', 'Score', '']}
+                columns={['Student', 'Assignment', 'Submitted', 'Timing', 'Status', 'Similarity', 'Score', '']}
                 empty="No submissions match the current filters."
                 rowKeys={shown.map((script) => script.id)}
-                rows={shown.map((r) => [
-                    <RecordName key="student" name={r.student} meta={r.matric} />,
-                    <span key="assignment" className="text-[13px] text-ink-600">
-                        {titles.get(r.assignmentId) ?? 'Not recorded'}
-                    </span>,
-                    <span key="submitted" className="text-[13px] text-ink-600">
-                        {r.submitted}
-                    </span>,
-                    r.late ? (
-                        <Badge key="timing" tone="amber">
-                            Late
-                        </Badge>
-                    ) : (
-                        <span key="timing" className="text-[12.5px] text-ink-400">
-                            On time
-                        </span>
-                    ),
-                    <Badge key="status" tone={isMarked(r) ? 'emerald' : 'amber'}>
-                        {isMarked(r) ? 'Marked' : 'Awaiting marking'}
-                    </Badge>,
-                    <span key="score" className="tnum text-[13px] font-medium">
-                        {r.score ?? '—'}
-                    </span>,
-                    <Action key="actions" size="sm" onClick={() => open(r)}>
-                        Open
-                    </Action>,
-                ])}
+                scrollLabel="Marking queue"
+                rows={shown.map((row) => markingQueueRow(row, titles.get(row.assignmentId) ?? null, open))}
             />
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
                 <p role="status" className="text-[13px] text-ink-500">

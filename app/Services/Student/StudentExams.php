@@ -175,6 +175,7 @@ final class StudentExams
             'copy' => $policy['prevent_copy'],
             'print' => $policy['prevent_print'],
             'devtools' => $policy['block_devtools'],
+            'camera' => $policy['record_snapshots'],
             'limit' => $policy['max_violations'],
             'auto_end' => $policy['auto_submit_on_breach'],
         ];

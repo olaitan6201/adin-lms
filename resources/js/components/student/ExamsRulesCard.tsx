@@ -2,13 +2,14 @@ import { Form } from '@inertiajs/react';
 import { toast } from '@/components/ui/feedback/Toaster';
 import type { StudentExamHall } from '@/types/student/exams';
 
-type Switch = 'fullscreen' | 'tabs' | 'hidden' | 'copy' | 'print' | 'devtools';
+type Switch = 'fullscreen' | 'tabs' | 'hidden' | 'camera' | 'copy' | 'print' | 'devtools';
 
 /** The conditions the hall can raise, in the order a candidate should hear them, each in the candidate's own words. */
 const SWITCHES: { flag: Switch; says: string }[] = [
     { flag: 'fullscreen', says: 'The paper opens full screen, and leaving full screen is recorded.' },
     { flag: 'tabs', says: 'Switching to another tab or window is recorded as a breach.' },
     { flag: 'hidden', says: 'The hall records every moment this page is hidden.' },
+    { flag: 'camera', says: 'A still camera frame is kept while you sit, only after you allow the camera on the paper, and declining it costs you no mark.' },
     { flag: 'copy', says: 'Copying from the paper is disabled while the paper is open.' },
     { flag: 'print', says: 'Printing the paper is blocked.' },
     { flag: 'devtools', says: 'Opening the browser tools is recorded as a breach.' },

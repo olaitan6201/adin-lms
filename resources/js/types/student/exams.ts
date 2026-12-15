@@ -27,6 +27,7 @@ export type StudentExamHall = {
     copy: boolean;
     print: boolean;
     devtools: boolean;
+    camera: boolean;
     limit: number;
     auto_end: boolean;
 };

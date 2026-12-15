@@ -1,6 +1,9 @@
 import type { IntegrityPolicy } from '@/types/student/exams';
+import type { SnapshotSettings } from '@/types/assessments/proctoring';
 import { FullscreenNotice } from './FullscreenNotice';
+import { SnapshotNotice } from './SnapshotNotice';
 import type { ExamLockdown } from './useExamLockdown';
+import type { ExamSnapshots } from './useExamSnapshots';
 
 const VISIBILITY_NOTE = 'This exam records when the page becomes hidden. Your lecturer reviews the context; a signal never changes your mark.';
 const TAB_NOTE = 'Switching away from this paper is recorded too. Losing the window to another application is noted, and only a hidden page is counted against the limit.';
@@ -14,11 +17,14 @@ const UNCONFIRMED_NOTE = 'Delivery of an observation this page made could not be
  * What the hall does while this candidate sits, in the candidate's own words.
  *
  * A line is printed only for a switch the page genuinely honours, and the caveat says what no browser page can
- * see. Nothing here promises an enforcement the attempt's own policy did not switch on.
+ * see. Nothing here promises an enforcement the attempt's own policy did not switch on. The camera condition is
+ * stated here too, because it is the one condition that needs telling before it can be allowed to run.
  */
-export function IntegrityNotice({ policy, lockdown }: {
+export function IntegrityNotice({ policy, lockdown, snapshot, snapshots }: {
     policy: IntegrityPolicy;
     lockdown: ExamLockdown;
+    snapshot: SnapshotSettings;
+    snapshots: ExamSnapshots;
 }) {
     return (
         <aside
@@ -48,6 +54,10 @@ export function IntegrityNotice({ policy, lockdown }: {
             {policy.auto_submit_on_breach && policy.max_violations > 0 && (
                 <p>{`After ${policy.max_violations} recorded signals this paper ends on its own.`}</p>
             )}
+            <SnapshotNotice
+                settings={snapshot}
+                capture={snapshots}
+            />
             <p>{CAVEAT_NOTE}</p>
             {lockdown.unconfirmed && (
                 <p role="status">{UNCONFIRMED_NOTE}</p>

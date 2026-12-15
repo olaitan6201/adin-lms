@@ -11,19 +11,26 @@ import { PaperQuestionCard } from '@/components/assessments/exams/PaperQuestionC
 import { Note } from '@/components/ui/feedback/Note';
 import { Toaster } from '@/components/ui/feedback/Toaster';
 import { useExamLockdown } from '@/components/assessments/exams/useExamLockdown';
+import { useExamSnapshots } from '@/components/assessments/exams/useExamSnapshots';
 import { usePaperProgress } from '@/components/assessments/exams/usePaperProgress';
 import { usePaperReveal } from '@/components/assessments/exams/usePaperReveal';
+import type { SnapshotSettings } from '@/types/assessments/proctoring';
 import type { IntegrityPolicy } from '@/types/student/exams';
 import type { PaperAttempt, PaperQuestion } from '@/components/assessments/exams/paperProps';
 
 const HEADER_NOTE = 'Your responses are saved as you work. The paper closes automatically when the access window expires.';
 const CLOSING_NOTE = 'Answers are saved continuously. Leaving the page does not clear your work, but the paper still closes when the access window expires.';
 
+/** A sitting that never armed the camera is the ordinary case: no interval to keep and nothing to upload. */
+const RECORDS_NOTHING: SnapshotSettings = { armed: false, intervalSeconds: 0, retentionDays: 0, uploadUrl: '' };
+
 type Props = {
     attempt: PaperAttempt;
     questions: PaperQuestion[];
     title: string;
     integrity: IntegrityPolicy;
+    /** The camera condition the hall armed, absent while a sitting records no frames. */
+    snapshot?: SnapshotSettings;
 };
 
 /**
@@ -35,9 +42,11 @@ type Props = {
  * learner to reload when the window has run out or the hall has ended the sitting.
  *
  * The conditions the hall set are honoured inside `useExamLockdown`, which is given this page's own shell so
- * the full-screen condition and the copy rule apply to the paper and not to the portal around it.
+ * the full-screen condition and the copy rule apply to the paper and not to the portal around it. The camera
+ * condition runs beside it in `useExamSnapshots`, which takes a frame only for a sitting the hall armed and a
+ * candidate who allowed it, and goes cold the moment the paper stops being live.
  */
-export default function Paper({ attempt, questions, title, integrity }: Props) {
+export default function Paper({ attempt, questions, title, integrity, snapshot }: Props) {
     const shell = useRef<HTMLElement>(null);
     const { change, progress, saving, acknowledgedAt } = usePaperProgress(questions);
     const { revealed, rememberPanel, reveal, step } = usePaperReveal(questions);
@@ -47,6 +56,11 @@ export default function Paper({ attempt, questions, title, integrity }: Props) {
         active,
         policy: integrity,
         shell,
+    });
+    const settings = snapshot ?? RECORDS_NOTHING;
+    const snapshots = useExamSnapshots({
+        settings,
+        active: active && !lockdown.ended,
     });
     const pending = questions.some(({ id }) => !progress[id] || progress[id].dirty);
     const answered = questions.filter(({ id }) => progress[id]?.answered).length;
@@ -91,6 +105,8 @@ export default function Paper({ attempt, questions, title, integrity }: Props) {
                     <IntegrityNotice
                         policy={integrity}
                         lockdown={lockdown}
+                        snapshot={settings}
+                        snapshots={snapshots}
                     />
                 </div>
                 <div className="space-y-5 xl:col-span-8">

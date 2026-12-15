@@ -1,16 +1,19 @@
 import { AssessmentWorkspace } from '@/components/assessments/AssessmentWorkspace';
 import { Head } from '@inertiajs/react';
+import { useRef } from 'react';
 
 import { FinalReview } from '@/components/assessments/exams/FinalReview';
-import { IntegrityNotice, type IntegrityPolicy } from '@/components/assessments/exams/IntegrityNotice';
+import { IntegrityNotice } from '@/components/assessments/exams/IntegrityNotice';
 import { PaperAccessCard } from '@/components/assessments/exams/PaperAccessCard';
 import { PaperControls } from '@/components/assessments/exams/PaperControls';
 import { PaperNavigator } from '@/components/assessments/exams/PaperNavigator';
 import { PaperQuestionCard } from '@/components/assessments/exams/PaperQuestionCard';
 import { Note } from '@/components/ui/feedback/Note';
 import { Toaster } from '@/components/ui/feedback/Toaster';
+import { useExamLockdown } from '@/components/assessments/exams/useExamLockdown';
 import { usePaperProgress } from '@/components/assessments/exams/usePaperProgress';
 import { usePaperReveal } from '@/components/assessments/exams/usePaperReveal';
+import type { IntegrityPolicy } from '@/types/student/exams';
 import type { PaperAttempt, PaperQuestion } from '@/components/assessments/exams/paperProps';
 
 const HEADER_NOTE = 'Your responses are saved as you work. The paper closes automatically when the access window expires.';
@@ -29,23 +32,27 @@ type Props = {
  *
  * Nothing here decides anything about the attempt. The server owns the deadline, the saved answers and the
  * submission, so this page reports the window it was given, the saves it saw acknowledged, and tells the
- * learner to reload when the window has run out.
+ * learner to reload when the window has run out or the hall has ended the sitting.
+ *
+ * The conditions the hall set are honoured inside `useExamLockdown`, which is given this page's own shell so
+ * the full-screen condition and the copy rule apply to the paper and not to the portal around it.
  */
 export default function Paper({ attempt, questions, title, integrity }: Props) {
+    const shell = useRef<HTMLElement>(null);
     const { change, progress, saving, acknowledgedAt } = usePaperProgress(questions);
     const { revealed, rememberPanel, reveal, step } = usePaperReveal(questions);
     const active = attempt.state === 'active';
+    const lockdown = useExamLockdown({
+        attempt: attempt.id,
+        active,
+        policy: integrity,
+        shell,
+    });
     const pending = questions.some(({ id }) => !progress[id] || progress[id].dirty);
     const answered = questions.filter(({ id }) => progress[id]?.answered).length;
 
     return (
-        <AssessmentWorkspace
-            onCopy={(event) => {
-                if (active && integrity.prevent_copy) {
-                    event.preventDefault();
-                }
-            }}
-        >
+        <AssessmentWorkspace ref={shell}>
             <Head title={`${title} — examination`} />
             <header className="space-y-2 border-b pb-5">
                 <p className="text-sm font-medium text-muted-foreground">Examination paper</p>
@@ -71,6 +78,7 @@ export default function Paper({ attempt, questions, title, integrity }: Props) {
                         questionCount={questions.length}
                         integrity={integrity}
                         active={active}
+                        hallEnded={lockdown.ended}
                         saving={saving}
                         acknowledgedAt={acknowledgedAt}
                     />
@@ -82,8 +90,7 @@ export default function Paper({ attempt, questions, title, integrity }: Props) {
                     />
                     <IntegrityNotice
                         policy={integrity}
-                        active={active}
-                        attempt={attempt.id}
+                        lockdown={lockdown}
                     />
                 </div>
                 <div className="space-y-5 xl:col-span-8">

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { LearnerTime } from '@/components/calendar/LearnerTime';
-import type { IntegrityPolicy } from './IntegrityNotice';
+import type { IntegrityPolicy } from '@/types/student/exams';
 import type { PaperAttempt } from './paperProps';
 
 /**

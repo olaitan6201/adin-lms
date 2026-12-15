@@ -5,12 +5,12 @@ import { toast } from '@/components/ui/feedback/Toaster';
 import { Card } from '@/components/ui/layout/Card';
 import { formatCountdown, remainingSeconds, saveStamp } from './countdown';
 import { PaperFacts } from './PaperFacts';
-import type { IntegrityPolicy } from './IntegrityNotice';
+import type { IntegrityPolicy } from '@/types/student/exams';
 import type { PaperAttempt } from './paperProps';
 
 const WARNING_SECONDS = 300;
 const WARNING_COPY = 'Five minutes remain in the examination window.';
-const CLOSED_COPY = 'The access window has closed. Reload the paper to see its final status.';
+const CLOSED_COPY = 'The hall has ended this attempt. Reload the paper to see its final status.';
 
 type Props = {
     attempt: PaperAttempt;
@@ -18,6 +18,8 @@ type Props = {
     questionCount: number;
     integrity: IntegrityPolicy;
     active: boolean;
+    /** Whether the hall told a signal of this page's that the attempt is closed. */
+    hallEnded: boolean;
     /** Whether an answer on this paper is still waiting for the server. */
     saving: boolean;
     /** When the page last saw a save acknowledged, or null when none has been this visit. */
@@ -27,12 +29,13 @@ type Props = {
 /**
  * The window this sitting is open in: the countdown the server set, the state of the answers on the
  * page and the facts the attempt carries. Nothing here decides anything about the attempt — it reads
- * `expires_at` and reports it, and says to reload when the window has run out.
+ * `expires_at` and reports it, and says to reload when the window has run out or the hall has closed the
+ * sitting early.
  */
-export function PaperAccessCard({ attempt, questionCount, integrity, active, saving, acknowledgedAt }: Props) {
+export function PaperAccessCard({ attempt, questionCount, integrity, active, hallEnded, saving, acknowledgedAt }: Props) {
     const now = useSeconds(active || acknowledgedAt !== null);
     const seconds = remainingSeconds(attempt.expires_at, now);
-    const closed = seconds <= 0;
+    const closed = seconds <= 0 || hallEnded;
     const stamp = saveStamp(acknowledgedAt, now);
     useWarning(active, seconds);
 

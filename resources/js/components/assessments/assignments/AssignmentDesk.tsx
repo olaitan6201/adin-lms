@@ -158,6 +158,8 @@ export function AssignmentDesk({
                     key={mark.id}
                     row={mark}
                     assignment={assignments.find((entry) => entry.id === mark.assignmentId)?.title ?? null}
+                    queue={queue}
+                    openRow={setMark}
                     close={() => setMark(undefined)}
                 />
             )}

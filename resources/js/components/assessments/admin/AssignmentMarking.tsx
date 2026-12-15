@@ -9,15 +9,22 @@ import { useWorkspaceOverlays } from '@/layouts/workspace/WorkspaceOverlays';
 import { Drawer } from '../Drawer';
 import { RubricMarking } from '../assignments/RubricMarking';
 import { SubmittedWorkCard } from '../assignments/SubmittedWorkCard';
+import { OriginalityBadge } from '../assignments/OriginalityBadge';
+import { OriginalityReport } from '../assignments/OriginalityReport';
 import type { DeskSubmission } from '@/types/assessments/assignments';
 
 export function AssignmentMarking({
     row,
     assignment,
+    queue,
+    openRow,
     close,
 }: {
     row: DeskSubmission;
     assignment: string | null;
+    /** The hand-ins on this desk, so a matched pair can be opened rather than named. */
+    queue: readonly DeskSubmission[];
+    openRow: (row: DeskSubmission) => void;
     close: () => void;
 }) {
     const { notify } = useWorkspaceOverlays();
@@ -92,6 +99,7 @@ export function AssignmentMarking({
                     </Badge>
                     {row.receipt && <Badge tone="slate">Receipt issued</Badge>}
                     {marked && <Badge tone="emerald">Marked</Badge>}
+                    <OriginalityBadge summary={row.originality} />
                 </div>
                 {!marked && row.late && row.latePenalty > 0 && (
                     <Note amber>
@@ -100,6 +108,7 @@ export function AssignmentMarking({
                     </Note>
                 )}
                 <SubmittedWorkCard row={row} />
+                <OriginalityReport row={row} queue={queue} openRow={openRow} />
                 {marked ? (
                     <Card title="Mark saved" subtitle="Final — a saved mark cannot be edited">
                         <p className="tnum text-[15px] font-semibold">

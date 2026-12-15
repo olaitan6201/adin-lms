@@ -37,9 +37,18 @@ class StartAttempt
         }, 3);
     }
 
-    public function run(User $user, Examination $exam): ExaminationAttempt
+    /**
+     * Open the next attempt at this sitting, or hand back the one already in flight.
+     *
+     * `$fullscreenConfirmed` is what the hall's own press reports: the browser took full screen on a real
+     * gesture and then asked for the paper. A page cannot prove its state to a server, so the attestation is
+     * not evidence, it is the candidate's answer to the condition they accepted — and the server still refuses
+     * a sitting that asks for full screen when the press did not carry it, so the switch is a door rather than
+     * a caption. A sitting that never asked opens on any press.
+     */
+    public function run(User $user, Examination $exam, bool $fullscreenConfirmed = false): ExaminationAttempt
     {
-        return DB::transaction(function () use ($exam, $user) {
+        return DB::transaction(function () use ($exam, $user, $fullscreenConfirmed) {
             if (DB::getDriverName() === 'sqlite') {
                 // SQLite ignores FOR UPDATE. Reserve its writer before opening a read snapshot.
                 Examination::whereKey($exam->id)->update(['max_attempts' => DB::raw('max_attempts')]);
@@ -66,6 +75,8 @@ class StartAttempt
             );
             $accepted = $this->integrity->accepted($exam, $user, $exam->lockdown());
             abort_if($this->integrity->demandsAcceptance($exam) && $accepted === null, 422, 'Read and accept the examination rules before you start.');
+            // Rules first: a candidate who has not read them has a step to take before the window matters.
+            abort_unless(! $exam->lockdown()['require_fullscreen'] || $fullscreenConfirmed, 422, 'This paper is sat full screen. Enter full screen, then start it from there.');
             $next = 1 + ($last->ordinal ?? 0);
             abort_if($next > ($rules['max_attempts'] ?? $exam->max_attempts), 409, 'Attempt limit reached.');
             $attempt = ExaminationAttempt::forceCreate([

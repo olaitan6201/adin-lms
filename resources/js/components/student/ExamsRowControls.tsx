@@ -28,7 +28,12 @@ export function ExamsRowControls({ row }: { row: StudentExamRow }) {
                 onAccepted={() => setAccepted(true)}
                 title={row.title}
             />
-            <ExamsStartAction key={accepted ? 'conditions-read' : 'conditions-unread'} title={row.title} url={row.start_url} />
+            <ExamsStartAction
+                key={accepted ? 'conditions-read' : 'conditions-unread'}
+                requiresFullscreen={row.hall.fullscreen}
+                title={row.title}
+                url={row.start_url}
+            />
         </>
     );
 }

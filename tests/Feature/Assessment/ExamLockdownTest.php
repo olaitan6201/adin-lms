@@ -56,6 +56,26 @@ class ExamLockdownTest extends AssessmentCase
         $this->assertNotNull($this->open($exam)->acknowledged_at);
     }
 
+    /**
+     * The full-screen condition is a door, not a caption: the server refuses a start whose press did not claim
+     * the browser is full screen. The claim is the candidate's answer to the rule they accepted, not proof —
+     * a page cannot show a server its own window — so the refusal is the honest maximum a hall can enforce.
+     */
+    public function test_a_paper_that_must_be_sat_full_screen_is_not_opened_from_a_window(): void
+    {
+        $exam = $this->strictSitting();
+
+        // Rules first: a candidate who has not read them has a step to take before the window is discussed.
+        $this->bareStart($exam)->assertSessionHasErrors(['form' => self::HALL_REFUSAL]);
+
+        $this->accept($exam);
+        $this->bareStart($exam)->assertSessionHasErrors(['form' => self::FULLSCREEN_REFUSAL]);
+        $this->assertSame(0, ExaminationAttempt::count(), 'A press that never claimed full screen opens nothing on a sitting that asks for it.');
+
+        $this->open($exam);
+        $this->assertSame(1, ExaminationAttempt::count(), 'The same door opens for a press that carries the claim.');
+    }
+
     public function test_the_conditions_are_frozen_once_a_candidate_has_started(): void
     {
         $exam = $this->strictSitting();

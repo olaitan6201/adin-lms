@@ -25,6 +25,12 @@ trait BuildsStrictHall
     /** The sentence a start carries when its rules were never accepted. */
     protected const HALL_REFUSAL = 'Read and accept the examination rules before you start.';
 
+    /** The sentence a start carries when a full-screen sitting was opened from a window. */
+    protected const FULLSCREEN_REFUSAL = 'This paper is sat full screen. Enter full screen, then start it from there.';
+
+    /** The body the hall's own press carries after it took the browser full screen. */
+    private const ATTESTED = ['fullscreen_confirmed' => '1'];
+
     /** The owner's strict hall: full screen, no other tab, no copy, devtools watched, printing left alone. */
     private const LOCKDOWN = [
         'observe_visibility' => 1,
@@ -86,15 +92,26 @@ trait BuildsStrictHall
         $this->as($this->candidate())->postJson("/examinations/$exam->id/acknowledge")->assertNoContent();
     }
 
-    /** Start the paper outright, which only succeeds once its conditions were accepted. */
+    /**
+     * Start the paper outright, which only succeeds once its conditions were accepted.
+     *
+     * The attestation travels because the strict hall asks for full screen: in the browser the press that
+     * carries it follows a real gesture into full screen, so the helper posts what that press posts.
+     */
     protected function open(Examination $exam): ExaminationAttempt
     {
-        $this->as($this->candidate())->post("/examinations/$exam->id/start")->assertRedirect();
+        $this->as($this->candidate())->post("/examinations/$exam->id/start", self::ATTESTED)->assertRedirect();
 
         return ExaminationAttempt::sole();
     }
 
     protected function start(Examination $exam): TestResponse
+    {
+        return $this->as($this->candidate())->post("/examinations/$exam->id/start", self::ATTESTED);
+    }
+
+    /** A press that never claimed full screen — the shape a windowed browser posts from. */
+    protected function bareStart(Examination $exam): TestResponse
     {
         return $this->as($this->candidate())->post("/examinations/$exam->id/start");
     }

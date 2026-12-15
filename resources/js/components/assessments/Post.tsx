@@ -1,15 +1,17 @@
 import { Button } from '@/components/ui/button';
 import { FormFeedback } from '@/components/forms/FormFeedback';
 import { Form } from '@inertiajs/react';
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 
 interface PostProps {
     url: string;
     button: string;
     children?: ReactNode;
+    /** The weight of the commit control. A way out of a booking is not the action the desk prefers. */
+    variant?: ComponentProps<typeof Button>['variant'];
 }
 
-export function Post({ url, button, children }: PostProps) {
+export function Post({ url, button, children, variant = 'default' }: PostProps) {
     return (
         <Form
             action={url}
@@ -19,7 +21,7 @@ export function Post({ url, button, children }: PostProps) {
             {({ processing, errors, recentlySuccessful }) => (
                 <FormFeedback errors={errors}>
                     {children}
-                    <Button type="submit" disabled={processing}>
+                    <Button type="submit" variant={variant} disabled={processing}>
                         {processing ? 'Saving…' : button}
                     </Button>
                     <p aria-live="polite">{recentlySuccessful ? 'Saved.' : ''}</p>

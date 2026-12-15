@@ -51,6 +51,14 @@ export default function Assignment({
                     <a className="text-primary underline underline-offset-4" href="#submissions">
                         Submission history
                     </a>
+                    {marker && (
+                        <a
+                            className="text-primary underline underline-offset-4"
+                            href={`${url}/peer-review`}
+                        >
+                            Peer review
+                        </a>
+                    )}
                 </nav>
             </header>
             <div className="grid items-start gap-5 xl:grid-cols-2">

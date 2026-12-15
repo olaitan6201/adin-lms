@@ -33,6 +33,7 @@ return Application::configure(basePath: dirname(__DIR__))
             __DIR__.'/../routes/web/lecturer-cbt.php',
             __DIR__.'/../routes/web/operations.php',
             __DIR__.'/../routes/web/originality.php',
+            __DIR__.'/../routes/web/peer-review.php',
             __DIR__.'/../routes/web/people.php',
             __DIR__.'/../routes/web/student.php',
         ],

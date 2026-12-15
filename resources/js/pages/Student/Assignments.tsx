@@ -1,19 +1,24 @@
 import { Head } from '@inertiajs/react';
 import { AssignmentsFeedback } from '@/components/student/AssignmentsFeedback';
 import { AssignmentsRegister } from '@/components/student/AssignmentsRegister';
+import { AssignmentsReviews } from '@/components/student/AssignmentsReviews';
 import { AssignmentsRules } from '@/components/student/AssignmentsRules';
 import { AssignmentsSubmissions } from '@/components/student/AssignmentsSubmissions';
 import { Action } from '@/components/ui/controls/Action';
 import { Note } from '@/components/ui/feedback/Note';
 import { PageHeader } from '@/components/ui/layout/PageHeader';
-import type { StudentAssignmentsData } from '@/types/student/assignments';
+import type { StudentAssignmentsData, StudentPeerReviews } from '@/types/student/assignments';
 import type { ReactNode } from 'react';
 
-/** The three-up row keeps one column per card that survives, so a lone card still fills the row. */
+/**
+ * The three-up row keeps one column per card that survives, so a lone card still fills the row. Four cards are
+ * two columns rather than a strip: a fourth card must not leave three narrow ones and an orphan.
+ */
 const SIDEBAR_COLUMNS = new Map([
     [1, ''],
     [2, 'xl:grid-cols-2'],
     [3, 'xl:grid-cols-3'],
+    [4, 'xl:grid-cols-2'],
 ]);
 
 /** A destination the server could not compute means the control is absent, never disabled. */
@@ -33,8 +38,10 @@ function headerActions(calendarHref: string | null): ReactNode[] | undefined {
  * The prototype's `grid grid-cols-1 gap-5 xl:grid-cols-3` shell (`student-assignments.js:51`), in its card
  * order. A card the read model cannot back is absent and the column count follows the survivors, the way
  * `RecordMeasures.tsx:47` sizes its row, so a lone card keeps the whole width instead of a third of it.
+ * Peer review sits between the learner's own hand-ins and the released marks: it is work owed to somebody
+ * else's script, not a mark on their own.
  */
-function sideCards(assignments: StudentAssignmentsData): ReactNode {
+function sideCards(assignments: StudentAssignmentsData, reviews: StudentPeerReviews): ReactNode {
     const { feedback, rules, submissions } = assignments;
     const cards: ReactNode[] = [];
 
@@ -44,6 +51,10 @@ function sideCards(assignments: StudentAssignmentsData): ReactNode {
 
     if (submissions.length > 0) {
         cards.push(<AssignmentsSubmissions key="submissions" rows={submissions} />);
+    }
+
+    if (reviews.assigned.length > 0 || reviews.received.length > 0) {
+        cards.push(<AssignmentsReviews key="reviews" reviews={reviews} />);
     }
 
     if (feedback.length > 0) {
@@ -61,7 +72,10 @@ function sideCards(assignments: StudentAssignmentsData): ReactNode {
     );
 }
 
-export default function Assignments({ assignments }: { assignments: StudentAssignmentsData }) {
+export default function Assignments({ assignments, reviews }: {
+    assignments: StudentAssignmentsData;
+    reviews: StudentPeerReviews;
+}) {
     const { calendarHref, description, note, rows } = assignments;
 
     return (
@@ -79,7 +93,7 @@ export default function Assignments({ assignments }: { assignments: StudentAssig
                     outstanding={assignments.outstanding}
                     outstandingLabel={assignments.outstandingLabel}
                 />
-                {sideCards(assignments)}
+                {sideCards(assignments, reviews)}
                 {rows.length > 0 && (
                     <Note tone="sky">{note}</Note>
                 )}

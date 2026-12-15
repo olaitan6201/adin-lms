@@ -6,6 +6,10 @@ enum AssessmentEvent: string
 {
     case ScoreRecorded = 'score.recorded';
     case ScoreModerated = 'score.moderated';
+    case PeerReviewConfigured = 'peer.configured';
+    case PeerReviewAssigned = 'peer.assigned';
+    case PeerReviewSubmitted = 'peer.submitted';
+    case PeerReviewDeclined = 'peer.declined';
     case AssignmentConfigured = 'assignment.configured';
     case AssignmentRevised = 'assignment.revised';
     case ExaminationScheduled = 'examination.scheduled';

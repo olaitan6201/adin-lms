@@ -32,10 +32,10 @@ abstract class ScoredAssignmentCase extends AssessmentCase
         $assignment = Assignment::firstOrFail();
         if ($groupWork) {
             abort_if($group === null, 500, 'Group work requires a study group.');
-            GroupMember::firstOrCreate([
+            GroupMember::unguarded(fn () => GroupMember::firstOrCreate([
                 'group_id' => $group->id,
                 'enrolment_id' => $this->member->id,
-            ]);
+            ]));
         }
 
         $this->as($this->member->student->user)->post("/assignments/$assignment->id", [

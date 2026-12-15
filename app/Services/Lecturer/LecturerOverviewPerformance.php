@@ -30,11 +30,7 @@ final class LecturerOverviewPerformance
             return $this->empty();
         }
 
-        $buckets = $this->released($offeringIds)
-            ->selectRaw($this->week().' as bucket, COUNT(*) as released, AVG(grades.total_percent) as mean, MIN(grades.published_at) as first_published')
-            ->groupBy('bucket')
-            ->orderBy('first_published')
-            ->get();
+        $buckets = $this->buckets($offeringIds);
         $overall = $this->released($offeringIds)
             ->selectRaw('AVG(grades.total_percent) as mean, COUNT(*) as released')
             ->first();
@@ -49,6 +45,48 @@ final class LecturerOverviewPerformance
             'basis' => $this->basis($series !== null, $rates !== []),
             'mean' => $released === 0 ? null : (int) round((float) $overall->mean),
         ];
+    }
+
+    /**
+     * Groups the released results by calendar week without a per-engine SQL date function.
+     *
+     * The chart only needs the week a result fell in and its earliest release, and no week expression
+     * is portable across SQLite, MySQL and PostgreSQL: strftime is SQLite-only, YEARWEEK is MySQL-only.
+     * Grouping the already scoped rows here keeps one reading path for every supported engine.
+     *
+     * @param  list<string>  $offeringIds
+     * @return Collection<int, object{mean: float, first_published: string}>
+     */
+    private function buckets(array $offeringIds): Collection
+    {
+        $rows = $this->released($offeringIds)
+            ->orderBy('grades.published_at')
+            ->get(['grades.published_at', 'grades.total_percent']);
+        $grouped = [];
+
+        foreach ($rows as $row) {
+            $week = Carbon::parse($row->published_at)
+                ->timezone(config('app.timezone'))
+                ->startOfWeek(Carbon::MONDAY)
+                ->getTimestamp();
+
+            if (! isset($grouped[$week])) {
+                $grouped[$week] = ['earliest' => $row->published_at, 'scores' => []];
+            }
+
+            $grouped[$week]['scores'][] = (float) $row->total_percent;
+        }
+
+        ksort($grouped);
+
+        return collect($grouped)
+            ->values()
+            ->map(
+                fn (array $bucket): object => (object) [
+                    'mean' => array_sum($bucket['scores']) / count($bucket['scores']),
+                    'first_published' => $bucket['earliest'],
+                ],
+            );
     }
 
     /** @param list<string> $offeringIds */
@@ -67,13 +105,6 @@ final class LecturerOverviewPerformance
                 ->whereColumn('later_grades.revision', '>', 'grades.revision')
                 ->whereNotNull('later_grades.approved_at')
                 ->where('later_grades.published_at', '<=', now()));
-    }
-
-    private function week(): string
-    {
-        return DB::connection()->getDriverName() === 'sqlite'
-            ? "strftime('%Y-%W', grades.published_at)"
-            : 'YEARWEEK(grades.published_at, 3)';
     }
 
     /**

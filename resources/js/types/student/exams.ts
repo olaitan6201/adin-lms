@@ -9,6 +9,8 @@
  * worth never is.
  */
 
+import type { SebHall } from '@/types/assessments/seb';
+
 /** The closed set of row states, in the order the hall lists them: what to act on, then history. */
 export type StudentExamState = 'in_progress' | 'open' | 'upcoming' | 'submitted' | 'closed';
 
@@ -19,6 +21,10 @@ export type StudentExamTone = 'amber' | 'emerald' | 'rose' | 'sky' | 'slate';
  * The conditions one sitting holds its candidates to, normalised server-side by the same reader that
  * enforces them, so the rules stated here are the rules the paper applies. `limit` is the breach count the
  * hall charges up to and `auto_end` is what reaching it costs; neither is a tally of anything yet.
+ *
+ * `seb` is the same reading of the Safe Exam Browser condition, with the addresses the candidate needs to get
+ * the paper into SEB. Absent on a hall built before the switch landed, where it means the sitting asks for no
+ * client at all.
  */
 export type StudentExamHall = {
     fullscreen: boolean;
@@ -30,6 +36,7 @@ export type StudentExamHall = {
     camera: boolean;
     limit: number;
     auto_end: boolean;
+    seb?: SebHall;
 };
 
 /**

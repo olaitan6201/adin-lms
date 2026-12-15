@@ -6,7 +6,7 @@ type Switch = 'fullscreen' | 'tabs' | 'hidden' | 'camera' | 'copy' | 'print' | '
 
 /** The conditions the hall can raise, in the order a candidate should hear them, each in the candidate's own words. */
 const SWITCHES: { flag: Switch; says: string }[] = [
-    { flag: 'fullscreen', says: 'The paper opens full screen, and leaving full screen is recorded.' },
+    { flag: 'fullscreen', says: 'The paper will not open until your browser is in full screen, and leaving full screen while it runs is recorded.' },
     { flag: 'tabs', says: 'Switching to another tab or window is recorded as a breach.' },
     { flag: 'hidden', says: 'The hall records every moment this page is hidden.' },
     { flag: 'camera', says: 'A still camera frame is kept while you sit, only after you allow the camera on the paper, and declining it costs you no mark.' },
@@ -17,6 +17,11 @@ const SWITCHES: { flag: Switch; says: string }[] = [
 
 /** Named so the reader knows what the hall cannot possibly know, instead of being left to assume it does. */
 const UNSEEN = 'No page can tell the hall what happens on another device or beside your screen.';
+
+/** Said first, because it changes how the paper is opened at all, and it is the hall's refusal that enforces it. */
+const SEB_LINE = 'This paper is sat in Safe Exam Browser — a browser locked to this sitting’s own configuration '
+    + 'file, started from the hall rather than from an ordinary browser. The hall gives no attempt to a client '
+    + 'whose key the sitting does not list.';
 
 /** The count a paper is charged to, and what reaching it costs. A hall with no threshold promises nothing. */
 function charges(hall: StudentExamHall): string[] {
@@ -38,11 +43,30 @@ function stated(hall: StudentExamHall): string[] {
     const raised = SWITCHES.filter((item) => hall[item.flag]).map((item) => item.says);
     const costs = charges(hall);
 
+    if (hall.seb?.required === true) {
+        raised.unshift(SEB_LINE);
+    }
+
     if (raised.length === 0 && costs.length === 0) {
         return [];
     }
 
     return [...raised, ...costs, UNSEEN];
+}
+
+/** What the sitting hands a candidate so the browser can be started at all, in the order they are needed. */
+function doors(hall: StudentExamHall): { says: string; href: string; file?: boolean }[] {
+    const seb = hall.seb;
+
+    if (!seb) {
+        return [];
+    }
+
+    return [
+        { says: 'Open in Safe Exam Browser', href: seb.launchUrl },
+        { says: 'Download the settings', href: seb.configUrl, file: true },
+        { says: 'Get Safe Exam Browser', href: seb.helpUrl },
+    ];
 }
 
 type HallResponse = {
@@ -79,6 +103,7 @@ type Props = {
  */
 export function ExamsRulesCard({ hall, acknowledgeUrl, accepted, onAccepted, title }: Props) {
     const conditions = stated(hall);
+    const entries = doors(hall);
 
     /**
      * Record what the acknowledge endpoint answered.
@@ -119,6 +144,20 @@ export function ExamsRulesCard({ hall, acknowledgeUrl, accepted, onAccepted, tit
                     </li>
                 ))}
             </ul>
+            {entries.length > 0 && (
+                <p className="mt-1.5 flex flex-wrap gap-1.5">
+                    {entries.map((door) => (
+                        <a
+                            key={door.href}
+                            className="btn btn-outline btn-sm"
+                            href={door.href}
+                            download={door.file || undefined}
+                        >
+                            {door.says}
+                        </a>
+                    ))}
+                </p>
+            )}
             <Form
                 action={acknowledgeUrl}
                 method="post"

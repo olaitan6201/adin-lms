@@ -101,6 +101,37 @@ final class StudentExamRowsTest extends StudentExamHallCase
         $this->get($rows['Sent and shut']['href'])->assertOk();
     }
 
+    /**
+     * A SEB-only sitting is a rule the candidate reads before the clock starts, so the row names the browser it
+     * must be sat in and carries the file that opens it. An ordinary sitting carries neither, and the permitted
+     * builds never appear on a learner surface: whoever holds one can answer the request hash from any browser.
+     */
+    public function test_the_hall_names_the_browser_a_paper_must_be_sat_in(): void
+    {
+        $this->travelTo(self::NOON);
+        $this->loginAs('ada');
+        $course = $this->offeringId('DEMO-CSC101-2026-1');
+        $key = str_repeat('7a', 32);
+        $this->sit($course, 'Open paper', ['closes_at' => now()->addDays(2)]);
+        $sealed = $this->sit($course, 'Locked paper', ['closes_at' => now()->addDays(3),
+            'security_policy' => json_encode(['require_seb' => true, 'seb_keys' => [$key]], JSON_THROW_ON_ERROR)]);
+        $rows = array_column($this->hall()['rows'], null, 'title');
+
+        $this->assertArrayNotHasKey('seb', $rows['Open paper']['hall'], 'A sitting that asks for no client leaves the rules card silent about one.');
+        $this->assertSame(['required', 'configUrl', 'launchUrl', 'helpUrl'], array_keys($rows['Locked paper']['hall']['seb']));
+
+        $seb = $rows['Locked paper']['hall']['seb'];
+        $this->assertTrue($seb['required']);
+        $this->assertSame(route('assessment.seb.config', $sealed, false), $seb['configUrl']);
+        $this->assertSame(preg_replace('#^[a-z]+://#', '', route('assessment.seb.config', $sealed, absolute: true)),
+            preg_replace('#^[a-z]+://#', '', $seb['launchUrl']),
+            'SEB reads what follows the scheme as a host, so the link is the file address with its scheme swapped and nothing encoded.');
+        $this->assertMatchesRegularExpression('#^seb(s)?://#', $seb['launchUrl']);
+        $this->assertStringNotContainsString('%', $seb['launchUrl']);
+        $this->assertSame('https://safeexambrowser.org/download_en.html', $seb['helpUrl']);
+        $this->assertStringNotContainsString($key, (string) json_encode($rows, JSON_THROW_ON_ERROR), 'A permitted build is the hall\'s list, never the candidate\'s.');
+    }
+
     public function test_no_mark_key_or_release_record_ever_reaches_the_hall_props(): void
     {
         $this->travelTo(self::NOON);

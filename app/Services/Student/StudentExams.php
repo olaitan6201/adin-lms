@@ -4,6 +4,7 @@ namespace App\Services\Student;
 
 use App\Models\Examination;
 use App\Models\User;
+use App\Services\Assessment\SebConfig;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -160,7 +161,11 @@ final class StudentExams
      * Normalised by the same reader the service enforces, so the rules accepted here are the rules the paper
      * applies. The names are the candidate's: the row says what the paper will and will not let them do.
      *
-     * @return array<string, bool|int>
+     * A SEB-only sitting also names the browser it must be sat in and hands over the file that launches it, so
+     * the candidate can install and open it before the clock starts. The keys a permitted client presents never
+     * appear here — a candidate holding one could answer the request hash from any browser.
+     *
+     * @return array<string, mixed>
      */
     private function hall(object $paper): array
     {
@@ -168,7 +173,7 @@ final class StudentExams
         $decoded = is_string($stored) ? json_decode($stored, true) : $stored;
         $policy = Examination::readLockdown(is_array($decoded) ? $decoded : []);
 
-        return [
+        $hall = [
             'fullscreen' => $policy['require_fullscreen'],
             'tabs' => $policy['block_tab_switching'],
             'hidden' => $policy['observe_visibility'],
@@ -179,6 +184,18 @@ final class StudentExams
             'limit' => $policy['max_violations'],
             'auto_end' => $policy['auto_submit_on_breach'],
         ];
+
+        // Absent rather than false: the card raises its SEB line from the presence of a browser to name.
+        if ($policy['require_seb']) {
+            $hall['seb'] = [
+                'required' => true,
+                'configUrl' => route('assessment.seb.config', $paper->id, false),
+                'launchUrl' => SebConfig::launchUrl(route('assessment.seb.config', $paper->id, absolute: true)),
+                'helpUrl' => SebConfig::HELP_URL,
+            ];
+        }
+
+        return $hall;
     }
 
     /**

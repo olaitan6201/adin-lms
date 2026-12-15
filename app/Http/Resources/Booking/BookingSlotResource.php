@@ -71,10 +71,9 @@ class BookingSlotResource extends JsonResource
         return (int) $this->capacity - (int) $this->seats_count > 0 ? 'open' : 'full';
     }
 
+    /** The same short course reference every other desk row prints. */
     private function courseLabel(): string
     {
-        $course = $this->offering->curriculumCourse?->course;
-
-        return trim(($course?->code ?? $this->offering->external_offering_id ?? '').' '.(string) $course?->title);
+        return $this->offering->curriculumCourse?->course?->code ?? (string) $this->offering->external_offering_id;
     }
 }

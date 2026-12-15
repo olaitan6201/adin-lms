@@ -68,10 +68,9 @@ class BookingResource extends JsonResource
         return $matric === null ? $name : $name.' · '.$matric;
     }
 
+    /** The same short course reference every other desk row prints. */
     private function courseLabel(Offering $offering): string
     {
-        $course = $offering->curriculumCourse?->course;
-
-        return trim(($course?->code ?? $offering->external_offering_id ?? '').' '.(string) $course?->title);
+        return $offering->curriculumCourse?->course?->code ?? (string) $offering->external_offering_id;
     }
 }

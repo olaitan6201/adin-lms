@@ -8,12 +8,14 @@ import { PaperAccessCard } from '@/components/assessments/exams/PaperAccessCard'
 import { PaperControls } from '@/components/assessments/exams/PaperControls';
 import { PaperNavigator } from '@/components/assessments/exams/PaperNavigator';
 import { PaperQuestionCard } from '@/components/assessments/exams/PaperQuestionCard';
+import { SebExit } from '@/components/assessments/exams/SebNotice';
 import { Note } from '@/components/ui/feedback/Note';
 import { Toaster } from '@/components/ui/feedback/Toaster';
 import { useExamLockdown } from '@/components/assessments/exams/useExamLockdown';
 import { useExamSnapshots } from '@/components/assessments/exams/useExamSnapshots';
 import { usePaperProgress } from '@/components/assessments/exams/usePaperProgress';
 import { usePaperReveal } from '@/components/assessments/exams/usePaperReveal';
+import type { SebHall } from '@/types/assessments/seb';
 import type { SnapshotSettings } from '@/types/assessments/proctoring';
 import type { IntegrityPolicy } from '@/types/student/exams';
 import type { PaperAttempt, PaperQuestion } from '@/components/assessments/exams/paperProps';
@@ -31,6 +33,8 @@ type Props = {
     integrity: IntegrityPolicy;
     /** The camera condition the hall armed, absent while a sitting records no frames. */
     snapshot?: SnapshotSettings;
+    /** The sitting's Safe Exam Browser condition, absent while the sitting asks for no particular client. */
+    seb?: SebHall;
 };
 
 /**
@@ -45,8 +49,12 @@ type Props = {
  * the full-screen condition and the copy rule apply to the paper and not to the portal around it. The camera
  * condition runs beside it in `useExamSnapshots`, which takes a frame only for a sitting the hall armed and a
  * candidate who allowed it, and goes cold the moment the paper stops being live.
+ *
+ * The Safe Exam Browser condition is stated rather than enforced here: `PaperAccessCard` carries the ask and the
+ * addresses a candidate needs while the paper is open, and the finished page carries the way out. Both read the
+ * sitting's own `seb.required`, and nothing on this page claims to know which client it is running in.
  */
-export default function Paper({ attempt, questions, title, integrity, snapshot }: Props) {
+export default function Paper({ attempt, questions, title, integrity, snapshot, seb }: Props) {
     const shell = useRef<HTMLElement>(null);
     const { change, progress, saving, acknowledgedAt } = usePaperProgress(questions);
     const { revealed, rememberPanel, reveal, step } = usePaperReveal(questions);
@@ -73,6 +81,12 @@ export default function Paper({ attempt, questions, title, integrity, snapshot }
                 <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
                 <p>{HEADER_NOTE}</p>
                 <p>Status: {attempt.state}</p>
+                {!active && (
+                    <SebExit
+                        seb={seb}
+                        paperUrl={`/attempts/${attempt.id}`}
+                    />
+                )}
                 {active && (
                     <div className="flex flex-wrap items-center gap-2">
                         <FinalReview
@@ -95,6 +109,7 @@ export default function Paper({ attempt, questions, title, integrity, snapshot }
                         hallEnded={lockdown.ended}
                         saving={saving}
                         acknowledgedAt={acknowledgedAt}
+                        seb={seb}
                     />
                     <PaperNavigator
                         questions={questions}

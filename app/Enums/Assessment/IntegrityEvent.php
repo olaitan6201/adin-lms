@@ -21,6 +21,8 @@ enum IntegrityEvent: string
     case AutoSubmitted = 'exam.auto_submitted';
     case Reviewed = 'exam.signal_reviewed';
     case PolicySet = 'exam.integrity_configured';
+    case SebClient = 'exam.seb_client';
+    case SebRefused = 'exam.seb_refused';
 
     /**
      * The events a candidate's own browser is allowed to report against a live attempt.
@@ -53,6 +55,8 @@ enum IntegrityEvent: string
             self::AutoSubmitted => 'Paper ended by the hall',
             self::Reviewed => 'Integrity signal reviewed',
             self::PolicySet => 'Integrity policy updated',
+            self::SebClient => 'Sat inside Safe Exam Browser',
+            self::SebRefused => 'Turned away for not running the permitted Safe Exam Browser build',
         };
     }
 }

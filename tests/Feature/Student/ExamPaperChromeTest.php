@@ -8,14 +8,14 @@ use Illuminate\Support\Facades\DB;
 /** The chrome a paper adds for the candidate: the attempt facts it was opened under and the marks it carries. */
 final class ExamPaperChromeTest extends StudentOverviewCase
 {
-    private const PROPS = ['attempt', 'questions', 'title', 'integrity', 'snapshot'];
+    private const PROPS = ['attempt', 'questions', 'title', 'integrity', 'snapshot', 'seb'];
 
     private const ATTEMPT = ['id', 'expires_at', 'state', 'ordinal', 'max_attempts', 'total_marks', 'opens_at', 'closes_at'];
 
     private const QUESTION = ['id', 'kind', 'prompt', 'options', 'value', 'revision', 'marks'];
 
     /** The conditions the hall hands the paper: every switch it owns, sorted so the page can read them as one block. */
-    private const HALL = ['auto_submit_on_breach', 'block_devtools', 'block_tab_switching', 'max_violations', 'observe_visibility', 'prevent_copy', 'prevent_print', 'record_snapshots', 'require_fullscreen'];
+    private const HALL = ['auto_submit_on_breach', 'block_devtools', 'block_tab_switching', 'max_violations', 'observe_visibility', 'prevent_copy', 'prevent_print', 'record_snapshots', 'require_fullscreen', 'require_seb'];
 
     public function test_the_paper_keeps_its_pinned_props_and_adds_only_the_candidates_chrome(): void
     {
@@ -31,7 +31,7 @@ final class ExamPaperChromeTest extends StudentOverviewCase
         $granted = $this->props('/attempts/'.$attempt);
         $sheet = (string) json_encode(array_intersect_key($paper, array_flip(self::PROPS)), JSON_THROW_ON_ERROR);
 
-        $this->assertSame(self::PROPS, array_keys(array_intersect_key($paper, array_flip(self::PROPS))), 'The page still receives its five own props, in the order it always did.');
+        $this->assertSame(self::PROPS, array_keys(array_intersect_key($paper, array_flip(self::PROPS))), 'The page still receives its own props, in the order it always did.');
         $this->assertSame(self::ATTEMPT, array_keys($paper['attempt']), 'The attempt block is the pinned three keys plus the five the candidate may be told.');
         $this->assertSame(self::QUESTION, array_keys($paper['questions'][0]));
         $this->assertSame([$attempt, 'active', '2026-11-26T13:00:00.000000Z', 'Mid-term'], [$paper['attempt']['id'], $paper['attempt']['state'], $paper['attempt']['expires_at'], $paper['title']], 'The pinned attempt values keep their names, order and shape.');
@@ -41,7 +41,7 @@ final class ExamPaperChromeTest extends StudentOverviewCase
         $this->assertSame(['2', '0.5'], array_column($paper['questions'], 'marks'), 'The marks are the drawn paper\'s own, not the bank\'s current figures.');
         $this->assertSame([5, '2026-12-05T12:00:00+00:00'], [$granted['attempt']['max_attempts'], $granted['attempt']['closes_at']], 'The paper is read under the override it was opened with.');
 
-        foreach (['marking_key', 'KEY_SECRET', 'awarded_points', 'visibility_receipts', 'possible_points', 'violation_count', 'flagged_at', 'acknowledged_at', 'Well argued'] as $leak) {
+        foreach (['marking_key', 'KEY_SECRET', 'seb_keys', 'awarded_points', 'visibility_receipts', 'possible_points', 'violation_count', 'flagged_at', 'acknowledged_at', 'Well argued'] as $leak) {
             $this->assertStringNotContainsString($leak, $sheet);
         }
     }

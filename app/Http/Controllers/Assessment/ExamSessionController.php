@@ -8,6 +8,7 @@ use App\Models\AttemptQuestion;
 use App\Models\Examination;
 use App\Models\ExaminationAttempt;
 use App\Services\Assessment\ExamSession;
+use App\Services\Assessment\SebConfig;
 use App\Services\Assessment\StartAttempt;
 use App\Services\Student\ExamPaperChrome;
 use Illuminate\Http\JsonResponse;
@@ -23,7 +24,7 @@ class ExamSessionController
     public function start(Request $request, Examination $exam, StartAttempt $start): RedirectResponse
     {
         try {
-            $attempt = $start->run($request->user(), $exam);
+            $attempt = $start->run($request->user(), $exam, $request->boolean('fullscreen_confirmed'));
         } catch (HttpException $refused) {
             throw ValidationException::withMessages(['form' => $refused->getMessage()]);
         }
@@ -51,8 +52,10 @@ class ExamSessionController
             'questions' => $chrome->questions($questions, CandidateQuestionResource::collection($questions)->resolve($request)),
             'title' => $attempt->exam->item->title,
             // The conditions this sitting runs under, as the hall stored them. The candidate's own page reads
-            // its rules from here, and the breach tally is deliberately absent: it is the invigilator's.
-            'integrity' => $policy,
+            // its rules from here, and the breach tally is deliberately absent: it is the invigilator's. The
+            // permitted browser keys are absent for the same reason they are not a rule the candidate reads —
+            // a candidate who holds one can answer the request hash from any browser and walk past the gate.
+            'integrity' => array_diff_key($policy, ['seb_keys' => true]),
             // What the camera door needs: whether it is armed at all, the tick the page times itself to, the
             // retention the candidate is told about before the camera runs, and where a frame is posted.
             'snapshot' => [
@@ -60,6 +63,15 @@ class ExamSessionController
                 'intervalSeconds' => (int) config('integrity.proctoring.interval_seconds'),
                 'retentionDays' => (int) config('integrity.proctoring.retention_days'),
                 'uploadUrl' => route('assessment.proctoring.store', $attempt),
+            ],
+            // The browser this paper may be sat in. The candidate's own page offers the launch link and the
+            // plain download; the file is built server-side from the policy above, and the keys a client has
+            // to present never travel to it.
+            'seb' => [
+                'required' => $policy['require_seb'],
+                'configUrl' => route('assessment.seb.config', $attempt->exam),
+                'launchUrl' => SebConfig::launchUrl(route('assessment.seb.config', $attempt->exam, absolute: true)),
+                'helpUrl' => SebConfig::HELP_URL,
             ],
         ]);
     }

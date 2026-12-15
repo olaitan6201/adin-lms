@@ -3,10 +3,12 @@ import { Icon } from '@/components/icons/Icon';
 import { Note } from '@/components/ui/feedback/Note';
 import { toast } from '@/components/ui/feedback/Toaster';
 import { Card } from '@/components/ui/layout/Card';
+import { SebNotice } from './SebNotice';
 import { formatCountdown, remainingSeconds, saveStamp } from './countdown';
 import { PaperFacts } from './PaperFacts';
 import type { IntegrityPolicy } from '@/types/student/exams';
 import type { PaperAttempt } from './paperProps';
+import type { SebHall } from '@/types/assessments/seb';
 
 const WARNING_SECONDS = 300;
 const WARNING_COPY = 'Five minutes remain in the examination window.';
@@ -24,6 +26,8 @@ type Props = {
     saving: boolean;
     /** When the page last saw a save acknowledged, or null when none has been this visit. */
     acknowledgedAt: number | null;
+    /** The sitting's Safe Exam Browser condition, absent while the paper asks for no particular client. */
+    seb?: SebHall;
 };
 
 /**
@@ -31,8 +35,22 @@ type Props = {
  * page and the facts the attempt carries. Nothing here decides anything about the attempt — it reads
  * `expires_at` and reports it, and says to reload when the window has run out or the hall has closed the
  * sitting early.
+ *
+ * The SEB block travels with the window rather than the questions, because it is about how the paper gets
+ * opened at all. It states the sitting's ask and hands over the launch link, the configuration file and the
+ * client's download page; it never says whether this page is running inside SEB, because it cannot. It is read
+ * while the attempt is open — once the paper is finished, the way out of SEB is printed beside its status.
  */
-export function PaperAccessCard({ attempt, questionCount, integrity, active, hallEnded, saving, acknowledgedAt }: Props) {
+export function PaperAccessCard({
+    attempt,
+    questionCount,
+    integrity,
+    active,
+    hallEnded,
+    saving,
+    acknowledgedAt,
+    seb,
+}: Props) {
     const now = useSeconds(active || acknowledgedAt !== null);
     const seconds = remainingSeconds(attempt.expires_at, now);
     const closed = seconds <= 0 || hallEnded;
@@ -80,6 +98,9 @@ export function PaperAccessCard({ attempt, questionCount, integrity, active, hal
                     questionCount={questionCount}
                     integrity={integrity}
                 />
+                {active && seb?.required === true && (
+                    <SebNotice seb={seb} />
+                )}
             </div>
         </Card>
     );

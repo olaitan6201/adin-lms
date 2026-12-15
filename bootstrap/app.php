@@ -4,6 +4,7 @@ use App\Http\Middleware\ClearHistoryAtSessionBoundary;
 use App\Http\Middleware\EnsureActiveAccount;
 use App\Http\Middleware\EnsureAdminAccess;
 use App\Http\Middleware\EnsureLecturerAccess;
+use App\Http\Middleware\EnsureSebSession;
 use App\Http\Middleware\EnsureSessionSecurity;
 use App\Http\Middleware\EnsureStudentAccess;
 use App\Http\Responses\PortalAccessError;
@@ -45,6 +46,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'admin' => EnsureAdminAccess::class,
             'lecturer' => EnsureLecturerAccess::class,
+            'seb' => EnsureSebSession::class,
             'student' => EnsureStudentAccess::class,
         ]);
         $middleware->web(append: [

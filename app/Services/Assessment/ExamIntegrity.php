@@ -113,8 +113,8 @@ final class ExamIntegrity
      *
      * A passive paper that only keeps a visibility note has nothing to accept: it states no penalty, and the
      * disclosure of what it records belongs to the paper itself. A threshold, a lockdown switch, a camera the
-     * hall will feed or a promise to submit on a breach all change what sitting the paper costs, so the hall
-     * asks first.
+     * hall will feed, a browser the candidate has to install and a promise to submit on a breach all change
+     * what sitting the paper costs, so the hall asks first.
      */
     public function demandsAcceptance(Examination $exam): bool
     {
@@ -127,6 +127,7 @@ final class ExamIntegrity
             || $policy['prevent_print']
             || $policy['block_devtools']
             || $policy['record_snapshots']
+            || $policy['require_seb']
             || $policy['auto_submit_on_breach'];
     }
 
@@ -264,7 +265,13 @@ final class ExamIntegrity
         };
     }
 
-    private function event(IntegrityEvent $event, User $actor, Model $subject, ?string $attempt, array $details = []): void
+    /**
+     * Write one entry on this sitting's integrity ledger.
+     *
+     * Public because the gate in front of a paper has a debt of its own to record, and a refusal the desk
+     * never sees is a refusal that did not happen as far as the examination is concerned.
+     */
+    public function event(IntegrityEvent $event, User $actor, Model $subject, ?string $attempt, array $details = []): void
     {
         AuditLog::forceCreate([
             'action' => $event->value,

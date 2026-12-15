@@ -4,6 +4,8 @@ import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { FormFeedback } from '@/components/forms/FormFeedback';
 import { Form } from '@inertiajs/react';
+import type { OriginalityNotice } from '@/types/assessments/originality';
+import { OriginalityPractice } from './OriginalityPractice';
 
 interface Props {
     url: string;
@@ -13,12 +15,15 @@ interface Props {
         id: string;
         name: string;
     }[];
+    /** What the learner is told about originality checking, in the server's words. */
+    originality: OriginalityNotice;
 }
 
-export function SubmissionEntry({ url, formats, groupWork, groups }: Props) {
+export function SubmissionEntry({ url, formats, groupWork, groups, originality }: Props) {
     return (
         <section className="min-w-0 space-y-3">
             <h2 className="text-xl font-semibold tracking-tight">Submit your work</h2>
+            <OriginalityPractice notice={originality} />
             <Form action={url} method="post" className="grid min-w-0 gap-4 py-2">
                 {({ processing, errors, wasSuccessful }) => (
                     <FormFeedback errors={errors}>

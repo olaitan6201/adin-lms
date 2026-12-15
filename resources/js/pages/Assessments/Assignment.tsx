@@ -8,6 +8,7 @@ import {
 } from '@/components/assessments/assignments/assignmentDetail';
 import { AssignmentBrief } from '@/components/assessments/assignments/AssignmentBrief';
 import { SubmissionHistory } from '@/components/assessments/assignments/SubmissionHistory';
+import type { OriginalityNotice } from '@/types/assessments/originality';
 
 type Props = {
     pending: string[];
@@ -15,6 +16,8 @@ type Props = {
     title: string;
     rubric: Rubric | null;
     marker: boolean;
+    /** The learner's notice about originality checking, in the server's words. */
+    originality: OriginalityNotice;
     rows: SubmissionRow[];
     groups: {
         id: string;
@@ -28,6 +31,7 @@ export default function Assignment({
     title,
     rubric,
     marker,
+    originality,
     rows,
     groups,
     references,
@@ -90,6 +94,7 @@ export default function Assignment({
                             formats={a.accepted_formats}
                             groupWork={a.group_work}
                             groups={groups}
+                            originality={originality}
                         />
                     )}
                     {marker && (

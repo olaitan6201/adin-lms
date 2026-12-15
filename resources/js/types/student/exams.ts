@@ -31,6 +31,39 @@ export type StudentExamHall = {
     auto_end: boolean;
 };
 
+/**
+ * The conditions one sitting runs under, in the shape `Examination::lockdown()` normalises and
+ * `ExamSessionController` hands to the paper: every control off and a zero threshold until a lecturer sets
+ * them, so a policy written before the hall grew its switches still means what it meant when it was saved.
+ *
+ * `max_violations` is the count the hall charges up to and `auto_submit_on_breach` what reaching it costs.
+ * The paper reads its rules from here and never from anything it kept for itself, because a page a candidate
+ * can open in a tools panel is a page they can edit.
+ */
+export type IntegrityPolicy = {
+    observe_visibility: boolean;
+    require_fullscreen: boolean;
+    block_tab_switching: boolean;
+    prevent_copy: boolean;
+    prevent_print: boolean;
+    block_devtools: boolean;
+    max_violations: number;
+    auto_submit_on_breach: boolean;
+};
+
+/** The observations a candidate's own page may report, the same closed set `IntegrityEvent::reportable()`. */
+export const integritySignals = [
+    'exam.page_hidden',
+    'exam.fullscreen_exit',
+    'exam.window_blur',
+    'exam.copy_attempt',
+    'exam.print_attempt',
+    'exam.devtools_open',
+] as const;
+
+/** One reported observation; every other integrity event is written by the platform, never by the page. */
+export type IntegritySignal = (typeof integritySignals)[number];
+
 export type StudentExamRow = {
     id: string;
     title: string;

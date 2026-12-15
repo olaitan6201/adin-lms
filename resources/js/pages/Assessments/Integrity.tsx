@@ -3,7 +3,7 @@ import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Head } from '@inertiajs/react';
 import { Post } from '@/components/assessments/Post';
-import type { IntegrityPolicy } from '@/components/assessments/exams/IntegrityNotice';
+import type { IntegrityPolicy } from '@/types/student/exams';
 import {
     VisibilityObservations,
     type VisibilitySignals,

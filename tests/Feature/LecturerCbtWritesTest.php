@@ -10,6 +10,7 @@ use App\Models\QuestionBank;
 use App\Models\QuestionVersion;
 use Tests\Feature\Assessment\AssessmentCase;
 use Tests\Support\BuildsCbtDesk;
+use Tests\Support\StoredJson;
 
 /**
  * Writing through the lecturer desk: authoring a bank, revising a question and scheduling the sitting,
@@ -136,8 +137,8 @@ class LecturerCbtWritesTest extends AssessmentCase
         $this->assertSame($taught->id, $added->question->bank_id);
         $this->assertSame(['True', 'False'], $added->options);
         $this->assertSame(
-            ['accepted' => ['True'], 'guide' => '', 'keywords' => []],
-            $added->marking_key,
+            StoredJson::ordered(['accepted' => ['True'], 'guide' => '', 'keywords' => []]),
+            StoredJson::ordered($added->marking_key),
         );
 
         $this->as($officer)->post('/lecturer/cbt/questions', [

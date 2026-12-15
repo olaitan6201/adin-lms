@@ -10,6 +10,7 @@ use Database\Seeders\DemoCampusSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Support\AcademicAccess;
+use Tests\Support\StoredJson;
 use Tests\TestCase;
 
 /**
@@ -88,12 +89,12 @@ final class DeliveryPublicationTest extends TestCase
         $this->assertSame($user->id, $this->published->fresh()->approved_by);
 
         $this->assertSame(
-            ['from' => 'unpublished', 'to' => 'published'],
-            $this->audit(OfferingAuditAction::OfferingPublished, $user)->details,
+            StoredJson::ordered(['from' => 'unpublished', 'to' => 'published']),
+            StoredJson::ordered($this->audit(OfferingAuditAction::OfferingPublished, $user)->details),
         );
         $this->assertSame(
-            ['from' => 'published', 'to' => 'unpublished'],
-            $this->audit(OfferingAuditAction::OfferingUnpublished, $user)->details,
+            StoredJson::ordered(['from' => 'published', 'to' => 'unpublished']),
+            StoredJson::ordered($this->audit(OfferingAuditAction::OfferingUnpublished, $user)->details),
         );
     }
 

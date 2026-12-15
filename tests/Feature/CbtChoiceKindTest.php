@@ -6,6 +6,7 @@ use App\Models\QuestionBank;
 use App\Models\QuestionVersion;
 use Tests\Feature\Assessment\AssessmentCase;
 use Tests\Support\BuildsCbtDesk;
+use Tests\Support\StoredJson;
 
 /**
  * The two choice kinds at the authoring boundary: multiple choice names its own options and picks one of
@@ -30,8 +31,8 @@ class CbtChoiceKindTest extends AssessmentCase
         $this->assertSame('mcq', $version->kind->value);
         $this->assertSame(['Unsafe', 'Safe', 'Depends'], $version->options);
         $this->assertSame(
-            ['accepted' => ['Safe'], 'guide' => '', 'keywords' => []],
-            $version->marking_key,
+            StoredJson::ordered(['accepted' => ['Safe'], 'guide' => '', 'keywords' => []]),
+            StoredJson::ordered($version->marking_key),
         );
     }
 
@@ -86,8 +87,8 @@ class CbtChoiceKindTest extends AssessmentCase
         $version = QuestionVersion::sole();
         $this->assertSame(['True', 'False'], $version->options);
         $this->assertSame(
-            ['accepted' => ['True'], 'guide' => '', 'keywords' => []],
-            $version->marking_key,
+            StoredJson::ordered(['accepted' => ['True'], 'guide' => '', 'keywords' => []]),
+            StoredJson::ordered($version->marking_key),
         );
     }
 
@@ -102,8 +103,8 @@ class CbtChoiceKindTest extends AssessmentCase
             'accepted' => '  false  ',
         ])->assertSessionHasNoErrors();
         $this->assertSame(
-            ['accepted' => ['False'], 'guide' => '', 'keywords' => []],
-            QuestionVersion::sole()->marking_key,
+            StoredJson::ordered(['accepted' => ['False'], 'guide' => '', 'keywords' => []]),
+            StoredJson::ordered(QuestionVersion::sole()->marking_key),
         );
     }
 

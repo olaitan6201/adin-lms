@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\Assessment\AttemptState;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class ExaminationAttempt extends DomainModel
 {
@@ -41,5 +42,11 @@ class ExaminationAttempt extends DomainModel
     public function enrolment(): BelongsTo
     {
         return $this->belongsTo(Enrolment::class, 'enrolment_id');
+    }
+
+    /** The webcam frames the hall kept while this candidate sat, newest first only at the desks that ask. */
+    public function observations(): HasMany
+    {
+        return $this->hasMany(AttemptObservation::class, 'examination_attempt_id');
     }
 }

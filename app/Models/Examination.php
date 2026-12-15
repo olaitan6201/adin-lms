@@ -34,7 +34,7 @@ class Examination extends DomainModel
      * Every control is off and the breach threshold is zero — count what happens, end nothing on its own —
      * so a policy written years ago still means exactly what it meant the day it was saved.
      *
-     * @return array{observe_visibility: bool, require_fullscreen: bool, block_tab_switching: bool, prevent_copy: bool, prevent_print: bool, block_devtools: bool, max_violations: int, auto_submit_on_breach: bool}
+     * @return array{observe_visibility: bool, require_fullscreen: bool, block_tab_switching: bool, prevent_copy: bool, prevent_print: bool, block_devtools: bool, record_snapshots: bool, max_violations: int, auto_submit_on_breach: bool}
      */
     public function lockdown(): array
     {
@@ -46,11 +46,11 @@ class Examination extends DomainModel
      * the closed lockdown shape.
      *
      * @param  array<string, mixed>  $stored
-     * @return array{observe_visibility: bool, require_fullscreen: bool, block_tab_switching: bool, prevent_copy: bool, prevent_print: bool, block_devtools: bool, max_violations: int, auto_submit_on_breach: bool}
+     * @return array{observe_visibility: bool, require_fullscreen: bool, block_tab_switching: bool, prevent_copy: bool, prevent_print: bool, block_devtools: bool, record_snapshots: bool, max_violations: int, auto_submit_on_breach: bool}
      */
     public static function readLockdown(array $stored): array
     {
-        $switches = ['observe_visibility', 'require_fullscreen', 'block_tab_switching', 'prevent_copy', 'prevent_print', 'block_devtools', 'auto_submit_on_breach'];
+        $switches = ['observe_visibility', 'require_fullscreen', 'block_tab_switching', 'prevent_copy', 'prevent_print', 'block_devtools', 'record_snapshots', 'auto_submit_on_breach'];
         $policy = [];
 
         foreach ($switches as $switch) {

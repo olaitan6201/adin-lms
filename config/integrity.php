@@ -56,4 +56,14 @@ return [
         'timeout' => max(1, (int) env('ORIGINALITY_VENDOR_TIMEOUT', 20)),
     ],
 
+    // Webcam frames for a sitting whose lecturer armed them. The candidate is told the interval and the
+    // retention before the camera runs, so these are promises, not tuning knobs: an interval under fifteen
+    // seconds is a slideshow the desk will never watch, and a frame count beyond a few hours' worth is
+    // storage no invigilation justifies.
+    'proctoring' => [
+        'interval_seconds' => max(15, min(900, (int) env('PROCTOR_INTERVAL_SECONDS', 120))),
+        'retention_days' => max(1, min(365, (int) env('PROCTOR_RETENTION_DAYS', 30))),
+        'max_frames' => max(1, min(600, (int) env('PROCTOR_MAX_FRAMES', 120))),
+    ],
+
 ];

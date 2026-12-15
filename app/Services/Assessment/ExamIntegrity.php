@@ -112,8 +112,9 @@ final class ExamIntegrity
      * Whether these conditions carry a rule the candidate has to accept before their clock starts.
      *
      * A passive paper that only keeps a visibility note has nothing to accept: it states no penalty, and the
-     * disclosure of what it records belongs to the paper itself. A threshold, a lockdown switch or a promise
-     * to submit on a breach all change what sitting the paper costs, so the hall asks first.
+     * disclosure of what it records belongs to the paper itself. A threshold, a lockdown switch, a camera the
+     * hall will feed or a promise to submit on a breach all change what sitting the paper costs, so the hall
+     * asks first.
      */
     public function demandsAcceptance(Examination $exam): bool
     {
@@ -125,6 +126,7 @@ final class ExamIntegrity
             || $policy['prevent_copy']
             || $policy['prevent_print']
             || $policy['block_devtools']
+            || $policy['record_snapshots']
             || $policy['auto_submit_on_breach'];
     }
 

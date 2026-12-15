@@ -9,6 +9,7 @@ use App\Http\Controllers\Assessment\ExamIntegrityController;
 use App\Http\Controllers\Assessment\ExamSessionController;
 use App\Http\Controllers\Assessment\GradebookController;
 use App\Http\Controllers\Assessment\ModerationEvidenceController;
+use App\Http\Controllers\Assessment\ProctoringController;
 use Illuminate\Support\Facades\Route;
 
 /**
@@ -61,7 +62,18 @@ Route::middleware('auth')->group(function (): void {
         // route turns away is a breach the tally never sees.
         Route::post('visibility-signal', [ExamIntegrityController::class, 'signal'])
             ->middleware('throttle:60,1')->name('assessment.integrity.signal');
+        // One webcam frame per tick while the sitting has armed the camera. The budget matches the signal
+        // route's: the page posts a frame on the same heartbeat, and a refused upload is a gap on the desk.
+        Route::post('observations', [ProctoringController::class, 'store'])
+            ->middleware('throttle:60,1')->name('assessment.proctoring.store');
     });
+
+    // The read door for one stored frame, listed by the integrity desk. No cache may hold a candidate's
+    // face, so the bytes travel private and no-store to the one reader the mark gate accepted.
+    Route::get('assessment/integrity/observations/{observation}', [ProctoringController::class, 'show'])
+        ->whereUuid('observation')
+        ->middleware('cache.headers:private;no_store;max_age=0')
+        ->name('assessment.integrity.observation');
 
     Route::controller(GradebookController::class)->group(function (): void {
         Route::get('grades/{grade}/evidence', ModerationEvidenceController::class)->name('assessment.evidence');

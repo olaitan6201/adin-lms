@@ -24,6 +24,7 @@ class ExamIntegrityRequest extends FormRequest
         'prevent_copy',
         'prevent_print',
         'block_devtools',
+        'record_snapshots',
         'auto_submit_on_breach',
     ];
 
@@ -42,6 +43,7 @@ class ExamIntegrityRequest extends FormRequest
             'prevent_copy' => 'sometimes|boolean',
             'prevent_print' => 'sometimes|boolean',
             'block_devtools' => 'sometimes|boolean',
+            'record_snapshots' => 'sometimes|boolean',
             'auto_submit_on_breach' => 'sometimes|boolean',
             'max_violations' => ['sometimes', 'nullable', 'integer', 'between:0,'.Examination::MAX_VIOLATIONS],
         ];

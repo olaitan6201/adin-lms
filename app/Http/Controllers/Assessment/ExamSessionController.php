@@ -43,6 +43,7 @@ class ExamSessionController
             ->where('attempt_id', $attempt->id)
             ->orderBy('position')
             ->get();
+        $policy = $attempt->exam->lockdown();
 
         return Inertia::render('Assessments/Paper', [
             'attempt' => $attempt->only('id', 'expires_at') + ['state' => $attempt->state->value]
@@ -51,7 +52,15 @@ class ExamSessionController
             'title' => $attempt->exam->item->title,
             // The conditions this sitting runs under, as the hall stored them. The candidate's own page reads
             // its rules from here, and the breach tally is deliberately absent: it is the invigilator's.
-            'integrity' => $attempt->exam->lockdown(),
+            'integrity' => $policy,
+            // What the camera door needs: whether it is armed at all, the tick the page times itself to, the
+            // retention the candidate is told about before the camera runs, and where a frame is posted.
+            'snapshot' => [
+                'armed' => $policy['record_snapshots'],
+                'intervalSeconds' => (int) config('integrity.proctoring.interval_seconds'),
+                'retentionDays' => (int) config('integrity.proctoring.retention_days'),
+                'uploadUrl' => route('assessment.proctoring.store', $attempt),
+            ],
         ]);
     }
 

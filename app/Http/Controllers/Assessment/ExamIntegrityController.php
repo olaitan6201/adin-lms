@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Assessment;
 use App\Enums\Assessment\IntegrityEvent;
 use App\Http\Requests\Assessment\ExamIntegrityRequest;
 use App\Http\Requests\Assessment\VisibilitySignalRequest;
+use App\Models\AttemptObservation;
 use App\Models\AuditLog;
 use App\Models\Examination;
 use App\Models\ExaminationAttempt;
@@ -29,6 +30,9 @@ use Inertia\Response as Page;
  */
 class ExamIntegrityController
 {
+    /** Frames listed per candidate on the desk: a strip to read, not the whole retention. */
+    private const SNAPSHOT_ROWS = 12;
+
     public function show(Request $request, Examination $exam, ExamIntegrity $integrity): Page
     {
         Gate::authorize('mark', $exam->item);
@@ -123,8 +127,9 @@ class ExamIntegrityController
             ->orderByDesc('occurred_at')
             ->get(['attempt_id', 'details', 'occurred_at'])
             ->keyBy('attempt_id');
+        $frames = $this->frames($attempts->pluck('id')->all());
 
-        return $attempts->map(function (ExaminationAttempt $attempt) use ($ended): array {
+        return $attempts->map(function (ExaminationAttempt $attempt) use ($ended, $frames): array {
             $breach = $ended->get($attempt->id);
             $through = IntegrityEvent::tryFrom((string) ($breach?->details['through'] ?? ''));
 
@@ -136,6 +141,7 @@ class ExamIntegrityController
                 'violations' => $attempt->violation_count,
                 'flagged' => $attempt->flagged_at !== null,
                 'accepted' => $attempt->acknowledged_at !== null,
+                'snapshots' => $frames[$attempt->id] ?? [],
                 'ended' => $breach === null ? null : [
                     'at' => $breach->occurred_at,
                     'through' => $through?->label() ?? 'Hall breach',
@@ -143,6 +149,36 @@ class ExamIntegrityController
                 ],
             ];
         })->all();
+    }
+
+    /**
+     * The frames each attempt holds, newest first and no more than a strip's worth per candidate.
+     *
+     * Only rows are read here; the bytes stay behind the observation door until the desk opens one, and a
+     * reader reaches this list only through the same `mark` gate that door asks for.
+     *
+     * @param  list<string>  $attemptIds
+     * @return array<string, list<array<string, mixed>>>
+     */
+    private function frames(array $attemptIds): array
+    {
+        if ($attemptIds === []) {
+            return [];
+        }
+
+        return AttemptObservation::query()
+            ->whereIn('examination_attempt_id', $attemptIds)
+            ->orderByDesc('captured_at')
+            ->orderByDesc('id')
+            ->get(['id', 'examination_attempt_id', 'captured_at', 'bytes'])
+            ->groupBy('examination_attempt_id')
+            ->map(fn ($rows): array => $rows->take(self::SNAPSHOT_ROWS)->map(fn (AttemptObservation $frame): array => [
+                'id' => $frame->id,
+                'at' => $frame->captured_at,
+                'url' => route('assessment.integrity.observation', $frame),
+                'bytes' => $frame->bytes,
+            ])->values()->all())
+            ->all();
     }
 
     /** @return Builder<ExaminationAttempt> */

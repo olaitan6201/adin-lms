@@ -22,6 +22,15 @@ final class AvailabilityDesk
 
     private const REQUEST_LIMIT = 120;
 
+    private const AGENDA_LIMIT = 60;
+
+    /** The answers a lecturer still reads from the desk: an accepted meeting and how a past one ended. */
+    private const AGENDA = [
+        BookingState::Confirmed,
+        BookingState::Completed,
+        BookingState::NoShow,
+    ];
+
     public function __construct(
         private readonly BookingAccess $access,
         private readonly ClassroomMeeting $meetings,
@@ -34,11 +43,14 @@ final class AvailabilityDesk
         abort_if($lecturerId === null, 403, 'This account has no lecturer profile.');
 
         $requests = $this->requests($lecturerId);
+        $agenda = $this->agenda($lecturerId);
 
         return [
             'slots' => $this->slots($lecturerId),
             'requests' => $requests,
             'waiting' => count($requests),
+            'agenda' => $agenda,
+            'kept' => count(array_filter($agenda, fn (array $row): bool => $row['state'] === BookingState::Confirmed->value)),
             'lookups' => ['courses' => route('lecturer.availability.courses', absolute: false)],
             'hrefs' => ['publish' => route('lecturer.availability.store', absolute: false)],
         ];
@@ -79,6 +91,39 @@ final class AvailabilityDesk
             ->orderBy('id')
             ->limit(self::REQUEST_LIMIT)
             ->get()
+            ->map(fn (Booking $booking): array => (new BookingResource(
+                $booking,
+                true,
+                $this->meetings->view($booking->slot->meeting_provider, $booking->slot->meeting_url),
+            ))->resolve())
+            ->values()
+            ->all();
+    }
+
+    /**
+     * The meetings the lecturer is keeping: the ones they accepted, and how the recent ones ended. Read
+     * against the slot so the list runs in meeting order — a request queue sorted by arrival would bury
+     * tomorrow's accepted time under last week's.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function agenda(string $lecturerId): array
+    {
+        return Booking::with([
+            'slot.offering.curriculumCourse.course',
+            'slot.lecturer.user',
+            'student.user',
+            'decidedBy',
+        ])
+            ->join('booking_slots as s', 's.id', '=', 'bookings.slot_id')
+            ->whereIn('bookings.state', array_map(fn (BookingState $state): string => $state->value, self::AGENDA))
+            ->where('s.lecturer_id', $lecturerId)
+            ->whereNull('s.withdrawn_at')
+            ->where('s.starts_at', '>', now()->subWeek())
+            ->orderBy('s.starts_at')
+            ->orderBy('bookings.id')
+            ->limit(self::AGENDA_LIMIT)
+            ->get(['bookings.*'])
             ->map(fn (Booking $booking): array => (new BookingResource(
                 $booking,
                 true,

@@ -10,9 +10,12 @@ import {
 import { DeskSelect, DeskText } from './Fields';
 
 const downloads = [
-    { value: '1', label: 'Allow download' },
+    { value: '1', label: 'Allow download of the document' },
     { value: '0', label: 'View only in the reader' },
 ];
+
+const DOWNLOAD_HINT =
+    'This setting covers the attached document. Lecture video and audio always stream in the reader and can never be saved by a learner, whichever option is set here.';
 
 function revisionSource(revision: ContentRevision): string {
     if (revision.external) {
@@ -100,10 +103,11 @@ export function AccessForm({
                     </div>
                     <DeskSelect
                         name="download_allowed"
-                        label="Download"
+                        label="Document downloads"
                         value={detail.access.downloadAllowed ? '1' : '0'}
                         options={downloads}
                     />
+                    <p className="hint">{DOWNLOAD_HINT}</p>
                     <div className="grid gap-3 sm:grid-cols-2">
                         <DeskText
                             name="opens_at"

@@ -19,6 +19,8 @@ const NOTHING_OPEN_BODY = 'Every lesson in this course is still locked. Released
 /**
  * A material earns a save affordance only when the release rule let a real file through, which is the same
  * href `MaterialResource` builds for `StudentPlayerResource.downloadHref`. One rule, never a second guess.
+ * Lecture audio and video never get that href, so a recording is streamed by the reader and is never a file
+ * this learner's device can keep.
  */
 export function isSaveableMaterial(material: Material): boolean {
     return material.download_allowed && material.versions.some((version) => version.download !== null);

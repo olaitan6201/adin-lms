@@ -44,11 +44,19 @@ export function ResourceForm({ action, item }: ResourceFormProps) {
                     <Textarea name="transcript" rows={4} />
                 </Label>
                 <Label className="grid gap-2">
-                    Learner downloads
-                    <NativeSelect name="download_allowed" defaultValue={item && !item.download_allowed ? '0' : '1'}>
+                    Learner downloads for documents
+                    <NativeSelect
+                        name="download_allowed"
+                        aria-describedby="download-allowed-help"
+                        defaultValue={item && !item.download_allowed ? '0' : '1'}
+                    >
                         <NativeSelectOption value="1">Allowed</NativeSelectOption>
                         <NativeSelectOption value="0">Disabled</NativeSelectOption>
                     </NativeSelect>
+                    <span id="download-allowed-help" className="text-xs text-ink-500">
+                        Applies to the attached document. Lecture video and audio always stream in the reader
+                        and can never be saved by a learner, whichever option is set here.
+                    </span>
                 </Label>
                 <AvailabilityFields item={item} />
             </EntryForm>

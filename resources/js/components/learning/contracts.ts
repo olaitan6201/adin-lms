@@ -5,18 +5,21 @@ export interface Workspace {
     title: string;
     staff: boolean;
 }
+/** The lecture's own recording, streamed from a source that expires. It is played, never saved. */
+export interface Media {
+    type: string;
+    src: string;
+}
 export interface Version {
     transcript: string | null;
     caption: string | null;
-    media: {
-        type: string;
-        src: string;
-    } | null;
+    media: Media | null;
     revision: number;
     author: string | null;
     image: string | null;
     body: string | null;
     external_url: string | null;
+    /** A file the reader may keep. Null whenever the release rule withholds it, and always null for media. */
     download: string | null;
 }
 export interface Material {
@@ -40,6 +43,8 @@ export interface Lesson {
     opens_at: string | null;
     closes_at: string | null;
     completed_at: string | null;
+    revision?: number;
+    last_edited_by?: string | null;
     materials: Material[];
 }
 export interface Participant {
@@ -58,6 +63,8 @@ export interface Session {
     meeting?: Meeting | null;
     recording_material_id: string | null;
     mark: string | null;
+    revision?: number;
+    last_edited_by?: string | null;
 }
 export interface Choice {
     id: string;

@@ -13,6 +13,17 @@ final class ResourceFileFormat
 
     public const INLINE_MEDIA = ['audio/mpeg', 'audio/wav', 'audio/x-wav', 'audio/webm', 'video/mp4', 'video/webm'];
 
+    /**
+     * Whether this stored media type is lecture audio or video.
+     *
+     * A recording is played in the reader and is never handed out as a file, so every boundary that offers
+     * a saved copy has to ask this question of the same list the player was built from.
+     */
+    public static function isStreamOnly(?string $mediaType): bool
+    {
+        return in_array((string) $mediaType, self::INLINE_MEDIA, true);
+    }
+
     /** Extensions whose content must decode as text rather than match a binary signature. */
     private const TEXT = ['txt', 'csv', 'py', 'c', 'cpp', 'java', 'js', 'ts', 'css', 'json', 'sql'];
 

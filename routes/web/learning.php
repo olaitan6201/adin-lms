@@ -32,7 +32,14 @@ Route::middleware('auth')->prefix('courses/{offering}/learning')->name('learning
     Route::post('lessons/{lesson?}', [ContentController::class, 'save'])->name('lessons.save');
     Route::post('lessons/{lesson}/complete', [ContentController::class, 'complete'])->name('complete');
     Route::post('lessons/{lesson}/materials/{material?}', [RevisionController::class, 'store'])->name('revisions.store');
-    Route::get('files/{version}', [RevisionController::class, 'download'])->name('download');
+    // The two ways a stored file leaves the private disk. `download` is a file to keep and is throttled
+    // like every other file door; `stream` is the player's own source, signed so it expires with the visit.
+    Route::get('files/{version}', [RevisionController::class, 'download'])
+        ->middleware('throttle:60,1')
+        ->name('download');
+    Route::get('files/{version}/stream', [RevisionController::class, 'stream'])
+        ->middleware(['signed', 'throttle:60,1'])
+        ->name('stream');
     Route::get('classes', [ClassroomController::class, 'index'])->name('classes');
     Route::post('classes/{session?}', [ClassroomController::class, 'save'])->name('classes.save');
     Route::post('classes/{session}/marks', [RegisterController::class, 'store'])->name('marks');

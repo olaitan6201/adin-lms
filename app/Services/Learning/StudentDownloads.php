@@ -23,7 +23,11 @@ final class StudentDownloads
             ->with(['file', 'material.module.offering.curriculumCourse.course'])
             ->whereHas('material', fn ($query) => $query->where('download_allowed', true)->whereIn('module_id', $unlocked))
             ->whereHas('material.module.offering', fn ($query) => $query->where('status', OfferingStatus::Published))
-            ->whereHas('file', fn ($query) => $query->where('validation_status', PrivateUpload::VALIDATED))
+            // A lecture recording is played, never kept, so it cannot enter the library whatever the
+            // material's download flag says. The same classifier the reader and the download door use.
+            ->whereHas('file', fn ($query) => $query
+                ->where('validation_status', PrivateUpload::VALIDATED)
+                ->whereNotIn('media_type', ResourceFileFormat::INLINE_MEDIA))
             ->whereNotExists(fn ($query) => $query->selectRaw('1')->from('material_versions as newer')
                 ->whereColumn('newer.material_id', 'material_versions.material_id')
                 ->whereColumn('newer.revision', '>', 'material_versions.revision'))

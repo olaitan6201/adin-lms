@@ -35,6 +35,13 @@ interface ExternalResourceProps {
     title: string;
 }
 
+/**
+ * The lecturer's own link to a video or reading that lives outside the platform.
+ *
+ * The anchor is deliberately not gated by the download setting: it points at a page the lecturer chose and
+ * that anyone with the address can open, so hiding it would conceal a link the browser already holds rather
+ * than protect a file the institution serves. The stream-only rule applies to the course's own recordings.
+ */
 export function ExternalResource({ href, title }: ExternalResourceProps) {
     const [playing, setPlaying] = useState(false);
     const player = playerUrl(href);

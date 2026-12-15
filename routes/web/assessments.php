@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\Route;
  * routes/web/admin.php and routes/web/lecturer-cbt.php.
  */
 Route::middleware('auth')->group(function (): void {
-    Route::prefix('assessment-items/{item}')->group(function (): void {
+    Route::prefix('assessment-items/{item}')->whereUuid('item')->group(function (): void {
         Route::post('assignment', [AssessmentSetupController::class, 'assignment'])->name('assessment.assignment.create');
         Route::post('score', [GradebookController::class, 'score'])->name('assessment.score.record');
     });
@@ -30,16 +30,18 @@ Route::middleware('auth')->group(function (): void {
         ->whereUuid('file')
         ->name('cbt.figures.show');
 
-    Route::prefix('assignments/{assignment}')->controller(AssignmentController::class)->group(function (): void {
-        Route::get('/', 'show')->name('assignments.show');
-        Route::get('instructions', AssignmentInstructionsController::class)->name('assignments.instructions');
-        Route::post('/', 'submit')->name('assignments.submit');
-        Route::get('files/{file}', 'download')->name('assignments.download');
-    });
+    Route::prefix('assignments/{assignment}')->controller(AssignmentController::class)->whereUuid('assignment')
+        ->group(function (): void {
+            Route::get('/', 'show')->name('assignments.show');
+            Route::get('instructions', AssignmentInstructionsController::class)->name('assignments.instructions');
+            Route::post('/', 'submit')->name('assignments.submit');
+            Route::get('files/{file}', 'download')->whereUuid('file')->name('assignments.download');
+        });
 
-    Route::post('submission-versions/{version}/marks', [AssignmentController::class, 'mark'])->name('assignments.mark');
+    Route::post('submission-versions/{version}/marks', [AssignmentController::class, 'mark'])
+        ->whereUuid('version')->name('assignments.mark');
 
-    Route::prefix('examinations/{exam}')->group(function (): void {
+    Route::prefix('examinations/{exam}')->whereUuid('exam')->group(function (): void {
         Route::post('start', [ExamSessionController::class, 'start'])
             ->middleware('seb')->name('assessment.start');
         // The candidate's acceptance of the hall rules, written before the attempt that needs it exists.
@@ -58,16 +60,17 @@ Route::middleware('auth')->group(function (): void {
         Route::prefix('integrity')->controller(ExamIntegrityController::class)->group(function (): void {
             Route::get('/', 'show')->name('assessment.integrity');
             Route::post('/', 'configure')->name('assessment.integrity.configure');
-            Route::post('signals/{signal}/review', 'review')->name('assessment.integrity.review');
+            Route::post('signals/{signal}/review', 'review')->whereUuid('signal')->name('assessment.integrity.review');
         });
     });
 
-    Route::prefix('attempts/{attempt}')->group(function (): void {
+    Route::prefix('attempts/{attempt}')->whereUuid('attempt')->group(function (): void {
         // A sitting that requires SEB is sat inside it or not at all, so every candidate door on the attempt
         // carries the gate. Reading and marking the paper stay open to an ordinary browser: a marker has no
         // exam key, and the script is not a candidate surface.
         Route::get('/', [ExamSessionController::class, 'show'])->middleware('seb')->name('assessment.paper');
-        Route::put('answers/{question}', [ExamSessionController::class, 'save'])->middleware('seb')->name('assessment.save');
+        Route::put('answers/{question}', [ExamSessionController::class, 'save'])
+            ->middleware('seb')->whereUuid('question')->name('assessment.save');
         Route::post('finish', [ExamSessionController::class, 'finish'])->middleware('seb')->name('assessment.finish');
         Route::get('review', [ExamAuthorController::class, 'script'])->name('assessment.script');
         Route::post('review', [ExamAuthorController::class, 'mark'])->name('assessment.mark');
@@ -89,7 +92,7 @@ Route::middleware('auth')->group(function (): void {
         ->middleware('cache.headers:private;no_store;max_age=0')
         ->name('assessment.integrity.observation');
 
-    Route::controller(GradebookController::class)->group(function (): void {
+    Route::controller(GradebookController::class)->whereUuid(['grade', 'book', 'enrolment'])->group(function (): void {
         Route::get('grades/{grade}/evidence', ModerationEvidenceController::class)->name('assessment.evidence');
         Route::post('gradebooks/{book}/compute/{enrolment}', 'compute')->name('assessment.compute');
         Route::post('grades/{grade}/review', 'review')->name('assessment.moderate');

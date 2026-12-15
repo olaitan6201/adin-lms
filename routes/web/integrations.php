@@ -5,11 +5,12 @@ use App\Http\Controllers\Integrations\LibraryController;
 use App\Http\Controllers\Integrations\LtiController;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware('auth')->prefix('courses/{offering}/integrations')->name('integrations.')->group(function (): void {
-    Route::get('/', [LibraryController::class, 'index'])->name('index');
-    Route::get('library/{profile}', [LibraryController::class, 'open'])->name('library');
-    Route::get('tools/{profile}', [LtiController::class, 'start'])->middleware('throttle:30,1')->name('launch');
-});
+Route::middleware('auth')->prefix('courses/{offering}/integrations')->name('integrations.')->whereUuid('offering')
+    ->group(function (): void {
+        Route::get('/', [LibraryController::class, 'index'])->name('index');
+        Route::get('library/{profile}', [LibraryController::class, 'open'])->name('library');
+        Route::get('tools/{profile}', [LtiController::class, 'start'])->middleware('throttle:30,1')->name('launch');
+    });
 
 Route::prefix('integrations/lti')->name('integrations.lti.')->group(function (): void {
     Route::get('keys', [LtiController::class, 'keys'])->name('keys');

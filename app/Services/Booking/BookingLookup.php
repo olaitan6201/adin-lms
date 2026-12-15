@@ -87,7 +87,7 @@ final class BookingLookup
             ->where(fn (Builder $query) => $this->searchCourses($query, $needle))
             ->orderBy('courses.code')
             ->limit(self::LIMIT)
-            ->get(['offerings.id', 'offerings.external_offering_id', 'courses.code', 'courses.title'])
+            ->get(['offerings.id', 'offerings.external_offering_id', 'courses.code', 'curriculum_courses.title'])
             ->map(fn (Offering $offering): array => [
                 'value' => $offering->id,
                 'label' => trim(($offering->code ?? $offering->external_offering_id ?? '').' '.(string) $offering->title),
@@ -108,7 +108,7 @@ final class BookingLookup
     private function searchCourses(Builder $query, string $needle): void
     {
         LikeSearch::contains($query, 'courses.code', $needle);
-        LikeSearch::contains($query, 'courses.title', $needle, or: true);
+        LikeSearch::contains($query, 'curriculum_courses.title', $needle, or: true);
         LikeSearch::contains($query, 'offerings.external_offering_id', $needle, or: true);
     }
 

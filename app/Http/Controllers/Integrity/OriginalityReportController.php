@@ -26,6 +26,6 @@ class OriginalityReportController
         abort_if($assignment === null, 404);
         Gate::authorize('mark', $assignment->item);
 
-        return response($reports->show($version));
+        return response()->json($reports->show($version));
     }
 }

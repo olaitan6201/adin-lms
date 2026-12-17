@@ -49,6 +49,7 @@ function RegisterTabs({ tabs, title }: RegisterTabsProps) {
     );
 }
 
+/** The register heading stays inside `main`: the portal shell wraps live pages in a div, so a header above it would read as a second banner. */
 export function Register({
     eyebrow,
     title,
@@ -62,13 +63,13 @@ export function Register({
 }: RegisterProps) {
     return (
         <>
-            <PageHeader
-                eyebrow={eyebrow}
-                title={title}
-                description={description}
-                actions={actions}
-            />
             <main className="min-w-0 space-y-5">
+                <PageHeader
+                    eyebrow={eyebrow}
+                    title={title}
+                    description={description}
+                    actions={actions}
+                />
                 {tabs ? (
                     <Tabs.Root
                         value={String(active)}

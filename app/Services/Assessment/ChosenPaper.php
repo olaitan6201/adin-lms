@@ -5,6 +5,7 @@ namespace App\Services\Assessment;
 use App\Models\Examination;
 use App\Models\ExamSlot;
 use App\Models\Question;
+use App\Models\QuestionBank;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use Illuminate\Support\Collection;
@@ -46,7 +47,8 @@ final class ChosenPaper
     }
 
     /**
-     * The named questions, each held for the write, refusing any the chosen banks of this course do not hold.
+     * The named questions, each held for the write along with the banks carrying them, refusing any the chosen
+     * banks of this course do not hold.
      *
      * @param  list<string>  $bankIds
      * @param  list<array{question: string, points: string}>  $rows
@@ -69,7 +71,23 @@ final class ChosenPaper
             ]);
         }
 
+        $this->holdBanks($held->pluck('bank_id')->unique()->all());
+
         return $held;
+    }
+
+    /**
+     * Hold the row of every bank this paper draws a question from, after the questions themselves.
+     *
+     * A writer asks whether a bank is scheduled while holding that same row lock, so the lock here is what
+     * makes the claim and the freeze decide against one committed state. Without it, a question can be
+     * written into a bank this sitting is closing at the same moment. See {@see ScheduledBanks}.
+     *
+     * @param  list<string>  $bankIds
+     */
+    private function holdBanks(array $bankIds): void
+    {
+        QuestionBank::query()->whereIn('id', $bankIds)->lockForUpdate()->get();
     }
 
     /**

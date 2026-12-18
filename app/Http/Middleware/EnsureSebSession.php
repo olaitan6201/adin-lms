@@ -24,6 +24,11 @@ use Symfony\Component\HttpFoundation\Response;
  * not enough: the client has to be the build the key was taken from. Nothing here inspects the browser's
  * claims about itself — a header a page could set would be a door, not a gate.
  *
+ * The header is the only shape SEB's Windows client transmits, and the vendor has deprecated the classic
+ * WebView that carried it, so their guidance for the modern macOS and iOS web view is the SEB JavaScript API
+ * instead. A sitting restricted to those platforms needs that handshake before the gate can read a key at all;
+ * no Linux client exists to walk either path from this host.
+ *
  * A refused client is turned away before the route runs, which is what keeps the promise the hall makes: no
  * attempt is created and none is continued. The refusal lands on the same integrity ledger the rest of the
  * sitting writes to, and the candidate gets the explained error page rather than a bare 403.

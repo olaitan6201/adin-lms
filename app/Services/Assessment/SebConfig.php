@@ -23,10 +23,11 @@ use Illuminate\Support\Str;
  * what a client needs.
  *
  * What is deliberately not shipped: no quit link (`quitURL`) and no exam-name key. The ConfigKeys
- * specification documents `quitURL` as the iOS quit-link whose `quitURLRestart` default restarts the session,
- * and an examination-bound file cannot name the attempt-bound finish page anyway; and it documents no key
- * carrying an exam title or signature, so the sitting's identifier lives in the download filename instead.
- * A guessed key would be a setting SEB quietly ignores.
+ * specification writes `quitURL` as the link whose detection ends the session — SEB quits on it even when
+ * `allowQuit` is false, and `quitURLRestart` defaults to restarting the sitting rather than leaving it — and
+ * an examination-bound file cannot name the attempt-bound page that detection would land on. The same
+ * specification carries no key for an exam title or signature, so the sitting's identifier lives in the
+ * download filename instead. A guessed key would be a setting SEB quietly ignores.
  */
 final class SebConfig
 {

@@ -161,15 +161,32 @@ test('the officer schedules a sitting once the blueprint balances', async ({ pag
         const create = dialog.getByRole('button', { name: 'Create examination' });
         await expect(create).toBeDisabled();
 
-        await dialog.getByLabel('Assessment item').fill(title);
-        await page.getByRole('option', { name: title }).click();
-        const slot = dialog.getByRole('article')
-            .filter({ hasText: bankTopic })
-            .filter({ hasText: 'First prompt' });
-        await slot.getByRole('checkbox').click();
-        await expect(slot.getByRole('checkbox')).toHaveAttribute('aria-checked', 'true');
-        await slot.getByLabel('Possible points').fill('2');
-        await expect(dialog.getByText('Selected total: 2 / 2 points')).toBeVisible();
+        // The drawer only reveals the item step of a course whose offering has been chosen.
+        const course = dialog.getByLabel('Course offering');
+        await course.fill('DEMO-CSC101');
+        await page.getByRole('option').filter({ hasText: 'DEMO-CSC101' }).first().click();
+        await expect(dialog.getByText('Choose the course offering first.')).toHaveCount(0);
+
+        await dialog.getByLabel('Assessment item').selectOption({ value: item });
+
+        // A bank is chosen from the picker, then its questions are ticked inside that bank's own dialog.
+        await dialog.getByRole('combobox', { name: 'Banks to choose questions from' }).fill(bankTopic);
+        await page.getByRole('option').filter({ hasText: bankTopic }).first().click();
+
+        const bankRow = dialog.getByRole('group', { name: 'The paper' })
+            .getByRole('listitem').filter({ hasText: bankTopic });
+        await bankRow.getByRole('button', { name: 'Choose questions' }).click();
+
+        const picker = page.getByRole('dialog')
+            .filter({ hasText: 'Tick the questions this paper takes from the bank' });
+        const first = picker.getByRole('listitem').filter({ hasText: 'First prompt' });
+        await first.getByRole('checkbox').click();
+        await expect(first.getByRole('checkbox')).toHaveAttribute('aria-checked', 'true');
+        await first.getByLabel('Marks this question carries').fill('2');
+        await expect(picker.getByText('1 of 2 ticked from this bank')).toBeVisible();
+        await picker.getByRole('button', { name: 'Done' }).click();
+
+        await expect(dialog.getByText('2 of 2 marks assigned')).toBeVisible();
         await expect(create).toBeEnabled();
         await create.click();
         await expect(dialog).toHaveCount(0);
@@ -183,8 +200,10 @@ test('the officer schedules a sitting once the blueprint balances', async ({ pag
             WHERE a.action='examination.scheduled' AND e.item_id=?`).get(item)).toEqual({ total: 1 });
 
         await exam.getByRole('button', { name: 'Blueprint' }).click();
-        await expect(dialog).toContainText('Fixed question');
-        await expect(dialog).toContainText('Manual approval');
+        // The desk names the paper it froze; the attempt count sits behind its own disclosure.
+        await expect(dialog.getByText(`Questions in ${bankTopic} can no longer be added to`)).toBeVisible();
+        await expect(dialog.getByText('As built')).toBeVisible();
+        await expect(dialog.getByText('Manual approval')).toBeVisible();
         await expect(dialog).toContainText('No candidate has started this sitting.');
     } finally {
         db.close();

@@ -176,6 +176,8 @@ final class InsightsExportTest extends InsightCase
     {
         $response = $this->get('/reports/export/pdf'.$query)->assertDownload('academic-report.pdf');
         $extract = new Process(['pdftotext', '-layout', '-', '-']);
+        // Measured under two seconds alone, but a full-suite run on a loaded box pushed the default 60s budget.
+        $extract->setTimeout(180);
         $extract->setInput($response->getContent())->mustRun();
 
         return $extract->getOutput();

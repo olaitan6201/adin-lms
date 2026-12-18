@@ -7,11 +7,14 @@ use App\Http\Requests\Assessment\AssessmentUpload;
 use App\Models\Assignment;
 use App\Models\Offering;
 use App\Models\SubmissionVersion;
+use App\Models\User;
 use App\Services\Assessment\DeskFiles;
 use App\Services\Assessment\PendingAssignmentItems;
 use Carbon\CarbonImmutable;
+use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Gate;
 
 /**
  * Assignment desk reads: every configured assignment with its submission and marking standing, plus the
@@ -27,10 +30,10 @@ final class AssignmentDeskPage
     ) {}
 
     /** @return array<string, mixed> */
-    public function read(?Offering $offering = null): array
+    public function read(User $viewer, ?Offering $offering = null): array
     {
         $assignments = $this->assignments($offering);
-        $queue = $this->marking->build($assignments, $this->markUrl($offering));
+        $queue = $this->marking->build($assignments, $this->markUrl($offering), $this->reportsDoor($viewer, $assignments));
 
         return [
             'assignments' => $assignments
@@ -72,7 +75,7 @@ final class AssignmentDeskPage
             ->get();
     }
 
-    private function markUrl(?Offering $offering): ?\Closure
+    private function markUrl(?Offering $offering): ?Closure
     {
         if ($offering === null) {
             return null;
@@ -83,6 +86,26 @@ final class AssignmentDeskPage
             ['offering' => $offering->id, 'version' => $version->id],
             absolute: false,
         );
+    }
+
+    /**
+     * Which hand-ins on this desk the viewer may read a similarity report for.
+     *
+     * The report is drawn from the other learners' scripts, so it stays with the course's teacher even where
+     * the institutional examination authority may record a mark. The policy answers per item and every item of
+     * an offering carries the same teaching right, so the desk asks once per offering rather than per row.
+     *
+     * @param  Collection<int, Assignment>  $assignments
+     * @return Closure(Assignment): bool
+     */
+    private function reportsDoor(User $viewer, Collection $assignments): Closure
+    {
+        $markable = $assignments
+            ->groupBy(fn (Assignment $assignment): string => $assignment->item->gradebook->offering_id)
+            ->filter(fn (Collection $group): bool => Gate::forUser($viewer)->allows('mark', $group->first()->item))
+            ->keys();
+
+        return fn (Assignment $assignment): bool => $markable->contains($assignment->item->gradebook->offering_id);
     }
 
     /**

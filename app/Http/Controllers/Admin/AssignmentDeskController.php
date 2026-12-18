@@ -26,9 +26,9 @@ use Inertia\Response;
 
 final class AssignmentDeskController
 {
-    public function index(AssignmentDeskPage $page): Response
+    public function index(Request $request, AssignmentDeskPage $page): Response
     {
-        return Inertia::render('Admin/Assignments', $page->read());
+        return Inertia::render('Admin/Assignments', $page->read($request->user()));
     }
 
     public function items(Request $request, AssessmentOptions $options): JsonResponse

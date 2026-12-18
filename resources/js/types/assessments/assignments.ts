@@ -137,8 +137,9 @@ export interface DeskSubmission extends Submission {
     download: string | null;
     /** The similarity standing on this version, or null when it has never been checked. */
     originality: OriginalitySummary | null;
-    /** Same-origin URL of the marker's matched-pairs report, authorised by the marking gate. */
-    originalityUrl: string;
+    /** Same-origin URL of the marker's matched-pairs report. The desk carries it only for the course's
+     * teacher, so an officer who records a mark here is shown the standing without a door they cannot open. */
+    originalityUrl: string | null;
     maximum: number;
     rubric: RubricCriterion[];
     mark: string;

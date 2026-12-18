@@ -44,7 +44,7 @@ final class CourseAssignmentsController extends Controller
         $this->authorise($request, $offering);
 
         return Inertia::render('Lecturer/CourseAssignments', [
-            ...$this->page->read($offering),
+            ...$this->page->read($request->user(), $offering),
             'workspace' => route('lecturer.courses.show', $offering, false),
         ]);
     }

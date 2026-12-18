@@ -27,6 +27,7 @@ export function OriginalityReport({ row, queue, openRow }: {
 }) {
     const [phase, setPhase] = useState<Phase>({ stage: 'idle' });
     const request = useRef<AbortController | null>(null);
+    const door = row.originalityUrl;
 
     useEffect(() => {
         return () => {
@@ -34,13 +35,28 @@ export function OriginalityReport({ row, queue, openRow }: {
         };
     }, []);
 
-    async function read() {
+    // The standing is on the row either way; only the reader who holds the marking right is offered the door.
+    if (door === null) {
+        return (
+            <Card
+                title="Similarity report"
+                subtitle="How this hand-in sits against the other hand-ins of the assignment"
+            >
+                <p className="text-[13px] leading-relaxed text-ink-600">
+                    The matched pairs are read from the other scripts of the assignment, so this desk shows the
+                    standing and leaves the report to the teacher of the course.
+                </p>
+            </Card>
+        );
+    }
+
+    async function read(url: string) {
         request.current?.abort();
         const controller = new AbortController();
         request.current = controller;
         setPhase({ stage: 'loading' });
         try {
-            const report = await requestOriginalityReport(row.originalityUrl, controller.signal);
+            const report = await requestOriginalityReport(url, controller.signal);
             if (!controller.signal.aborted) {
                 setPhase({ stage: 'ready', report });
             }
@@ -67,7 +83,7 @@ export function OriginalityReport({ row, queue, openRow }: {
                     variant="primary"
                     size="sm"
                     disabled={phase.stage === 'loading'}
-                    onClick={read}
+                    onClick={() => read(door)}
                 >
                     {phase.stage === 'ready' ? 'Read it again' : 'Read the report'}
                 </Action>

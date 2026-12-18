@@ -7,6 +7,8 @@ use App\Models\Assignment;
 use App\Models\AuditLog;
 use App\Models\SubmissionVersion;
 use App\Policies\AssessmentItemPolicy;
+use App\Services\Integrity\OriginalityCheck;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Feature\Assessment\AssessmentCase;
 use Tests\Support\BuildsAssignmentDesk;
 
@@ -135,5 +137,35 @@ class AssignmentDeskAuthorityTest extends AssessmentCase
             'reason' => 'Marked during the visit',
         ]);
         $this->assertDatabaseHas('audit_logs', ['action' => 'score.moderated', 'actor_id' => $this->officer->id]);
+    }
+
+    /**
+     * The desk shows an officer the similarity standing of a hand-in they may mark, and withholds the door
+     * to the report itself, which is drawn from the rest of the cohort and belongs to the course's teacher.
+     */
+    public function test_the_admin_desk_offers_no_report_door_to_a_reader_without_the_marking_right(): void
+    {
+        $assignment = $this->configuredAssignment();
+        $version = $this->submit($assignment);
+        app(OriginalityCheck::class)->run($version);
+
+        $this->as($this->officer)->get('/admin/assignments')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('queue.0.originality')
+                ->where('queue.0.originalityUrl', null));
+    }
+
+    public function test_the_course_desk_offers_the_report_door_to_the_teacher_it_belongs_to(): void
+    {
+        $assignment = $this->configuredAssignment();
+        $version = $this->submit($assignment);
+        app(OriginalityCheck::class)->run($version);
+
+        $this->as($this->marker)->get("/lecturer/courses/{$this->offering->id}/assignments")
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('queue.0.originality')
+                ->where('queue.0.originalityUrl', "/submission-versions/$version->id/originality"));
     }
 }

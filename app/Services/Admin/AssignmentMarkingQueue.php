@@ -21,15 +21,17 @@ final class AssignmentMarkingQueue
 
     /**
      * The mark URL defaults to the admin route; a scoped desk passes the route its own offering uses.
+     * The report door is absent unless the desk says the viewer holds it, so a refused fetch is never offered.
      *
      * @param  Collection<int, Assignment>  $assignments
      * @param  (Closure(SubmissionVersion): string)|null  $markUrl
+     * @param  (Closure(Assignment): bool)|null  $reportsDoor
      * @return array{rows: list<array<string, mixed>>, awaiting: int, stats: array<string, array<string, int>>}
      */
-    public function build(Collection $assignments, ?Closure $markUrl = null): array
+    public function build(Collection $assignments, ?Closure $markUrl = null, ?Closure $reportsDoor = null): array
     {
         $context = $this->reads->for($assignments);
-        $rows = $this->rows($assignments, $context, $markUrl);
+        $rows = $this->rows($assignments, $context, $markUrl, $reportsDoor);
 
         return [
             'rows' => $rows,
@@ -44,9 +46,10 @@ final class AssignmentMarkingQueue
      * @param  Collection<int, Assignment>  $assignments
      * @param  array<string, mixed>  $context
      * @param  (Closure(SubmissionVersion): string)|null  $markUrl
+     * @param  (Closure(Assignment): bool)|null  $reportsDoor
      * @return list<array<string, mixed>>
      */
-    private function rows(Collection $assignments, array $context, ?Closure $markUrl): array
+    private function rows(Collection $assignments, array $context, ?Closure $markUrl, ?Closure $reportsDoor): array
     {
         $rows = [];
 
@@ -56,14 +59,14 @@ final class AssignmentMarkingQueue
                 continue;
             }
 
-            $rows[] = $this->row($assignment, $version, $context, $markUrl);
+            $rows[] = $this->row($assignment, $version, $context, $markUrl, $reportsDoor);
         }
 
         return $rows;
     }
 
-    /** @param array<string, mixed> $context @param (Closure(SubmissionVersion): string)|null $markUrl @return array<string, mixed> */
-    private function row(Assignment $assignment, SubmissionVersion $version, array $context, ?Closure $markUrl): array
+    /** @param array<string, mixed> $context @param (Closure(SubmissionVersion): string)|null $markUrl @param (Closure(Assignment): bool)|null $reportsDoor @return array<string, mixed> */
+    private function row(Assignment $assignment, SubmissionVersion $version, array $context, ?Closure $markUrl, ?Closure $reportsDoor): array
     {
         $students = $context['recipients']
             ->get($version->id, collect())
@@ -74,6 +77,7 @@ final class AssignmentMarkingQueue
         $scored = $context['scoredVersions']->has($version->id);
         $scores = $scored ? $context['versionScores']->get($version->id, collect()) : collect();
         $points = $scores->first()?->points;
+        $readable = $reportsDoor !== null && $reportsDoor($assignment);
 
         return [
             'id' => $version->id,
@@ -100,7 +104,9 @@ final class AssignmentMarkingQueue
                 absolute: false,
             ),
             'originality' => $context['originality'][$version->id] ?? null,
-            'originalityUrl' => route('originality.show', ['version' => $version->id], absolute: false),
+            'originalityUrl' => $readable
+                ? route('originality.show', ['version' => $version->id], absolute: false)
+                : null,
             'maximum' => (float) $assignment->item->maximum_score,
             'rubric' => $assignment->item->rubric['criteria'] ?? [],
             'mark' => $markUrl === null

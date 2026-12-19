@@ -4,9 +4,9 @@ namespace App\Services\Student;
 
 use App\Enums\Assessment\ItemKind;
 use App\Services\Assessment\DeskPoints;
+use App\Services\Assessment\PercentPoints;
 use App\Services\Insights\ReportRelease;
 use Brick\Math\BigRational;
-use Brick\Math\RoundingMode;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -175,6 +175,6 @@ final class StudentGradeInputs
 
     private function shown(?BigRational $total): ?string
     {
-        return $total === null ? null : DeskPoints::show((string) $total->toScale(2, RoundingMode::HalfUp));
+        return $total === null ? null : PercentPoints::shown($total);
     }
 }

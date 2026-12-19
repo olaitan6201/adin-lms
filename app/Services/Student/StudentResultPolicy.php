@@ -3,8 +3,8 @@
 namespace App\Services\Student;
 
 use App\Enums\Assessment\ItemKind;
+use App\Services\Assessment\PercentPoints;
 use Brick\Math\BigRational;
-use Brick\Math\RoundingMode;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -66,7 +66,7 @@ final class StudentResultPolicy
      * One weight string per policy that carries each arm, so two policies disagreeing is visible.
      *
      * @param  list<string>  $policyIds
-     * @return array<string, list<string>> Arm => the per-policy weight strings, two decimals as stored.
+     * @return array<string, list<string>> Arm => the per-policy weight strings, one decimal place.
      */
     private function shares(array $policyIds): array
     {
@@ -103,6 +103,6 @@ final class StudentResultPolicy
 
     private static function shown(BigRational $weight): string
     {
-        return (string) $weight->toScale(2, RoundingMode::HalfUp);
+        return PercentPoints::shown($weight);
     }
 }

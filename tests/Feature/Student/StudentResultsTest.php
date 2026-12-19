@@ -26,9 +26,9 @@ final class StudentResultsTest extends StudentOverviewCase
     private const SESSION_KEYS = ['session', 'courses', 'units', 'gpa'];
 
     private const POLICY = [
-        ['arm' => 'Continuous assessment', 'weight' => '40.00', 'note' => 'of each course'],
-        ['arm' => 'Mid-term', 'weight' => '20.00', 'note' => ''],
-        ['arm' => 'Final examination', 'weight' => '40.00', 'note' => 'and is moderated before release'],
+        ['arm' => 'Continuous assessment', 'weight' => '40', 'note' => 'of each course'],
+        ['arm' => 'Mid-term', 'weight' => '20', 'note' => ''],
+        ['arm' => 'Final examination', 'weight' => '40', 'note' => 'and is moderated before release'],
     ];
 
     public function test_the_results_screen_is_for_learners_only_and_is_never_shared_from_a_cache(): void

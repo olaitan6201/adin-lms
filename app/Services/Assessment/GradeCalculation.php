@@ -14,6 +14,14 @@ use App\Models\User;
 use Brick\Math\BigRational;
 use Illuminate\Support\Facades\DB;
 
+/**
+ * Freezes a learner's result from the marks on the score ledger and the weights the sheet carries.
+ *
+ * Each component's percentage is pooled across its records: the marks obtained over the marks obtainable,
+ * multiplied by the component's share. `WeightShares` divides that share in proportion to the member maxima,
+ * so adding each record's own (points / maximum x share) reaches the same figure as (sum of points / sum of
+ * maxima x share) without the sheet having to hold a separate component total.
+ */
 class GradeCalculation
 {
     public function __construct(
@@ -50,7 +58,7 @@ class GradeCalculation
             abort_unless($weights->isEqualTo(100), 422, 'Weights must total 100%.');
             $rule = $book->policy->rounding_rule;
             abort_if($rule === RoundingRule::None, 422, 'A rounding policy is required for weighted results.');
-            $percent = (string) $total->toScale(2, $rule->mode());
+            $percent = PercentPoints::of($total, $rule->mode());
             $label = $this->bands
                 ->forPolicy($book->policy_id, $this->sets->forEnrolment($enrolment))
                 ->where('minimum_percent', '<=', $percent)

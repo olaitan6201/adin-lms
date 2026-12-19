@@ -90,7 +90,7 @@ final class InsightsExportTest extends InsightCase
         $this->loginAs('ada');
         foreach ($download() as $text) {
             $this->assertStringContainsString('RESULT-MERIT', $text);
-            $this->assertStringContainsString('81.25', $text);
+            $this->assertStringContainsString('81.3', $text);
             $this->assertStringNotContainsString('8.125', $text);
         }
 

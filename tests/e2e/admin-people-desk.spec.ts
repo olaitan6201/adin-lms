@@ -39,6 +39,20 @@ async function search(page: Page, term: string, shown: number) {
     await expect(panel.getByText(`${shown} shown`, { exact: true })).toBeVisible();
 }
 
+/**
+ * Opens the facet panel. An applied visit leaves it open, and the toggle closes it, so the walk cannot click blindly.
+ * The name is exact because the open panel carries its own "Apply filters" button.
+ */
+async function openFilters(page: Page) {
+    const toggle = page.getByRole('button', { name: 'Filters', exact: true });
+    if ((await toggle.getAttribute('aria-expanded')) === 'true') {
+        return;
+    }
+
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+}
+
 async function openDirectory(page: Page, account: Account) {
     await page.goto('/admin/people');
     await expect(page).toHaveURL(/\/admin\/people$/);
@@ -63,13 +77,13 @@ test('the directory searches read recorded accounts and its facets come from the
 
     // The filter panel applies status and role facets on the server and preserves them in pagination.
     const panel = page.getByRole('tabpanel', { name: /^Staff and administrators/ });
-    await page.getByRole('button', { name: 'Filters' }).click();
+    await openFilters(page);
     await panel.getByLabel('Status').selectOption('suspended');
     await page.getByRole('button', { name: 'Apply filters' }).click();
     await expect(page).toHaveURL(/\/admin\/people\?.*status=suspended/);
     await expect(page.getByText('No accounts match', { exact: false })).toBeVisible();
 
-    await page.getByRole('button', { name: 'Filters' }).click();
+    await openFilters(page);
     await panel.getByLabel('Status').selectOption('');
     await panel.getByLabel('Role').selectOption({ label: 'Registrar' });
     await page.getByRole('button', { name: 'Apply filters' }).click();

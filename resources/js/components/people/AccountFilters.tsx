@@ -22,7 +22,14 @@ export function AccountFilters({ q, filters, directoryHref, exportHref, roleRegi
     const active = [filters.status, filters.role].filter(Boolean).length;
 
     return (
-        <Form action={directoryHref} method="get" className="border-b border-ink-100 pb-4">
+        <Form
+            action={directoryHref}
+            method="get"
+            // A GET visit remounts the page by default, and a remount rebuilds the search box from the applied term,
+            // so anything typed while the register is still on the wire is thrown away with the node it was typed into.
+            options={{ preserveState: true }}
+            className="border-b border-ink-100 pb-4"
+        >
             {({ processing }) => (
                 <Collapsible open={open} onOpenChange={setOpen}>
                     <div className="space-y-3">

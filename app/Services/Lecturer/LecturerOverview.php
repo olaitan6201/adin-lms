@@ -94,7 +94,7 @@ final class LecturerOverview
         return $courses.' '.$queue;
     }
 
-    /** @param ?array{values: list<int>} $series @return ?array{values: list<int>, label: string} */
+    /** @param ?array{values: list<float>} $series @return ?array{values: list<float>, label: string} */
     private function spark(?array $series): ?array
     {
         if ($series === null || count($series['values']) < 2) {

@@ -7,7 +7,7 @@ use Illuminate\Support\Str;
 final class LecturerOverviewTiles
 {
     /**
-     * @param  ?array{values: list<int>, label: string}  $spark
+     * @param  ?array{values: list<float>, label: string}  $spark
      * @return list<array<string, mixed>>
      */
     public function build(
@@ -17,7 +17,7 @@ final class LecturerOverviewTiles
         int $markingNew,
         int $liveThisWeek,
         int $recordings,
-        ?int $mean,
+        ?string $mean,
         ?string $singleCode,
         ?array $spark,
     ): array {
@@ -61,7 +61,7 @@ final class LecturerOverviewTiles
             [
                 'id' => 'score',
                 'label' => $singleCode === null ? 'Mean score' : "Mean score, {$singleCode}",
-                'value' => $mean === null ? null : (string) $mean,
+                'value' => $mean,
                 'figure' => null,
                 'figureLabel' => null,
                 'change' => null,

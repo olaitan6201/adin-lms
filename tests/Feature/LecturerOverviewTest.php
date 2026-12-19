@@ -116,14 +116,14 @@ class LecturerOverviewTest extends TestCase
         $overview = $this->actingAs($fixture['user']->fresh())->get('/lecturer/overview')->inertiaProps('overview');
 
         $this->assertSame(['W1', 'W2'], $overview['performance']['series']['labels']);
-        $this->assertSame([70, 77], $overview['performance']['series']['values']);
+        $this->assertSame([70, 76.67], $overview['performance']['series']['values']);
         $this->assertSame(
             ['OVW101 · Submission rate', 'OVW102 · Submission rate'],
             array_column($overview['performance']['rates'], 'label'),
         );
         $this->assertSame([100, 0], array_column($overview['performance']['rates'], 'value'));
-        $this->assertSame('75', $overview['tiles'][3]['value']);
-        $this->assertSame([70, 77], $overview['tiles'][3]['spark']['values']);
+        $this->assertSame('75.00', $overview['tiles'][3]['value']);
+        $this->assertSame([70, 76.67], $overview['tiles'][3]['spark']['values']);
     }
 
     public function test_overview_is_explicit_when_no_courses_are_allocated(): void

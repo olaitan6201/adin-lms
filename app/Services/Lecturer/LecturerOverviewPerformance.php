@@ -3,6 +3,7 @@
 namespace App\Services\Lecturer;
 
 use App\Enums\EnrolmentStatus;
+use App\Services\Assessment\PercentPoints;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -21,7 +22,7 @@ final class LecturerOverviewPerformance
      *     series: ?array{labels: list<string>, pointLabels: list<string>, values: list<int>},
      *     rates: list<array{id: string, label: string, value: int, color: string}>,
      *     basis: string,
-     *     mean: ?int
+     *     mean: ?string
      * }
      */
     public function build(array $offeringIds, array $codes, array $enrolled): array
@@ -43,7 +44,7 @@ final class LecturerOverviewPerformance
             'series' => $series,
             'rates' => $rates,
             'basis' => $this->basis($series !== null, $rates !== []),
-            'mean' => $released === 0 ? null : (int) round((float) $overall->mean),
+            'mean' => $released === 0 ? null : PercentPoints::of((string) $overall->mean),
         ];
     }
 
@@ -109,7 +110,7 @@ final class LecturerOverviewPerformance
 
     /**
      * @param  Collection<int, object>  $buckets
-     * @return ?array{labels: list<string>, pointLabels: list<string>, values: list<int>}
+     * @return ?array{labels: list<string>, pointLabels: list<string>, values: list<float>}
      */
     private function series($buckets): ?array
     {
@@ -123,7 +124,7 @@ final class LecturerOverviewPerformance
         foreach ($buckets->values() as $index => $bucket) {
             $labels[] = 'W'.($index + 1);
             $pointLabels[] = 'Week of '.Carbon::parse($bucket->first_published)->timezone(config('app.timezone'))->format('j M');
-            $values[] = (int) round((float) $bucket->mean);
+            $values[] = (float) PercentPoints::of((string) $bucket->mean);
         }
 
         return ['labels' => $labels, 'pointLabels' => $pointLabels, 'values' => $values];

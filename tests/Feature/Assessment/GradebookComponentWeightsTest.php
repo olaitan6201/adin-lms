@@ -78,6 +78,44 @@ class GradebookComponentWeightsTest extends AssessmentCase
         $this->assertSame('18', DeskPoints::show((string) AssessmentScore::where('item_id', $essay->id)->sole()->points));
     }
 
+    /**
+     * How a component holding several records turns them into a result: its records pool, so the component
+     * gives (total obtained / total obtainable) x its own percentage, and the stated figure carries one
+     * decimal place. The maxima-proportional shares on the records are that pooled figure divided up, which
+     * is why a record never gets a percentage of its own to be marked against.
+     */
+    public function test_a_component_pools_its_records_before_it_applies_its_percentage(): void
+    {
+        $this->as($this->marker)->post($this->desk, [
+            'components' => [
+                ['key' => 'assignment', 'weight' => '20'],
+                ['key' => 'exam', 'weight' => '80'],
+            ],
+        ])->assertSessionHasNoErrors();
+
+        $book = Gradebook::firstOrFail();
+        $this->setAssignment('Essay', '20');
+        $this->setAssignment('Lab report', '20');
+        $this->setAssignment('Project', '40');
+
+        $marks = ['Final' => '60', 'Essay' => '15', 'Lab report' => '16', 'Project' => '30'];
+        foreach (AssessmentItem::orderBy('id')->get() as $item) {
+            $this->gradebookMark($item, $this->member, $marks[$item->title], $this->marker, 'Marked from the submission');
+        }
+
+        $this->as($this->marker)->post("/gradebooks/{$book->id}/compute/{$this->member->id}")->assertRedirect();
+        $grade = Grade::firstOrFail();
+
+        // Assignments: (15 + 16 + 30) obtained over (20 + 20 + 40) obtainable x the 20% share = 15.25.
+        // Examination: 60 over 80 x the 80% share = 60. Together 75.25, stated as 75.3.
+        $this->assertTrue(BigDecimal::of((string) $grade->total_percent)->isEqualTo('75.3'));
+        $this->assertSame(
+            ['80', '5', '5', '10'],
+            GradeInput::where('grade_id', $grade->id)->orderBy('id')->get()
+                ->map(fn (GradeInput $input): string => DeskPoints::show((string) $input->applied_weight))->all(),
+        );
+    }
+
     public function test_an_enabled_component_holds_its_percentage_until_the_course_sets_a_record(): void
     {
         $this->as($this->marker)->post($this->desk, [

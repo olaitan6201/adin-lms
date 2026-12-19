@@ -96,10 +96,10 @@ final class ComponentWeights
     }
 
     /**
-     * Re-share one component's percentage across the records it covers, called whenever an assignment
-     * joins a gradebook whose assignments were not set yet while the policy was written. The live item
-     * and its snapshot under the book's current policy move together, so the recorded result and the
-     * percentage the sheet shows cannot disagree.
+     * Re-share one component's percentage across the records it covers, called whenever an assignment joins
+     * the component — whether or not its siblings were marked, since a course keeps setting assignments
+     * until the gradebook is calculated. The live item and its snapshot under the book's current policy move
+     * together, so the recorded result and the percentage the sheet shows cannot disagree.
      *
      * @return list<string> the item ids holding a share
      */
@@ -176,9 +176,10 @@ final class ComponentWeights
     /**
      * The share the policy version holds for a member item. A member that joined after the policy was
      * written has no row yet and takes the next position; an existing row keeps its own because a
-     * component's percentage was approved once and only its division changes here, while no member of
-     * the component has been marked. The snapshot models are append-only, so the share is written at
-     * query level instead of through the immutable record.
+     * component's percentage was approved once and only its division changes here. That division follows
+     * the records the course actually has, so a share can move when an assignment joins later; the result
+     * that counts is the one computed from these rows when the gradebook is calculated. The snapshot
+     * models are append-only, so the share is written at query level instead of through the record.
      */
     private static function record(string $policyId, AssessmentItem $item, string $share, int $position): int
     {

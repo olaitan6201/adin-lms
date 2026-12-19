@@ -12,7 +12,6 @@ use App\Models\Gradebook;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
 
 class ConfigureAssignment
 {
@@ -92,8 +91,13 @@ class ConfigureAssignment
 
     /**
      * Filing the assignment under the course's assignments component and re-sharing that component's
-     * percentage across every assignment it now covers. A component whose marks are already recorded
-     * keeps its shares: re-splitting would move the weight behind a mark the lecturer has given.
+     * percentage across every assignment it now covers.
+     *
+     * A course may set as many assignments as it likes, and setting one late is normal: the percentages on
+     * the sheet stay indicative until the gradebook is calculated at the final examination, so a joining
+     * record takes its share from the component instead of being refused. The marks already recorded keep
+     * their points — they are held as raw scores in the versioned ledger — and the result that counts is
+     * the one computed from the shares standing when the gradebook is calculated and released.
      */
     private function weight(AssessmentItem $item): void
     {
@@ -104,18 +108,6 @@ class ConfigureAssignment
             ->first();
         if ($component === null) {
             return;
-        }
-
-        $marked = AssessmentItem::where('component_id', $component->id)
-            ->where('id', '<>', $item->id)
-            ->whereExists(fn ($query) => $query->selectRaw('1')
-                ->from('assessment_scores')
-                ->whereColumn('assessment_scores.item_id', 'assessment_items.id'))
-            ->exists();
-        if ($marked) {
-            throw ValidationException::withMessages([
-                'title' => 'This assignment cannot join a component whose assignments are already marked.',
-            ]);
         }
 
         $item->forceFill(['component_id' => $component->id])->save();

@@ -4,6 +4,7 @@ namespace Tests\Feature\Assessment;
 
 use App\Models\AssessmentComponent;
 use App\Models\AssessmentItem;
+use App\Models\AssessmentScore;
 use App\Models\Grade;
 use App\Models\Gradebook;
 use App\Models\GradeInput;
@@ -50,6 +51,31 @@ class GradebookComponentWeightsTest extends AssessmentCase
         );
         $this->assertSame(['5', '5', '10'], $this->snapshotShares(['Essay', 'Lab report', 'Presentation']));
         $this->assertSame('100', $this->snapshotTotal());
+    }
+
+    /**
+     * A course keeps setting assignments after a script has been marked. The recorded points belong to the
+     * submission and stay where they are; the component's percentage follows the records the course has,
+     * and the result the learner sees is the one the gradebook makes up when it is calculated.
+     */
+    public function test_an_assignment_joins_a_component_that_already_holds_a_mark(): void
+    {
+        $this->as($this->marker)->post($this->desk, $this->fullSetup())->assertSessionHasNoErrors();
+        $this->setAssignment('Essay', '20');
+        $essay = AssessmentItem::where('title', 'Essay')->sole();
+        $this->gradebookMark($essay, $this->member, '18', $this->marker, 'Marked from the submission');
+
+        $this->setAssignment('Lab report', '20');
+
+        $this->assertSame(
+            ['10', '10'],
+            AssessmentItem::where('kind', 'assignment')->orderBy('id')->get()
+                ->map(fn (AssessmentItem $item): string => DeskPoints::show((string) $item->weight_percent))
+                ->all(),
+        );
+        $this->assertSame(['10', '10'], $this->snapshotShares(['Essay', 'Lab report']));
+        $this->assertSame('100', $this->snapshotTotal());
+        $this->assertSame('18', DeskPoints::show((string) AssessmentScore::where('item_id', $essay->id)->sole()->points));
     }
 
     public function test_an_enabled_component_holds_its_percentage_until_the_course_sets_a_record(): void

@@ -23,7 +23,8 @@ use Illuminate\Support\Carbon;
 
 /**
  * Extended lecturer-dashboard content for the populated demo campus: submission
- * versions, some marked and some open, plus released grades and scheduled classes.
+ * versions, some marked and some open, the peer reviews the handed-in work drew, released grades
+ * and scheduled classes.
  */
 final class DemoTeachingWeekContent
 {
@@ -44,6 +45,7 @@ final class DemoTeachingWeekContent
         ]);
         $this->grades($first, $firstPolicy, $submitter);
         $this->grades($second, $secondPolicy, $submitter);
+        app(DemoPeerReviews::class)->pair($firstAssignment);
         $this->classes($first);
     }
 

@@ -80,8 +80,8 @@ class GradebookComponentWeightsTest extends AssessmentCase
 
     /**
      * How a component holding several records turns them into a result: its records pool, so the component
-     * gives (total obtained / total obtainable) x its own percentage, and the stated figure carries one
-     * decimal place. The maxima-proportional shares on the records are that pooled figure divided up, which
+     * gives (total obtained / total obtainable) x its own percentage, and the stated figure carries two
+     * decimal places. The maxima-proportional shares on the records are that pooled figure divided up, which
      * is why a record never gets a percentage of its own to be marked against.
      */
     public function test_a_component_pools_its_records_before_it_applies_its_percentage(): void
@@ -107,8 +107,8 @@ class GradebookComponentWeightsTest extends AssessmentCase
         $grade = Grade::firstOrFail();
 
         // Assignments: (15 + 16 + 30) obtained over (20 + 20 + 40) obtainable x the 20% share = 15.25.
-        // Examination: 60 over 80 x the 80% share = 60. Together 75.25, stated as 75.3.
-        $this->assertTrue(BigDecimal::of((string) $grade->total_percent)->isEqualTo('75.3'));
+        // Examination: 60 over 80 x the 80% share = 60. Together 75.25, which is the figure the grade keeps.
+        $this->assertTrue(BigDecimal::of((string) $grade->total_percent)->isEqualTo('75.25'));
         $this->assertSame(
             ['80', '5', '5', '10'],
             GradeInput::where('grade_id', $grade->id)->orderBy('id')->get()

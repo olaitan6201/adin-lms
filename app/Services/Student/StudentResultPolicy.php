@@ -66,7 +66,7 @@ final class StudentResultPolicy
      * One weight string per policy that carries each arm, so two policies disagreeing is visible.
      *
      * @param  list<string>  $policyIds
-     * @return array<string, list<string>> Arm => the per-policy weight strings, one decimal place.
+     * @return array<string, list<string>> Arm => the per-policy weight strings, two decimal places.
      */
     private function shares(array $policyIds): array
     {

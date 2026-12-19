@@ -52,7 +52,7 @@ class GradebookSetupRequest extends FormRequest
             'components.*.items.prohibited' => 'A component covers the assignment records on the course, so the setup only sets its percentage.',
             'items.prohibited' => 'Assessment records are opened on the assignment and examination desks, not by the gradebook setup.',
             'boundaries.prohibited' => 'The grade scale comes from the admission sets the roster belongs to.',
-            'rounding.prohibited' => 'The gradebook rounds to one decimal place of a percentage.',
+            'rounding.prohibited' => 'The gradebook rounds to two decimal places of a percentage.',
             'reason.prohibited' => 'An activated gradebook keeps its policy, so the setup has nothing to explain.',
         ];
     }

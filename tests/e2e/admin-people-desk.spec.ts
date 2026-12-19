@@ -25,11 +25,18 @@ async function signIn(page: Page, project: string) {
     await expect(page).not.toHaveURL(/\/login|\/security\/challenge$/);
 }
 
-/** The desk renders the register once for every viewport, so plain text lookups stay unique. */
-async function search(page: Page, term: string) {
+/**
+ * Types a term, submits it and waits for the server's answer.
+ *
+ * The desk keeps the previous rows on screen until the visit lands, and that commit re-renders the search box, so a
+ * fill typed before it settles lands on the node the visit is about to replace and is dropped with it.
+ */
+async function search(page: Page, term: string, shown: number) {
     const panel = page.getByRole('tabpanel', { name: /^Staff and administrators/ });
-    await panel.getByLabel('Search staff').fill(term);
-    await panel.getByLabel('Search staff').press('Enter');
+    const field = panel.getByLabel('Search staff');
+    await field.fill(term);
+    await field.press('Enter');
+    await expect(panel.getByText(`${shown} shown`, { exact: true })).toBeVisible();
 }
 
 async function openDirectory(page: Page, account: Account) {
@@ -39,7 +46,7 @@ async function openDirectory(page: Page, account: Account) {
     await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await expect(page.getByRole('heading', { name: 'Staff and administrators' })).toBeVisible();
-    await search(page, account.email);
+    await search(page, account.email, 1);
 }
 
 test('the directory searches read recorded accounts and its facets come from the server', async ({ page }, info) => {
@@ -49,7 +56,7 @@ test('the directory searches read recorded accounts and its facets come from the
     await expect(page.getByText(account.full_name)).toBeVisible();
     await expect(page.getByText(account.email)).toBeVisible();
 
-    await search(page, 'nobody-matches-this-term');
+    await search(page, 'nobody-matches-this-term', 0);
     await expect(page.getByText('No accounts match')).toBeVisible();
     await page.getByRole('link', { name: 'Clear search' }).click();
     await expect(page.getByText(account.full_name)).toBeVisible();

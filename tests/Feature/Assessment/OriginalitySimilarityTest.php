@@ -295,6 +295,12 @@ class OriginalitySimilarityTest extends AssessmentCase
 
         $zip->addFromString('[Content_Types].xml', '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"/>');
         $zip->addFromString('word/document.xml', '<w:document><w:body>'.$body.'</w:body></w:document>');
+
+        // A zip records when each part was written, at two-second resolution, so two builds of the same wording
+        // would otherwise differ in bytes and a reupload would look like a different script.
+        $stamp = mktime(9, 0, 0, 1, 1, 2026);
+        $zip->setMtimeIndex(0, $stamp);
+        $zip->setMtimeIndex(1, $stamp);
         $zip->close();
         $paper = UploadedFile::fake()->createWithContent('script.docx', (string) file_get_contents($path));
         unlink($path);

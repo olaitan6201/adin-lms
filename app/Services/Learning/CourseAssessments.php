@@ -10,6 +10,7 @@ use App\Models\Examination;
 use App\Models\ExaminationAttempt;
 use App\Models\Gradebook;
 use App\Models\Offering;
+use App\Services\Assessment\PercentPoints;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -55,7 +56,7 @@ final class CourseAssessments
                 'id' => $item->id,
                 'type' => $exam ? 'Quiz' : ucfirst($item->kind->value),
                 'title' => $item->title,
-                'detail' => ($finished ? 'Submitted' : ($resume ? 'Attempt in progress' : $state)).' · '.(float) $item->weight_percent.'% of result',
+                'detail' => ($finished ? 'Submitted' : ($resume ? 'Attempt in progress' : $state)).' · '.PercentPoints::shown((string) $item->weight_percent).'% of result',
                 'actionable' => ! $finished && ($resume || ($activity && ! $scheduled && ! $closes->isPast())),
                 'at' => $scheduled ? $opens : $assignment?->due_at,
                 'dateLabel' => $scheduled ? 'Opens' : 'Due',

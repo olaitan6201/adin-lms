@@ -6,6 +6,7 @@ use App\Models\AssessmentItem;
 use App\Models\Gradebook;
 use App\Models\GradingPolicyItem;
 use App\Services\Assessment\DeskPoints;
+use App\Services\Assessment\PercentPoints;
 use Illuminate\Database\Eloquent\Collection;
 
 /**
@@ -62,14 +63,14 @@ final class CoursePolicyRows
             ->keyBy('id');
 
         return [
-            'total' => DeskPoints::show(number_format($this->weight($rows), 8, '.', '')).'%',
+            'total' => PercentPoints::shown((string) $this->weight($rows)).'%',
             'items' => $rows
                 ->map(fn (GradingPolicyItem $item): array => [
                     'id' => $item->id,
                     'component' => $item->title,
                     'source' => $sources->get($item->assessment_item_id)?->title,
                     'kind' => $sources->get($item->assessment_item_id)?->kind?->value,
-                    'weight' => DeskPoints::show((string) $item->weight_percent).'%',
+                    'weight' => PercentPoints::shown((string) $item->weight_percent).'%',
                     'maximum' => DeskPoints::show((string) $item->maximum_score),
                 ])
                 ->all(),

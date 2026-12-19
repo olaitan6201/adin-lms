@@ -10,6 +10,7 @@ use App\Models\Enrolment;
 use App\Models\Grade;
 use App\Models\Gradebook;
 use App\Services\Assessment\DeskPoints;
+use App\Services\Assessment\PercentPoints;
 use Illuminate\Support\Collection;
 
 /**
@@ -78,13 +79,13 @@ final class GradebookRows
         $sum = $items->sum(fn (AssessmentItem $item): float => (float) $item->weight_percent);
 
         return [
-            'total' => DeskPoints::show(number_format($sum, 8, '.', '')).'%',
+            'total' => PercentPoints::shown((string) $sum).'%',
             'weights' => $items->map(fn (AssessmentItem $item): array => [
                 'id' => (string) $item->id,
                 'component' => $item->component_id,
                 'item' => $item->title,
                 'kind' => $item->kind->value,
-                'weight' => DeskPoints::show((string) $item->weight_percent).'%',
+                'weight' => PercentPoints::shown((string) $item->weight_percent).'%',
                 'maximum' => DeskPoints::show((string) $item->maximum_score),
                 'criteria' => collect($item->rubric['criteria'] ?? [])->map(fn (array $criterion): array => [
                     'title' => $criterion['title'],

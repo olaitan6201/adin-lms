@@ -53,7 +53,7 @@ final class PendingAssignmentItems
             'id' => $item->id,
             'title' => $item->title,
             'maximum' => DeskPoints::show((string) $item->maximum_score),
-            'weight' => DeskPoints::show((string) $item->weight_percent),
+            'weight' => PercentPoints::shown((string) $item->weight_percent),
             'settings' => route('assessment.assignment.create', ['item' => $item->id], absolute: false),
         ];
 

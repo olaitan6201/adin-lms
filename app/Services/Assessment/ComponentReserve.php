@@ -36,7 +36,7 @@ final class ComponentReserve
         }
 
         return [
-            'total' => DeskPoints::show((string) $total->strippedOfTrailingZeros()).'%',
+            'total' => PercentPoints::shown((string) $total).'%',
             'weights' => [...$weights['weights'], ...$rows],
         ];
     }
@@ -53,7 +53,7 @@ final class ComponentReserve
             'component' => (string) $component->id,
             'item' => $component->title,
             'kind' => $preset === null ? '' : $preset['kind']->value,
-            'weight' => DeskPoints::show((string) $component->weight_percent).'%',
+            'weight' => PercentPoints::shown((string) $component->weight_percent).'%',
             'maximum' => '—',
             'criteria' => [],
             'reserved' => true,

@@ -12,7 +12,8 @@ export default defineConfig({
     testIgnore: ['academic-core.spec.ts', 'placements.spec.ts'],
     workers: 1,
     forbidOnly: true,
-    outputDir: '.agent-work/browser-tests/results',
+    // Each shard owns a run directory, so a later shard cannot wipe the trace and screenshot an earlier one failed on.
+    outputDir: resolve(process.env.PORTAL_E2E_RUN ?? runRoot, 'results'),
     use: {
         baseURL,
         trace: 'retain-on-failure',

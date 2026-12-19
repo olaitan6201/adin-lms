@@ -5,6 +5,7 @@ namespace App\Services\Lecturer;
 use App\Enums\EnrolmentStatus;
 use App\Models\Enrolment;
 use App\Models\Grade;
+use App\Services\Assessment\PercentPoints;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
 
@@ -56,7 +57,7 @@ final class WorkloadTotalsService
             'released_results' => (int) ($performance?->released_results ?? 0),
             'average_percent' => $performance?->average_percent === null
                 ? null
-                : number_format((float) $performance->average_percent, 2, '.', ''),
+                : PercentPoints::of((string) $performance->average_percent),
         ];
     }
 }

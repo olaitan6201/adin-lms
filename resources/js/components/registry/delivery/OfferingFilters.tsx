@@ -34,7 +34,13 @@ export function OfferingFilters({ filters, choices, state, offering, action, lec
     const [open, setOpen] = useState(applied > 0);
 
     return (
-        <Form action={action} method="get" className="border-b border-ink-100 pb-4">
+        <Form
+            action={action}
+            method="get"
+            // A remounting GET visit throws away a term typed while it is still on the wire.
+            options={{ preserveState: true }}
+            className="border-b border-ink-100 pb-4"
+        >
             {({ processing }) => (
                 <Collapsible open={open} onOpenChange={setOpen}>
                     <input type="hidden" name="state" value={state ?? ''} />

@@ -44,7 +44,13 @@ export default function StudentDirectory({
                 Find a student to inspect their academic history, including withdrawn registrations and released results.
             </DeskHeading>
             <RegistryPanel title="Student directory" subtitle="Registrar profiles and registration status">
-                <Form action={index_href} method="get" className="flex flex-wrap items-end gap-3 border-b border-ink-100 pb-4">
+                <Form
+                    action={index_href}
+                    method="get"
+                    // A remounting GET visit throws away a term typed while it is still on the wire.
+                    options={{ preserveState: true }}
+                    className="flex flex-wrap items-end gap-3 border-b border-ink-100 pb-4"
+                >
                     <label className="grid gap-2 text-sm font-medium">
                         Find by name, matric number or student reference <Input name="q" defaultValue={q} />
                     </label>

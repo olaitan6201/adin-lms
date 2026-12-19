@@ -1,4 +1,4 @@
-import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -17,6 +17,20 @@ async function exportCatalogue(page: Page, info: TestInfo) {
     const lines = (await readFile(path, 'utf8')).trim().split(/\r?\n/);
 
     return { filename: file.suggestedFilename(), lines };
+}
+
+/**
+ * Opens the catalogue's facet panel. An applied visit leaves it open, so a blind click would close it, and the name
+ * is exact because the open panel carries its own "Apply filters" button.
+ */
+async function openFilters(catalogue: Locator) {
+    const toggle = catalogue.getByRole('button', { name: 'Filters', exact: true });
+    if ((await toggle.getAttribute('aria-expanded')) === 'true') {
+        return;
+    }
+
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
 }
 
 function sectionPattern(label: string) {
@@ -89,7 +103,7 @@ test('reads the catalogue, its second page and a programme version', async ({ pa
     await catalogue.getByRole('link', { name: 'Go to previous page' }).click();
     await expect(catalogue.getByRole('row').filter({ hasText: course })).toBeVisible();
 
-    await catalogue.getByRole('button', { name: 'Filters' }).click();
+    await openFilters(catalogue);
     await catalogue.getByRole('textbox', { name: 'Search courses' }).fill(course);
     await catalogue.getByRole('button', { name: 'Apply filters' }).click();
     await expect(page).toHaveURL(new RegExp(`q=${course}`));
@@ -105,7 +119,7 @@ test('reads the catalogue, its second page and a programme version', async ({ pa
 
     await page.screenshot({ path: info.outputPath('academic-core-catalogue-filters.png'), animations: 'disabled' });
 
-    await catalogue.getByRole('button', { name: 'Filters' }).click();
+    await openFilters(catalogue);
     await catalogue.getByRole('link', { name: 'Clear' }).click();
     await expect(page).not.toHaveURL(/q=/);
     await expect(catalogue.getByRole('row').filter({ hasText: course })).toBeVisible();

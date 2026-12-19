@@ -5,6 +5,7 @@ namespace App\Services\Insights;
 use App\Enums\EnrolmentStatus;
 use App\Models\Grade;
 use App\Models\User;
+use App\Services\Assessment\PercentPoints;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -44,7 +45,7 @@ final class TeachingSnapshot
         $mean = Grade::joinSub($published, 'latest', fn ($j) => $j->on('latest.enrolment_id', '=', 'grades.enrolment_id')
             ->on('latest.revision', '=', 'grades.revision'))->avg('total_percent');
 
-        return $mean === null ? null : number_format($mean, 2, '.', '');
+        return $mean === null ? null : PercentPoints::of((string) $mean);
     }
 
     private function members(Builder $roster): Collection

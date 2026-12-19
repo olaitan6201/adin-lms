@@ -3,6 +3,8 @@
 namespace App\Http\Requests\Assessment;
 
 use App\Models\Examination;
+use App\Services\Assessment\SebCipher;
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
 
@@ -17,6 +19,8 @@ use Illuminate\Support\Facades\Gate;
  * The Safe Exam Browser keys arrive either as the lines the desk pasted or as the list the panel parsed, so
  * they are split and trimmed here and judged as a list by the rules below: a key that is not the 64
  * characters the client prints can never match a client, and accepting it would arm a gate that never fires.
+ * A certificate is judged the same way before it is stored: an identity whose public half cannot wrap a key
+ * would seal a file no candidate could open, which is a worse failure than a plain one.
  */
 class ExamIntegrityRequest extends FormRequest
 {
@@ -54,7 +58,32 @@ class ExamIntegrityRequest extends FormRequest
             'max_violations' => ['sometimes', 'nullable', 'integer', 'between:0,'.Examination::MAX_VIOLATIONS],
             'seb_keys' => ['sometimes', 'array', 'max:'.Examination::MAX_SEB_KEYS],
             'seb_keys.*' => ['string', 'regex:'.Examination::BROWSER_EXAM_KEY],
+            'seb_certificate' => [
+                'sometimes',
+                'nullable',
+                'string',
+                'max:'.Examination::MAX_SEB_CERTIFICATE,
+                $this->certificateGuard(),
+            ],
         ];
+    }
+
+    /**
+     * The rule for an identity the sitting may be sealed to, said once rather than per field.
+     *
+     * An empty box is an answer rather than a mistake, so the guard only fires on text that cannot be a
+     * certificate: a sitting clears its seal by pasting nothing, and a hall that meant to seal a file finds out
+     * at the desk instead of at the download.
+     *
+     * @return Closure(string, mixed, Closure(string): void): void
+     */
+    private function certificateGuard(): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail): void {
+            if (is_string($value) && trim($value) !== '' && ! SebCipher::accepts(str_replace(["\r\n", "\r"], "\n", trim($value)))) {
+                $fail('Paste the whole certificate, from its BEGIN CERTIFICATE line to its END CERTIFICATE line. The private key does not belong here — SEB needs only the public half.');
+            }
+        };
     }
 
     /** @return array<string, string> */
@@ -93,6 +122,10 @@ class ExamIntegrityRequest extends FormRequest
 
         if ($this->has('seb_keys')) {
             $changes['seb_keys'] = $this->input('seb_keys');
+        }
+
+        if ($this->has('seb_certificate')) {
+            $changes['seb_certificate'] = $this->input('seb_certificate');
         }
 
         return $changes;

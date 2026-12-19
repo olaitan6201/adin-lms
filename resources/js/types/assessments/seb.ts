@@ -12,10 +12,11 @@
  * see another device, a second screen or a person beside the candidate, it does not verify who is sitting at
  * the keyboard, and it does not replace an invigilator. No copy attached to these shapes may claim otherwise.
  *
- * The `.seb` file behind `configUrl` is generated from the sitting's own lockdown policy and served
- * **unencrypted** in this slice: no RNCryptor settings password and no X.509 certificate. Whatever is in that
- * file can be read by anyone the door admits, so nothing secret may be written into it and no surface may
- * call it confidential.
+ * The `.seb` file behind `configUrl` is generated from the sitting's own lockdown policy. A sitting with no
+ * certificate is served under the plain `plnd` prefix, and whatever is in that file can be read by anyone the
+ * door admits; a sitting that carries an X.509 identity is sealed to it, so only a machine holding the matching
+ * private key reads the settings back. Neither form makes the file a place to keep a secret: a candidate who
+ * opens it on a registered machine reads every setting in it, so no surface may call its contents confidential.
  *
  * @see https://safeexambrowser.org/developer/seb-integration.html
  * @see https://safeexambrowser.org/developer/documents/SEB-Specification-BrowserExamKey.pdf
@@ -46,6 +47,15 @@ export interface SebDesk {
      * desk hands out — so showing it to the person who set it costs nothing.
      */
     keys: string[];
+    /**
+     * The PEM of the identity this sitting's file is sealed to, or null while the file is served plainly.
+     *
+     * It is the whole certificate rather than a note that one exists because the desk writes the field back on
+     * every save: a panel seeded with nothing would clear the seal on an unrelated save. A certificate is the
+     * public half of an identity and travels inside the file itself, so reading it back to the person who
+     * attached it reveals nothing they do not already hold.
+     */
+    certificate: string | null;
     /** The staff download of the same file a candidate's SEB opens, behind the permission that writes the conditions. */
     configUrl: string;
 }

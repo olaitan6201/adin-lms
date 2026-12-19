@@ -13,9 +13,11 @@ const NOT_IN_SEB = 'This page cannot tell which browser it is running in. If it 
     + 'the paper from SEB instead: pressing start still asks the hall, and the hall gives no attempt to a client '
     + 'whose key this sitting does not list.';
 
-/** What the file is, since this slice serves it unencrypted. */
-const FILE_NOTE = 'The configuration file is served as it is, without a settings password: it carries this paper’s '
-    + 'start address and lockdown switches, and nothing that has to stay secret.';
+/** What the file is, without claiming either of the two ways the hall can serve it. */
+const FILE_NOTE = 'This configuration belongs to this paper alone: it carries the paper’s start address and its '
+    + 'lockdown switches. Your institution may seal it to an identity installed on the exam machine, and a sealed '
+    + 'file opens nowhere else. Either way it holds nothing that has to stay secret — whoever can open it can read '
+    + 'every setting in it.';
 
 /** What releasing the device actually depends on, since this file carries no quit link. */
 const FINISH_NOTE = 'Submitting the paper sends it to the hall; it does not unlock this browser by itself. This '

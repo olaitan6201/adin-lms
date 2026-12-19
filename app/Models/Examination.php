@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Assessment\SebCipher;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -31,11 +32,11 @@ class Examination extends DomainModel
     /**
      * The examination-hall conditions a sitting runs under, in the shape the hall enforces.
      *
-     * Every control is off, no Safe Exam Browser key is listed and the breach threshold is zero — count what
-     * happens, end nothing on its own — so a policy written years ago still means exactly what it meant the
-     * day it was saved.
+     * Every control is off, no Safe Exam Browser key is listed, no identity is attached and the breach threshold
+     * is zero — count what happens, end nothing on its own — so a policy written years ago still means exactly
+     * what it meant the day it was saved.
      *
-     * @return array{auto_submit_on_breach: bool, block_devtools: bool, block_tab_switching: bool, max_violations: int, observe_visibility: bool, prevent_copy: bool, prevent_print: bool, record_snapshots: bool, require_fullscreen: bool, require_seb: bool, seb_keys: list<string>}
+     * @return array{auto_submit_on_breach: bool, block_devtools: bool, block_tab_switching: bool, max_violations: int, observe_visibility: bool, prevent_copy: bool, prevent_print: bool, record_snapshots: bool, require_fullscreen: bool, require_seb: bool, seb_certificate: ?string, seb_keys: list<string>}
      */
     public function lockdown(): array
     {
@@ -47,7 +48,7 @@ class Examination extends DomainModel
      * the closed lockdown shape.
      *
      * @param  array<string, mixed>  $stored
-     * @return array{auto_submit_on_breach: bool, block_devtools: bool, block_tab_switching: bool, max_violations: int, observe_visibility: bool, prevent_copy: bool, prevent_print: bool, record_snapshots: bool, require_fullscreen: bool, require_seb: bool, seb_keys: list<string>}
+     * @return array{auto_submit_on_breach: bool, block_devtools: bool, block_tab_switching: bool, max_violations: int, observe_visibility: bool, prevent_copy: bool, prevent_print: bool, record_snapshots: bool, require_fullscreen: bool, require_seb: bool, seb_certificate: ?string, seb_keys: list<string>}
      */
     public static function readLockdown(array $stored): array
     {
@@ -59,6 +60,7 @@ class Examination extends DomainModel
         }
 
         $policy['max_violations'] = max(0, min(self::MAX_VIOLATIONS, (int) ($stored['max_violations'] ?? 0)));
+        $policy['seb_certificate'] = self::readSebCertificate($stored['seb_certificate'] ?? null);
         $policy['seb_keys'] = self::readSebKeys($stored['seb_keys'] ?? []);
 
         ksort($policy);
@@ -103,11 +105,37 @@ class Examination extends DomainModel
         return array_slice($keys, 0, self::MAX_SEB_KEYS);
     }
 
+    /**
+     * The identity this sitting's settings file is sealed to, in the one form the hall will serve.
+     *
+     * A certificate is public material — its private half lives on the machines it is deployed to, never here —
+     * but it is still staff-only policy, so it is read back through the same door as the key list and never put
+     * in front of a candidate. Anything the paste did not deliver as a usable RSA certificate is held as absent:
+     * a policy that could not seal a file serves a plain one instead of failing a hall at the download.
+     */
+    private static function readSebCertificate(mixed $stored): ?string
+    {
+        if (! is_string($stored)) {
+            return null;
+        }
+
+        $pem = str_replace(["\r\n", "\r"], "\n", trim($stored));
+
+        if ($pem === '' || strlen($pem) > self::MAX_SEB_CERTIFICATE || ! SebCipher::accepts($pem)) {
+            return null;
+        }
+
+        return $pem;
+    }
+
     /** The largest breach threshold the hall will hold: past this the setting is a typo, not a rule. */
     public const MAX_VIOLATIONS = 50;
 
     /** How many Browser Exam Keys one sitting may list: every SEB build and platform in the hall, plus room. */
     public const MAX_SEB_KEYS = 12;
+
+    /** Room for a 4096-bit certificate in PEM form, the largest identity a desk may attach to a sitting. */
+    public const MAX_SEB_CERTIFICATE = 8_192;
 
     /**
      * The Browser Exam Key encoding the SEB client prints, per the Browser Exam Key specification: 64

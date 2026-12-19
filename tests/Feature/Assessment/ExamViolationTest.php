@@ -91,9 +91,9 @@ class ExamViolationTest extends AssessmentCase
         $attempt = $this->breached();
         $paper = $this->page($this->candidate(), "/attempts/$attempt->id");
 
-        $this->assertSame(array_values(array_diff($this->policyKeys(), ['seb_keys'])), array_keys($paper['integrity']), 'The candidate reads every switch the hall runs, and never the browser keys behind one of them.');
+        $this->assertSame(array_values(array_diff($this->policyKeys(), ['seb_keys', 'seb_certificate'])), array_keys($paper['integrity']), 'The candidate reads every switch the hall runs, and never the browser keys behind one of them.');
         $this->assertSame(3, $paper['integrity']['max_violations']);
-        foreach (['violation_count', 'flagged_at', 'acknowledged_at', 'visibility_receipts', 'candidates', 'signals', 'seb_keys'] as $private) {
+        foreach (['violation_count', 'flagged_at', 'acknowledged_at', 'visibility_receipts', 'candidates', 'signals', 'seb_keys', 'seb_certificate', 'BEGIN CERTIFICATE'] as $private) {
             $this->assertStringNotContainsString($private, (string) json_encode($paper, JSON_THROW_ON_ERROR));
         }
 

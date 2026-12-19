@@ -19,8 +19,9 @@ use Symfony\Component\HttpFoundation\Response;
  * conditions changes the file. Neither door is gated by the SEB middleware — a candidate who has not opened
  * the browser yet cannot present a header only that browser builds.
  *
- * Nothing secret travels in the file. It is served unencrypted, so the candidate door is gated on admission
- * and on the window instead of on a URL nobody else can guess.
+ * Nothing secret travels in the file either way — the seal keeps a hall's conditions off a curious screen, it is
+ * not the access control — so the candidate door is gated on admission and on the window rather than on a URL
+ * nobody else can guess or a certificate nobody else holds.
  */
 class SebConfigController
 {

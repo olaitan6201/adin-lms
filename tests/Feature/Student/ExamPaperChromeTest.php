@@ -41,7 +41,7 @@ final class ExamPaperChromeTest extends StudentOverviewCase
         $this->assertSame(['2', '0.5'], array_column($paper['questions'], 'marks'), 'The marks are the drawn paper\'s own, not the bank\'s current figures.');
         $this->assertSame([5, '2026-12-05T12:00:00+00:00'], [$granted['attempt']['max_attempts'], $granted['attempt']['closes_at']], 'The paper is read under the override it was opened with.');
 
-        foreach (['marking_key', 'KEY_SECRET', 'seb_keys', 'awarded_points', 'visibility_receipts', 'possible_points', 'violation_count', 'flagged_at', 'acknowledged_at', 'Well argued'] as $leak) {
+        foreach (['marking_key', 'KEY_SECRET', 'seb_keys', 'seb_certificate', 'PRIVATE KEY', 'awarded_points', 'visibility_receipts', 'possible_points', 'violation_count', 'flagged_at', 'acknowledged_at', 'Well argued'] as $leak) {
             $this->assertStringNotContainsString($leak, $sheet);
         }
     }

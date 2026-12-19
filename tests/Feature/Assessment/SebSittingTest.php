@@ -162,11 +162,13 @@ final class SebSittingTest extends AssessmentCase
         $this->assertSame('sebs://exam.test/seb/config', SebConfig::launchUrl('https://exam.test/seb/config'), 'sebs:// is the form that forces https.');
         $this->assertSame('seb://exam.test/seb/config', SebConfig::launchUrl('http://exam.test/seb/config'), 'seb:// carries a plain http file.');
         $this->assertArrayNotHasKey('seb_keys', $paper['integrity'], 'A candidate holding a permitted key can answer the request hash from any browser.');
+        $this->assertArrayNotHasKey('seb_certificate', $paper['integrity'], 'Naming the identity a file is sealed to invites the private key to be asked for beside it.');
 
         $desk = $this->page($this->marker, route('assessment.integrity', $exam));
 
-        $this->assertSame(['required', 'keys', 'configUrl'], array_keys($desk['seb']));
+        $this->assertSame(['required', 'keys', 'certificate', 'configUrl'], array_keys($desk['seb']));
         $this->assertSame([self::PERMITTED], $desk['seb']['keys'], 'The desk is seeded with the keys the sitting has, the list it writes back.');
+        $this->assertNull($desk['seb']['certificate'], 'A sitting with no identity is seeded with an empty box, which is the answer the desk writes back.');
         $this->assertSame(route('assessment.integrity.seb.config', $exam), $desk['seb']['configUrl']);
     }
 

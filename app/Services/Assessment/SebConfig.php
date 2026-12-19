@@ -16,11 +16,14 @@ use Illuminate\Support\Str;
  * keys that stand for it; a switch that is off leaves them out, so the client keeps the default the
  * specification prints for it and the hall simply never claims a restriction it did not set.
  *
- * SERVED UNENCRYPTED. This slice writes no RNCryptor password and uses no certificate, so the file carries
- * the `plnd` prefix (https://safeexambrowser.org/developer/seb-file-format.html) and every setting in it is
- * readable by anyone who downloads it. Nothing secret may be placed in this file: no quit password, no key,
- * no candidate data. The Browser Exam Keys stay on the server on purpose — they are what a client proves, not
- * what a client needs.
+ * SERVING, AND WHAT IT COSTS. A sitting with no certificate in its policy is written under the `plnd` prefix
+ * (https://safeexambrowser.org/developer/seb-file-format.html), so every setting in it is readable by anyone the
+ * download door admits. A sitting that carries an X.509 identity is sealed to it by `SebCipher` instead: a fresh
+ * key wraps each file and only a machine holding that certificate's private key reads the settings back. Neither
+ * mode changes what may be written here. Nothing secret belongs in this file either way — the seal is a transport
+ * guarantee for a hall, not a vault, and a candidate who opens the file on a registered machine reads every
+ * setting in it. The Browser Exam Keys stay on the server in both modes: they are what a client proves, not what
+ * a client needs, and a file that carried one would hand out the answer instead of asking for it.
  *
  * What is deliberately not shipped: no quit link (`quitURL`) and no exam-name key. The ConfigKeys
  * specification writes `quitURL` as the link whose detection ends the session — SEB quits on it even when
@@ -44,7 +47,7 @@ final class SebConfig
     public const HELP_URL = 'https://safeexambrowser.org/download_en.html';
 
     /** The four bytes telling a SEB client the following settings are unencrypted. */
-    private const PREFIX = 'plnd';
+    public const PLAIN_PREFIX = 'plnd';
 
     /**
      * The settings this sitting's policy describes, in the order the file writes them.
@@ -125,13 +128,23 @@ final class SebConfig
     }
 
     /**
-     * The download a SEB client opens: the `plnd`-prefixed property list inside its gzip wrapper.
+     * The download a SEB client opens: the settings inside their gzip wrapper, sealed to the sitting's own
+     * certificate when its policy carries one and plainly readable when it does not.
+     *
+     * A plain file is a stable artefact — the same sitting and the same policy are the same bytes, so a lecturer
+     * can hash it and hand it out. A sealed file is not: every write draws a fresh key, so two downloads of one
+     * sitting differ while both open to the same settings. Neither form changes what the file says.
      *
      * @see https://safeexambrowser.org/developer/seb-file-format.html
      */
     public static function file(Examination $exam): string
     {
-        return gzencode(self::PREFIX.self::document($exam), 9);
+        $document = self::document($exam);
+        $certificate = $exam->lockdown()['seb_certificate'];
+
+        return gzencode($certificate === null
+            ? self::PLAIN_PREFIX.$document
+            : SebCipher::seal($document, $certificate), 9);
     }
 
     /** The name the candidate's browser saves the settings under. */

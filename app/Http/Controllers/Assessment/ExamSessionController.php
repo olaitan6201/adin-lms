@@ -53,9 +53,11 @@ class ExamSessionController
             'title' => $attempt->exam->item->title,
             // The conditions this sitting runs under, as the hall stored them. The candidate's own page reads
             // its rules from here, and the breach tally is deliberately absent: it is the invigilator's. The
-            // permitted browser keys are absent for the same reason they are not a rule the candidate reads —
-            // a candidate who holds one can answer the request hash from any browser and walk past the gate.
-            'integrity' => array_diff_key($policy, ['seb_keys' => true]),
+            // permitted browser keys and the identity the settings file is sealed to are absent for the same
+            // reason neither is a rule the candidate reads — a candidate who holds a key can answer the request
+            // hash from any browser and walk past the gate, and a page that names the certificate invites the
+            // private key to be asked for beside it.
+            'integrity' => array_diff_key($policy, ['seb_keys' => true, 'seb_certificate' => true]),
             // What the camera door needs: whether it is armed at all, the tick the page times itself to, the
             // retention the candidate is told about before the camera runs, and where a frame is posted.
             'snapshot' => [

@@ -24,10 +24,24 @@ const KEY_SOURCE = 'A key belongs to one SEB build with one set of settings, so 
 const KEY_FORMAT = 'One key per line: the 64-character hash SEB reports for this sitting, which is a SHA-256 '
     + 'value written out in hexadecimal. Blank lines are spacing and are ignored.';
 
-/** The honest state of the file this desk hands out, in the slice it is served in. */
-const CONFIG_FILE = 'The configuration carries this sitting’s conditions and the hall address it opens on. It '
-    + 'carries no quit link, so a candidate is released by Safe Exam Browser’s own quit control, and it is served '
-    + 'as it is, without a settings password — so nothing in it is treated as secret.';
+/** What the sitting's file is, in whichever of its two forms an identity puts it. */
+function configFile(sealing: boolean): string {
+    if (! sealing) {
+        return 'The configuration carries this sitting’s conditions and the hall address it opens on. It carries '
+            + 'no quit link, so a candidate is released by Safe Exam Browser’s own quit control, and while this box '
+            + 'is empty the file is served plain — so nothing in it is treated as secret.';
+    }
+
+    return 'The configuration is sealed to the certificate in this box: each download wraps a fresh key that only a '
+        + 'machine holding that certificate’s private key can unwrap. It still carries no quit link, and nothing in '
+        + 'it is treated as secret — a candidate who opens it on a registered machine reads every setting in it.';
+}
+
+/** What attaching an identity buys and costs, since a seat without the private key cannot open the file. */
+const CERTIFICATE_NOTE = 'Paste the public half of an identity whose private key is installed on every machine a '
+    + 'candidate sits this paper on. SEB unwraps the configuration with that private key, so a seat without it '
+    + 'cannot open the file at all: seal a sitting only after one seat has opened it. Leaving the box empty serves '
+    + 'the file plainly, which is the right answer for a hall with no certificate infrastructure.';
 
 function keyWords(count: number): string {
     return `${count} key${count === 1 ? '' : 's'}`;
@@ -49,7 +63,7 @@ function reported(seb: SebDesk, lines: ExamKeyLines): string {
         ? ' An empty field saves no key at all, which turns every SEB client away.'
         : ` This field would save ${keyWords(lines.keys.length)}.`;
 
-    return `${held}${saved} Deleting a line stops accepting that build; the configuration file itself does not change.`;
+    return `${held}${saved} Deleting a line stops accepting that build; the settings inside the file do not change.`;
 }
 
 /** The lines that are not keys, and what that costs this save. */
@@ -59,37 +73,53 @@ function refusalWords(numbers: number[]): string {
 
 /** What the sitting holds, stated once its rules are fixed and the desk can only read them back. */
 function held(seb: SebDesk): string {
-    return seb.required
-        ? `This sitting is sat only inside Safe Exam Browser, and it accepts ${keyWords(seb.keys.length)}.`
-        : 'This sitting asks for no particular browser, and no key is held against it.';
+    if (! seb.required) {
+        return 'This sitting asks for no particular browser, and no key is held against it.';
+    }
+
+    const sealed = seb.certificate === null
+        ? 'its configuration is served plain'
+        : 'its configuration is sealed to the certificate it carries';
+
+    return `This sitting is sat only inside Safe Exam Browser, it accepts ${keyWords(seb.keys.length)}, and ${sealed}.`;
 }
 
 /**
- * The sitting's SEB condition: the switch, the keys it accepts and the file its candidates open.
+ * The sitting's SEB condition: the switch, the keys it accepts, the identity its file is sealed to, and the file
+ * its candidates open.
  *
  * The form writes only the SEB fields, because `ExamIntegrityRequest` treats an absent control as no change and
  * leaves the rest of the schedule alone. The keys the sitting already holds seed the field and a save writes
  * exactly what the field holds: a count instead of the list would let an untouched box read as "add nothing"
- * while it cleared every key the sitting had, and nobody can edit what they were never shown. The malformed-line
- * guard is a courtesy at this end — the server revalidates every line, and a sitting accepts only a key it
- * holds. Nothing here can say whether any candidate is running SEB; that answer lives in the request.
+ * while it cleared every key the sitting had, and nobody can edit what they were never shown. The certificate
+ * travels for the same reason — a panel seeded with nothing would clear the seal beside an unrelated save. The
+ * malformed-line guard is a courtesy at this end — the server revalidates every line, and a sitting accepts only a
+ * key it holds. Nothing here can say whether any candidate is running SEB; that answer lives in the request.
  *
  * Once an attempt exists the server refuses any condition write, so the desk shows what is fixed instead of a
- * save that cannot land. The file stays downloadable: the candidates already sitting open exactly that file.
+ * save that cannot land. The file stays downloadable either way: the candidates already sitting open exactly that
+ * form of it, sealed or plain.
  */
 export function SebConditions({ seb, integrityUrl, locked }: {
     seb: SebDesk;
-    /** The conditions write these two fields travel to — the same endpoint the desk already posts to. */
+    /** The conditions write these fields travel to — the same endpoint the desk already posts to. */
     integrityUrl: string;
     locked: boolean;
 }) {
     const [pasted, setPasted] = useState(seb.keys.join('\n'));
+    const [identity, setIdentity] = useState(seb.certificate ?? '');
     const lines = readExamKeys(pasted);
     const refused = lines.malformed.length > 0;
     const overLimit = lines.keys.length > examKeyLimit;
+    const sealed = identity.trim() !== '';
+    const cleared = seb.certificate !== null && ! sealed;
 
     function holdKeys(event: ChangeEvent<HTMLTextAreaElement>) {
         setPasted(event.target.value);
+    }
+
+    function holdIdentity(event: ChangeEvent<HTMLTextAreaElement>) {
+        setIdentity(event.target.value);
     }
 
     const actions = (
@@ -119,7 +149,7 @@ export function SebConditions({ seb, integrityUrl, locked }: {
     return (
         <Card
             title="Safe Exam Browser"
-            subtitle="The switch, the keys this sitting accepts, and the configuration a candidate opens"
+            subtitle="The switch, the keys this sitting accepts, the identity its file is sealed to, and the configuration a candidate opens"
             actions={actions}
         >
             <Form
@@ -172,14 +202,41 @@ export function SebConditions({ seb, integrityUrl, locked }: {
                                 {reported(seb, lines)}
                             </p>
                         </div>
+                        <div className="grid gap-1.5">
+                            <label
+                                className="text-[13px] font-medium text-ink-700"
+                                htmlFor="seb-certificate"
+                            >
+                                Settings certificate (optional)
+                            </label>
+                            <Textarea
+                                id="seb-certificate"
+                                name="seb_certificate"
+                                rows={4}
+                                value={identity}
+                                placeholder="-----BEGIN CERTIFICATE-----"
+                                spellCheck={false}
+                                aria-describedby="seb-certificate-note"
+                                onChange={holdIdentity}
+                            />
+                            <p
+                                id="seb-certificate-note"
+                                className="text-[12px] leading-relaxed text-ink-500"
+                            >
+                                {CERTIFICATE_NOTE}
+                            </p>
+                        </div>
                         {refused && (
                             <Note tone="amber">{refusalWords(lines.malformed)}</Note>
                         )}
                         {overLimit && (
                             <Note tone="amber">{`A sitting holds at most ${examKeyLimit} keys, and this field has ${lines.keys.length}.`}</Note>
                         )}
+                        {cleared && (
+                            <Note tone="amber">An empty box saves no identity, so this save serves the file plainly and every seat opens it without a private key.</Note>
+                        )}
                         <p className="text-[12px] leading-relaxed text-ink-500">{KEY_SOURCE}</p>
-                        <p className="text-[12px] leading-relaxed text-ink-500">{CONFIG_FILE}</p>
+                        <p className="text-[12px] leading-relaxed text-ink-500">{configFile(sealed)}</p>
                         <Button
                             type="submit"
                             variant="outline"

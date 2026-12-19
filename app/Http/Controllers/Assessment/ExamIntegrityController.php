@@ -49,13 +49,16 @@ class ExamIntegrityController
             'exam' => $exam->id,
             'title' => $exam->item->title,
             'policy' => $policy,
-            // What the desk may act on: whether the sitting is SEB-only, the browser builds it permits, and where
-            // to download the settings file it hands those builds. The keys are sent in full because the panel
-            // writes the whole list on every save — a count would let an untouched box paste back as empty and
-            // revoke every key the sitting has. This is the staff door; a candidate never sees the list.
+            // What the desk may act on: whether the sitting is SEB-only, the browser builds it permits, the identity
+            // its file is sealed to, and where to download the settings it hands those builds. The keys are sent in
+            // full because the panel writes the whole list on every save — a count would let an untouched box paste
+            // back as empty and revoke every key the sitting has. The certificate travels for the same reason: a
+            // field seeded with nothing would clear the seal on an unrelated save. Both are public material about a
+            // client, not a rule a candidate reads, so this is the staff door and a candidate never sees either.
             'seb' => [
                 'required' => $policy['require_seb'],
                 'keys' => $policy['seb_keys'],
+                'certificate' => $policy['seb_certificate'],
                 'configUrl' => route('assessment.integrity.seb.config', $exam),
             ],
             'locked' => ExaminationAttempt::where('exam_id', $exam->id)->exists(),

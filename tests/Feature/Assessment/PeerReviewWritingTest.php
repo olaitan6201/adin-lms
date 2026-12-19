@@ -174,7 +174,7 @@ class PeerReviewWritingTest extends ScoredAssignmentCase
                 ->where('desk.peer.weight', 40)
                 ->where('desk.rows.0.version', $script->id)
                 ->where('desk.rows.0.aggregate.reviews', 1)
-                ->where('desk.rows.0.aggregate.mean', '0')
+                ->where('desk.rows.0.aggregate.mean', '0.00')
                 ->where('desk.rows.0.reviews.0.alias', 'Reviewer 1')
                 ->where('desk.rows.1.reviews.0.reviewer.matric', (string) $roster[2]->student->matric_number)
                 ->where('desk.counts.scripts', 3)

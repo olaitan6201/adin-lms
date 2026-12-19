@@ -142,7 +142,7 @@ final class PeerReviewDesk
 
         return [
             'reviews' => $marks->count(),
-            'mean' => DeskPoints::show((string) $total->dividedBy($marks->count(), 2, RoundingMode::HalfUp)),
+            'mean' => PercentPoints::of($total->dividedBy($marks->count(), PercentPoints::SCALE, RoundingMode::HalfUp)),
         ];
     }
 

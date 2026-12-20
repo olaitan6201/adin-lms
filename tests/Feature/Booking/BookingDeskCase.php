@@ -6,6 +6,7 @@ use App\Enums\BookingState;
 use App\Models\Lecturer;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Tests\Feature\Insights\InsightCase;
 
@@ -77,6 +78,28 @@ abstract class BookingDeskCase extends InsightCase
             'created_at' => now(),
             'updated_at' => now(),
         ], $overrides));
+    }
+
+    /**
+     * One publish form: every time chosen against CSC101, forty-five minutes long, four seats each.
+     *
+     * @param  list<CarbonImmutable|Carbon>  $starts
+     * @param  array<string, mixed>  $overrides
+     * @return array<string, mixed>
+     */
+    protected function published(array $starts, array $overrides = []): array
+    {
+        return array_merge([
+            'topic' => 'Draft surgery',
+            'brief' => 'We will read one section at a time.',
+            'offering' => $this->csc101,
+            'times' => array_map(
+                fn ($at): array => ['date' => $at->format('Y-m-d'), 'start' => $at->format('H:i')],
+                $starts,
+            ),
+            'duration' => 45,
+            'capacity' => 4,
+        ], $overrides);
     }
 
     /**

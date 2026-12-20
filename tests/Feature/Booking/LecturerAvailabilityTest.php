@@ -4,8 +4,6 @@ namespace Tests\Feature\Booking;
 
 use App\Enums\BookingState;
 use App\Models\Student;
-use Carbon\CarbonImmutable;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -280,25 +278,5 @@ final class LecturerAvailabilityTest extends BookingDeskCase
             'section' => 'B',
             'status' => 'draft',
         ]);
-    }
-
-    /**
-     * @param  list<CarbonImmutable|Carbon>  $starts
-     * @param  array<string, mixed>  $overrides
-     * @return array<string, mixed>
-     */
-    private function published(array $starts, array $overrides = []): array
-    {
-        return array_merge([
-            'topic' => 'Draft surgery',
-            'brief' => 'We will read one section at a time.',
-            'offering' => $this->csc101,
-            'times' => array_map(
-                fn ($at): array => ['date' => $at->format('Y-m-d'), 'start' => $at->format('H:i')],
-                $starts,
-            ),
-            'duration' => 45,
-            'capacity' => 4,
-        ], $overrides);
     }
 }

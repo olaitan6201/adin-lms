@@ -8,6 +8,7 @@ use App\Models\GroupMember;
 use App\Models\StudyGroup;
 use App\Models\SubmissionReview;
 use App\Models\SubmissionVersion;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 
 /**
@@ -24,6 +25,12 @@ trait BuildsPeerReview
     protected function servePeerReviews(): void
     {
         Route::middleware('web')->group(base_path('routes/web/peer-review.php'));
+    }
+
+    /** The catalogue course the offering's curriculum record points at, whose code both desks print. */
+    protected function courseId(): string
+    {
+        return (string) DB::table('curriculum_courses')->where('id', $this->offering->curriculum_course_id)->value('course_id');
     }
 
     protected function peerDeskUrl(Assignment $assignment): string

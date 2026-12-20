@@ -5,6 +5,7 @@ namespace Tests\Feature\Student;
 use App\Models\User;
 use App\Services\Academics\AcademicNavigation;
 use Carbon\CarbonInterface;
+use Tests\Support\BuildsCommunication;
 
 /**
  * The learner's communication screen: the forums their own registrations open, the groups they are entered
@@ -12,6 +13,8 @@ use Carbon\CarbonInterface;
  */
 final class StudentCommunicationTest extends StudentOverviewCase
 {
+    use BuildsCommunication;
+
     public function test_the_panes_hold_this_learners_forums_and_their_own_group_space(): void
     {
         $ada = $this->loginAs('ada');
@@ -19,10 +22,8 @@ final class StudentCommunicationTest extends StudentOverviewCase
         $course = $this->forum($csc101, 'Seminar questions');
         $this->forum($this->offeringId('DEMO-CSC101-2026-2'), 'A cohort this learner is not on');
 
-        $group = $this->record('study_groups', ['offering_id' => $csc101, 'name' => 'Team Alpha']);
+        $group = $this->studyGroup($csc101, 'Team Alpha', $this->enrolmentId($ada, $csc101), $this->enrolmentId($this->tunde(), $csc101));
         $space = $this->forum($csc101, 'Team Alpha space', $group);
-        $this->record('group_members', ['group_id' => $group, 'enrolment_id' => $this->enrolmentId($ada, $csc101)]);
-        $this->record('group_members', ['group_id' => $group, 'enrolment_id' => $this->enrolmentId($this->tunde(), $csc101)]);
 
         $newest = now()->subHour();
         $first = $this->publish($course, 'Can the clinic move?', at: now()->subHours(2));
@@ -49,8 +50,7 @@ final class StudentCommunicationTest extends StudentOverviewCase
     {
         $ada = $this->loginAs('ada');
         $csc101 = $this->offeringId('DEMO-CSC101-2026-1');
-        $group = $this->record('study_groups', ['offering_id' => $csc101, 'name' => 'Reading circle']);
-        $this->record('group_members', ['group_id' => $group, 'enrolment_id' => $this->enrolmentId($ada, $csc101)]);
+        $this->studyGroup($csc101, 'Reading circle', $this->enrolmentId($ada, $csc101));
 
         $groups = $this->data('/student/communication')['communication']['groups'];
 
@@ -99,31 +99,10 @@ I have the draft ready.'], array_column($peer['messages'], 'body'), 'The thread 
             ->forUser(auth()->user()->fresh()))->pluck('href')->all());
     }
 
-    private function forum(string $offering, string $title, ?string $group = null): string
-    {
-        return $this->record('forums', ['offering_id' => $offering, 'group_id' => $group, 'title' => $title]);
-    }
-
-    private function publish(string $forum, string $body, ?string $parent = null, ?CarbonInterface $at = null, string $state = 'visible'): string
-    {
-        return $this->record('posts', [
-            'forum_id' => $forum, 'parent_id' => $parent, 'body' => $body,
-            'author_id' => User::where('email', 'lecturer@demo.example.test')->value('id'),
-            'moderation_state' => $state, 'posted_at' => $at ?? now(),
-        ]);
-    }
-
     /** The app's own words for an instant, so the assertion is about which post was chosen, not how it prints. */
     private function words(CarbonInterface $at): string
     {
         return $at->timezone(config('app.timezone'))->format('j M, H:i');
-    }
-
-    private function message(string $from, string $to, string $body, int $hours): string
-    {
-        return $this->record('private_messages', [
-            'sender_id' => $from, 'recipient_id' => $to, 'body' => $body, 'sent_at' => now()->subHours($hours),
-        ]);
     }
 
     private function tunde(): User

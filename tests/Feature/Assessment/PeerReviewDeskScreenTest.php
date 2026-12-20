@@ -129,12 +129,6 @@ final class PeerReviewDeskScreenTest extends ScoredAssignmentCase
             ->firstOrFail();
     }
 
-    /** The catalogue course the offering's curriculum record points at, whose code the desk prints. */
-    private function courseId(): string
-    {
-        return (string) DB::table('curriculum_courses')->where('id', $this->offering->curriculum_course_id)->value('course_id');
-    }
-
     private function newestVersionOf(string $enrolment): SubmissionVersion
     {
         return SubmissionVersion::whereHas('submission', fn ($q) => $q->where('enrolment_id', $enrolment))

@@ -41,7 +41,7 @@ def learner(name, course, exam, barrier):
                     cookies.update({k: v.value for k, v in SimpleCookie(value).items()})
             if expected == 302:
                 return urlsplit(response.getheader("Location")).path
-            return json.loads(data) if expected == 200 else None
+            return json.loads(data) if expected in (200, 422) else None
         finally:
             connection.close()
 
@@ -68,7 +68,9 @@ def learner(name, course, exam, barrier):
     for label in ["submit", "retry submit"]:
         require(hit(label, "POST", paper + "/finish", 302) == paper, "wrong receipt")
     require(hit("receipt", "GET", paper, 200)["props"]["attempt"]["state"] == "submitted", "not submitted")
-    hit("attempt cap", "POST", start, 409)
+    # The start door answers a spent allowance as a form error, the same sentence the hall prints inline.
+    cap = hit("attempt cap", "POST", start, 422)
+    require("Attempt limit reached." in json.dumps(cap), "the cap refusal dropped its sentence")
     return {"learner": name, "attempt": paper.split("/")[-1], "question": q, "requests_ms": timings}
 
 

@@ -46,7 +46,7 @@ final class ModerationEvidenceScreenTest extends ScoredAssignmentCase
                 ->whereNull('history.0.reason'))
             ->inertiaProps();
 
-        $this->assertTrue(BigDecimal::of((string) $screen['grade']['total_percent'])->isEqualTo('60'));
+        $this->assertSame('60', $screen['grade']['total_percent']);
         $this->assertSame(
             [['Argument', 'Complete', 'Clear claim.'], ['Evidence', 'Partial', 'Add one more source.']],
             array_map(

@@ -7,6 +7,7 @@ use App\Models\AuditLog;
 use App\Models\Grade;
 use App\Policies\AssessmentItemPolicy;
 use App\Services\Assessment\AdmissionSets;
+use App\Services\Assessment\DeskPoints;
 use App\Services\Assessment\FrozenGradeInputs;
 use App\Services\Assessment\GradeBands;
 use App\Services\Assessment\SubmissionVisibility;
@@ -31,7 +32,9 @@ class ModerationEvidenceController
         $response = Inertia::render('Assessments/Moderation', [
             'gradebook' => route('admin.gradebook', ['offering' => $enrolment->offering_id], false),
             'learner' => $enrolment->student->matric_number,
-            'grade' => $grade->only('id', 'revision', 'grade', 'moderation_status', 'total_percent', 'published_at'),
+            'grade' => $grade->only('id', 'revision', 'grade', 'moderation_status', 'published_at') + [
+                'total_percent' => DeskPoints::show((string) $grade->total_percent),
+            ],
             'superseded' => Grade::where('enrolment_id', $grade->enrolment_id)->where('revision', '>', $grade->revision)->exists(),
             'inputs' => $inputs->map(fn ($input) => (new GradeInputResource($input))->resolve($request) + [
                 'marker' => $input->score->changedBy?->full_name,

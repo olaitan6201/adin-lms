@@ -9,7 +9,6 @@ use App\Models\ExaminationAttempt;
 use App\Models\File;
 use App\Models\Question;
 use App\Services\Assessment\PrivateFigures;
-use Brick\Math\BigDecimal;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Page;
@@ -38,9 +37,8 @@ final class MarkPaperScreenTest extends AssessmentCase
 
         $this->assertSame([$gaps->id, $pairs->id, $essay->id], array_column($screen, 'id'));
         $this->assertSame([true, true, false], array_column($screen, 'objective'));
-        foreach ($screen as $row) {
-            $this->assertTrue(BigDecimal::of((string) $row['possible'])->isEqualTo('5'));
-        }
+        // The paper stores points to eight fractions; the marker reads the figure without that padding.
+        $this->assertSame(['5', '5', '5'], array_column($screen, 'possible'));
 
         $this->assertStringContainsString('signature=', $screen[0]['prompt']);
         $this->assertStringContainsString('![Chart](', $screen[0]['prompt']);
@@ -63,9 +61,7 @@ final class MarkPaperScreenTest extends AssessmentCase
         $this->assertSame('Two marks for the trend.', $screen[2]['marking_guide']);
         $this->assertSame(['trend', 'source'], $screen[2]['marking_keywords']);
         $this->assertNull($screen[2]['awarded']);
-        foreach ([$screen[0], $screen[1]] as $row) {
-            $this->assertTrue(BigDecimal::of((string) $row['awarded'])->isEqualTo('5'));
-        }
+        $this->assertSame(['5', '5'], [$screen[0]['awarded'], $screen[1]['awarded']]);
     }
 
     public function test_the_script_stays_closed_until_the_paper_is_in_and_on_readers_who_do_not_mark(): void

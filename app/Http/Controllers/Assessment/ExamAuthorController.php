@@ -14,6 +14,7 @@ use App\Models\Enrolment;
 use App\Models\Examination;
 use App\Models\ExaminationAttempt;
 use App\Policies\AssessmentItemPolicy;
+use App\Services\Assessment\DeskPoints;
 use App\Services\Assessment\MarkExamQuestions;
 use App\Services\Assessment\PrivateFigures;
 use App\Services\Assessment\ScoreLedger;
@@ -73,8 +74,10 @@ class ExamAuthorController
                 'marking_guide' => $this->figures->signed($question->version->marking_key['guide'] ?? null),
                 'marking_keywords' => array_values($question->version->marking_key['keywords'] ?? []),
                 'objective' => $question->version->kind->isObjective(),
-                'possible' => $question->possible_points,
-                'awarded' => $question->awarded_points,
+                'possible' => DeskPoints::show($question->possible_points),
+                'awarded' => $question->awarded_points === null
+                    ? null
+                    : DeskPoints::show($question->awarded_points),
             ]);
 
         return Inertia::render('Assessments/MarkPaper', [

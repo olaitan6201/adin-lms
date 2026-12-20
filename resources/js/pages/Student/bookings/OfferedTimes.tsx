@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Post } from '@/components/assessments/Post';
 import { ValidatedTextarea } from '@/components/assessments/ValidatedFields';
 import { Disclosure } from '@/components/ui/controls/Disclosure';
@@ -43,10 +44,15 @@ function courseLine(row: BookingSlotRow): string {
  * The ask. The slot id rides hidden so a card can only file itself, and the note is the one field a learner
  * types; `FileBookingRequest` settles the rest and the writer settles whether they may have the seat.
  */
-function AskForm({ row, fallbackUrl }: { row: BookingSlotRow; fallbackUrl: string }) {
+function AskForm({ row, fallbackUrl, fold }: {
+    row: BookingSlotRow;
+    fallbackUrl: string;
+    fold: () => void;
+}) {
     return (
         <Post
             button="Send your ask"
+            onSuccess={fold}
             url={row.requestUrl ?? fallbackUrl}
         >
             <input
@@ -69,7 +75,9 @@ function AskForm({ row, fallbackUrl }: { row: BookingSlotRow; fallbackUrl: strin
 
 /** One offered time: what it is, who is holding it, how many seats remain, and the ask it still accepts. */
 function SlotCard({ row, bookUrl }: { row: BookingSlotRow; bookUrl: string }) {
-    const open = askable(row);
+    const available = askable(row);
+    const [asking, setAsking] = useState(false);
+    const fold = () => setAsking(false);
 
     return (
         <Card
@@ -92,12 +100,17 @@ function SlotCard({ row, bookUrl }: { row: BookingSlotRow; bookUrl: string }) {
                 {` · ${row.duration} min`}
             </p>
             <p>
-                <Badge tone={open ? 'emerald' : 'slate'}>{seatsLine(row)}</Badge>
+                <Badge tone={available ? 'emerald' : 'slate'}>{seatsLine(row)}</Badge>
             </p>
-            {open && (
-                <Disclosure label="Ask for this time">
+            {available && (
+                <Disclosure
+                    label="Ask for this time"
+                    onOpenChange={setAsking}
+                    open={asking}
+                >
                     <AskForm
                         fallbackUrl={bookUrl}
+                        fold={fold}
                         row={row}
                     />
                 </Disclosure>

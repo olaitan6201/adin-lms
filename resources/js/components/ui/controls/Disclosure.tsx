@@ -3,12 +3,18 @@ import { ChevronDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 
-export function Disclosure({ label, children }: {
+export function Disclosure({ label, children, open, onOpenChange }: {
     label: string;
-    children: ReactNode
+    children: ReactNode;
+    /** Left unset the panel keeps its own state. Set it when a send has to fold the panel away. */
+    open?: boolean;
+    onOpenChange?: (open: boolean) => void;
 }) {
     return (
-        <Collapsible>
+        <Collapsible
+            onOpenChange={onOpenChange}
+            open={open}
+        >
             <CollapsibleTrigger asChild>
                 <Button variant="outline" className="group">
                     {label}

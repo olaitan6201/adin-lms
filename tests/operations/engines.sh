@@ -11,6 +11,9 @@ start_engine() {
         "$pg/initdb" -D "$QA_ROOT/db" --auth-local=trust --auth-host=reject >/dev/null
         "$pg/pg_ctl" -D "$QA_ROOT/db" -o "-k '$PGHOST' -c listen_addresses=''" -l "$QA_ROOT/pg.log" -w start >/dev/null
         for db in qa_source qa_restored; do "$pg/createdb" "$db"; done
+        # The row-lock proofs wipe their own database, so the cluster offers one and names it for them.
+        "$pg/createdb" qa_gate
+        export DB_GATE_DATABASE=qa_gate
         "$pg/postgres" --version
     else
         export DB_HOST=localhost DB_USERNAME=root DB_SOCKET="$QA_ROOT/socket/mysql.sock"

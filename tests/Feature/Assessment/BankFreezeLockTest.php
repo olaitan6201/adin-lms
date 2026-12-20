@@ -18,6 +18,7 @@ use App\Models\QuestionVersion;
 use App\Models\TeachingAllocation;
 use App\Models\User;
 use Database\Seeders\AuthoritySeeder;
+use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\BuildsCbtDesk;
 use Tests\Support\GateBank;
 use Tests\TestCase;
@@ -28,6 +29,7 @@ use Tests\TestCase;
  * connection holds the bank row, and has to fail waiting for it. See `Tests\Support\GateBank` for the
  * database and the lock that make the wait observable; these skip on the suite's SQLite.
  */
+#[Group('row-lock')]
 class BankFreezeLockTest extends TestCase
 {
     use BuildsCbtDesk;

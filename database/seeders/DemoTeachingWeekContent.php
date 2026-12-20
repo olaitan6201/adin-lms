@@ -2,23 +2,19 @@
 
 namespace Database\Seeders;
 
-use App\Enums\Assessment\ModerationStatus;
 use App\Enums\EnrolmentStatus;
 use App\Enums\Learning\ClassStatus;
 use App\Models\AssessmentScore;
 use App\Models\Assignment;
 use App\Models\ClassSession;
 use App\Models\Enrolment;
-use App\Models\Grade;
-use App\Models\GradeBoundary;
-use App\Models\GradingPolicy;
+use App\Models\Gradebook;
 use App\Models\Offering;
 use App\Models\Submission;
 use App\Models\SubmissionRecipient;
 use App\Models\SubmissionVersion;
 use App\Models\User;
 use App\Services\Assessment\AdmissionSets;
-use App\Services\Assessment\ComponentPresets;
 use Illuminate\Support\Carbon;
 
 /**
@@ -28,7 +24,7 @@ use Illuminate\Support\Carbon;
  */
 final class DemoTeachingWeekContent
 {
-    public function seed(Offering $first, Assignment $firstAssignment, GradingPolicy $firstPolicy, Offering $second, Assignment $secondAssignment, GradingPolicy $secondPolicy, User $submitter): void
+    public function seed(Offering $first, Gradebook $firstBook, Assignment $firstAssignment, Offering $second, Gradebook $secondBook, Assignment $secondAssignment, User $submitter, User $officer): void
     {
         $this->marking($first, $firstAssignment, $submitter, [
             ['at' => now()->subDays(5), 'points' => '8.00000000'],
@@ -43,8 +39,8 @@ final class DemoTeachingWeekContent
             ['at' => now()->subHours(5), 'points' => null],
             ['at' => now()->subHour(), 'points' => null],
         ]);
-        $this->grades($first, $firstPolicy, $submitter);
-        $this->grades($second, $secondPolicy, $submitter);
+        $this->grades($firstBook, $first, $submitter, $officer);
+        $this->grades($secondBook, $second, $submitter, $officer);
         app(DemoPeerReviews::class)->pair($firstAssignment);
         $this->classes($first);
     }
@@ -94,7 +90,11 @@ final class DemoTeachingWeekContent
         }
     }
 
-    private function grades(Offering $course, GradingPolicy $policy, User $approver): void
+    /**
+     * Released results for two thirds of the roster, spread across the bands. The rest are left with no
+     * result at all, which is what keeps the sheet's awaiting counts honest.
+     */
+    private function grades(Gradebook $book, Offering $course, User $marker, User $officer): void
     {
         $enrolments = Enrolment::query()
             ->where('offering_id', $course->id)
@@ -102,62 +102,27 @@ final class DemoTeachingWeekContent
             ->orderBy('id')
             ->get();
         $sets = app(AdmissionSets::class)->forEnrolments($enrolments);
+        $results = app(DemoResultRelease::class);
         $target = (int) ceil($enrolments->count() * 2 / 3);
+        $issued = 0;
 
-        foreach ($enrolments->take($target)->values() as $index => $enrolment) {
-            $cohortId = $sets[$enrolment->id]->id ?? null;
-            $this->grade($enrolment, $policy, $cohortId, $approver, 1, 50 + ($index * 7) % 41, now()->subWeeks($index % 6)->subDay());
-            if ($index < 2) {
-                $this->grade($enrolment, $policy, $cohortId, $approver, 2, 55 + ($index * 7) % 36, now()->subDays($index + 1));
+        foreach ($enrolments->take($target) as $enrolment) {
+            // The calculation reads the scale pinned to the learner's admission set, so an unplaced learner
+            // has no scale to grade against here either.
+            if (! isset($sets[$enrolment->id]) || $results->calculated($enrolment)) {
+                continue;
             }
-        }
-    }
 
-    private function grade(Enrolment $enrolment, GradingPolicy $policy, ?string $cohortId, User $approver, int $revision, int $percent, Carbon $published): void
-    {
-        Grade::updateOrCreate([
-            'enrolment_id' => $enrolment->id,
-            'revision' => $revision,
-        ], [
-            'policy_id' => $policy->id,
-            'total_percent' => sprintf('%d.00000000', $percent),
-            'grade' => $this->gradeLabel($policy, $cohortId, $percent),
-            'moderation_status' => ModerationStatus::Approved->value,
-            'approved_by' => $approver->id,
-            'approved_at' => $published,
-            'published_at' => $published,
-        ]);
-    }
+            $issued++;
+            $percent = 50 + (($issued - 1) * 7) % 41;
+            if ($issued <= 2) {
+                $results->releaseAfterCorrection($book, $enrolment, $marker, $officer, $percent, $percent - 12);
 
-    private function gradeLabel(GradingPolicy $policy, ?string $cohortId, int $percent): string
-    {
-        $rows = GradeBoundary::query()->where('policy_id', $policy->id);
-
-        $grade = $cohortId === null ? null : (clone $rows)
-            ->where('entry_cohort_id', $cohortId)
-            ->where('minimum_percent', '<=', $percent)
-            ->orderByDesc('minimum_percent')
-            ->value('grade');
-        if ($grade !== null) {
-            return (string) $grade;
-        }
-
-        $grade = (clone $rows)
-            ->whereNull('entry_cohort_id')
-            ->where('minimum_percent', '<=', $percent)
-            ->orderByDesc('minimum_percent')
-            ->value('grade');
-        if ($grade !== null) {
-            return (string) $grade;
-        }
-
-        foreach (ComponentPresets::boundaries() as $band) {
-            if ($percent >= (int) $band['minimum']) {
-                return $band['grade'];
+                continue;
             }
-        }
 
-        return '';
+            $results->release($book, $enrolment, $marker, $officer, $percent);
+        }
     }
 
     private function classes(Offering $course): void

@@ -54,7 +54,7 @@ final class DemoTeachingWeekSeeder extends Seeder
                 'ends_at' => now()->addDay()->setTime(10, 0),
             ]);
 
-            $this->extend($first, $firstAssignment, $firstBook->policy, $actor);
+            $this->extend($first, $firstBook, $firstAssignment, $actor);
             $this->retireLegacyPolicy();
         });
     }
@@ -89,7 +89,7 @@ final class DemoTeachingWeekSeeder extends Seeder
      * The populated demo campus carries enough learners for a queue, released results and a real
      * "this week" figure; the minimal two-learner fixture keeps its single assignment untouched.
      */
-    private function extend(Offering $first, Assignment $firstAssignment, GradingPolicy $firstPolicy, User $actor): void
+    private function extend(Offering $first, Gradebook $firstBook, Assignment $firstAssignment, User $actor): void
     {
         $registered = Enrolment::where('offering_id', $first->id)
             ->where('status', EnrolmentStatus::Registered->value)
@@ -106,12 +106,13 @@ final class DemoTeachingWeekSeeder extends Seeder
 
         app(DemoTeachingWeekContent::class)->seed(
             $first,
+            $firstBook,
             $firstAssignment,
-            $firstPolicy,
             $second,
+            $secondBook,
             $secondAssignment,
-            $secondBook->policy,
             $actor,
+            User::where('email', 'officer@demo.example.test')->firstOrFail(),
         );
     }
 

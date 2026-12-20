@@ -46,6 +46,7 @@ php artisan migrate --seed --no-interaction >/dev/null
 export QA_LEARNERS=2
 if [[ $mode == extended ]]; then
     timeout 40 php tests/operations/roster-contention.php
+    timeout 40 php tests/operations/gradebook-contention.php
     # One client IP: respect the six logins per minute configured by identity.php.
     export QA_LEARNERS=6
 fi

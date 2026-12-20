@@ -8,7 +8,6 @@ import {
     Layers,
     Library,
     MessageSquare,
-    Settings,
     Timer,
     Video,
     type LucideIcon,
@@ -18,7 +17,6 @@ import type { Destination } from './navigationGroups';
 
 /** Registrar desks grouped into the rail sections the prototype shell organises them by. */
 const deskSections: Record<string, string> = {
-    '/admin/academic-core': 'Academic',
     '/admin/curriculum': 'Academic',
     '/admin/delivery': 'Academic',
     '/admin/courses': 'Academic',
@@ -32,11 +30,9 @@ const deskSections: Record<string, string> = {
     '/admin/communication': 'Engagement',
     '/admin/calendar': 'Engagement',
     '/admin/reports': 'Engagement',
-    '/operations': 'System',
 };
 
 const deskIcons: Record<string, LucideIcon> = {
-    '/admin/academic-core': Layers,
     '/admin/curriculum': Layers,
     '/admin/delivery': BookOpen,
     '/admin/courses': Library,
@@ -50,7 +46,6 @@ const deskIcons: Record<string, LucideIcon> = {
     '/admin/communication': MessageSquare,
     '/admin/calendar': CalendarDays,
     '/admin/reports': ChartNoAxesCombined,
-    '/operations': Settings,
 };
 
 export function deskLinks(links: Destination[], section: string) {

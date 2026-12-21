@@ -2,6 +2,7 @@
 
 namespace App\Services\Portal;
 
+use Generator;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -37,40 +38,55 @@ final class PortalViewFeed
     ) {}
 
     /**
-     * One published view walked in source order, a batch at a time, each batch in its own transaction. The
-     * portal connection is never inside it — cross-connection atomicity does not exist, which is why the run
-     * reports a digest rather than promising an all-or-nothing load.
+     * One published view walked in source order under one snapshot, a batch at a time, each batch in its own
+     * local transaction. The portal connection is never inside that transaction — cross-connection atomicity
+     * does not exist, which is why the run reports a digest rather than promising an all-or-nothing load.
      *
-     * A row the portal has retired is reported instead of written: the registers here are live records, and
-     * a withdrawn faculty has no retired state to sit in. A view that uses status for the record's own
-     * condition hands every row it publishes to its writer instead.
+     * The portal's own read transaction spans the whole walk, which is what one consistent snapshot costs: a
+     * writer that works on each row as it arrives — the photograph register fetches bytes from the media host —
+     * holds the source open while it does. Keeping the source server's snapshot short is the reason a writer
+     * that reaches outside the feed reads its rows after the walk rather than during it.
+     *
+     * A row the portal has retired is reported instead of written: the registers here are live records, and a
+     * withdrawn faculty has no retired state to sit in. A view that uses status for the record's own condition
+     * hands every row it publishes to its writer instead.
      *
      * @param  callable(PortalHydrationRun, PortalRow): void  $write
      */
     public function walk(PortalHydrationRun $run, string $view, callable $write): void
     {
         $seen = 0;
-        foreach ($this->reader->batches($view) as $batch) {
-            DB::transaction(function () use ($batch, $run, $write, &$seen): void {
-                foreach ($batch as $row) {
-                    if ($this->past($seen)) {
-                        return;
+        [$opened, $closed] = $this->reader->snapshot($view, function (Generator $pages) use ($run, $write, &$seen): void {
+            foreach ($pages as $batch) {
+                DB::transaction(function () use ($batch, $run, $write, &$seen): void {
+                    foreach ($batch as $row) {
+                        if ($this->past($seen)) {
+                            return;
+                        }
+
+                        $seen++;
+                        $status = $this->retired($row);
+                        if ($status === null) {
+                            $write($run, $row);
+
+                            continue;
+                        }
+
+                        $run->refuse($this->retirement($row, $status));
                     }
+                }, self::ATTEMPTS);
 
-                    $seen++;
-                    $status = $this->retired($row);
-                    if ($status === null) {
-                        $write($run, $row);
-
-                        continue;
-                    }
-
-                    $run->refuse($this->retirement($row, $status));
+                if ($this->past($seen)) {
+                    return;
                 }
-            }, self::ATTEMPTS);
+            }
+        });
 
-            if ($this->past($seen)) {
-                return;
+        // A capped load is short by the operator's own choice, which the receipt already names; only a walk
+        // that meant to finish has a gap worth reporting.
+        if (! $this->past($seen)) {
+            foreach ($opened->gaps($closed, $seen) as $reason) {
+                $run->refuse($reason);
             }
         }
     }

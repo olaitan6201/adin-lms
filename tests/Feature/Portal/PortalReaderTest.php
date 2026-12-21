@@ -5,6 +5,7 @@ namespace Tests\Feature\Portal;
 use App\Services\Portal\PortalReader;
 use App\Services\Portal\PortalRow;
 use DomainException;
+use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Support\PortalFeed;
 use Tests\TestCase;
@@ -45,20 +46,35 @@ final class PortalReaderTest extends TestCase
     public function it_pages_a_view_without_skipping_or_repeating_a_row(): void
     {
         PortalFeed::boot();
-        $rows = [];
-        foreach (range(1, 5) as $index) {
-            $rows[] = ['cohort_code' => 'C-'.$index, 'label' => 'Cohort '.$index, 'status' => 'active'];
-        }
+        $this->publishCohorts(5);
 
-        PortalFeed::insert('cohorts', $rows);
-        $pages = [];
+        $this->assertSame([['C-1', 'C-2'], ['C-3', 'C-4'], ['C-5']], $this->cohorts(2));
+    }
+
+    #[Test]
+    public function a_page_continues_from_the_row_it_reached_rather_than_the_rows_it_counted(): void
+    {
+        PortalFeed::boot();
+        $this->publishCohorts(5);
+
+        $seen = [];
+        $retired = false;
         foreach ($this->reader->batches('cohorts', 2) as $page) {
-            $pages[] = count($page);
+            foreach ($page as $row) {
+                $seen[] = $row->required('cohort_code');
+            }
+
+            // The publisher withdraws a cohort the walk has already read. A counted window shifts every later
+            // row one place back and steps over one; a walk resumed from the row it reached cannot.
+            if ($retired) {
+                continue;
+            }
+
+            $retired = true;
+            DB::connection(PortalFeed::CONNECTION)->table('cohorts')->where('cohort_code', 'C-1')->delete();
         }
 
-        $this->assertSame([2, 2, 1], $pages);
-        $this->assertSame(['C-1', 'C-2'], array_map(fn (PortalRow $row): string => $row->required('cohort_code'), $this->reader->take('cohorts', 2, 0)));
-        $this->assertSame('C-5', $this->reader->take('cohorts', 2, 4)[0]->required('cohort_code'));
+        $this->assertSame(['C-1', 'C-2', 'C-3', 'C-4', 'C-5'], $seen);
     }
 
     #[Test]
@@ -105,6 +121,31 @@ final class PortalReaderTest extends TestCase
         }
 
         return $codes;
+    }
+
+    private function publishCohorts(int $count): void
+    {
+        $rows = [];
+        foreach (range(1, $count) as $index) {
+            $rows[] = ['cohort_code' => 'C-'.$index, 'label' => 'Cohort '.$index, 'status' => 'active'];
+        }
+
+        PortalFeed::insert('cohorts', $rows);
+    }
+
+    /**
+     * The cohorts a paged walk carried away, page by page, in the order it reached them.
+     *
+     * @return list<list<string>>
+     */
+    private function cohorts(int $size): array
+    {
+        $pages = [];
+        foreach ($this->reader->batches('cohorts', $size) as $page) {
+            $pages[] = array_map(fn (PortalRow $row): string => $row->required('cohort_code'), $page);
+        }
+
+        return $pages;
     }
 
     #[Test]

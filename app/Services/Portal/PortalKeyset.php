@@ -1,0 +1,76 @@
+<?php
+
+namespace App\Services\Portal;
+
+use Illuminate\Database\Query\Builder;
+
+/**
+ * The order a hydration walk pages on, and the condition that continues it from where it got to.
+ *
+ * Counting past the rows already read is not a walk. A publisher that writes mid-load moves the window under
+ * the reader, so one row is read twice and another is passed over, and nothing in the receipt says which.
+ * Continuing from the last row actually read — the revision tail first, then every column that identifies the
+ * record — makes the next page depend on the data rather than on how many rows happened to sit in front of it.
+ *
+ * SQL has no tuple comparison, so the continuation is written out in row-major form: a higher revision always
+ * follows, and inside one revision the identifying columns decide in turn, each one preceded by the equality
+ * of the columns above it. A view keyed on two columns needs both halves, which is why the order comes from
+ * {@see PortalViewContract::keyColumns()} rather than the leading exported column.
+ */
+final class PortalKeyset
+{
+    /**
+     * The published rows in walk order, oldest replay first, ties broken on the whole identifier.
+     *
+     * The filter is the other half of resumability: a row with no value in one of its identifying columns has
+     * no place to continue from, and a walk that read it would either stop or restart from its own beginning.
+     * Such a row is left out of the paged read and reported by {@see PortalSnapshot::gaps()}, never quietly.
+     */
+    public static function orderable(Builder $query, string $view): Builder
+    {
+        foreach (PortalViewContract::keyColumns($view) as $column) {
+            $query->where($column, '<>', '');
+        }
+
+        return self::order($query, $view);
+    }
+
+    /** The view's own ordering, which a plain read uses so two passes over it agree. */
+    public static function order(Builder $query, string $view): Builder
+    {
+        $query->orderBy(PortalViewContract::TAIL[0]);
+        foreach (PortalViewContract::keyColumns($view) as $column) {
+            $query->orderBy($column);
+        }
+
+        return $query;
+    }
+
+    /** Keep only the rows that come strictly after $seen in {@see self::order()}'s order. */
+    public static function after(Builder $query, PortalRow $seen): Builder
+    {
+        $revision = $seen->revision();
+        $key = [];
+        foreach (PortalViewContract::keyColumns($seen->view) as $column) {
+            $key[$column] = $seen->required($column);
+        }
+
+        return $query->where(function (Builder $ahead) use ($revision, $key): void {
+            $ahead->where(PortalViewContract::TAIL[0], '>', $revision);
+
+            $held = [];
+            foreach ($key as $column => $value) {
+                $ahead->orWhere(function (Builder $tie) use ($revision, $held, $column, $value): void {
+                    $tie->where(PortalViewContract::TAIL[0], '=', $revision);
+                    foreach ($held as $before => $same) {
+                        $tie->where($before, '=', $same);
+                    }
+
+                    $tie->where($column, '>', $value);
+                });
+
+                $held[$column] = $value;
+            }
+        });
+    }
+}

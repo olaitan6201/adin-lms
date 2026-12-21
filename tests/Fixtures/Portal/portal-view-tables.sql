@@ -3,6 +3,8 @@
 -- published contract written as plain tables: a test can stand the feed up on sqlite without a live
 -- MySQL. Types are normalised to the portable set (revision counters stay integer so ordering holds);
 -- the portal's own widths carry no meaning here. No rows and no institutional data live in this file.
+-- Each table's PRIMARY KEY is PortalViewContract::KEYS, so a fixture that published two rows for one
+-- record is refused here rather than silently read as two records.
 
 CREATE TABLE `academic_sessions` (
   `session_code` text
@@ -14,6 +16,7 @@ CREATE TABLE `academic_sessions` (
 , `status` text
 , `source_revision` integer
 , `last_seen_at` text
+, PRIMARY KEY (`session_code`)
 );
 
 CREATE TABLE `applications` (
@@ -31,6 +34,7 @@ CREATE TABLE `applications` (
 , `student_code` text
 , `source_revision` integer
 , `last_seen_at` text
+, PRIMARY KEY (`application_reference`)
 );
 
 CREATE TABLE `cohorts` (
@@ -43,6 +47,7 @@ CREATE TABLE `cohorts` (
 , `status` text
 , `source_revision` integer
 , `last_seen_at` text
+, PRIMARY KEY (`cohort_code`)
 );
 
 CREATE TABLE `courses` (
@@ -60,6 +65,7 @@ CREATE TABLE `courses` (
 , `valid_to` text
 , `source_revision` integer
 , `last_seen_at` text
+, PRIMARY KEY (`course_code`)
 );
 
 CREATE TABLE `departments` (
@@ -75,6 +81,7 @@ CREATE TABLE `departments` (
 , `valid_to` text
 , `source_revision` integer
 , `last_seen_at` text
+, PRIMARY KEY (`department_code`)
 );
 
 CREATE TABLE `enrolments` (
@@ -86,6 +93,7 @@ CREATE TABLE `enrolments` (
 , `completed_at` text
 , `source_revision` integer
 , `last_seen_at` text
+, PRIMARY KEY (`student_code`, `offering_code`)
 );
 
 CREATE TABLE `faculties` (
@@ -100,6 +108,7 @@ CREATE TABLE `faculties` (
 , `valid_to` text
 , `source_revision` integer
 , `last_seen_at` text
+, PRIMARY KEY (`faculty_code`)
 );
 
 CREATE TABLE `file_objects` (
@@ -112,6 +121,7 @@ CREATE TABLE `file_objects` (
 , `updated_at` text
 , `source_revision` integer
 , `last_seen_at` text
+, PRIMARY KEY (`file_key`)
 );
 
 CREATE TABLE `institution` (
@@ -130,6 +140,7 @@ CREATE TABLE `institution` (
 , `logo_file_key` text
 , `source_revision` integer
 , `last_seen_at` text
+, PRIMARY KEY (`institution_code`)
 );
 
 CREATE TABLE `offerings` (
@@ -150,6 +161,7 @@ CREATE TABLE `offerings` (
 , `status` text
 , `source_revision` integer
 , `last_seen_at` text
+, PRIMARY KEY (`offering_code`)
 );
 
 CREATE TABLE `offering_requirements` (
@@ -161,6 +173,7 @@ CREATE TABLE `offering_requirements` (
 , `approved_at` text
 , `source_revision` integer
 , `last_seen_at` text
+, PRIMARY KEY (`link_key`)
 );
 
 CREATE TABLE `programmes` (
@@ -182,6 +195,7 @@ CREATE TABLE `programmes` (
 , `valid_to` text
 , `source_revision` integer
 , `last_seen_at` text
+, PRIMARY KEY (`programme_code`)
 );
 
 CREATE TABLE `programme_levels` (
@@ -193,6 +207,7 @@ CREATE TABLE `programme_levels` (
 , `status` text
 , `source_revision` integer
 , `last_seen_at` text
+, PRIMARY KEY (`programme_code`, `level_code`)
 );
 
 CREATE TABLE `programme_pathways` (
@@ -205,6 +220,7 @@ CREATE TABLE `programme_pathways` (
 , `valid_to` text
 , `source_revision` integer
 , `last_seen_at` text
+, PRIMARY KEY (`pathway_code`)
 );
 
 CREATE TABLE `programme_requirements` (
@@ -223,6 +239,7 @@ CREATE TABLE `programme_requirements` (
 , `valid_to` text
 , `source_revision` integer
 , `last_seen_at` text
+, PRIMARY KEY (`requirement_key`)
 );
 
 CREATE TABLE `staff` (
@@ -244,6 +261,7 @@ CREATE TABLE `staff` (
 , `valid_to` text
 , `source_revision` integer
 , `last_seen_at` text
+, PRIMARY KEY (`staff_code`)
 );
 
 CREATE TABLE `staff_role_assignments` (
@@ -256,6 +274,7 @@ CREATE TABLE `staff_role_assignments` (
 , `valid_to` text
 , `source_revision` integer
 , `last_seen_at` text
+, PRIMARY KEY (`assignment_key`)
 );
 
 CREATE TABLE `students` (
@@ -282,6 +301,7 @@ CREATE TABLE `students` (
 , `valid_to` text
 , `source_revision` numeric
 , `last_seen_at` text
+, PRIMARY KEY (`student_code`)
 );
 
 CREATE TABLE `student_account_links` (
@@ -294,6 +314,7 @@ CREATE TABLE `student_account_links` (
 , `last_verified_at` text
 , `source_revision` integer
 , `last_seen_at` text
+, PRIMARY KEY (`student_code`)
 );
 
 CREATE TABLE `student_registrations` (
@@ -310,6 +331,7 @@ CREATE TABLE `student_registrations` (
 , `effective_to` text
 , `source_revision` integer
 , `last_seen_at` text
+, PRIMARY KEY (`registration_code`)
 );
 
 CREATE TABLE `terms` (
@@ -324,5 +346,6 @@ CREATE TABLE `terms` (
 , `status` text
 , `source_revision` integer
 , `last_seen_at` text
+, PRIMARY KEY (`term_code`)
 );
 

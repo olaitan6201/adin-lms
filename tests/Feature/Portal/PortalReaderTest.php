@@ -168,6 +168,30 @@ final class PortalReaderTest extends TestCase
     }
 
     #[Test]
+    public function an_association_walks_on_every_half_of_its_key_when_one_revision_carries_several_rows(): void
+    {
+        PortalFeed::boot();
+        PortalFeed::insert('enrolments', [
+            ['student_code' => 'S-2', 'offering_code' => 'A-1', 'registration_code' => 'R-3', 'status' => 'registered', 'enrolled_at' => '2026-09-01 09:00:00', 'completed_at' => null, 'source_revision' => 4],
+            ['student_code' => 'S-1', 'offering_code' => 'B-1', 'registration_code' => 'R-2', 'status' => 'registered', 'enrolled_at' => '2026-09-01 09:00:00', 'completed_at' => null, 'source_revision' => 4],
+            ['student_code' => 'S-1', 'offering_code' => 'A-1', 'registration_code' => 'R-1', 'status' => 'registered', 'enrolled_at' => '2026-09-01 09:00:00', 'completed_at' => null, 'source_revision' => 4],
+        ]);
+
+        $pairs = [];
+        foreach ($this->reader->rows('enrolments') as $row) {
+            $pairs[] = $row->label();
+        }
+
+        // The published revision ties across the whole batch, so only the full key puts a learner's offerings
+        // in one order. Ordering by the leading column alone leaves the walk in whatever order the rows came.
+        $this->assertSame([
+            'enrolments S-1/A-1',
+            'enrolments S-1/B-1',
+            'enrolments S-2/A-1',
+        ], $pairs);
+    }
+
+    #[Test]
     public function a_name_outside_the_contract_never_reaches_the_database(): void
     {
         PortalFeed::boot();

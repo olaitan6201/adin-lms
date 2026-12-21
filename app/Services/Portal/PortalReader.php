@@ -103,12 +103,17 @@ final class PortalReader
     private function select(string $view): Builder
     {
         $this->assertAvailable();
-        $columns = PortalViewContract::columns($view);
-
-        return $this->connection()->query()
+        $query = $this->connection()->query()
             ->from($view)
-            ->select($columns)
-            ->orderBy(PortalViewContract::TAIL[0])
-            ->orderBy($columns[0]);
+            ->select(PortalViewContract::columns($view))
+            ->orderBy(PortalViewContract::TAIL[0]);
+
+        // Every identifying column breaks the tie, not just the first: two learner-offering pairs published
+        // under one revision are one order apart only when both halves of their key are read.
+        foreach (PortalViewContract::keyColumns($view) as $column) {
+            $query->orderBy($column);
+        }
+
+        return $query;
     }
 }

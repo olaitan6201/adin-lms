@@ -13,8 +13,9 @@ use DomainException;
  * string — or anything derived from one — into a table or column slot. A view the portal has renamed
  * or dropped shows up here as a thrown DomainException rather than a silent NULL.
  *
- * The order of each list is the exported column order, and the first column is the view's natural key,
- * which is what a reader pages on once revision values tie.
+ * The order of each list is the exported column order. {@see self::KEYS} states, view by view, which of
+ * those columns identify one published record: several views are associations, so no single leading column
+ * names their rows, and a reader that assumed one would page over a real feed by an incomplete order.
  */
 final class PortalViewContract
 {
@@ -49,6 +50,39 @@ final class PortalViewContract
     ];
 
     /**
+     * The columns that name one published record, in the order a reader breaks a revision tie on.
+     *
+     * An association view has no single identifying column: the portal publishes a learner's place in an
+     * offering, and a programme's standing at a level, as one row whose parts are only meaningful together.
+     * Declaring each key in full is what lets a walk order rows without collapsing two records into one.
+     *
+     * @var array<string, list<string>>
+     */
+    public const KEYS = [
+        'academic_sessions' => ['session_code'],
+        'applications' => ['application_reference'],
+        'cohorts' => ['cohort_code'],
+        'courses' => ['course_code'],
+        'departments' => ['department_code'],
+        'enrolments' => ['student_code', 'offering_code'],
+        'faculties' => ['faculty_code'],
+        'file_objects' => ['file_key'],
+        'institution' => ['institution_code'],
+        'offerings' => ['offering_code'],
+        'offering_requirements' => ['link_key'],
+        'programmes' => ['programme_code'],
+        'programme_levels' => ['programme_code', 'level_code'],
+        'programme_pathways' => ['pathway_code'],
+        'programme_requirements' => ['requirement_key'],
+        'staff' => ['staff_code'],
+        'staff_role_assignments' => ['assignment_key'],
+        'students' => ['student_code'],
+        'student_account_links' => ['student_code'],
+        'student_registrations' => ['registration_code'],
+        'terms' => ['term_code'],
+    ];
+
+    /**
      * @return list<string>
      */
     public static function views(): array
@@ -70,12 +104,23 @@ final class PortalViewContract
     }
 
     /**
-     * The column a reader pages on, so a paged hydration walk stays deterministic when several rows
-     * share a source revision.
+     * The columns a reader pages on, so a paged hydration walk stays deterministic when several rows share a
+     * source revision, and a reported row names itself completely.
+     *
+     * A view with no declared key is a contract gap rather than a licence to guess: the leading exported
+     * column of an association identifies one of its sides, and ordering by it silently ties every row of a
+     * multi-row association together.
+     *
+     * @return list<string>
      */
-    public static function naturalKey(string $view): string
+    public static function keyColumns(string $view): array
     {
-        return self::columns($view)[0];
+        $key = self::KEYS[self::assertKnown($view)] ?? null;
+        if ($key === null) {
+            throw new DomainException("Portal view {$view} declares no key columns.");
+        }
+
+        return $key;
     }
 
     /**

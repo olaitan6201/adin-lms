@@ -109,11 +109,17 @@ final class PortalRow
     }
 
     /**
-     * The row as a person would name it: the view it came from and that view's own natural key. Reported
-     * exceptions carry this rather than a row ordinal, which means nothing once the batches rotate.
+     * The row as a person would name it: the view it came from and every column that identifies it there.
+     * Reported exceptions carry this rather than a row ordinal, which means nothing once the batches rotate,
+     * and rather than one leading column, which names only one side of an association.
      */
     public function label(): string
     {
-        return $this->view.' '.$this->required(PortalViewContract::naturalKey($this->view));
+        $parts = [];
+        foreach (PortalViewContract::keyColumns($this->view) as $column) {
+            $parts[] = $this->required($column);
+        }
+
+        return $this->view.' '.implode('/', $parts);
     }
 }

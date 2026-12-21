@@ -94,6 +94,7 @@ final class IntegrationRegistryPortalFeedTest extends TestCase
     {
         $name = $this->connectionName();
         config([
+            'portal.view_database' => 'myyoujmp_portalro',
             "database.connections.{$name}.driver" => 'mysql',
             "database.connections.{$name}.database" => 'myyoujmp_portalro',
             "database.connections.{$name}.username" => 'portal_reader',

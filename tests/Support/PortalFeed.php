@@ -33,7 +33,7 @@ final class PortalFeed
                 'foreign_key_constraints' => false,
             ],
             'portal.connection' => self::CONNECTION,
-            'portal.view_schema' => 'portalro_test',
+            'portal.view_database' => 'portalro_test',
         ]);
 
         $connection = DB::connection(self::CONNECTION);

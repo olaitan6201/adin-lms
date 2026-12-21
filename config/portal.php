@@ -6,23 +6,26 @@
 | carries it, the schema the views are published in, and where a developer keeps the reference
 | dumps. Nothing here is needed to boot the LMS.
 |
-| There is no separate switch. Credentials are the switch: a connection with a database and an
-| account is a feed the reader can open, and any installation without them simply has no feed.
+| There is no separate switch. Credentials are the switch, plus one approval: a connection with a
+| database, an account of its own and a named published view database is a feed the reader can open, and
+| any installation without them simply has no feed.
 */
 
 return [
     // The name in config/database.php connections. Tests point it at a local stand-in.
     'connection' => env('PORTAL_CONNECTION', 'portal'),
 
-    // The published views are the whole feed: every read this integration makes is an unqualified
-    // select against this schema, which is the connection's database. The name is kept separately
-    // because the developer loader rewrites a dumped view script to point at it, not at wherever the
-    // portal vendor happened to build it. Whatever base tables the views select from belong to the
-    // portal and are never addressed from here.
-    'view_schema' => env('PORTAL_VIEW_SCHEMA', env('PORTAL_DATABASE', 'myyoujmp_portalro')),
+    // The one published-view database this installation will read. It is named separately from
+    // PORTAL_DATABASE on purpose: the two must agree before {@see \App\Services\Portal\PortalFeedBoundary}
+    // lets a read open, so pointing the feed at the portal's own base schema becomes a deliberate act an
+    // officer has to take twice rather than one edited line. Nothing is filled in here for any institution,
+    // because a shipped name is a default someone mistakes for an approval — the value a DBA was asked to
+    // grant SELECT on is the value written here.
+    'view_database' => env('PORTAL_VIEW_DATABASE') ?: null,
 
-    // Where portal:load-reference looks when no dump path is given. The dumps carry real personal
-    // data and are gitignored; nothing under here is ever committed.
+    // Where the published view dumps live for the publisher handoff, which is the only thing that still
+    // builds a reference copy. The dumps carry real personal data and are gitignored; nothing under here
+    // is ever committed.
     'dump_directory' => env('PORTAL_DUMP_DIRECTORY', database_path('portal/dumps')),
 
     // The only host the feed will ask for a published file from. The file view carries a full download URL, and

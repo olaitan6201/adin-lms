@@ -120,11 +120,16 @@ return [
         // different engine and host than the LMS database. Deliberately unvalidated here: this array
         // is built on every request under config:cache, so a clone with no portal configured must not
         // fatal. PortalReader asserts availability at use time instead.
+        //
+        // No institutional schema name is filled in: PORTAL_DATABASE says where the feed lives and
+        // PORTAL_VIEW_DATABASE says which database a DBA approved as the published views, and
+        // PortalFeedBoundary refuses a read until both are named and agree. A remote feed should name
+        // PORTAL_SSL_CA, which turns server certificate verification on with it.
         'portal' => [
             'driver' => env('PORTAL_DB_DRIVER', 'mysql'),
             'host' => env('PORTAL_DB_HOST', '127.0.0.1'),
             'port' => env('PORTAL_DB_PORT', '3306'),
-            'database' => env('PORTAL_DATABASE', 'myyoujmp_portalro'),
+            'database' => env('PORTAL_DATABASE'),
             'username' => env('PORTAL_USERNAME'),
             'password' => env('PORTAL_PASSWORD'),
             'unix_socket' => env('PORTAL_DB_SOCKET', ''),
@@ -133,6 +138,10 @@ return [
             'prefix' => '',
             'prefix_indexes' => true,
             'strict' => true,
+            'options' => extension_loaded('pdo_mysql') ? array_filter([
+                Mysql::ATTR_SSL_CA => env('PORTAL_SSL_CA'),
+                Mysql::ATTR_SSL_VERIFY_SERVER_CERT => filled(env('PORTAL_SSL_CA')) ? true : null,
+            ]) : [],
         ],
 
     ],

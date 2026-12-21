@@ -43,6 +43,25 @@ final class PortalHydrateCommandTest extends TestCase
     }
 
     #[Test]
+    public function a_view_the_server_lost_is_answered_at_the_feed_rather_than_with_a_build_step(): void
+    {
+        $this->stageFeed();
+        DB::connection(PortalFeed::CONNECTION)->getSchemaBuilder()->drop('faculties');
+
+        $run = $this->hydrate();
+
+        // The command cannot repair a published view, so a missing one has to leave the operator at the portal
+        // publisher with this installation's own boundary named back, rather than at a loader this app no longer runs.
+        $this->assertSame(1, $run['exit']);
+        $this->assertStringContainsString('The published portal feed could not be read', $run['output']);
+        $this->assertStringContainsString('only the published database "portalro_test"', $run['output']);
+        $this->assertStringContainsString('as an unnamed account is allowed to', $run['output']);
+        $this->assertStringContainsString("is the publisher's act", $run['output']);
+        $this->assertStringNotContainsString('portal:load-reference', $run['output']);
+        $this->assertSame(0, DB::table('faculties')->count());
+    }
+
+    #[Test]
     public function a_preview_prints_the_load_it_did_not_make(): void
     {
         $this->stageFeed();

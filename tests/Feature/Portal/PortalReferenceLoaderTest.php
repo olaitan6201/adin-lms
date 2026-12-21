@@ -6,6 +6,7 @@ use App\Services\Portal\ImportPortalReferenceDumps;
 use App\Services\Portal\PortalReferenceMysql;
 use App\Services\Portal\PortalViewContract;
 use App\Services\Portal\PortalViewDdl;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\File;
 use PHPUnit\Framework\Attributes\Test;
 use RuntimeException;
@@ -26,6 +27,43 @@ final class PortalReferenceLoaderTest extends TestCase
     private const SESSIONS = 'CREATE ALGORITHM=UNDEFINED DEFINER=`myyoujmp`@`localhost` SQL SECURITY DEFINER '
         .'VIEW `academic_sessions`  AS SELECT replace(`s`.`name`,\'/\',\'-\') AS `session_code` '
         .'FROM `myyoujmp_portail`.`academic_sessions` AS `s` ;';
+
+    /**
+     * The publisher builder is reached by hand now, so a test names the approved database the way an
+     * operator would rather than leaning on a shipped default.
+     */
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        config(['portal.view_database' => 'myyoujmp_portalro']);
+    }
+
+    #[Test]
+    public function no_artisan_command_builds_the_feed_the_application_reads(): void
+    {
+        // The boundary claim is about what a running installation can do, so it is proven by the command
+        // list rather than by the loader still working: an executable path to a base-schema build would
+        // make every later read-only assertion about the portal feed untrue.
+        $this->assertArrayNotHasKey('portal:load-reference', Artisan::all());
+        $this->assertFileDoesNotExist(app_path('Console/Commands/LoadPortalReference.php'));
+    }
+
+    #[Test]
+    public function a_build_with_no_approved_database_refuses_to_guess_where_the_views_go(): void
+    {
+        config(['portal.view_database' => null]);
+        $dump = $this->dump();
+
+        try {
+            $this->expectException(RuntimeException::class);
+            $this->expectExceptionMessage('no approved database to build into');
+
+            app(ImportPortalReferenceDumps::class)->load($dump, $dump, true);
+        } finally {
+            File::delete($dump);
+        }
+    }
 
     #[Test]
     public function the_export_names_the_base_it_reads_and_aliases_are_not_schemas(): void
@@ -118,7 +156,7 @@ final class PortalReferenceLoaderTest extends TestCase
     #[Test]
     public function one_schema_cannot_carry_both_the_extract_and_the_published_views(): void
     {
-        config(['portal.view_schema' => 'myyoujmp_portail']);
+        config(['portal.view_database' => 'myyoujmp_portail']);
         $dumps = [$this->dump(), $this->dump()];
 
         try {

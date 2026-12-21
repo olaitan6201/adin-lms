@@ -5,7 +5,14 @@ namespace App\Services\Portal;
 use RuntimeException;
 
 /**
- * Builds the local portal reference the feed reads from.
+ * Builds a portal reference copy, for the publisher handoff rather than for the application.
+ *
+ * No Artisan command reaches this any more: a running LMS must never provision the schema it reads, and a
+ * consumer that can build the base tables is a consumer that holds them. The class stays because it is the
+ * worked statement of what the publisher has to repair in an exported view script — the phantom definer, the
+ * one branch of `staff_role_assignments` that is not SQL, and the collation both branches must share. A DBA
+ * rebuilding a local reference runs it from the framework's own shell:
+ * `php artisan tinker --execute 'app(\App\Services\Portal\ImportPortalReferenceDumps::class)->load();'`.
  *
  * The published views select from a base schema while living in the read-only one, so both must exist on one
  * server before a single view can resolve. Only the view schema is ever configured: the export names its own base
@@ -32,7 +39,7 @@ final class ImportPortalReferenceDumps
         ];
         $extract = $this->read($paths['base']);
         $export = $this->read($paths['views']);
-        $schemas = ['base' => $this->base($export), 'view' => (string) config('portal.view_schema')];
+        $schemas = ['base' => $this->base($export), 'view' => $this->approved()];
         if ($schemas['base'] === $schemas['view']) {
             throw new RuntimeException(
                 'The portal reference needs two schemas: the base extract and the published views cannot both be '.$schemas['base'].'.'
@@ -78,6 +85,22 @@ final class ImportPortalReferenceDumps
     }
 
     /**
+     * The schema the published views are built into, which is the one name the application also reads. A
+     * build with no approved name would land the views wherever the dump account happens to start.
+     */
+    private function approved(): string
+    {
+        $view = PortalFeedBoundary::approvedDatabase();
+        if ($view === '') {
+            throw new RuntimeException(
+                'The published views have no approved database to build into (set PORTAL_VIEW_DATABASE).'
+            );
+        }
+
+        return $view;
+    }
+
+    /**
      * The schema the published views read, taken from the script that points at it. Anything other than exactly
      * one is a dump this loader cannot place: two bases means a script whose views do not share a source, and no
      * base means the script resolves wherever it runs, which leaves the extract with no schema to go in.
@@ -89,7 +112,7 @@ final class ImportPortalReferenceDumps
             $stated = $bases === [] ? 'names no schema of its own' : 'reads '.implode(' and ', $bases);
 
             throw new RuntimeException(
-                "The published view script {$stated}, so the reference loader cannot name the base schema to build beside ".config('portal.view_schema').'.'
+                "The published view script {$stated}, so the reference builder cannot name the base schema to build beside ".$this->approved().'.'
             );
         }
 

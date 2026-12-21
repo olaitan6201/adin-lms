@@ -16,7 +16,9 @@ use RuntimeException;
  * are explicit and parameters are bound: nothing here composes SQL out of portal-supplied text.
  *
  * Availability is decided at use time. Config must build on every request under config:cache, so an
- * installation with no portal configured is a normal state, not a fatal one.
+ * installation with no portal configured is a normal state, not a fatal one. {@see PortalFeedBoundary}
+ * answers for the whole configured shape, and no handle to the underlying connection escapes this class:
+ * a caller that could dial the portal directly could also name a table the contract never published.
  */
 final class PortalReader
 {
@@ -25,30 +27,17 @@ final class PortalReader
 
     public function connectionName(): string
     {
-        return (string) config('portal.connection', 'portal');
+        return PortalFeedBoundary::connectionName();
     }
 
     public function available(): bool
     {
-        return $this->configured();
+        return PortalFeedBoundary::violation() === null;
     }
 
     public function reasonUnavailable(): string
     {
-        $connection = config("database.connections.{$this->connectionName()}");
-        if (! is_array($connection)) {
-            return "the portal connection \"{$this->connectionName()}\" is not defined";
-        }
-
-        if (! filled($connection['database'] ?? null)) {
-            return "the portal connection \"{$this->connectionName()}\" has no database (set PORTAL_DATABASE)";
-        }
-
-        if (! $this->hasAccount($connection)) {
-            return "the portal connection \"{$this->connectionName()}\" has no username (set PORTAL_USERNAME)";
-        }
-
-        return 'the portal feed is ready';
+        return PortalFeedBoundary::violation() ?? 'the portal feed is ready';
     }
 
     public function assertAvailable(): void
@@ -56,11 +45,6 @@ final class PortalReader
         if (! $this->available()) {
             throw new RuntimeException('Cannot read the academic portal feed because '.$this->reasonUnavailable().'.');
         }
-    }
-
-    public function connection(): ConnectionInterface
-    {
-        return DB::connection($this->connectionName());
     }
 
     public function count(string $view): int
@@ -111,24 +95,9 @@ final class PortalReader
         return $rows;
     }
 
-    private function configured(): bool
+    private function connection(): ConnectionInterface
     {
-        $connection = config("database.connections.{$this->connectionName()}");
-
-        return is_array($connection)
-            && filled($connection['database'] ?? null)
-            && $this->hasAccount($connection);
-    }
-
-    /**
-     * A file-backed reference needs no account. Anything server-backed does, and an empty username would
-     * otherwise fall through to whatever default the driver happens to try.
-     *
-     * @param  array<string, mixed>  $connection
-     */
-    private function hasAccount(array $connection): bool
-    {
-        return ($connection['driver'] ?? null) === 'sqlite' || filled($connection['username'] ?? null);
+        return DB::connection($this->connectionName());
     }
 
     private function select(string $view): Builder

@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Services\Portal\PortalFeedBoundary;
 use App\Services\Portal\PortalHydration;
 use App\Services\Portal\PortalHydrationLedger;
 use App\Services\Portal\PortalHydrationReceipt;
@@ -46,13 +47,13 @@ class HydratePortalAcademicRecords extends Command
             );
         } catch (QueryException $unreadable) {
             // Only the reference connection is this command's business. A query failure against the
-            // registers is a defect in the load, and a receipt that blamed the dump would hide it.
+            // registers is a defect in the load, and a receipt that blamed the feed would hide it.
             if ($unreadable->getConnectionName() !== $reader->connectionName()) {
                 throw $unreadable;
             }
 
-            $this->error('The portal reference could not be read: '.$unreadable->getMessage());
-            $this->line('Build it with php artisan portal:load-reference --base=<dump> --views=<dump>.');
+            $this->error('The published portal feed could not be read: '.$unreadable->getMessage());
+            $this->diagnose($reader);
 
             return self::FAILURE;
         }
@@ -60,6 +61,23 @@ class HydratePortalAcademicRecords extends Command
         $this->report(PortalHydrationReceipt::read($ledger, $preview, $through, $cap), $preview);
 
         return self::SUCCESS;
+    }
+
+    /**
+     * Where a refused read actually leaves the operator, stated as the boundary rather than as a build step:
+     * this application never publishes the feed, so it cannot be the thing that repairs it.
+     */
+    private function diagnose(PortalReader $reader): void
+    {
+        $connection = (array) config('database.connections.'.$reader->connectionName());
+        $approved = PortalFeedBoundary::approvedDatabase();
+
+        $this->line('The feed reads connection "'.$reader->connectionName().'" and only the published database'
+            .' "'.$approved.'", as '.($connection['username'] ?? 'an unnamed account').' is allowed to.');
+        $this->line('Ask the portal publisher to confirm the views resolve in that database, and confirm the'
+            .' account holds SELECT there alone: no base table, no write, no DDL.');
+        $this->line('A reference copy is the publisher\'s act. This application builds no schema and reads no'
+            .' portal base table, so a missing view is answered at the feed and not from here.');
     }
 
     /**

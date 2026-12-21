@@ -28,8 +28,15 @@
         <env name="DB_URL" value=""/>
         <!-- The portal feed is a developer-machine datasource on a real server, and its credentials are the
              only switch. Tests run against a connection name no live credential is ever configured under, so
-             a developer's .env can never make a test dial 127.0.0.1:3306. -->
+             a developer's .env can never make a test dial 127.0.0.1:3306. The account, target database,
+             approved view database and photograph host are blanked alongside it: they reach the same live feed
+             through a connection an installation renamed, and a test that wants one says so on the config. -->
         <env name="PORTAL_CONNECTION" value="portal_test"/>
+        <env name="PORTAL_DATABASE" value=""/>
+        <env name="PORTAL_VIEW_DATABASE" value=""/>
+        <env name="PORTAL_USERNAME" value=""/>
+        <env name="PORTAL_PASSWORD" value=""/>
+        <env name="PORTAL_MEDIA_HOST" value=""/>
         <!-- Which record carries the shared general studies units is an installation's decision, and a developer
              who has hydrated a real campus names theirs here. Tests that want it set say so on the config, so a
              .env line can never add a refusal to a suite that expects the view's own owners. -->

@@ -143,6 +143,8 @@ export interface DeskSubmission extends Submission {
     maximum: number;
     rubric: RubricCriterion[];
     mark: string;
+    returned: boolean;
+    return: string;
 }
 
 export interface AssignmentDefaults {

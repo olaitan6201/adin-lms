@@ -94,6 +94,8 @@ final class AssignmentMarkingQueue
             'latePenalty' => $isLate ? $assignment->latePenaltyPercent() : 0,
             'score' => $points === null ? null : (float) $points,
             'feedback' => $scores->pluck('feedback')->filter()->first(),
+            'returned' => $scores->isNotEmpty() && $scores->every(fn ($score): bool => $score->released_at?->lte(now()) ?? false),
+            'return' => route('assignments.return', ['version' => $version->id], absolute: false),
             'body' => $version->body,
             'file' => $file?->filename,
             'size' => $file === null ? null : DeskFiles::size((int) $file->size_bytes),

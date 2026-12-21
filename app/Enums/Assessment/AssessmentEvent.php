@@ -12,6 +12,7 @@ enum AssessmentEvent: string
     case PeerReviewDeclined = 'peer.declined';
     case AssignmentConfigured = 'assignment.configured';
     case AssignmentRevised = 'assignment.revised';
+    case AssignmentReturned = 'assignment.returned';
     case ExaminationScheduled = 'examination.scheduled';
     case ExamStarted = 'exam.started';
     case SaveRejected = 'exam.save_rejected';

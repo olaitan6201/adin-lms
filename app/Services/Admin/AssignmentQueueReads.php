@@ -39,7 +39,7 @@ final class AssignmentQueueReads
         $scores = AssessmentScore::query()
             ->whereIn('item_id', $assignments->pluck('item_id'))
             ->whereNotNull('submission_version_id')
-            ->get(['item_id', 'enrolment_id', 'submission_version_id', 'points', 'feedback', 'revision']);
+            ->get(['item_id', 'enrolment_id', 'submission_version_id', 'points', 'feedback', 'revision', 'released_at']);
 
         return [
             'submissions' => $submissions->groupBy('assignment_id'),

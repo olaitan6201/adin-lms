@@ -72,13 +72,13 @@ class AssignmentDeliveryTest extends AssessmentCase
         $this->as($this->marker)->post($marks, $data)->assertRedirect();
         $this->as($this->member->student->user)
             ->get($url)
-            ->assertSee('Private feedback')
+            ->assertDontSee('Private feedback')
             ->assertDontSee('7.25')
             ->assertInertia(fn (Page $p) => $p->has('rows', 2)
                 ->where('rows.0.late', true)
                 ->has('rows.0.scores', 0)
                 ->has('rows.1.scores', 0)
-                ->where('rows', fn (Collection $rows): bool => $rows->pluck('feedback')->filter()->values()->all() === ['Private feedback']));
+                ->where('rows', fn (Collection $rows): bool => $rows->pluck('feedback')->filter()->isEmpty()));
         $this->as($this->marker)->post($marks, $data + ['release' => 1])->assertConflict();
         $this->assertDatabaseCount('assessment_scores', 1);
         $this->as($other->student->user)->get($url)->assertDontSee('Private feedback');

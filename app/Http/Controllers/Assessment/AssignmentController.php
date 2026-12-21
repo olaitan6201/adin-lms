@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Assessment;
 use App\Enums\EnrolmentStatus;
 use App\Http\Requests\Assessment\SubmissionMarkRequest;
 use App\Http\Requests\Assessment\SubmissionRequest;
-use App\Models\AssessmentScore;
 use App\Models\Assignment;
 use App\Models\AssignmentReference;
 use App\Models\Enrolment;
@@ -53,6 +52,11 @@ class AssignmentController
             $row = $version->only('id', 'revision', 'receipt', 'body', 'note') + [
                 'late' => $version->submitted_at->gt($assignment->due_at),
                 'feedback' => $marker ? null : $this->feedback($version, $learner?->id),
+                'markedFiles' => ! $marker && $assignment->return_marked_script
+                    ? $this->visibility->scores(false, $learner?->id)
+                        ->where('submission_version_id', $version->id)
+                        ->whereNotNull('marked_file_id')->pluck('marked_file_id')->unique()->values()
+                    : [],
                 'scores' => [],
                 'recipients' => $marker ? SubmissionRecipient::where('version_id', $version->id)
                     ->with('enrolment.student:id,matric_number')
@@ -105,8 +109,8 @@ class AssignmentController
             return null;
         }
 
-        return AssessmentScore::where('submission_version_id', $version->id)
-            ->where('enrolment_id', $learner)
+        return $this->visibility->scores(false, $learner)
+            ->where('submission_version_id', $version->id)
             ->latest('revision')
             ->value('feedback');
     }
@@ -147,7 +151,7 @@ class AssignmentController
         AssessmentItemPolicy $access,
         PrivateScripts $files,
     ): StreamedResponse {
-        $marker = Gate::allows('mark', $assignment->item);
+        $marker = $access->administers($request->user(), $assignment->item);
         $id = $access->learner($request->user(), $assignment->item->gradebook->offering_id)->value('id');
         abort_unless($marker || ($id && now()->gte($assignment->opens_at)), 404);
         abort_unless($this->visibility->canDownload($assignment, $file, $marker, $id), 404);

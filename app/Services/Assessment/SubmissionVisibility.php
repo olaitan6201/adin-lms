@@ -62,7 +62,11 @@ class SubmissionVisibility
             return true;
         }
 
-        return $marker && AssessmentScore::whereIn('submission_version_id', $versions)
+        if (! $marker && ! $assignment->return_marked_script) {
+            return false;
+        }
+
+        return $this->scores($marker, $learner)->whereIn('submission_version_id', $versions)
             ->where('marked_file_id', $file->id)
             ->exists();
     }

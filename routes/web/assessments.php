@@ -3,6 +3,7 @@
 use App\Http\Controllers\Assessment\AssessmentSetupController;
 use App\Http\Controllers\Assessment\AssignmentController;
 use App\Http\Controllers\Assessment\AssignmentInstructionsController;
+use App\Http\Controllers\Assessment\AssignmentReturnController;
 use App\Http\Controllers\Assessment\CbtFigureController;
 use App\Http\Controllers\Assessment\ExamAuthorController;
 use App\Http\Controllers\Assessment\ExamIntegrityController;
@@ -38,8 +39,10 @@ Route::middleware('auth')->group(function (): void {
             Route::get('files/{file}', 'download')->whereUuid('file')->name('assignments.download');
         });
 
-    Route::post('submission-versions/{version}/marks', [AssignmentController::class, 'mark'])
-        ->whereUuid('version')->name('assignments.mark');
+    Route::prefix('submission-versions/{version}')->whereUuid('version')->group(function (): void {
+        Route::post('marks', [AssignmentController::class, 'mark'])->name('assignments.mark');
+        Route::post('return', AssignmentReturnController::class)->name('assignments.return');
+    });
 
     Route::prefix('examinations/{exam}')->whereUuid('exam')->group(function (): void {
         Route::post('start', [ExamSessionController::class, 'start'])

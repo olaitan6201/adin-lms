@@ -10,6 +10,7 @@ export type SubmissionRow = {
     late: boolean;
     files: string[];
     feedback: string | null;
+    markedFiles: string[];
     scores: {
         id: string;
         points: string;

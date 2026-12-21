@@ -1,5 +1,7 @@
 import { router } from '@inertiajs/react';
-import { useState } from 'react';
+import { useId, useState } from 'react';
+import { Label } from '@/components/ui/label';
+import { SubmissionReturnForm } from '../assignments/SubmissionReturnForm';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/data-display/Badge';
 import { Card } from '@/components/ui/layout/Card';
@@ -30,6 +32,7 @@ export function AssignmentMarking({
     const { notify } = useWorkspaceOverlays();
     const rubric = row.rubric ?? [];
     const marked = row.status === 'marked';
+    const feedbackId = useId();
     const [levels, setLevels] = useState<Record<string, string>>({});
     const [points, setPoints] = useState('');
     const [feedback, setFeedback] = useState('');
@@ -72,6 +75,11 @@ export function AssignmentMarking({
         );
     }
 
+    function returned() {
+        notify('Feedback returned.');
+        close();
+    }
+
     return (
         <Drawer
             title={row.student}
@@ -110,7 +118,10 @@ export function AssignmentMarking({
                 <SubmittedWorkCard row={row} />
                 <OriginalityReport row={row} queue={queue} openRow={openRow} />
                 {marked ? (
-                    <Card title="Mark saved" subtitle="Final — a saved mark cannot be edited">
+                    <Card
+                        title={row.returned ? 'Feedback returned' : 'Mark saved'}
+                        subtitle="Final — a saved mark cannot be edited"
+                    >
                         <p className="tnum text-[15px] font-semibold">
                             {row.score ?? '—'} of {row.maximum}
                         </p>
@@ -122,6 +133,7 @@ export function AssignmentMarking({
                         <p className="mt-2 whitespace-pre-wrap text-[13px] text-ink-600">
                             {row.feedback || 'No written feedback was recorded.'}
                         </p>
+                        {!row.returned && <SubmissionReturnForm url={row.return} onSuccess={returned} />}
                     </Card>
                 ) : (
                     <>
@@ -135,7 +147,10 @@ export function AssignmentMarking({
                             />
                         </Card>
                         <Card title="Written feedback">
+                            <Label htmlFor={feedbackId}>Written feedback</Label>
                             <textarea
+                                id={feedbackId}
+                                name="feedback"
                                 className="input h-28 w-full resize-none"
                                 placeholder="Written feedback returned to the student"
                                 value={feedback}

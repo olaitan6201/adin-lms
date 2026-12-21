@@ -48,6 +48,11 @@ export function SubmissionHistory({
                             <p className="whitespace-pre-wrap">{r.feedback}</p>
                         </div>
                     )}
+                    {!marker && r.markedFiles.map((id) => (
+                        <AssignmentDownload key={id} url={url} id={id}>
+                            Marked copy
+                        </AssignmentDownload>
+                    ))}
                     {r.scores.map((s) => (
                         <div key={s.id} className="space-y-2 border-l-2 pl-3">
                             Mark: {s.points} · Score revision {s.revision} ·{' '}

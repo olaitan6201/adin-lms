@@ -27,6 +27,7 @@ final class AcademicCoreController
                 $coursePage === null ? null : (int) $coursePage,
                 $request->catalogueFilters(),
                 $request->validated('version'),
+                $request->validated('revision'),
             ))->resolve($request),
         );
     }

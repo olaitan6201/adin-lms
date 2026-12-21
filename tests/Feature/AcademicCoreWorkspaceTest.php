@@ -61,6 +61,8 @@ final class AcademicCoreWorkspaceTest extends TestCase
                 ->where('curricula.0.id', $version->id)
                 ->where('course.id', $course->id)
                 ->where('course.name', $course->code)
+                ->where('course.revision', null)
+                ->where('course.definition.code', $course->code)
                 ->etc());
     }
 
@@ -125,6 +127,13 @@ final class AcademicCoreWorkspaceTest extends TestCase
                 ->where('course_filter_options.levels', ['Year one', 'Year two'])
                 ->where('course_filter_options.semesters', [1, 2])
                 ->etc());
+
+        $this->get(route('admin.academic-core', ['course' => $coreCourse->id, 'q' => 'does-not-match']))->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->has('courses', 0)
+                ->where('course.definition.level', 'Year one')
+                ->where('course.definition.semester', 1)
+                ->where('course.definition.requirement', 'core')->etc());
 
         $this->get(route('admin.academic-core', ['level' => 'Year two']))->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page

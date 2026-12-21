@@ -80,7 +80,7 @@ final class AcademicCoreCatalogueRows
         return array_map(function (array $row) use ($titles): array {
             $codes = $row['prerequisite'] === null ? [] : explode(', ', $row['prerequisite']);
             $row['prerequisite_names'] = array_map(
-                fn (string $code): string => trim("$code {$titles[$code]}"),
+                fn (string $code): string => trim($code.' '.($titles->get($code) ?? '')),
                 $codes,
             );
 

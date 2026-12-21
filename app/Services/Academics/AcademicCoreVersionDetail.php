@@ -42,6 +42,7 @@ final class AcademicCoreVersionDetail
         return DB::table('curriculum_courses as entries')
             ->join('courses', 'courses.id', '=', 'entries.course_id')
             ->leftJoin('programme_levels as levels', 'levels.id', '=', 'entries.programme_level_id')
+            ->leftJoin('course_revisions as revisions', 'revisions.id', '=', 'entries.course_revision_id')
             ->where('entries.curriculum_id', $version->id)
             ->orderBy('levels.position')
             ->orderBy('entries.semester_position')
@@ -54,9 +55,9 @@ final class AcademicCoreVersionDetail
                 'entries.category',
                 'entries.semester_position',
                 'levels.label as level_label',
-                DB::raw('(select revisions.title from course_revisions as revisions
-                    where revisions.course_id = entries.course_id
-                    order by revisions.revision_number desc limit 1) as revision_title'),
+                'revisions.title as revision_title',
+                'revisions.id as revision_id',
+                'revisions.revision_number',
             ]);
     }
 }

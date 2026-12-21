@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\Admin;
 
+use App\Enums\CurriculumStatus;
 use App\Models\AcademicPathway;
 use App\Models\Curriculum;
 use Brick\Math\BigDecimal;
@@ -41,10 +42,16 @@ final class AcademicCoreResource extends JsonResource
                 'from' => $pages['from'],
                 'to' => $pages['to'],
             ],
-            'course' => $course === null ? null : ['id' => $course->id, 'name' => $course->code],
+            'course' => $course === null ? null : [
+                'id' => $course->id,
+                'name' => $course->code,
+                'definition' => $data['courseDefinition'],
+                'revision' => $data['courseRevision'] === null ? null
+                    : CourseRevisionSelectionResource::make($data['courseRevision'])->resolve($request),
+            ],
             'course_filters' => $data['courseFilters'],
             'course_filter_options' => $data['courseFilterOptions'],
-            'version' => $this->versionDetail($data['versionDetail']),
+            'version' => $this->versionDetail($data['versionDetail'], $request),
             'curricula' => $data['curricula']->map(
                 fn (Curriculum $row) => $this->version($row, $totals[$row->id] ?? null),
             ),
@@ -58,7 +65,7 @@ final class AcademicCoreResource extends JsonResource
         }
 
         $query = $request->query();
-        unset($query['course'], $query['version'], $query['course_page']);
+        unset($query['course'], $query['revision'], $query['version'], $query['course_page']);
         $query['section'] = 'catalogue';
         $query['course_page'] = (string) $page;
 
@@ -113,13 +120,7 @@ final class AcademicCoreResource extends JsonResource
         ];
     }
 
-    /**
-     * The drawer record: pathway identity, approval evidence, totals and assigned courses.
-     *
-     * @param  array{version: Curriculum, assignments: iterable<object>, totals: array{units: string, levels: list<string>}}|null  $detail
-     * @return array<string, mixed>|null
-     */
-    private function versionDetail(?array $detail): ?array
+    private function versionDetail(?array $detail, Request $request): ?array
     {
         if ($detail === null) {
             return null;
@@ -142,13 +143,22 @@ final class AcademicCoreResource extends JsonResource
             'status' => $version->status->value,
             'framework_revision' => $version->framework_revision,
             'approved' => $version->approved_at?->timezone(config('app.timezone'))->format('d M Y'),
-            'approved_by' => $version->approvedBy?->name,
+            'approved_by' => $version->approvedBy?->full_name,
+            'actions' => [
+                'review' => $version->status === CurriculumStatus::Draft && $request->user()->can('edit-academic-core')
+                    ? route('academics.curriculum.decision', [$version, 'review'], false) : null,
+                'approve' => $version->status === CurriculumStatus::Reviewed && $request->user()->can('approve-academic-core')
+                    ? route('academics.curriculum.decision', [$version, 'approve'], false) : null,
+            ],
             'levels' => self::levelSpan($totals['levels']),
             'units' => $totals['units'],
             'courses' => collect($detail['assignments'])->map(fn (object $row): array => [
                 'id' => $row->course_id,
                 'code' => $row->code,
-                'title' => $row->title ?: ($row->revision_title ?: 'Untitled course'),
+                'title' => $row->revision_title ?: ($row->title ?: 'Untitled course'),
+                'revision' => $row->revision_number === null ? null : (int) $row->revision_number,
+                'href' => $row->revision_id === null ? null
+                    : route('admin.academic-core', ['course' => $row->course_id, 'revision' => $row->revision_id], false),
                 'level' => $row->level_label,
                 'semester' => $row->semester_position === null ? null : (int) $row->semester_position,
                 'category' => $row->category,

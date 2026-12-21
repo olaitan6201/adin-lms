@@ -17,6 +17,7 @@ final class AcademicCorePage
         private ScopedAuthority $authority,
         private AcademicCoreCatalogue $catalogue,
         private AcademicCoreVersionDetail $versionDetail,
+        private CourseRevisionSelection $revisionSelection,
     ) {}
 
     public function read(
@@ -25,6 +26,7 @@ final class AcademicCorePage
         ?int $coursePage = null,
         array $courseFilters = [],
         ?string $versionId = null,
+        ?string $revisionId = null,
     ): array {
         $edit = $this->authority->institutionAllows($actor, PermissionCode::CurriculumEdit);
         $approve = $this->authority->institutionAllows($actor, PermissionCode::CurriculumApprove);
@@ -51,6 +53,9 @@ final class AcademicCorePage
                 'to' => $catalogue['to'],
             ],
             'course' => $course,
+            'courseDefinition' => $course === null ? null
+                : (collect($catalogue['rows'])->firstWhere('id', $course->id) ?? $this->catalogue->definition($course)),
+            'courseRevision' => $this->revisionSelection->read($course, $revisionId),
             'courseFilters' => [
                 'q' => $courseFilters['q'] ?? null,
                 'level' => $courseFilters['level'] ?? null,

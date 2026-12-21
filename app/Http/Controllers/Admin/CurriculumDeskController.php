@@ -30,6 +30,7 @@ final class CurriculumDeskController
                     'requirement' => $request->validated('requirement'),
                 ],
                 $request->validated('version'),
+                $request->validated('revision'),
             ))->resolve($request),
         );
     }

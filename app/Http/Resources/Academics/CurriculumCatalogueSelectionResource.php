@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\Academics;
 
+use App\Enums\CurriculumStatus;
 use App\Models\Curriculum;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -29,6 +30,14 @@ final class CurriculumCatalogueSelectionResource extends JsonResource
             'framework_revision' => $this->framework_revision,
             'approved_by' => $this->approved_by,
             'approved_at' => $this->approved_at?->toJSON(),
+            'actions' => [
+                'review' => $this->status === CurriculumStatus::Draft && $request->user()->can('edit-academic-core')
+                    ? route('academics.curriculum.decision', [$this->id, 'review'], false) : null,
+                'approve' => $this->status === CurriculumStatus::Reviewed && $request->user()->can('approve-academic-core')
+                    ? route('academics.curriculum.decision', [$this->id, 'approve'], false) : null,
+            ],
+            'detail' => $pathway === null ? null
+                : route('admin.academic-core', ['section' => 'versions', 'version' => $this->id], false),
             'academic_pathway_id' => $this->academic_pathway_id,
             'academic_programme_id' => $this->academic_programme_id,
             'pathway' => $pathway === null ? null : [

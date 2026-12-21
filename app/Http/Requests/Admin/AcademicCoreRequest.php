@@ -24,7 +24,8 @@ final class AcademicCoreRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'course' => ['nullable', 'uuid'],
+            'course' => ['required_with:revision', 'nullable', 'uuid'],
+            'revision' => ['nullable', 'uuid'],
             'version' => ['nullable', 'uuid'],
             'course_page' => ['nullable', 'integer', 'min:1'],
             'q' => ['nullable', 'string', 'max:100'],

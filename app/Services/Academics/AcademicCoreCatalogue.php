@@ -39,6 +39,11 @@ final class AcademicCoreCatalogue
         ];
     }
 
+    public function definition(Course $course): array
+    {
+        return $this->rows->for(new \Illuminate\Database\Eloquent\Collection([$course]))[0];
+    }
+
     /**
      * The catalogue page a course sits on under the current filters, so a direct
      * course link opens the drawer on the page that holds its row.

@@ -44,21 +44,25 @@ class AcademicCoreLegacyCompatibilityTest extends TestCase
         $this->assertDatabaseHas('offerings', ['id' => $offering->id, 'curriculum_course_id' => $legacyEntry->id]);
     }
 
-    public function test_legacy_qa_and_approval_insights_exclude_linked_versions_even_when_projections_exist(): void
+    public function test_legacy_evidence_stays_separate_while_the_review_queue_includes_exact_pathways(): void
     {
         $approved = Curriculum::factory()->create(['status' => CurriculumStatus::Approved]);
         $reviewed = Curriculum::factory()->create(['status' => CurriculumStatus::Reviewed]);
         $this->pathwayVersion(CurriculumStatus::Approved, $approved->programme_id);
         $linkedReviewed = $this->pathwayVersion(CurriculumStatus::Reviewed, $reviewed->programme_id);
         $this->pathwayVersion(CurriculumStatus::Approved);
-        $this->pathwayVersion(CurriculumStatus::Reviewed);
+        $standaloneReviewed = $this->pathwayVersion(CurriculumStatus::Reviewed);
 
         $this->academicUser('quality_assurance_officer');
         $qa = $this->get('/admin/qa')->assertOk()->viewData('page')['props'];
         $this->assertSame(1, $qa['approvedCount']);
         $this->assertSame(1, $qa['reviewedCount']);
         $this->assertSame([route('academics.curriculum.show', $approved, false)], array_column($qa['evidence'], 'href'));
-        $this->assertSame([route('academics.curriculum.show', $reviewed, false)], array_column($qa['queue'], 'href'));
+        $this->assertEqualsCanonicalizing([
+            route('academics.curriculum.show', $reviewed, false),
+            route('admin.academic-core', ['section' => 'versions', 'version' => $linkedReviewed->id], false),
+            route('admin.academic-core', ['section' => 'versions', 'version' => $standaloneReviewed->id], false),
+        ], array_column($qa['queue'], 'href'));
 
         $this->academicUser('super_admin');
         $dashboard = $this->get('/dashboard')->assertOk()->viewData('page')['props'];

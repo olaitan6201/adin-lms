@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { usePage } from '@inertiajs/react';
 import {
     deviceLibraryAvailable,
     listSavedMaterials,
@@ -49,51 +50,70 @@ function newestPerMaterial(entries: readonly SavedMaterial[]): Map<string, Saved
  * number. Every write re-reads the cache, so the tiles and the tables share one measured picture.
  */
 export function useSavedMaterials(materials: readonly StudentDownloadFile[]): SavedMaterialLibrary {
-    const supported = deviceLibraryAvailable();
-    const [entries, setEntries] = useState<SavedMaterial[]>([]);
-    const [checkedAt, setCheckedAt] = useState<number | null>(null);
-    const [loaded, setLoaded] = useState(!supported);
+    const owner = usePage<{ offlineOwner: string | null }>().props.offlineOwner;
+    const [revoked, setRevoked] = useState(false);
+    const supported = owner !== null && !revoked && deviceLibraryAvailable();
+    const [library, setLibrary] = useState<{ owner: string | null; entries: SavedMaterial[]; checkedAt: number | null }>({
+        owner: null,
+        entries: [],
+        checkedAt: null,
+    });
+    const entries = useMemo(() => library.owner === owner && !revoked ? library.entries : [], [library, owner, revoked]);
+    const checkedAt = library.owner === owner && !revoked ? library.checkedAt : null;
+    const loaded = !supported || library.owner === owner;
     const [attempt, setAttempt] = useState(0);
 
     useEffect(() => {
-        if (!supported) {
+        function identity(event: Event) {
+            setRevoked((event as CustomEvent<string | null>).detail !== owner);
+        }
+        window.addEventListener('adin:identity', identity);
+        return () => window.removeEventListener('adin:identity', identity);
+    }, [owner]);
+
+    useEffect(() => {
+        if (!supported || owner === null) {
             return;
         }
 
         let active = true;
 
-        listSavedMaterials().then((stored) => {
+        listSavedMaterials(owner).then((stored) => {
             if (!active) {
                 return;
             }
 
-            setEntries(stored);
-            setCheckedAt(Date.now());
-            setLoaded(true);
+            setLibrary({ owner, entries: stored, checkedAt: Date.now() });
         });
 
         return () => {
             active = false;
         };
-    }, [attempt, supported]);
+    }, [attempt, supported, owner]);
 
     const reload = useCallback(() => setAttempt((previous) => previous + 1), []);
 
     const save = useCallback(async (file: StudentDownloadFile) => {
+        if (!supported || owner === null) {
+            throw new Error('Sign in before saving a material.');
+        }
         try {
-            return await saveMaterial(file);
+            return await saveMaterial(owner, file);
         } finally {
             reload();
         }
-    }, [reload]);
+    }, [reload, owner, supported]);
 
     const remove = useCallback(async (request: RemoveRequest) => {
+        if (!supported || owner === null) {
+            return false;
+        }
         try {
-            return await removeSavedMaterial(request);
+            return await removeSavedMaterial(owner, request);
         } finally {
             reload();
         }
-    }, [reload]);
+    }, [reload, owner, supported]);
 
     const byMaterial = useMemo(() => newestPerMaterial(entries), [entries]);
     const offered = useMemo(() => new Map(materials.map((file) => [file.materialId, file.revision])), [materials]);

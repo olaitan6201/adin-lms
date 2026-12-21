@@ -54,6 +54,7 @@ class AppServiceProvider extends ServiceProvider
         Inertia::share('branding', Inertia::always(fn () => app(InstitutionBranding::class)->display()));
         View::composer('scorm-runtime.layout', fn ($view) => $view->with('branding', app(InstitutionBranding::class)->display()));
         Inertia::share('signedIn', Inertia::always(fn () => $identity->account(request()) !== null));
+        Inertia::share('offlineOwner', Inertia::always(fn () => $identity->account(request())?->id));
         Inertia::share('portalIdentity', Inertia::always(fn () => $identity->display($identity->account(request()))));
         Inertia::share('workspaceHome', Inertia::always(fn () => route(
             $landing->routeName($identity->account(request())),

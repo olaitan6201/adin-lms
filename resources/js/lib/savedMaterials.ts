@@ -1,10 +1,6 @@
 import type { StudentDownloadFile } from '@/types/student/downloads';
 
-/**
- * Cache Storage namespace for the copies a learner chose to keep. `public/portal-worker.js` serves
- * material download URLs from this one cache and writes nothing to it.
- */
-export const savedMaterialsCache = 'adin-saved-materials';
+const savedMaterialsCache = 'adin-saved-materials';
 
 /**
  * Each entry is self-describing through response headers on the stored copy, so the library is
@@ -87,8 +83,8 @@ function savedEntry(url: string, response: Response): SavedMaterial | null {
     };
 }
 
-async function openLibrary(): Promise<Cache> {
-    return caches.open(savedMaterialsCache);
+async function openLibrary(owner: string): Promise<Cache> {
+    return caches.open(`${savedMaterialsCache}:${owner}`);
 }
 
 /**
@@ -117,12 +113,12 @@ async function releaseCopies(cache: Cache, target: SavedMaterialTarget): Promise
 }
 
 /** Every file this browser holds for this site, newest first. */
-export async function listSavedMaterials(): Promise<SavedMaterial[]> {
+export async function listSavedMaterials(owner: string): Promise<SavedMaterial[]> {
     if (!deviceLibraryAvailable()) {
         return [];
     }
 
-    const cache = await openLibrary();
+    const cache = await openLibrary(owner);
     const keys = await cache.keys();
     const entries: SavedMaterial[] = [];
     for (const key of keys) {
@@ -164,15 +160,15 @@ function storedCopy(response: Response, body: ArrayBuffer, file: StudentDownload
  * Any older copy of the same material is released first: a replacement arrives at a new address, and
  * two live copies of one file would make every count on the screen a guess.
  */
-export async function saveMaterial(file: StudentDownloadFile): Promise<SavedMaterial> {
+export async function saveMaterial(owner: string, file: StudentDownloadFile): Promise<SavedMaterial> {
     const response = await fetch(file.download, { method: 'GET', credentials: 'same-origin', cache: 'no-store' });
-    if (!response.ok) {
+    if (!response.ok || response.redirected) {
         throw new Error(`the course server answered ${response.status}`);
     }
 
     const body = await response.arrayBuffer();
     const savedAt = Date.now();
-    const cache = await openLibrary();
+    const cache = await openLibrary(owner);
     await releaseCopies(cache, { materialId: file.materialId, url: file.download });
     await cache.put(new Request(file.download, { method: 'GET', mode: 'same-origin' }), storedCopy(response, body, file, savedAt));
 
@@ -188,12 +184,12 @@ export async function saveMaterial(file: StudentDownloadFile): Promise<SavedMate
 }
 
 /** Deletes every stored copy of one material and reports whether the device held anything. */
-export async function removeSavedMaterial(target: SavedMaterialTarget): Promise<boolean> {
+export async function removeSavedMaterial(owner: string, target: SavedMaterialTarget): Promise<boolean> {
     if (!deviceLibraryAvailable()) {
         return false;
     }
 
-    const cache = await openLibrary();
+    const cache = await openLibrary(owner);
 
     return (await releaseCopies(cache, target)) > 0;
 }

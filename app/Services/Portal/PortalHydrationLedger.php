@@ -118,6 +118,12 @@ final class PortalHydrationLedger
         return $this->exceptions;
     }
 
+    /** How many rows this run has reported rather than written, which is what a receipt counts as refused. */
+    public function refusals(): int
+    {
+        return count($this->exceptions);
+    }
+
     /**
      * What has been counted and reported so far, in the shape only this class reads.
      *

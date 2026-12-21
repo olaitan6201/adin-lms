@@ -174,6 +174,41 @@ final class PortalFeedReceiptsTest extends TestCase
         $this->assertSame([$quiet], $run->gaps);
     }
 
+    #[Test]
+    public function a_row_the_writer_reported_is_counted_among_the_refused(): void
+    {
+        $this->publishFaculties();
+        PortalFeed::insert('departments', [
+            ['department_code' => 'CSC', 'faculty_code' => 'FOC', 'name' => 'Computer Science'],
+            ['department_code' => 'PHY', 'faculty_code' => 'ZZZ', 'name' => 'Physics'],
+        ]);
+        $feed = new PortalViewFeed(new PortalReader);
+        $run = new PortalHydrationRun(true);
+
+        $feed->walk($run, 'faculties', function (PortalHydrationRun $placed, PortalRow $row): void {
+            $key = ['code' => $row->required('faculty_code')];
+            $placed->place($row->view, 'faculties', $key, ['name' => $row->required('name')]);
+        });
+
+        $feed->walk($run, 'departments', function (PortalHydrationRun $placed, PortalRow $row) use ($feed): void {
+            $faculty = $feed->refer($placed, $row, 'faculties', ['code' => $row->required('faculty_code')]);
+            if ($faculty === null) {
+                return;
+            }
+
+            $key = ['code' => $row->required('department_code')];
+            $placed->place($row->view, 'departments', $key, ['faculty_id' => $faculty, 'name' => $row->required('name')], ['faculty_id']);
+        });
+
+        // PHY was read, named in the run's refusals and placed nowhere. A count that only notices the rows the
+        // walk declined before it called a writer reports a load that refused nothing, and the operator reading
+        // this run has no way to learn that the portal published a department hanging off a faculty it never sent.
+        $this->assertSame(1, DB::table('departments')->count());
+        $this->assertCount(1, $run->ledger()->exceptions());
+        $this->assertSame(2, $this->runs('departments')->sole()->rows_read);
+        $this->assertSame(1, $this->runs('departments')->sole()->rows_refused);
+    }
+
     private function publishCohorts(): void
     {
         PortalFeed::insert('cohorts', [

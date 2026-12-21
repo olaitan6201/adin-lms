@@ -89,6 +89,11 @@ final class PortalViewFeed
      * returns to the standing the run noted before it opened, so the retry resolves its records, counts its rows
      * and buffers its receipts from the batch that committed rather than from the one the rollback deleted.
      *
+     * A row is declined whenever the run names it, whether the walk declined it before a writer saw it or the
+     * writer found the record its reference names missing and stopped. Only the second kind is invisible to a
+     * count of the walk's own declines, and a receipt that reports a load refusing nothing the desk has to fix
+     * is the difference between a quiet register and a short one.
+     *
      * @param  list<PortalRow>  $batch
      * @return array{0: int, 1: int}
      */
@@ -107,16 +112,19 @@ final class PortalViewFeed
                 }
 
                 $reached++;
+                $reported = $run->ledger()->refusals();
+
                 $reason = PortalRowStanding::refusal($row);
                 if ($reason === null) {
                     $journal->reading($row);
                     $write($run, $row);
-
-                    continue;
+                } else {
+                    $run->refuse($reason);
                 }
 
-                $declined++;
-                $run->refuse($reason);
+                if ($run->ledger()->refusals() > $reported) {
+                    $declined++;
+                }
             }
 
             $journal->flush();

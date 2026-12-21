@@ -29,7 +29,6 @@ export function CourseCatalogue({
     links,
 }: CatalogueProps) {
     const { url } = usePage<{ url: string }>();
-    const selected = courses.find((entry) => entry.id === course?.id) ?? null;
     const filtered = Boolean(
         course_filters.q
         || course_filters.level
@@ -112,9 +111,8 @@ export function CourseCatalogue({
                     onDone={focusHeading}
                 />
             )}
-            {course && selected && (
+            {course && (
                 <CourseDefinitionDrawer
-                    entry={selected}
                     course={course}
                     close={closeCourse}
                 />

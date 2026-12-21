@@ -2,7 +2,22 @@ import type { Choice } from './RecordForm';
 
 export type AcademicStatus = 'draft' | 'reviewed' | 'approved';
 
-type Course = Choice;
+export type ApprovalActions = { review: string | null; approve: string | null };
+
+export type CourseRevision = {
+    id: string;
+    number: number;
+    title: string;
+    description: string | null;
+    units: string;
+    learning_outcomes: string[];
+    status: AcademicStatus;
+    approved_by: string | null;
+    approved: string | null;
+    actions: ApprovalActions;
+};
+
+type Course = Choice & { revision: CourseRevision | null; definition: CatalogueCourse };
 
 export type CatalogueCourse = {
     id: string;
@@ -49,6 +64,8 @@ export type CatalogueFilterOptions = {
 
 export type CurriculumVersionCourse = {
     id: string;
+    revision: number | null;
+    href: string | null;
     code: string;
     title: string;
     level: string | null;
@@ -72,6 +89,7 @@ export type CurriculumVersionDetail = {
     levels: string;
     units: string;
     courses: CurriculumVersionCourse[];
+    actions: ApprovalActions;
 };
 
 export type AcademicCoreProps = {

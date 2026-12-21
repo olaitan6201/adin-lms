@@ -1,4 +1,6 @@
 import { useId } from 'react';
+import { Link } from '@inertiajs/react';
+import { CurriculumDecisionForm } from './CurriculumDecisionForm';
 import { Action } from '@/components/ui/controls/Action';
 import { Field, FieldLabel } from '@/components/ui/field';
 import { Note } from '@/components/ui/feedback/Note';
@@ -38,6 +40,7 @@ export function CurriculumVersionDrawer({ detail, close }: {
                 <DetailField label="Approved by" value={detail.approved_by ?? '—'} />
             </div>
             <AssignedCourses courses={detail.courses} />
+            <CurriculumDecisionForm status={detail.status} actions={detail.actions} />
             <Note tone="sky">
                 Approved versions are kept, so this record never changes in place; a curriculum change creates a
                 new version. Credit units above are the sum of the listed courses, not the units required to
@@ -66,7 +69,13 @@ function AssignedCourses({ courses }: { courses: CurriculumVersionCourse[] }) {
                     {courses.map((course) => (
                         <tr key={course.id}>
                             <td className="font-mono text-[12px] font-medium text-ink-700">{course.code}</td>
-                            <td className="wrap-anywhere text-[13px] text-ink-800">{course.title}</td>
+                            <td className="wrap-anywhere text-[13px] text-ink-800">
+                                {course.href ? (
+                                    <Link href={course.href} className="underline underline-offset-4">
+                                        {course.title} · r{course.revision}
+                                    </Link>
+                                ) : course.title}
+                            </td>
                             <td className="text-[13px] text-ink-500">{course.level ?? '—'}</td>
                             <td className="text-[13px] text-ink-500">
                                 {course.semester === null ? '—' : `S${course.semester}`}

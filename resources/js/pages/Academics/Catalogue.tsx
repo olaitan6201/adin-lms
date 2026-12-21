@@ -1,3 +1,4 @@
+import { CurriculumDecisionForm } from '@/components/academics/CurriculumDecisionForm';
 import { Head, Link } from '@inertiajs/react';
 import type { CatalogueProps } from '../../components/academics/catalogueTypes';
 import { CatalogueCourses } from '../../components/academics/CatalogueCourses';
@@ -58,7 +59,9 @@ export default function Catalogue({
                     {version.approved_at && approverName && (
                         <p>Approved {new Date(version.approved_at).toLocaleString()} by {approverName}</p>
                     )}
-                    <p>This catalogue shows version details only for pathway-linked curricula.</p>
+                    {version.detail && (
+                        <Link href={version.detail} className="btn btn-outline">Open exact version</Link>
+                    )}
                 </RegistryPanel>
             )}
             {version?.id && !version.pathway && (
@@ -73,6 +76,7 @@ export default function Catalogue({
                             </p>
                         )}
                         <CatalogueCourses {...{ entries, levels, prerequisites }} />
+                        <CurriculumDecisionForm status={version.status} actions={version.actions} />
                     </RegistryPanel>
                     <RegistryPanel title="Outcome mapping" subtitle="Course outcomes and programme coverage">
                         <OutcomeCoverage {...{ entries, courseOutcomes, programmeOutcomes, mappings }} />

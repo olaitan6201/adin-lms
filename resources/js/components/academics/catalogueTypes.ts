@@ -1,3 +1,4 @@
+import type { ApprovalActions } from './academicCoreTypes';
 import type { Choice } from './RecordForm';
 import type { CurriculumStatus } from './workflow';
 
@@ -8,6 +9,8 @@ type Version = {
     framework_revision: string | null;
     approved_at: string | null;
     approved_by: string | null;
+    actions: ApprovalActions;
+    detail: string | null;
     pathway: { programme: string; specialization: string } | null;
 };
 

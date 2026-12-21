@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { academicPathwayFixture } from './academic-core-pathway-fixture';
+import { approvePathway } from './curriculum-approval-helper';
 import { loginAs } from './officer-login';
 import { count, dbDo, one } from './write-flow-db';
 
@@ -18,18 +19,19 @@ function registerCard(page: Page) {
         .filter({ has: page.getByRole('heading', { name: 'Course offerings', exact: true }) });
 }
 
-test('an approved pathway reaches publication and exact-revision delivery confirmation', async ({ page }, info) => {
-    const { revisionTitle } = academicPathwayFixture(info.project.name);
-    const entry = one(`select cc.id from curriculum_courses cc join course_revisions r
-        on r.id = cc.course_revision_id where r.title = ?`, revisionTitle)!;
-    const revision = one('select course_revision_id from curriculum_courses where id = ?', entry)!;
+test('officer review and approval reach publication and exact-revision delivery confirmation', async ({ page }, info) => {
+    const fixture = academicPathwayFixture(info.project.name);
+    const revisionTitle = fixture.draftTitle;
+    const { entry, revision } = fixture;
     const errors: string[] = [];
     page.on('pageerror', error => errors.push(error.message));
     let offering: string | null = null;
 
     try {
-        await loginAs(page, `structure-${info.project.name}`);
+        const role = `academic-core-${info.project.name}`;
+        await loginAs(page, role);
         await expect(page).not.toHaveURL(/\/login|\/security\/challenge$/);
+        await approvePathway(page, fixture, role);
         await readDesk(page, '/admin/delivery', 'Course delivery');
         await page.getByRole('button', { name: 'New offering', exact: true }).first().click();
         const panel = page.getByRole('dialog');

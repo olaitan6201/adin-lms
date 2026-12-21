@@ -13,10 +13,6 @@ use App\Models\ProgrammeLevel;
 use App\Models\Specialization;
 use App\Models\User;
 
-/**
- * The desk no longer writes, so its programme version and assigned course are seeded
- * here. The catalogue also receives enough courses to require a second page.
- */
 function seedAcademicCoreFixture(string $run, string $suffix): void
 {
     $department = Department::query()->orderBy('name')->orderBy('code')->firstOrFail();
@@ -91,9 +87,27 @@ function seedAcademicCoreFixture(string $run, string $suffix): void
         ],
     ));
 
+    $draftCourse = $assignedCourse->replicate();
+    $draftCourse->forceFill(['code' => "QA-WORK-{$suffix}"])->save();
+    $draftRevision = $revision->replicate();
+    $draftTitle = "Officer approval revision {$suffix}";
+    $draftRevision->forceFill(['course_id' => $draftCourse->id, 'title' => $draftTitle,
+        'status' => CurriculumStatus::Draft, 'approved_by' => null, 'approved_at' => null,
+        'learning_outcomes' => "Explain the first principle\nApply the second principle"])->save();
+    $draftVersion = $version->replicate();
+    $draftVersion->forceFill(['version' => 2, 'status' => CurriculumStatus::Draft,
+        'approved_by' => null, 'approved_at' => null])->save();
+    $draftEntry = CurriculumCourse::where('curriculum_id', $version->id)->sole()->replicate();
+    $draftEntry->forceFill(['curriculum_id' => $draftVersion->id, 'course_id' => $draftCourse->id,
+        'course_revision_id' => $draftRevision->id])->save();
+    $later = $draftRevision->replicate();
+    $later->forceFill(['revision_number' => 2, 'title' => 'Later unreviewed definition'])->save();
+
     file_put_contents(
         "$run/academic-core-{$suffix}.fixture.json",
-        json_encode(['revisionTitle' => $revisionTitle], JSON_THROW_ON_ERROR),
+        json_encode(['revisionTitle' => $revisionTitle, 'draftTitle' => $draftTitle,
+            'course' => $draftCourse->id, 'revision' => $draftRevision->id,
+            'version' => $draftVersion->id, 'entry' => $draftEntry->id], JSON_THROW_ON_ERROR),
         LOCK_EX,
     );
 }

@@ -100,6 +100,9 @@ test('reads the catalogue, its second page and a programme version', async ({ pa
     await expect(page).toHaveURL(/course_page=2/);
     await expect(catalogue.getByRole('row').filter({ hasText: 'QA-SORT-22' })).toBeVisible();
     await expect(catalogue.getByRole('row').filter({ hasText: course })).toHaveCount(0);
+    await catalogue.getByRole('link', { name: 'Open QA-SORT-22', exact: true }).click();
+    await expect(page.getByRole('dialog')).toContainText('No course revision recorded.');
+    await page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).click();
     await catalogue.getByRole('link', { name: 'Go to previous page' }).click();
     await expect(catalogue.getByRole('row').filter({ hasText: course })).toBeVisible();
 
@@ -126,7 +129,8 @@ test('reads the catalogue, its second page and a programme version', async ({ pa
     await expect(catalogue.getByRole('row').filter({ hasText: 'QA-SORT-22' })).toHaveCount(0);
 
     const versions = await showSection(page, curriculumSection);
-    const versionRow = versions.getByRole('row').filter({ hasText: `CORE-${suffix}` });
+    const versionRow = versions.getByRole('row').filter({ hasText: `CORE-${suffix}` })
+        .filter({ has: page.getByText('v1', { exact: true }) });
     await expect(versionRow).toContainText(`Core test programme ${suffix}`);
     await expect(versionRow).toContainText(`Core test specialization ${suffix}`);
     await expect(versionRow).toContainText(`Core test level ${suffix}`);
@@ -154,12 +158,14 @@ test('reads the catalogue, its second page and a programme version', async ({ pa
     await page.getByRole('option', { name: new RegExp(`^Core test programme ${suffix}`) }).click();
     await expect(versions.getByRole('row').filter({ hasText: `CORE-${other}` })).toHaveCount(0);
     await versions.getByRole('button', { name: 'Clear filters' }).click();
-    await expect(versions.getByRole('row').filter({ hasText: `CORE-${other}` })).toBeVisible();
+    await expect(versions.getByRole('row').filter({ hasText: `CORE-${other}` })
+        .filter({ has: page.getByText('v1', { exact: true }) })).toBeVisible();
 
     await versions.getByRole('combobox', { name: 'Level', exact: true }).selectOption(`Core test level ${suffix}`);
     await expect(versions.getByRole('row').filter({ hasText: `CORE-${other}` })).toHaveCount(0);
     await versions.getByRole('button', { name: 'Clear filters' }).click();
-    await expect(versions.getByRole('row').filter({ hasText: `CORE-${other}` })).toBeVisible();
+    await expect(versions.getByRole('row').filter({ hasText: `CORE-${other}` })
+        .filter({ has: page.getByText('v1', { exact: true }) })).toBeVisible();
 
     await expect(versions.getByText('Programme version detail')).toHaveCount(0);
     await expect(versions.getByText('Cohorts and adoption')).toHaveCount(0);

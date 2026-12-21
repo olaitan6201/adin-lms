@@ -38,5 +38,5 @@ export function stateBadge(entry: CatalogueCourse) {
 
 /** Points the catalogue URL at one course drawer, or at the plain register when the id is null. */
 export function drawerTarget(url: string, course: string | null): string {
-    return queryTarget(url, { course });
+    return queryTarget(url, { course, revision: null });
 }

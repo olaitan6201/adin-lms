@@ -6,6 +6,7 @@ use App\Enums\CurriculumStatus;
 use App\Enums\OfferingStatus;
 use App\Enums\QualityCheckCode;
 use App\Enums\QualityCheckState;
+use App\Models\CurriculumCourse;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\DB;
 
@@ -103,20 +104,23 @@ final class CatalogueChecks
             ->leftJoin('curricula as c', 'c.id', '=', 'cc.curriculum_id')
             ->where('o.status', OfferingStatus::Published)
             ->orderBy('co.code')->orderBy('o.id')
-            ->select(['o.id', 'co.code', 'c.version', 'c.status as curriculum_status', 'o.approved_by'])
+            ->select(['o.id', 'co.code', 'c.version', 'o.approved_by'])
+            ->selectSub(CurriculumCourse::eligibleForDelivery()->select('id')->whereColumn('id', 'cc.id')
+                ->where(fn ($query) => $query->whereNull('course_revision_id')
+                    ->orWhereColumn('course_revision_id', 'o.taught_course_revision_id')), 'eligible_entry')
             ->cursor();
         $rows = [];
 
         foreach ($offerings as $offering) {
-            $approved = $offering->curriculum_status === CurriculumStatus::Approved->value;
+            $approved = $offering->eligible_entry !== null;
             $rows[] = new CheckRow(
                 code: QualityCheckCode::ApprovalTrail,
                 state: $approved ? QualityCheckState::Pass : QualityCheckState::Fail,
                 subjectKey: 'offerings:'.$offering->id,
                 courseLabel: $offering->code,
                 evidence: $approved
-                    ? "Catalogue v{$offering->version} is approved for this offering"
-                    : 'Catalogue version is not approved for this offering',
+                    ? "Catalogue v{$offering->version} and its taught revision meet delivery approval requirements"
+                    : 'Catalogue approval evidence or the exact taught revision does not meet delivery requirements',
                 ownerId: $offering->approved_by,
             );
         }

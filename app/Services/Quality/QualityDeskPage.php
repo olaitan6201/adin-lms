@@ -3,6 +3,8 @@
 namespace App\Services\Quality;
 
 use App\Enums\QualityCheckState;
+use App\Enums\QualityFindingSeverity;
+use App\Enums\QualityFindingState;
 use App\Models\QualityCheckResult;
 use App\Models\QualityFinding;
 use App\Models\QualityRun;
@@ -70,9 +72,10 @@ final class QualityDeskPage
             return [];
         }
 
-        return $this->ordered(QualityCheckResult::where('run_id', $run->id)
-            ->orderBy('course_label')->orderBy('check_code')->get())
-            ->take(self::DISPLAY_CHECKS)
+        return QualityCheckResult::where('run_id', $run->id)
+            ->orderByRaw('CASE state WHEN ? THEN 0 WHEN ? THEN 1 ELSE 2 END', [QualityCheckState::Fail->value, QualityCheckState::Watch->value])
+            ->orderBy('course_label')->orderBy('check_code')->orderBy('id')
+            ->limit(self::DISPLAY_CHECKS)->get()
             ->map(fn (QualityCheckResult $result): array => [
                 'id' => $result->id,
                 'course' => $result->course_label,
@@ -112,12 +115,10 @@ final class QualityDeskPage
      */
     private function findingQuery(): Collection
     {
-        return QualityFinding::with('owner')->get()
-            ->sortBy([
-                fn (QualityFinding $finding): int => $finding->state->weight(),
-                fn (QualityFinding $finding): int => $finding->severity->weight(),
-                fn (QualityFinding $finding): string => $finding->id,
-            ])->take(self::DISPLAY_FINDINGS)->values();
+        return QualityFinding::with('owner')
+            ->orderByRaw('CASE state WHEN ? THEN 0 WHEN ? THEN 1 ELSE 2 END', [QualityFindingState::Open->value, QualityFindingState::Acknowledged->value])
+            ->orderByRaw('CASE severity WHEN ? THEN 0 WHEN ? THEN 1 ELSE 2 END', [QualityFindingSeverity::High->value, QualityFindingSeverity::Medium->value])
+            ->orderBy('id')->limit(self::DISPLAY_FINDINGS)->get();
     }
 
     private function decisionHref(User $actor, QualityFinding $finding): ?string
@@ -127,15 +128,6 @@ final class QualityDeskPage
         }
 
         return route('quality.finding.decide', $finding->id, false);
-    }
-
-    /** @param Collection<int, QualityCheckResult> $results */
-    private function ordered(Collection $results): Collection
-    {
-        return $results->sortBy([
-            fn (QualityCheckResult $result): int => $result->state->weight(),
-            fn (QualityCheckResult $result): string => $result->course_label.$result->check_code->value,
-        ])->values();
     }
 
     private function age(?CarbonInterface $since): string

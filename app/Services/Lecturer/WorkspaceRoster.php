@@ -8,6 +8,7 @@ use App\Enums\OfferingStatus;
 use App\Models\Enrolment;
 use App\Models\LessonProgress;
 use App\Models\Offering;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
 /**
@@ -30,12 +31,16 @@ final class WorkspaceRoster
     /** @return array{total: int, rows: list<array<string, mixed>>} */
     public function students(Offering $offering, int $modules): array
     {
-        $roster = $this->registered($offering);
-        $completed = $this->completed($offering);
+        $registered = $this->registered($offering);
+        $total = (clone $registered)->count();
+        $roster = $registered
+            ->leftJoin('students', 'students.id', '=', 'enrolments.student_id')
+            ->leftJoin('users', 'users.id', '=', 'students.user_id')
+            ->orderBy('users.full_name')->orderBy('enrolments.id')
+            ->limit(5)->get(['enrolments.id', 'enrolments.student_id']);
+        $completed = $this->completed($offering, $roster->pluck('id')->all());
 
         $rows = $roster
-            ->sortBy(fn (Enrolment $enrolment): string => (string) $enrolment->student?->user?->full_name)
-            ->take(5)
             ->map(fn (Enrolment $enrolment): array => [
                 'id' => $enrolment->id,
                 'name' => $enrolment->student?->user?->full_name ?? 'Unassigned learner',
@@ -46,14 +51,14 @@ final class WorkspaceRoster
             ->values()
             ->all();
 
-        return ['total' => $roster->count(), 'rows' => $rows];
+        return ['total' => $total, 'rows' => $rows];
     }
 
     /** @return array{total: int, rows: list<array<string, mixed>>} */
     public function roster(Offering $offering, int $modules): array
     {
         $completed = $this->completed($offering);
-        $rows = $this->registered($offering)
+        $rows = $this->registered($offering)->get(['id', 'student_id'])
             ->sortBy(fn (Enrolment $enrolment): string => (string) $enrolment->student?->user?->full_name)
             ->map(fn (Enrolment $enrolment): array => [
                 'id' => $enrolment->id,
@@ -69,22 +74,22 @@ final class WorkspaceRoster
         return ['total' => count($rows), 'rows' => $rows];
     }
 
-    /** @return Collection<int, Enrolment> */
-    private function registered(Offering $offering): Collection
+    /** @return Builder<Enrolment> */
+    private function registered(Offering $offering): Builder
     {
         return Enrolment::query()
-            ->where('offering_id', $offering->id)
-            ->where('status', EnrolmentStatus::Registered->value)
-            ->with(['student:id,matric_number,user_id', 'student.user:id,full_name'])
-            ->get(['id', 'student_id']);
+            ->where('enrolments.offering_id', $offering->id)
+            ->where('enrolments.status', EnrolmentStatus::Registered->value)
+            ->with(['student:id,matric_number,user_id', 'student.user:id,full_name']);
     }
 
     /** @return Collection<string, int> */
-    private function completed(Offering $offering): Collection
+    private function completed(Offering $offering, ?array $enrolments = null): Collection
     {
         return LessonProgress::query()
             ->join('modules', 'modules.id', '=', 'lesson_progress.module_id')
             ->where('modules.offering_id', $offering->id)
+            ->when($enrolments !== null, fn (Builder $query): Builder => $query->whereIn('lesson_progress.enrolment_id', $enrolments))
             ->whereNotNull('lesson_progress.completed_at')
             ->groupBy('lesson_progress.enrolment_id')
             ->selectRaw('lesson_progress.enrolment_id, count(*) as total')

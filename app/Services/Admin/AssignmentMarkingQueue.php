@@ -52,9 +52,10 @@ final class AssignmentMarkingQueue
     private function rows(Collection $assignments, array $context, ?Closure $markUrl, ?Closure $reportsDoor): array
     {
         $rows = [];
+        $assignments = $assignments->keyBy('id');
 
         foreach ($context['versionsOf'] as $version) {
-            $assignment = $assignments->firstWhere('id', $context['assignmentsOf']->get($version->id));
+            $assignment = $assignments->get($context['assignmentsOf']->get($version->id));
             if ($assignment === null) {
                 continue;
             }

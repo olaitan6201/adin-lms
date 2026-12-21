@@ -30,7 +30,7 @@ final class AssignmentQueueReads
     {
         $submissions = Submission::query()
             ->whereIn('assignment_id', $assignments->pluck('id'))
-            ->get(['id', 'assignment_id', 'enrolment_id']);
+            ->get(['id', 'assignment_id', 'enrolment_id'])->keyBy('id');
         $versions = SubmissionVersion::query()
             ->whereIn('submission_id', $submissions->pluck('id'))
             ->get(['id', 'submission_id', 'revision', 'submitted_at', 'receipt', 'body'])
@@ -44,9 +44,9 @@ final class AssignmentQueueReads
         return [
             'submissions' => $submissions->groupBy('assignment_id'),
             'assignmentsOf' => $latest->mapWithKeys(fn (SubmissionVersion $version): array => [
-                $version->id => $submissions->firstWhere('id', $version->submission_id)?->assignment_id,
+                $version->id => $submissions->get($version->submission_id)?->assignment_id,
             ]),
-            'versionsOf' => $this->latestVersions($submissions, $latest),
+            'versionsOf' => $latest->keyBy('submission_id'),
             'attempts' => $versions->groupBy('submission_id')->map->count(),
             'recipients' => $this->recipients($latest->keys()),
             'files' => $this->files($latest->keys()),
@@ -58,20 +58,6 @@ final class AssignmentQueueReads
             'totals' => $this->totals($assignments),
             'originality' => $this->originality->summaries($latest->keys()->all()),
         ];
-    }
-
-    /**
-     * @param  Collection<int, Submission>  $submissions
-     * @param  Collection<string, SubmissionVersion>  $latest
-     * @return Collection<string, SubmissionVersion>
-     */
-    private function latestVersions(Collection $submissions, Collection $latest): Collection
-    {
-        return $submissions
-            ->mapWithKeys(fn (Submission $submission): array => [
-                $submission->id => $latest->firstWhere('submission_id', $submission->id),
-            ])
-            ->filter();
     }
 
     /** @param Collection<int, string> $versionIds @return Collection<string, Collection<int, SubmissionRecipient>> */

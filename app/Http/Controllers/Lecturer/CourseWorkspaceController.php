@@ -30,7 +30,7 @@ final class CourseWorkspaceController extends Controller
         );
 
         return Inertia::render('Lecturer/CourseWorkspace', [
-            'workspace' => $this->workspace->build($offering),
+            'workspace' => $this->workspace->build($offering, $request->user()),
             'tab' => in_array($request->query('tab'), self::TABS, true) ? $request->query('tab') : null,
         ]);
     }

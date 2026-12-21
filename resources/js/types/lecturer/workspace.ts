@@ -10,6 +10,7 @@ export type WorkspaceHeader = {
 
 export type WorkspaceLinks = {
     courses: string;
+    integrations: string | null;
     preview: string;
     roster: string;
     assignments: string;

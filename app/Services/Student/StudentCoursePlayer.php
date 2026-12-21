@@ -8,6 +8,7 @@ use App\Models\Enrolment;
 use App\Models\Offering;
 use App\Models\User;
 use App\Services\Community\CommunityAudience;
+use App\Services\Integrations\LibraryProfiles;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -26,6 +27,7 @@ final class StudentCoursePlayer
         private readonly StudentOverviewAttendance $attendance,
         private readonly StudentCoursePlayerReading $reading,
         private readonly CommunityAudience $audience,
+        private readonly LibraryProfiles $integrations,
     ) {}
 
     /**
@@ -48,6 +50,7 @@ final class StudentCoursePlayer
             ],
             'meters' => $this->meters($user, $offering, $enrolment, $course),
             'questionHref' => $board ? route('community.board', $offering, false) : null,
+            'integrationHref' => $this->integrations->href($user, $offering),
             'resources' => $this->reading->resources($current),
             'activities' => $this->reading->activities($current, $offering, $enrolment),
             'outcomes' => $this->outcomes($offering),

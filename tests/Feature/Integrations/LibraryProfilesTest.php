@@ -4,6 +4,7 @@ namespace Tests\Feature\Integrations;
 
 use App\Models\RoleGrant;
 use App\Models\User;
+use App\Services\Integrations\LibraryProfiles;
 use Database\Seeders\AuthoritySeeder;
 use Database\Seeders\DemoStaffAuthoritySeeder;
 use Inertia\Testing\AssertableInertia as Page;
@@ -42,6 +43,23 @@ final class LibraryProfilesTest extends LearningTestCase
         $this->withdraw();
         $this->get($open)->assertNotFound();
         $this->actingAs(User::factory()->create())->get($this->base)->assertNotFound();
+    }
+
+    public function test_course_player_links_to_the_authorized_integration_shelf(): void
+    {
+        $this->actingAs($this->learner)->get($this->play)->assertInertia(fn (Page $page) => $page
+            ->where('player.integrationHref', route('integrations.index', $this->offering, false)));
+    }
+
+    public function test_workspace_integration_link_requires_the_current_offering_grant(): void
+    {
+        $profiles = app(LibraryProfiles::class);
+        $this->assertNull($profiles->href($this->teacher, $this->offering));
+        $this->seed(AuthoritySeeder::class);
+        $this->seed(DemoStaffAuthoritySeeder::class);
+        $this->assertSame(route('integrations.index', $this->offering, false), $profiles->href($this->teacher, $this->offering));
+        RoleGrant::where('user_id', $this->teacher->id)->delete();
+        $this->assertNull($profiles->href($this->teacher, $this->offering));
     }
 
     public function test_allocated_instructor_needs_current_offering_grant_even_on_direct_link(): void

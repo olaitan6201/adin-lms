@@ -16,14 +16,7 @@ final class LibraryProfiles
 
     public function forUser(User $user, Offering $offering, bool $tools = false): array
     {
-        $learner = $this->learning->published($offering) && $this->learning->enrolment($user->id, $offering);
-        $instructor = $this->learning->allocated($user->id, $offering) && RoleGrant::where('user_id', $user->id)
-            ->whereHas('role', fn ($q) => $q->where('roles.code', RoleCode::Lecturer)
-                ->join('role_permissions', 'role_permissions.role_id', '=', 'roles.id')
-                ->join('permissions', 'permissions.id', '=', 'role_permissions.permission_id')
-                ->where('permissions.code', PermissionCode::RosterRead))
-            ->whereHas('accessScope', fn ($q) => $q->where('scope_key', ScopeType::Offering->key($offering->id)))
-            ->exists();
+        [$learner, $instructor] = $this->audience($user, $offering);
         abort_unless($learner || $instructor, 404);
 
         $available = [];
@@ -49,6 +42,28 @@ final class LibraryProfiles
         }
 
         return $available;
+    }
+
+    public function href(User $user, Offering $offering): ?string
+    {
+        [$learner, $instructor] = $this->audience($user, $offering);
+
+        return $learner || $instructor ? route('integrations.index', $offering, false) : null;
+    }
+
+    /** @return array{bool, bool} */
+    private function audience(User $user, Offering $offering): array
+    {
+        $learner = $this->learning->published($offering) && $this->learning->enrolment($user->id, $offering) !== null;
+        $instructor = $this->learning->allocated($user->id, $offering) && RoleGrant::where('user_id', $user->id)
+            ->whereHas('role', fn ($q) => $q->where('roles.code', RoleCode::Lecturer)
+                ->join('role_permissions', 'role_permissions.role_id', '=', 'roles.id')
+                ->join('permissions', 'permissions.id', '=', 'role_permissions.permission_id')
+                ->where('permissions.code', PermissionCode::RosterRead))
+            ->whereHas('accessScope', fn ($q) => $q->where('scope_key', ScopeType::Offering->key($offering->id)))
+            ->exists();
+
+        return [$learner, $instructor];
     }
 
     public static function publicLink(mixed $url): bool

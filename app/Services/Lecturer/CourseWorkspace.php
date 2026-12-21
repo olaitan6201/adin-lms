@@ -5,6 +5,8 @@ namespace App\Services\Lecturer;
 use App\Enums\EnrolmentStatus;
 use App\Enums\OfferingDeliveryMode;
 use App\Models\Offering;
+use App\Models\User;
+use App\Services\Integrations\LibraryProfiles;
 
 /**
  * Everything the lecturer course workspace renders for one allocated offering, composed from the
@@ -18,10 +20,11 @@ final class CourseWorkspace
         private readonly WorkspaceAssignments $assignments,
         private readonly WorkspaceGradebook $gradebook,
         private readonly WorkspaceAttendance $attendance,
+        private readonly LibraryProfiles $integrations,
     ) {}
 
     /** @return array<string, mixed> */
-    public function build(Offering $offering): array
+    public function build(Offering $offering, User $actor): array
     {
         $offering->loadMissing(['curriculumCourse.course', 'semester.session']);
 
@@ -35,6 +38,7 @@ final class CourseWorkspace
             'header' => $this->header($offering, $learners, $modules),
             'links' => [
                 'courses' => route('lecturer.courses', [], false),
+                'integrations' => $this->integrations->href($actor, $offering),
                 'preview' => route('learning.index', $offering, false).'?preview=1',
                 'roster' => route('lecturer.courses.roster', $offering, false),
                 'assignments' => route('lecturer.courses.assignments.index', $offering, false),

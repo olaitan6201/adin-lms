@@ -43,6 +43,10 @@ export default function CourseWorkspace({
         { label: 'Attendance', icon: 'calendarCheck', href: links.attendance },
     ];
 
+    if (links.integrations !== null) {
+        destinations.push({ label: 'Library and tools', icon: 'library', href: links.integrations });
+    }
+
     if (tab !== syncedTab) {
         setSyncedTab(tab);
         setActive(tab ?? 'overview');

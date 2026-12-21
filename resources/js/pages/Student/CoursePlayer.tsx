@@ -1,10 +1,10 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef } from 'react';
 import { Head, router } from '@inertiajs/react';
 import { PlayerCourseOutcomes } from '@/components/student/PlayerCourseOutcomes';
 import { PlayerCourseProgress, PlayerCourseRail } from '@/components/student/PlayerCourseRail';
+import { PlayerHeaderActions } from '@/components/student/PlayerHeaderActions';
 import { PlayerLessonCard } from '@/components/student/PlayerLessonCard';
 import { PlayerSilentCard } from '@/components/student/PlayerSilentCard';
-import { Action } from '@/components/ui/controls/Action';
 import { Note } from '@/components/ui/feedback/Note';
 import { PageHeader } from '@/components/ui/layout/PageHeader';
 import type { Lesson, Material } from '@/components/learning/contracts';
@@ -44,34 +44,6 @@ function headerDescription(header: StudentCoursePlayerProps['player']['header'])
     ];
 
     return segments.filter((segment) => segment !== null).join(' · ');
-}
-
-function headerActions(questionHref: string | null, course: string): ReactNode[] {
-    const actions: ReactNode[] = [];
-
-    if (questionHref !== null) {
-        actions.push(
-            <Action
-                key="question"
-                icon="chat"
-                href={questionHref}
-            >
-                Ask a question
-            </Action>,
-        );
-    }
-
-    actions.push(
-        <Action
-            key="outline"
-            icon="list"
-            href={course}
-        >
-            Course outline
-        </Action>,
-    );
-
-    return actions;
 }
 
 /** A `#lesson-{uuid}` only opens when this course released that lesson, so a stray value cannot loop. */
@@ -137,7 +109,13 @@ export default function CoursePlayer({ base, title, lessons, player }: StudentCo
                 eyebrow={eyebrow}
                 title={heading}
                 description={headerDescription(header)}
-                actions={headerActions(questionHref, base)}
+                actions={(
+                    <PlayerHeaderActions
+                        questionHref={questionHref}
+                        integrationHref={player.integrationHref}
+                        course={base}
+                    />
+                )}
             />
             <div className="space-y-5">
                 {lessons.length === 0 && (

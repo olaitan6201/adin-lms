@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Academics\AcademicHierarchyController;
 use App\Http\Controllers\Academics\CurriculumCatalogueController;
+use App\Http\Controllers\Academics\CurriculumDecisionController;
 use App\Http\Controllers\Academics\OfferingDeliveryController;
 use App\Services\Academics\HierarchyChanges;
 use Illuminate\Support\Facades\Route;
@@ -26,6 +27,13 @@ Route::middleware('auth')->prefix('academics')->name('academics.')->group(functi
 
     Route::controller(CurriculumCatalogueController::class)->prefix('curriculum')->group(function (): void {
         Route::get('/{version?}', 'index')->whereUuid('version')->name('curriculum.show');
+    });
+
+    Route::controller(CurriculumDecisionController::class)->group(function (): void {
+        Route::post('/curriculum/{version}/{action}', 'curriculum')->whereUuid('version')
+            ->whereIn('action', ['review', 'approve'])->name('curriculum.decision');
+        Route::post('/course-revisions/{revision}/{action}', 'revision')->whereUuid('revision')
+            ->whereIn('action', ['review', 'approve'])->name('revisions.decision');
     });
 
     Route::controller(OfferingDeliveryController::class)->prefix('delivery')->group(function (): void {

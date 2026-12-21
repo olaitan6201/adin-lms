@@ -80,7 +80,7 @@ final class AcademicCoreVersionsTest extends TestCase
                 ->where('version.status', 'approved')
                 ->where('version.framework_revision', 'Framework 2030')
                 ->where('version.approved', '12 Oct 2026')
-                ->where('version.approved_by', $actor->name)
+                ->where('version.approved_by', $actor->full_name)
                 ->where('version.levels', 'Year one')
                 ->where('version.units', '3.125')
                 ->has('version.courses', 1)

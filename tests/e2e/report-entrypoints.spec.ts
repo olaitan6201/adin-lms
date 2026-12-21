@@ -41,21 +41,28 @@ test('a pending outline row opens its exact course context with the keyboard', a
     const db = examDatabase();
     const course = db.prepare("SELECT id,code FROM courses WHERE code='DEMO-CSC101'").get()!;
     const revision = randomUUID();
+    const later = randomUUID();
     db.prepare(`INSERT INTO course_revisions (id,course_id,revision_number,title,description,standard_units,status)
         VALUES (?,?,1,'Pending outline','Review this outline.',3,'reviewed')`).run(revision, course.id);
+    // The desk falls back to the highest revision a course holds when an address names none, and only a reviewed
+    // revision reaches the queue. A later approved one stays off the queue and makes the opened record below the
+    // row's own revision rather than merely the newest the course has.
+    db.prepare(`INSERT INTO course_revisions (id,course_id,revision_number,title,description,standard_units,status)
+        VALUES (?,?,2,'Later outline','Approved without review.',3,'approved')`).run(later, course.id);
     try {
         await loginAs(page, `quality-desk-${info.project.name}`);
         await page.goto('/admin/qa');
         const row = page.getByRole('link', {
             name: `Course outline revision: ${course.code} · r1`, exact: true,
         });
-        await expect(row).toHaveAttribute('href', `/admin/academic-core?course=${course.id}`);
+        await expect(row).toHaveAttribute('href', `/admin/academic-core?course=${course.id}&revision=${revision}`);
         await row.focus();
         await row.press('Enter');
-        await expect(page).toHaveURL(new RegExp(`course=${course.id}`));
+        await expect(page).toHaveURL(new RegExp(`course=${course.id}&revision=${revision}$`));
+        await expect(page.getByRole('heading', { name: `${course.code} · Pending outline`, exact: true })).toBeVisible();
         await expect(page.getByRole('main')).toContainText(String(course.code));
     } finally {
-        db.prepare('DELETE FROM course_revisions WHERE id=?').run(revision);
+        db.prepare('DELETE FROM course_revisions WHERE id IN (?,?)').run(revision, later);
         db.close();
     }
 });

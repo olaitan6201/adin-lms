@@ -3,10 +3,12 @@
 namespace App\Services\Assessment;
 
 use App\Enums\EnrolmentStatus;
+use App\Enums\OfferingStatus;
 use App\Jobs\RunOriginalityCheck;
 use App\Models\Assignment;
 use App\Models\Enrolment;
 use App\Models\GroupMember;
+use App\Models\Offering;
 use App\Models\StudyGroup;
 use App\Models\Submission;
 use App\Models\SubmissionFile;
@@ -34,6 +36,7 @@ class SubmissionIntake
         return DB::transaction(function () use ($assignment, $user, $body, $note, $file, $group) {
             $assignment = Assignment::lockForUpdate()->findOrFail($assignment->id);
             $offering = $assignment->item->gradebook->offering_id;
+            Offering::whereKey($offering)->where('status', OfferingStatus::Published)->lockForUpdate()->firstOrFail();
             abort_unless($assignment->group_work === ($group !== null), 422, 'Choose the required submission group.');
             $team = $group === null ? null : StudyGroup::where('offering_id', $offering)
                 ->lockForUpdate()->findOrFail($group);

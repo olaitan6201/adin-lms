@@ -122,7 +122,11 @@ foreach (['lecturer', 'officer', 'exam-office', 'brand-desktop', 'brand-phone', 
 }
 
 foreach (['desktop', 'phone'] as $project) {
-    $course = Offering::factory()->create(['curriculum_course_id' => $offering->curriculum_course_id]);
+    $course = Offering::factory()->create($offering->only(['semester_id', 'delivery_mode', 'approved_by', 'approved_at']) + [
+        'curriculum_course_id' => $offering->curriculum_course_id,
+        'section' => 'assignment-'.$project,
+        'status' => 'published',
+    ]);
     $teacher = User::where('email', "assignment-author-{$project}@demo.example.test")->sole();
     $student = Student::where('matric_number', "EXAM/{$project}")->sole();
     TeachingAllocation::factory()->create([

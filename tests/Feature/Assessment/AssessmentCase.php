@@ -4,6 +4,7 @@ namespace Tests\Feature\Assessment;
 
 use App\Enums\Assessment\ItemKind;
 use App\Enums\Assessment\RoundingRule;
+use App\Enums\OfferingStatus;
 use App\Models\AcademicSession;
 use App\Models\AssessmentItem;
 use App\Models\CurriculumCourse;
@@ -13,6 +14,7 @@ use App\Models\Gradebook;
 use App\Models\GradingPolicyItem;
 use App\Models\Lecturer;
 use App\Models\Offering;
+use App\Models\Semester;
 use App\Models\TeachingAllocation;
 use App\Models\User;
 use App\Services\Assessment\AssessmentPolicy;
@@ -54,6 +56,14 @@ abstract class AssessmentCase extends TestCase
         $lecturer = Lecturer::factory()->create();
         $this->marker = $lecturer->user;
         $this->officer = User::factory()->create();
+        $this->offering->forceFill([
+            'status' => OfferingStatus::Published,
+            'semester_id' => Semester::factory()->create()->id,
+            'section' => 'A',
+            'delivery_mode' => 'online',
+            'approved_by' => $this->officer->id,
+            'approved_at' => now(),
+        ])->save();
         TeachingAllocation::factory()->create([
             'offering_id' => $this->offering->id,
             'lecturer_id' => $lecturer->id,

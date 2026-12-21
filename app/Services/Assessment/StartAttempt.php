@@ -4,9 +4,11 @@ namespace App\Services\Assessment;
 
 use App\Enums\Assessment\AssessmentEvent;
 use App\Enums\Assessment\AttemptState;
+use App\Enums\OfferingStatus;
 use App\Models\Accommodation;
 use App\Models\Examination;
 use App\Models\ExaminationAttempt;
+use App\Models\Offering;
 use App\Models\User;
 use App\Policies\AssessmentItemPolicy;
 use Illuminate\Support\Carbon;
@@ -67,6 +69,9 @@ class StartAttempt
             if ($last && ! $last->submitted_at) {
                 return $last;
             }
+
+            Offering::whereKey($exam->item->gradebook->offering_id)
+                ->where('status', OfferingStatus::Published)->lockForUpdate()->firstOrFail();
 
             abort_unless(
                 now()->gte(Carbon::parse($rules['opens_at'] ?? $exam->opens_at)) && now()->lt($closes),

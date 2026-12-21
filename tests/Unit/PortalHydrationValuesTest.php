@@ -7,7 +7,8 @@ use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 /**
- * How a stored column reads against the text the feed publishes, and how a preview names an unwritten record.
+ * How a stored column reads against the text the feed publishes, how a preview names an unwritten record, and
+ * which values a typed column may be handed.
  *
  * Each engine hands back a value its own way: a real boolean column answers with a PHP bool where SQLite
  * answers with the 0 and 1 it stores, and a decimal answers with the places that server keeps. A plain cast
@@ -75,5 +76,19 @@ final class PortalHydrationValuesTest extends TestCase
             PortalHydrationValues::slot('courses', ['code' => 'CS101']),
             PortalHydrationValues::slot('courses', ['code' => 'CS102']),
         );
+    }
+
+    #[Test]
+    public function a_moment_is_a_day_the_calendar_has(): void
+    {
+        // The suite runs on the engine that would keep prose in a date column, so the shape is weighed here: the
+        // server engines reject the whole batch for one bad value, and a span held as text cannot be compared.
+        foreach (['2026-09-01', '2026-09-01 07:30:00', '2026-09-01T07:30:00.512+01:00', '2028-02-29'] as $value) {
+            $this->assertTrue(PortalHydrationValues::isMoment($value), $value.' is a day the portal publishes.');
+        }
+
+        foreach (['later', '', '2026-13-01', '2026-02-30', '01/09/2026', '2026-09'] as $value) {
+            $this->assertFalse(PortalHydrationValues::isMoment($value), $value.' is not a day a register can hold.');
+        }
     }
 }

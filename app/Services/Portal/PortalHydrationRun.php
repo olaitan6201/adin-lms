@@ -11,7 +11,9 @@ use Illuminate\Support\Facades\DB;
  * collected on the way belong to {@see PortalHydrationLedger}, the records resolved so far — plus the parents
  * the feed reported it would move — to {@see PortalPlacedRecords}, and what the walk itself saw to
  * {@see PortalFeedJournal}. This class is the seam writers use for all four, so no writer reaches into a table
- * the feed has not agreed to own.
+ * the feed has not agreed to own. The values a typed column must hold are weighed here as well, which is what
+ * lets a writer either place a row or report it rather than coercing text into a column its readers take for a
+ * number or a day.
  */
 final class PortalHydrationRun
 {
@@ -88,6 +90,46 @@ final class PortalHydrationRun
     public function disputed(string $table, array $key, string $field): bool
     {
         return $this->placed->holdsField(PortalHydrationValues::slot($table, $key), $field);
+    }
+
+    /**
+     * A whole number the row publishes, or nothing once the row is reported. Text read as a number would place a
+     * semester at position 0 of its session and a level at the bottom of its programme, which is a shape the feed
+     * invented rather than one the institution published, so the row is refused and the register keeps its order.
+     */
+    public function whole(PortalRow $row, string $column): ?int
+    {
+        $value = $row->required($column);
+        if (! ctype_digit($value)) {
+            $this->refuse($row->label().': the portal publishes '.$value.' where '.$column.' should hold a whole number.');
+
+            return null;
+        }
+
+        return (int) $value;
+    }
+
+    /**
+     * The dates a row publishes, as the two columns a register holds its span in, or nothing once the row is
+     * reported. {@see PortalHydrationValues::isMoment()} says why a value that is not a day cannot be kept.
+     *
+     * @return array<string, string>|null
+     */
+    public function span(PortalRow $row, string $start, string $end): ?array
+    {
+        $span = [];
+        foreach ([$start, $end] as $column) {
+            $value = $row->required($column);
+            if (! PortalHydrationValues::isMoment($value)) {
+                $this->refuse($row->label().': the portal publishes '.$value.' where '.$column.' should hold a date.');
+
+                return null;
+            }
+
+            $span[$column] = $value;
+        }
+
+        return $span;
     }
 
     public function refuse(string $reason): void

@@ -16,6 +16,9 @@ final class PortalHydrationValues
     /** The front of a preview identifier — a record the run carried forward without ever writing it. */
     public const string PENDING = 'pending:';
 
+    /** A date or datetime as the portal writes one: a calendar day, optionally followed by its time and offset. */
+    private const string MOMENT = '#^\d{4}-\d{2}-\d{2}(?:[ T]\d{2}:\d{2}(?::\d{2})?(?:\.\d+)?(?:[+-]\d{2}:?\d{2}|Z)?)?$#';
+
     /**
      * A natural key as one stable string, used both to cache a placed record and to name it in a receipt.
      *
@@ -58,6 +61,20 @@ final class PortalHydrationValues
     public static function slot(string $table, array $key): string
     {
         return $table.'|'.self::key($key);
+    }
+
+    /**
+     * Whether the portal wrote a real day where a date column belongs. The shape is weighed before the calendar
+     * because prose reaching a date column is kept as text by SQLite and rejected outright by the server engines,
+     * which is a whole batch lost to one row — and a span held as text answers every later date question wrongly.
+     */
+    public static function isMoment(string $value): bool
+    {
+        if (preg_match(self::MOMENT, $value) !== 1) {
+            return false;
+        }
+
+        return checkdate((int) substr($value, 5, 2), (int) substr($value, 8, 2), (int) substr($value, 0, 4));
     }
 
     /**

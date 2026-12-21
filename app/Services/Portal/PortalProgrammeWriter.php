@@ -86,7 +86,12 @@ final class PortalProgrammeWriter
             }
 
             $key = ['academic_programme_id' => $programme, 'code' => $number];
-            $attributes = ['label' => $row->required('label'), 'position' => (int) $row->required('position')];
+            $position = $run->whole($row, 'position');
+            if ($position === null) {
+                return;
+            }
+
+            $attributes = ['label' => $row->required('label'), 'position' => $position];
             $run->place($row->view, 'programme_levels', $key, $attributes);
         });
     }

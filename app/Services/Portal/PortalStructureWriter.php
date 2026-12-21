@@ -68,10 +68,12 @@ final class PortalStructureWriter
     {
         $placed = [];
         $feed->walk($run, 'academic_sessions', function (PortalHydrationRun $run, PortalRow $row) use (&$placed): void {
-            $id = $run->place($row->view, 'academic_sessions', ['label' => $row->required('label')], [
-                'starts_on' => $row->required('starts_on'),
-                'ends_on' => $row->required('ends_on'),
-            ]);
+            $span = $run->span($row, 'starts_on', 'ends_on');
+            if ($span === null) {
+                return;
+            }
+
+            $id = $run->place($row->view, 'academic_sessions', ['label' => $row->required('label')], $span);
             if ($id !== null) {
                 $placed[$row->required('session_code')] = $id;
             }
@@ -96,9 +98,14 @@ final class PortalStructureWriter
                 return;
             }
 
-            $key = ['session_id' => $session, 'position' => (int) $row->required('position')];
-            $attributes = ['starts_on' => $row->required('starts_on'), 'ends_on' => $row->required('ends_on')];
-            $id = $run->place($row->view, 'semesters', $key, $attributes);
+            $span = $run->span($row, 'starts_on', 'ends_on');
+            $position = $run->whole($row, 'position');
+            if ($span === null || $position === null) {
+                return;
+            }
+
+            $key = ['session_id' => $session, 'position' => $position];
+            $id = $run->place($row->view, 'semesters', $key, $span);
             if ($id !== null) {
                 $terms[$row->required('term_code')] = $id;
             }

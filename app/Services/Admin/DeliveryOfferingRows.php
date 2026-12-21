@@ -111,7 +111,7 @@ final class DeliveryOfferingRows
                 'id' => $offering->id,
                 'external' => $offering->external_offering_id,
                 'code' => $offering->curriculumCourse?->course?->code,
-                'title' => $offering->curriculumCourse?->title,
+                'title' => $offering->curriculumCourse?->courseRevision?->title ?? $offering->curriculumCourse?->title,
                 'term' => $this->term($offering),
                 'section' => $offering->section,
                 'mode' => OfferingDeliveryMode::tryFrom((string) $offering->delivery_mode)?->value,

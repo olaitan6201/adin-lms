@@ -4,6 +4,8 @@ namespace App\Models;
 
 use App\Enums\CurriculumCourseCategory;
 use App\Enums\CurriculumRequirementMode;
+use App\Enums\CurriculumStatus;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -39,6 +41,27 @@ class CurriculumCourse extends DomainModel
     protected function pathwayRequirementMode(): Attribute
     {
         return Attribute::get(fn (): ?CurriculumRequirementMode => CurriculumRequirementMode::tryFrom($this->requirement_mode ?? ''));
+    }
+
+    public function scopeEligibleForDelivery(Builder $query): void
+    {
+        $query->whereHas('curriculum', fn (Builder $plans) => $plans->where('status', CurriculumStatus::Approved))
+            ->where(function (Builder $entries): void {
+                $entries->where(function (Builder $legacy): void {
+                    $legacy->whereNull('curriculum_courses.course_revision_id')
+                        ->whereHas('curriculum', fn (Builder $plans) => $plans->whereNull('academic_pathway_id'));
+                })->orWhere(function (Builder $pathway): void {
+                    $pathway->whereHas('curriculum', fn (Builder $plans) => $plans->whereNotNull('academic_pathway_id')
+                        ->whereNotNull('approved_by')->whereNotNull('approved_at'))
+                        ->whereHas('courseRevision', fn (Builder $revisions) => $revisions->where('status', CurriculumStatus::Approved)
+                            ->whereNotNull('approved_by')->whereNotNull('approved_at'));
+                });
+            });
+    }
+
+    public function courseRevision(): BelongsTo
+    {
+        return $this->belongsTo(CourseRevision::class);
     }
 
     public function curriculum(): BelongsTo

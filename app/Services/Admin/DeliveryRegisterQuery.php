@@ -27,8 +27,9 @@ final class DeliveryRegisterQuery
     {
         return $this->filtered($filters)
             ->with([
-                'curriculumCourse:id,title,course_id',
+                'curriculumCourse:id,title,course_id,course_revision_id',
                 'curriculumCourse.course:id,code',
+                'curriculumCourse.courseRevision:id,title',
                 'semester:id,position,session_id',
                 'semester.session:id,label',
                 'approvedBy:id,full_name',
@@ -83,6 +84,7 @@ final class DeliveryRegisterQuery
             LikeSearch::contains($match, 'offerings.external_offering_id', $term);
             $match->orWhereHas('curriculumCourse', function (Builder $entry) use ($term): void {
                 LikeSearch::contains($entry, 'curriculum_courses.title', $term);
+                $entry->orWhereHas('courseRevision', fn (Builder $revision) => LikeSearch::contains($revision, 'course_revisions.title', $term));
                 $entry->orWhereHas('course', fn (Builder $course) => LikeSearch::contains($course, 'courses.code', $term));
             });
         });

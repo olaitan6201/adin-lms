@@ -2,9 +2,9 @@
 
 namespace App\Services\Academics;
 
-use App\Enums\CurriculumStatus;
 use App\Enums\PermissionCode;
 use App\Enums\TeachingPlanStatus;
+use App\Models\CurriculumCourse;
 use App\Models\User;
 use App\Services\Authority\ScopedAuthority;
 use Illuminate\Support\Collection;
@@ -26,7 +26,7 @@ final class OfferingDeliveryPage
 
         return [
             'offerings' => $this->offerings(),
-            'entries' => $this->legacyEntries(),
+            'entries' => $this->entries(),
             'terms' => $this->terms(),
             'modes' => OfferingLifecycle::MODES,
             'pendingPlans' => $this->pendingPlans(),
@@ -51,17 +51,17 @@ final class OfferingDeliveryPage
     }
 
     /** @return Collection<int, object> */
-    private function legacyEntries(): Collection
+    private function entries(): Collection
     {
-        return DB::table('curriculum_courses as c')
-            ->join('curricula', 'curricula.id', '=', 'c.curriculum_id')
-            ->join('courses', 'courses.id', '=', 'c.course_id')
+        return CurriculumCourse::eligibleForDelivery()
+            ->join('curricula', 'curricula.id', '=', 'curriculum_courses.curriculum_id')
+            ->join('courses', 'courses.id', '=', 'curriculum_courses.course_id')
             ->join('programmes', 'programmes.id', '=', 'curricula.programme_id')
-            ->whereNull('curricula.academic_pathway_id')
-            ->whereNull('c.course_revision_id')
-            ->where('curricula.status', CurriculumStatus::Approved)
-            ->orderBy('courses.code')
-            ->get(['c.id', 'c.title', 'courses.code', 'curricula.version', 'programmes.name']);
+            ->leftJoin('course_revisions', 'course_revisions.id', '=', 'curriculum_courses.course_revision_id')
+            ->orderBy('courses.code')->orderBy('curriculum_courses.id')
+            ->toBase()
+            ->get(['curriculum_courses.id', DB::raw('COALESCE(course_revisions.title, curriculum_courses.title) AS title'),
+                'courses.code', 'curricula.version', 'programmes.name']);
     }
 
     /** @return Collection<int, object> */

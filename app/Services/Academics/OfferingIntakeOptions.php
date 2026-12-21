@@ -2,7 +2,6 @@
 
 namespace App\Services\Academics;
 
-use App\Enums\CurriculumStatus;
 use App\Models\CurriculumCourse;
 use App\Models\Semester;
 use App\Services\Lookups\LikeSearch;
@@ -23,17 +22,13 @@ final class OfferingIntakeOptions
     {
         $terms = $this->searchTerms($query);
 
-        return CurriculumCourse::query()
-            ->whereNull('course_revision_id')
-            ->whereHas('curriculum', function (Builder $curriculum): void {
-                $curriculum->whereNull('academic_pathway_id');
-                $curriculum->where('status', CurriculumStatus::Approved);
-            })
+        return CurriculumCourse::eligibleForDelivery()
             ->where(function (Builder $builder) use ($terms): void {
                 // Every word has to appear somewhere in the code or the title, so 'acc 201' finds ACC201.
                 foreach ($terms as $term) {
                     $builder->where(function (Builder $match) use ($term): void {
                         LikeSearch::contains($match, 'title', $term);
+                        $match->orWhereHas('courseRevision', fn (Builder $revision) => LikeSearch::contains($revision, 'title', $term));
                         $match->orWhereHas(
                             'course',
                             fn (Builder $course) => LikeSearch::contains($course, 'code', $term),
@@ -41,13 +36,13 @@ final class OfferingIntakeOptions
                     });
                 }
             })
-            ->with(['course:id,code', 'curriculum.programme:id,name', 'curriculum:id,version,programme_id'])
+            ->with(['course:id,code', 'courseRevision:id,title,revision_number', 'curriculum.programme:id,name', 'curriculum:id,version,programme_id'])
             ->orderBy('title')
             ->limit(20)
             ->get()
             ->map(fn (CurriculumCourse $entry): array => [
                 'value' => $entry->id,
-                'label' => trim($entry->course?->code.' · '.$entry->title, ' ·'),
+                'label' => trim($entry->course?->code.' · '.($entry->courseRevision?->title ?? $entry->title), ' ·'),
                 'description' => $this->programme($entry),
             ])
             ->all();

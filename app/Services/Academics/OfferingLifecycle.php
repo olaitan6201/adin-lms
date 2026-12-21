@@ -2,7 +2,6 @@
 
 namespace App\Services\Academics;
 
-use App\Enums\CurriculumStatus;
 use App\Enums\OfferingAuditAction;
 use App\Enums\OfferingDeliveryMode;
 use App\Enums\OfferingLifecycleAction;
@@ -97,8 +96,8 @@ class OfferingLifecycle
             ]);
         }
 
-        $entry = CurriculumCourse::findOrFail($data['curriculum_course_id']);
-        if (! $this->isApprovedLegacyEntry($entry)) {
+        $entry = CurriculumCourse::sharedLock()->findOrFail($data['curriculum_course_id']);
+        if (! $this->isApprovedEntry($entry, $offering)) {
             throw ValidationException::withMessages([
                 'curriculum_course_id' => 'Select an approved curriculum course.',
             ]);
@@ -114,11 +113,13 @@ class OfferingLifecycle
 
     private function publish(Offering $offering, User $actor): void
     {
+        $entry = $offering->curriculumCourse()->sharedLock()->first();
+
         if (! $offering->external_offering_id
             || ! $offering->section
             || ! $offering->semester_id
             || ! in_array($offering->delivery_mode, self::MODES, true)
-            || ! $this->isApprovedLegacyEntry($offering->curriculumCourse)
+            || ! $this->isApprovedEntry($entry, $offering)
             || ! TeachingAllocation::where('offering_id', $offering->id)->exists()) {
             throw ValidationException::withMessages([
                 'status' => 'Complete academic details and assign a lecturer before publishing.',
@@ -127,6 +128,7 @@ class OfferingLifecycle
 
         $offering->forceFill([
             'status' => OfferingStatus::Published,
+            'taught_course_revision_id' => $offering->taught_course_revision_id ?? $entry->course_revision_id,
             'approved_at' => now(),
             'approved_by' => $actor->id,
         ]);
@@ -158,11 +160,17 @@ class OfferingLifecycle
         ]);
     }
 
-    private function isApprovedLegacyEntry(?CurriculumCourse $entry): bool
+    private function isApprovedEntry(?CurriculumCourse $entry, Offering $offering): bool
     {
-        return $entry !== null
-            && $entry->course_revision_id === null
-            && $entry->curriculum->academic_pathway_id === null
-            && $entry->curriculum->status === CurriculumStatus::Approved;
+        if ($entry === null) {
+            return false;
+        }
+
+        $entry->curriculum()->sharedLock()->first();
+        $entry->courseRevision()->sharedLock()->first();
+
+        return CurriculumCourse::eligibleForDelivery()->whereKey($entry->id)->exists()
+            && ($offering->taught_course_revision_id === null
+                || $offering->taught_course_revision_id === $entry->course_revision_id);
     }
 }

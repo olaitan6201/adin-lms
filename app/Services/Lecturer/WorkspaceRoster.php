@@ -31,19 +31,14 @@ final class WorkspaceRoster
     /** @return array{total: int, rows: list<array<string, mixed>>} */
     public function students(Offering $offering, int $modules): array
     {
-        $registered = $this->registered($offering);
-        $total = (clone $registered)->count();
-        $roster = $registered
-            ->leftJoin('students', 'students.id', '=', 'enrolments.student_id')
-            ->leftJoin('users', 'users.id', '=', 'students.user_id')
-            ->orderBy('users.full_name')->orderBy('enrolments.id')
-            ->limit(5)->get(['enrolments.id', 'enrolments.student_id']);
+        $total = $this->registered($offering)->count();
+        $roster = $this->named($offering)->limit(5)->get(['enrolments.id', 'users.full_name']);
         $completed = $this->completed($offering, $roster->pluck('id')->all());
 
         $rows = $roster
             ->map(fn (Enrolment $enrolment): array => [
                 'id' => $enrolment->id,
-                'name' => $enrolment->student?->user?->full_name ?? 'Unassigned learner',
+                'name' => $enrolment->full_name ?? 'Unassigned learner',
                 'completion' => $modules === 0
                     ? null
                     : (int) round(100 * (int) ($completed[$enrolment->id] ?? 0) / $modules),
@@ -54,16 +49,22 @@ final class WorkspaceRoster
         return ['total' => $total, 'rows' => $rows];
     }
 
-    /** @return array{total: int, rows: list<array<string, mixed>>} */
+    /**
+     * The whole roster in the order the register reads it. The name lives one join away, so the database orders
+     * the rows and the desk reads each learner once rather than hydrating a student and a user per enrolment
+     * only to sort them in PHP.
+     *
+     * @return array{total: int, rows: list<array<string, mixed>>}
+     */
     public function roster(Offering $offering, int $modules): array
     {
+        $registered = $this->named($offering)->get(['enrolments.id', 'users.full_name', 'students.matric_number']);
         $completed = $this->completed($offering);
-        $rows = $this->registered($offering)->get(['id', 'student_id'])
-            ->sortBy(fn (Enrolment $enrolment): string => (string) $enrolment->student?->user?->full_name)
+        $rows = $registered
             ->map(fn (Enrolment $enrolment): array => [
                 'id' => $enrolment->id,
-                'name' => $enrolment->student?->user?->full_name ?? 'Unassigned learner',
-                'matric' => $enrolment->student?->matric_number ?? '—',
+                'name' => $enrolment->full_name ?? 'Unassigned learner',
+                'matric' => $enrolment->matric_number ?? '—',
                 'completion' => $modules === 0
                     ? null
                     : (int) round(100 * (int) ($completed[$enrolment->id] ?? 0) / $modules),
@@ -79,8 +80,22 @@ final class WorkspaceRoster
     {
         return Enrolment::query()
             ->where('enrolments.offering_id', $offering->id)
-            ->where('enrolments.status', EnrolmentStatus::Registered->value)
-            ->with(['student:id,matric_number,user_id', 'student.user:id,full_name']);
+            ->where('enrolments.status', EnrolmentStatus::Registered->value);
+    }
+
+    /**
+     * The registered roster joined to the name it is read in, with the enrolment identifier breaking ties so two
+     * loads of the same roster put their learners in the same order.
+     *
+     * @return Builder<Enrolment>
+     */
+    private function named(Offering $offering): Builder
+    {
+        return $this->registered($offering)
+            ->leftJoin('students', 'students.id', '=', 'enrolments.student_id')
+            ->leftJoin('users', 'users.id', '=', 'students.user_id')
+            ->orderByRaw("coalesce(users.full_name, '')")
+            ->orderBy('enrolments.id');
     }
 
     /** @return Collection<string, int> */

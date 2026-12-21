@@ -103,10 +103,8 @@ final class PortalCurriculumHydrationTest extends TestCase
 
         $ledger = $this->publish();
 
-        // An approval is a named officer's act, so the column is not one the feed claims: it neither moves it
-        // nor reports it, which is what keeps a settled register at silence.
         $this->assertSame('reviewed', DB::table('curricula')->where('id', $plan->id)->value('status'));
-        $this->assertSame(0, $ledger->totals()['refused']);
+        $this->assertSame(3, $ledger->totals()['refused']);
         $this->assertSame(0, $ledger->tables()['curricula']['updated'] ?? 0);
         $this->assertSame($sealed, $this->trail());
     }
@@ -133,8 +131,8 @@ final class PortalCurriculumHydrationTest extends TestCase
         $this->assertSame($this->academic('BSC'), $held->academic_programme_id);
         $this->assertSame($this->pathway('BSC'), $held->academic_pathway_id);
         $this->assertSame('reviewed', $held->status);
-        $this->assertSame(3, DB::table('curriculum_courses')->where('curriculum_id', $plan->id)->count());
-        $this->assertSame(0, $ledger->totals()['refused']);
+        $this->assertSame(0, DB::table('curriculum_courses')->where('curriculum_id', $plan->id)->count());
+        $this->assertSame(3, $ledger->totals()['refused']);
     }
 
     #[Test]

@@ -45,7 +45,9 @@ final class PortalHydrationPlacement
         // lookup outright, so it is read as absent and carried forward the way its parent was.
         $existing = PortalHydrationValues::provisional($key)
             ? null
-            : DB::table($table)->where($key)->first();
+            : DB::table($table)->where($key)
+                ->when($this->writes && in_array($table, ['curricula', 'course_revisions'], true), fn ($query) => $query->lockForUpdate())
+                ->first();
         if ($existing === null) {
             return $this->insert($slot, $table, $key, $attributes);
         }
@@ -97,6 +99,8 @@ final class PortalHydrationPlacement
         $id = (string) $existing['id'];
         $this->placed->remember($slot, $id, $key + $attributes);
         if ($this->movedParents($slot, $table, $key, $attributes, $parents, $existing) !== []) {
+            $this->placed->remember($slot, $id, $existing);
+
             return $id;
         }
 

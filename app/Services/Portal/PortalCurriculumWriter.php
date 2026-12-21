@@ -8,22 +8,6 @@ use App\Enums\CurriculumStatus;
 use Illuminate\Support\Facades\DB;
 use stdClass;
 
-/**
- * The plan a programme follows: one curriculum per pathway and every course it requires.
- *
- * The requirement view is a curriculum read one row per required course, so the plan itself is built from the
- * rows that name it. It is keyed on the legacy programme the roster importer resolves a department through, and
- * it carries the academic programme and pathway beside that key because the constraints between the two shapes
- * refuse a half-filled tuple. The portal publishes a single plan per programme with no version numbering of its
- * own, so the imported plan is number one and an officer's later revision stays a neighbour of it.
- *
- * A placement repeats the wording the catalogue pass gave the revision it points at, which is how the academic
- * core desk and the versioned copy are kept reading the same course. An approval is a named officer's act, so a
- * plan the feed creates arrives as a draft and a plan it finds already there keeps the status it was given. The
- * academic tuple is filled only where a plan is still waiting for one: a plan the registers already hold under
- * another academic programme carries no placements, because a course checked against it would be checked
- * against a tuple that record does not have.
- */
 final class PortalCurriculumWriter
 {
     /** The plan the import writes, the portal publishing no version numbering of its own. */
@@ -110,13 +94,20 @@ final class PortalCurriculumWriter
             return null;
         }
 
-        $stored = DB::table('curricula')->where($key)->first(['academic_programme_id', 'status']);
+        $stored = DB::table('curricula')->where($key)->lockForUpdate()->first(['academic_programme_id', 'status']);
 
         return $stored === null ? null : (object) $stored;
     }
 
     private function placement(PortalHydrationRun $run, PortalViewFeed $feed, PortalRow $row, string $plan, string $core): void
     {
+        if (! PortalHydrationValues::provisional(['id' => $plan])
+            && DB::table('curricula')->where('id', $plan)->lockForUpdate()->value('status') !== CurriculumStatus::Draft->value) {
+            $run->refuse($row->label().': the reviewed or approved plan keeps its assigned courses unchanged.');
+
+            return;
+        }
+
         $level = $row->required('level_code');
         $course = $feed->refer($run, $row, 'courses', ['code' => $row->required('course_code')]);
         $number = $feed->refer($run, $row, 'academic_levels', ['label' => $level]);
@@ -179,9 +170,6 @@ final class PortalCurriculumWriter
     }
 
     /**
-     * The wording the catalogue pass published for the revision this placement points at. A dry run has it too,
-     * since the values come from the portal row rather than from a record the preview never wrote.
-     *
      * @param  array<string, mixed>  $revision
      * @return array<string, string>
      */

@@ -69,13 +69,26 @@ final class PortalFeedJournal
         $key = $row->key();
         $this->lines[] = [
             'view' => $row->view,
-            'key_digest' => hash('sha256', $row->view."\0".json_encode($key, JSON_THROW_ON_ERROR)),
+            'key_digest' => $row->keyDigest(),
             'key_data' => json_encode($key, JSON_THROW_ON_ERROR),
             'source_revision' => $row->revision(),
             'payload_digest' => $row->digest(),
             'target_table' => null,
             'target_id' => null,
         ];
+    }
+
+    /**
+     * The row the feed accepted for this source key at the load that last reached it, which is the only ordering
+     * the registers have. Read from the table rather than this walk's buffer, so a row an earlier batch placed is
+     * still measured against what was written, and a preview answers what a real load would have asked.
+     */
+    public function accepted(PortalRow $row): ?PortalFeedRecord
+    {
+        return PortalFeedRecord::query()
+            ->where('view', $row->view)
+            ->where('key_digest', $row->keyDigest())
+            ->first();
     }
 
     /** The local row this source row became, keeping the first placement the writer makes: the record the view names. */

@@ -119,7 +119,7 @@ final class PortalRosterHydrationTest extends TestCase
     }
 
     #[Test]
-    public function a_row_that_contradicts_the_register_at_its_own_revision_stops_itself_not_the_batch(): void
+    public function a_row_that_contradicts_the_accepted_payload_at_its_own_revision_stops_itself_not_the_batch(): void
     {
         $this->publishDelivery();
         DB::connection(PortalFeed::CONNECTION)->table('enrolments')
@@ -132,7 +132,7 @@ final class PortalRosterHydrationTest extends TestCase
 
         $ledger = $this->publishDelivery();
 
-        $this->assertStringContainsString('conflicting status at the same revision', $this->exceptionAbout($ledger, 'STU-000001'));
+        $this->assertStringContainsString('leaves for reconciliation', $this->exceptionAbout($ledger, 'STU-000001'));
         $this->assertSame('registered', DB::table('enrolments')->where([
             'student_id' => $this->learner('STU-000001'),
             'offering_id' => $this->offered('CSC101-2026-2027-1'),

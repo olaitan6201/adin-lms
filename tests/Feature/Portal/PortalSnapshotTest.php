@@ -8,6 +8,7 @@ use App\Services\Portal\PortalRow;
 use App\Services\Portal\PortalSnapshot;
 use App\Services\Portal\PortalViewFeed;
 use Generator;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\Test;
 use RuntimeException;
 use Tests\Support\PortalFeed;
@@ -19,9 +20,14 @@ use Tests\TestCase;
  * The seal is taken twice: once inside the read transaction that holds the snapshot, once after it closes.
  * A snapshot cannot observe the publisher moving inside itself, so only the second read answers whether the
  * view stood still, and a walk that found fewer rows than it began with says so rather than going quiet.
+ *
+ * The walks here are dry runs, and a dry run still reads the receipts: a preview that reported a row as placed
+ * when the stored revision already outranks it would promise a load the real one cannot do.
  */
 final class PortalSnapshotTest extends TestCase
 {
+    use RefreshDatabase;
+
     private PortalReader $reader;
 
     protected function setUp(): void

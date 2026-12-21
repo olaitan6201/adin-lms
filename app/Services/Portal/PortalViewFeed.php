@@ -18,21 +18,6 @@ final class PortalViewFeed
     /** Retry a batch on a deadlock, the same figure the roster feed uses for its write-heavy transactions. */
     private const int ATTEMPTS = 3;
 
-    /**
-     * The values each view uses for a record's own condition rather than for its retirement.
-     *
-     * A register above the programme says a faculty is `active` or it is not, so anything else is news of a
-     * record that has left the institution. The delivery chain does not work that way: an offering is
-     * `scheduled` then `running`, a learner holds a status of their own, and a registration is `withdrawn`
-     * while the record of it stays. Those are states a writer maps into a live row, and a status outside the
-     * list is treated as retirement rather than written into a column the target reads as an enum.
-     */
-    private const CONDITIONS = [
-        'enrolments' => ['registered', 'withdrawn'],
-        'offerings' => ['scheduled', 'running'],
-        'students' => ['active', 'provisional', 'on_leave', 'deferred', 'suspended', 'withdrawn', 'graduated'],
-    ];
-
     public function __construct(
         private readonly PortalReader $reader,
         private readonly ?int $limit = null,
@@ -48,12 +33,11 @@ final class PortalViewFeed
      * holds the source open while it does. Keeping the source server's snapshot short is the reason a writer
      * that reaches outside the feed reads its rows after the walk rather than during it.
      *
-     * A row the portal has retired is reported instead of written: the registers here are live records, and a
-     * withdrawn faculty has no retired state to sit in. A view that uses status for the record's own condition
-     * hands every row it publishes to its writer instead. Each accepted row is also written to the run's
-     * receipts inside the same transaction as the records it placed, so a receipt cannot name a row the LMS
-     * does not hold — and a batch that rolls back takes its receipts with it, which is why the run counts only
-     * what its committed batches reached.
+     * Each batch consults {@see PortalRowStanding} before it calls a writer, so a record the institution has
+     * retired and a row the receipt already outranks are reported rather than written. Each accepted row is also
+     * written to the run's receipts inside the same transaction as the records it placed, so a receipt cannot
+     * name a row the LMS does not hold — and a batch that rolls back takes its receipts with it, which is why
+     * the run counts only what its committed batches reached.
      *
      * @param  callable(PortalHydrationRun, PortalRow): void  $write
      */
@@ -111,8 +95,8 @@ final class PortalViewFeed
                 }
 
                 $fresh++;
-                $status = $this->retired($row);
-                if ($status === null) {
+                $reason = PortalRowStanding::refusal($row, $journal->accepted($row));
+                if ($reason === null) {
                     $journal->reading($row);
                     $write($run, $row);
 
@@ -120,7 +104,7 @@ final class PortalViewFeed
                 }
 
                 $refused++;
-                $run->refuse($this->retirement($row, $status));
+                $run->refuse($reason);
             }
 
             $journal->flush();
@@ -144,29 +128,6 @@ final class PortalViewFeed
         }
 
         return $id;
-    }
-
-    /**
-     * The status that tells the feed this record has left the institution's registers rather than changed
-     * shape inside one.
-     */
-    private function retired(PortalRow $row): ?string
-    {
-        if (! PortalViewContract::publishes($row->view, 'status')) {
-            return null;
-        }
-
-        $status = $row->optional('status');
-        if ($status === null || $status === 'active') {
-            return null;
-        }
-
-        return in_array($status, self::CONDITIONS[$row->view] ?? [], true) ? null : $status;
-    }
-
-    private function retirement(PortalRow $row, string $status): string
-    {
-        return $row->label().': the portal marks it '.$status.', which these registers cannot hold.';
     }
 
     /**

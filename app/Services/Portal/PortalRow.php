@@ -97,10 +97,19 @@ final class PortalRow
 
     /**
      * The replay counter the whole feed is ordered and de-duplicated on.
+     *
+     * A counter that is not a number cannot be ordered, resumed past, or compared against the row the LMS
+     * already accepted, so it is named rather than read as zero: coercion would place the row at the front of the
+     * walk and let it overwrite every later revision the register holds.
      */
     public function revision(): int
     {
-        return (int) $this->required(PortalViewContract::TAIL[0]);
+        $value = $this->required(PortalViewContract::TAIL[0]);
+        if (! ctype_digit($value)) {
+            throw new DomainException("Portal {$this->view} row ".$this->label().' publishes '.$value.' where a replay counter belongs.');
+        }
+
+        return (int) $value;
     }
 
     public function seenAt(): ?string
@@ -132,6 +141,15 @@ final class PortalRow
         }
 
         return $key;
+    }
+
+    /**
+     * The receipt's identifier for this row: the view and its complete key, fixed-length so a composite of
+     * several portal codes still fits the index that keeps one line per record.
+     */
+    public function keyDigest(): string
+    {
+        return hash('sha256', $this->view."\0".json_encode($this->key(), JSON_THROW_ON_ERROR));
     }
 
     /**

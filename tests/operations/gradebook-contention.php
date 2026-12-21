@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\Assessment\PublishGradebookResults;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\DB;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 require dirname(__DIR__, 2).'/vendor/autoload.php';
 $app = require dirname(__DIR__, 2).'/bootstrap/app.php';
@@ -33,7 +34,7 @@ if (($argv[1] ?? null) === 'contender') {
             User::findOrFail($argv[3]),
         );
         echo 'published', PHP_EOL;
-    } catch (Symfony\Component\HttpKernel\Exception\HttpException $refusal) {
+    } catch (HttpException $refusal) {
         echo 'refused '.$refusal->getStatusCode().' '.$refusal->getMessage(), PHP_EOL;
     }
     exit;

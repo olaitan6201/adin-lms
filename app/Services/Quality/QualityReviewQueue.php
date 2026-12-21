@@ -5,6 +5,7 @@ namespace App\Services\Quality;
 use App\Enums\CourseCatalogueEvent;
 use App\Enums\CurriculumStatus;
 use App\Enums\PathwayCurriculumAuditAction;
+use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -18,9 +19,9 @@ final class QualityReviewQueue
     private const LIMIT = 10;
 
     /** @return list<array<string, mixed>> */
-    public function rows(): array
+    public function rows(User $actor): array
     {
-        $rows = [...$this->curriculumRows(), ...$this->revisionRows(), ...$this->correctionRows()];
+        $rows = [...$this->curriculumRows(), ...$this->revisionRows(), ...$this->correctionRows($actor)];
 
         usort($rows, fn (array $a, array $b): int => strcmp((string) $b['sort'], (string) $a['sort']));
 
@@ -76,7 +77,7 @@ final class QualityReviewQueue
             ->join('courses as c', 'c.id', '=', 'r.course_id')
             ->where('r.status', CurriculumStatus::Reviewed)
             ->orderBy('c.code')->orderByDesc('r.revision_number')
-            ->select(['r.id', 'c.code', 'r.revision_number', 'r.updated_at'])
+            ->select(['r.id', 'r.course_id', 'c.code', 'r.revision_number', 'r.updated_at'])
             ->limit(self::LIMIT)->get();
         $reviewed = $this->reviewers('course_revisions', $revisions->pluck('id')->all(), CourseCatalogueEvent::RevisionReviewed->value);
         $rows = [];
@@ -89,7 +90,7 @@ final class QualityReviewQueue
                 'programme' => $revision->code,
                 'version' => (int) $revision->revision_number,
                 'framework' => null,
-                'href' => route('admin.academic-core', [], false),
+                'href' => route('admin.academic-core', ['course' => $revision->course_id], false),
                 'subject' => "Course outline revision: {$revision->code} · r{$revision->revision_number}",
                 'area' => 'Catalogue',
                 'submittedBy' => $entry['name'] ?? 'Not recorded',
@@ -103,7 +104,7 @@ final class QualityReviewQueue
     }
 
     /** @return list<array<string, mixed>> */
-    private function correctionRows(): array
+    private function correctionRows(User $actor): array
     {
         $updates = DB::table('placement_updates as pu')
             ->join('official_registrations as reg', 'reg.id', '=', 'pu.official_registration_id')
@@ -121,7 +122,7 @@ final class QualityReviewQueue
                 'programme' => $update->matric_number,
                 'version' => (int) $update->update_number,
                 'framework' => null,
-                'href' => '',
+                'href' => $actor->can('review-placements') ? route('admin.placements.index', $update->id, false) : null,
                 'subject' => "Student record correction: {$update->matric_number} · #{$update->update_number}",
                 'area' => 'Records',
                 'submittedBy' => $update->submitted_by,

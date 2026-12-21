@@ -1,3 +1,4 @@
+import { Link } from '@inertiajs/react';
 import { RegistryPanel, RegistryTable } from '@/components/academics/RegistryPanel';
 import { Action } from '@/components/ui/controls/Action';
 import { Badge } from '@/components/ui/data-display/Badge';
@@ -67,7 +68,16 @@ export function ReviewQueuePanel({ items, reviewHref }: { items: DeskQueueItem[]
                     {items.map((item) => (
                         <tr key={`${item.area}-${item.subject}`}>
                             <td>
-                                <span className="text-[13px] font-medium text-ink-800">{item.subject}</span>
+                                {item.href === null ? (
+                                    <div>
+                                        <span className="text-[13px] font-medium text-ink-800">{item.subject}</span>
+                                        <p className="text-[12px] text-ink-500">Information only for this account</p>
+                                    </div>
+                                ) : (
+                                    <Link className="text-[13px] font-medium text-ink-800 underline" href={item.href}>
+                                        {item.subject}
+                                    </Link>
+                                )}
                             </td>
                             <td>
                                 <span className="text-[12.5px] text-ink-600">{item.submittedBy}</span>

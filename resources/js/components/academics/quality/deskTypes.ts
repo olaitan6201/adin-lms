@@ -53,7 +53,7 @@ export type DeskQueueItem = {
     submitted: string;
     area: string;
     state: string;
-    href: string;
+    href: string | null;
 };
 
 export type DeskActions = {

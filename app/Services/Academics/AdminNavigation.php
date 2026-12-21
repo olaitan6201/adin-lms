@@ -60,6 +60,7 @@ final class AdminNavigation
             ]],
             ['label' => 'System', 'links' => [
                 $this->link('QA and compliance', 'quality.index', 'target', $user->can('view-quality-assurance')),
+                $this->link('Sign-in history', 'security.events', 'shield', $this->authority->institutionAllows($user, PermissionCode::LoginEventsRead)),
                 $this->link('Administration', 'admin.administration.index', 'settings', $this->authority->institutionAllows($user, PermissionCode::OperationsManage)),
             ]],
             ['label' => 'Personal', 'links' => [

@@ -32,7 +32,7 @@ final class QualityDeskPage
             'summary' => $this->summary($run),
             'checks' => $this->checks($run),
             'findings' => $this->findings($actor),
-            'queue' => $this->queue->rows(),
+            'queue' => $this->queue->rows($actor),
         ];
     }
 

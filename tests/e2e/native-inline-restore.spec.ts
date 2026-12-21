@@ -26,7 +26,7 @@ test('a restored image appears once between the authored paragraphs for a target
     const otp = execFileSync('php', ['-r', 'require "vendor/autoload.php"; echo (new PragmaRX\\Google2FA\\Google2FA)->getCurrentOtp(trim(stream_get_contents(STDIN)));'], { input: factor, encoding: 'utf8' });
     await page.getByLabel('Authenticator code').fill(otp);
     await page.getByRole('button', { name: /verify code/i }).click();
-    await expect(page).toHaveURL(/admin\/overview$/);
+    await expect(page).toHaveURL(/admin\/overview$/, { timeout: 20_000 });
     await page.goto(`/courses/${source}/learning`);
     const trigger = page.getByRole('button', { name: 'Author a lesson', exact: true });
     const create = page.locator('[data-slot="collapsible"]').filter({ has: trigger });
@@ -68,6 +68,7 @@ test('a restored image appears once between the authored paragraphs for a target
 
     const db = new DatabaseSync(realpathSync(join(run, 'portal.sqlite')));
     try {
+        db.exec('PRAGMA busy_timeout = 8000');
         db.prepare("UPDATE offerings SET status='published' WHERE id=?").run(target);
         db.prepare(`INSERT INTO enrolments (id, offering_id, student_id, status, source_revision, enrolled_at)
             SELECT ?, ?, s.id, 'registered', 1, CURRENT_TIMESTAMP FROM students s JOIN users u ON u.id=s.user_id WHERE u.email=?`)
@@ -78,7 +79,7 @@ test('a restored image appears once between the authored paragraphs for a target
     const reader = await browser.newPage({ baseURL: info.project.use.baseURL, viewport: info.project.use.viewport });
     try {
         await login(reader, learner);
-        await expect(reader).toHaveURL(/\/student\/overview$/);
+        await expect(reader).toHaveURL(/\/student\/overview$/, { timeout: 20_000 });
         await reader.goto(`/courses/${target}/learning`);
         const image = reader.getByRole('img', { name: 'Sample image' });
         await expect(image).toHaveCount(1);

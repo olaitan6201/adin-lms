@@ -137,6 +137,28 @@ final class PortalHydrationRun
         $this->ledger->refuse($reason);
     }
 
+    /**
+     * What this run holds right now, so a batch can be attempted again from where it began.
+     */
+    public function standing(): PortalBatchStanding
+    {
+        return new PortalBatchStanding($this->placed->standing(), $this->ledger->standing());
+    }
+
+    /**
+     * Take the run back to a standing it noted before a batch, and forget the receipt lines the rolled-back
+     * attempt buffered without writing them. Only {@see PortalViewFeed} calls this, at the head of every attempt,
+     * because the attempt rather than the batch is the unit this state belongs to: a deadlock rolls the database
+     * back and runs the same closure again, and a retry built on what the failed attempt remembered receipts
+     * records its own rollback deleted.
+     */
+    public function return_to(PortalBatchStanding $standing): void
+    {
+        $this->placed->return_to($standing->records);
+        $this->ledger->return_to($standing->counters);
+        $this->journal->discard();
+    }
+
     /** Seal one target table once its writer has finished, so the trail says when the feed last moved it. */
     public function record(string $table): void
     {

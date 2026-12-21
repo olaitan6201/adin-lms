@@ -37,7 +37,9 @@ final class PortalViewFeed
      * retired and a row the receipt already outranks are reported rather than written. Each accepted row is also
      * written to the run's receipts inside the same transaction as the records it placed, so a receipt cannot
      * name a row the LMS does not hold — and a batch that rolls back takes its receipts with it, which is why
-     * the run counts only what its committed batches reached.
+     * the run counts only what its committed batches reached. A batch notes the run's standing before it opens and
+     * returns to it at the head of every attempt, so the retry Laravel runs after a deadlock writes its rows as
+     * if for the first time.
      *
      * @param  callable(PortalHydrationRun, PortalRow): void  $write
      */
@@ -82,24 +84,29 @@ final class PortalViewFeed
     }
 
     /**
-     * One batch written in its own transaction, returning the rows it reached and the rows it declined. Both
-     * are counted afterwards rather than during, because a batch retried on a deadlock runs its rows a second
-     * time and the walk's position is the one the LMS actually holds.
+     * One batch written in its own transaction, returning the rows it reached and the rows it declined. Both are
+     * counted afterwards rather than during, because a deadlock runs this very closure a second time: the batch
+     * returns to the standing the run noted before it opened, so the retry resolves its records, counts its rows
+     * and buffers its receipts from the batch that committed rather than from the one the rollback deleted.
      *
      * @param  list<PortalRow>  $batch
      * @return array{0: int, 1: int}
      */
     private function batch(array $batch, PortalHydrationRun $run, callable $write, PortalFeedJournal $journal, int $seen): array
     {
-        [$fresh, $refused] = [0, 0];
+        [$reached, $declined] = [0, 0];
+        $standing = $run->standing();
 
-        DB::transaction(function () use ($batch, $run, $write, $journal, $seen, &$fresh, &$refused): void {
+        DB::transaction(function () use ($batch, $run, $write, $journal, $seen, $standing, &$reached, &$declined): void {
+            $run->return_to($standing);
+            [$reached, $declined] = [0, 0];
+
             foreach ($batch as $row) {
-                if ($this->past($seen + $fresh)) {
+                if ($this->past($seen + $reached)) {
                     break;
                 }
 
-                $fresh++;
+                $reached++;
                 $reason = PortalRowStanding::refusal($row);
                 if ($reason === null) {
                     $journal->reading($row);
@@ -108,14 +115,14 @@ final class PortalViewFeed
                     continue;
                 }
 
-                $refused++;
+                $declined++;
                 $run->refuse($reason);
             }
 
             $journal->flush();
         }, self::ATTEMPTS);
 
-        return [$fresh, $refused];
+        return [$reached, $declined];
     }
 
     /**

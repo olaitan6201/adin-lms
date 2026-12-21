@@ -16,9 +16,10 @@ use Illuminate\Support\Str;
  * This records the operational half — one run per view walked, carrying the seal it read under and the rows its
  * committed batches reached, plus one line per accepted source row holding the revision and payload the LMS took.
  * A receipt line is buffered and flushed inside its batch's own transaction, so a line and the register row it
- * names commit together or not at all; the run row sits outside that, opened before the first batch and sealed
- * after the last, which is how a load interrupted mid-way leaves something to read. A preview writes neither,
- * because a preview promises nothing.
+ * names commit together or not at all; a batch that runs its rows a second time after a rollback discards the
+ * buffer the failed attempt left, so a retry cannot write a line for a row it never reached. The run row sits
+ * outside that, opened before the first batch and sealed after the last, which is how a load interrupted mid-way
+ * leaves something to read. A preview writes neither, because a preview promises nothing.
  */
 final class PortalFeedJournal
 {
@@ -105,6 +106,12 @@ final class PortalFeedJournal
 
         $this->write($placed, ['key_data', 'source_revision', 'payload_digest', 'target_table', 'target_id', 'run_id', 'updated_at']);
         $this->write($reported, ['key_data', 'source_revision', 'payload_digest', 'run_id', 'updated_at']);
+    }
+
+    /** Forget the lines a batch buffered but never wrote, which is all a rolled-back attempt leaves behind. */
+    public function discard(): void
+    {
+        $this->lines = [];
     }
 
     /**

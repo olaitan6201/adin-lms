@@ -71,4 +71,27 @@ final class PortalPlacedRecords
     {
         return in_array($field, $this->disputed[$slot] ?? [], true);
     }
+
+    /**
+     * What has been worked out so far, in the shape only this class reads.
+     *
+     * @return array{records: array<string, array{id: string, attributes: array<string, mixed>}>, disputed: array<string, list<string>>}
+     */
+    public function standing(): array
+    {
+        return ['records' => $this->records, 'disputed' => $this->disputed];
+    }
+
+    /**
+     * Stand where the run stood before an attempt the database rolled back. A record that attempt resolved is
+     * gone from the registers with it, so its identifier cannot be carried into the retry; a record an earlier
+     * batch placed stands, and this is the standing taken after that batch, so its identifier is kept.
+     *
+     * @param  array{records: array<string, array{id: string, attributes: array<string, mixed>}>, disputed: array<string, list<string>>}  $standing
+     */
+    public function return_to(array $standing): void
+    {
+        $this->records = $standing['records'];
+        $this->disputed = $standing['disputed'];
+    }
 }

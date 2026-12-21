@@ -119,6 +119,29 @@ final class PortalHydrationLedger
     }
 
     /**
+     * What has been counted and reported so far, in the shape only this class reads.
+     *
+     * @return array{tables: array<string, array{created: int, updated: int, skipped: int}>, exceptions: list<string>}
+     */
+    public function standing(): array
+    {
+        return ['tables' => $this->tables, 'exceptions' => $this->exceptions];
+    }
+
+    /**
+     * Stand where the run stood before an attempt the database rolled back, so the retry's counters describe the
+     * rows that committed. The audit entries that attempt wrote are gone with its transaction; the names it
+     * reported would outlive it in a run that read them as this load's own refusals.
+     *
+     * @param  array{tables: array<string, array{created: int, updated: int, skipped: int}>, exceptions: list<string>}  $standing
+     */
+    public function return_to(array $standing): void
+    {
+        $this->tables = $standing['tables'];
+        $this->exceptions = $standing['exceptions'];
+    }
+
+    /**
      * @return array{created: int, updated: int, skipped: int, refused: int}
      */
     public function totals(): array

@@ -8,9 +8,10 @@ use Illuminate\Support\Facades\DB;
  * One hydration run: the record-level state every portal writer shares.
  *
  * Placing a record follows the rules in {@see PortalHydrationPlacement}. The counters and audit entries
- * collected on the way belong to {@see PortalHydrationLedger}, and the records resolved so far — plus the
- * parents the feed reported it would move — to {@see PortalPlacedRecords}. This class is the seam writers
- * use for all three, so no writer reaches into a table the feed has not agreed to own.
+ * collected on the way belong to {@see PortalHydrationLedger}, the records resolved so far — plus the parents
+ * the feed reported it would move — to {@see PortalPlacedRecords}, and what the walk itself saw to
+ * {@see PortalFeedJournal}. This class is the seam writers use for all four, so no writer reaches into a table
+ * the feed has not agreed to own.
  */
 final class PortalHydrationRun
 {
@@ -20,11 +21,14 @@ final class PortalHydrationRun
 
     private PortalHydrationPlacement $placement;
 
+    private PortalFeedJournal $journal;
+
     public function __construct(bool $writes, ?string $actorId = null)
     {
         $this->ledger = new PortalHydrationLedger($writes, $actorId);
         $this->placed = new PortalPlacedRecords;
         $this->placement = new PortalHydrationPlacement($writes, $this->ledger, $this->placed);
+        $this->journal = new PortalFeedJournal($writes, $actorId);
     }
 
     /**
@@ -36,7 +40,12 @@ final class PortalHydrationRun
      */
     public function place(string $view, string $table, array $key, array $attributes = [], array $parents = []): ?string
     {
-        return $this->placement->place($view, $table, $key, $attributes, $parents);
+        $id = $this->placement->place($view, $table, $key, $attributes, $parents);
+        if ($id !== null) {
+            $this->journal->target($view, $table, $id);
+        }
+
+        return $id;
     }
 
     /**
@@ -96,5 +105,15 @@ final class PortalHydrationRun
     public function ledger(): PortalHydrationLedger
     {
         return $this->ledger;
+    }
+
+    /**
+     * Where the walk reports the rows it accepted, so a receipt line is written in the same transaction as the
+     * register row beside it. Only {@see PortalViewFeed} opens and seals it; writers place records and the
+     * journal notices them through {@see self::place()}.
+     */
+    public function journal(): PortalFeedJournal
+    {
+        return $this->journal;
     }
 }

@@ -115,11 +115,42 @@ final class PortalRow
      */
     public function label(): string
     {
-        $parts = [];
+        return $this->view.' '.implode('/', $this->key());
+    }
+
+    /**
+     * Every column that identifies this row in its view, in the order the contract publishes them. This is the
+     * shape a receipt stores, and the only part of a row that survives the portal rewriting it.
+     *
+     * @return array<string, string>
+     */
+    public function key(): array
+    {
+        $key = [];
         foreach (PortalViewContract::keyColumns($this->view) as $column) {
-            $parts[] = $this->required($column);
+            $key[$column] = $this->required($column);
         }
 
-        return $this->view.' '.implode('/', $parts);
+        return $key;
+    }
+
+    /**
+     * A fingerprint of what the portal sent for this row, excluding the two columns the publisher appends to
+     * every view. Those carry the version and the moment the publisher looked, not the record: a replay that
+     * re-stamps an unchanged row has to read as unchanged, or the feed has no way to tell a no-op from news.
+     */
+    public function digest(): string
+    {
+        $payload = [];
+        foreach (PortalViewContract::columns($this->view) as $column) {
+            if (in_array($column, PortalViewContract::TAIL, true)) {
+                continue;
+            }
+
+            $value = $this->value($column);
+            $payload[] = $column.'='.($value === null ? "\0" : (string) $value);
+        }
+
+        return hash('sha256', implode("\n", $payload));
     }
 }

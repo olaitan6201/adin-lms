@@ -4,6 +4,7 @@ namespace App\Services\Portal;
 
 use Generator;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 /**
  * How a hydration writer consumes one published view.
@@ -49,46 +50,83 @@ final class PortalViewFeed
      *
      * A row the portal has retired is reported instead of written: the registers here are live records, and a
      * withdrawn faculty has no retired state to sit in. A view that uses status for the record's own condition
-     * hands every row it publishes to its writer instead.
+     * hands every row it publishes to its writer instead. Each accepted row is also written to the run's
+     * receipts inside the same transaction as the records it placed, so a receipt cannot name a row the LMS
+     * does not hold — and a batch that rolls back takes its receipts with it, which is why the run counts only
+     * what its committed batches reached.
      *
      * @param  callable(PortalHydrationRun, PortalRow): void  $write
      */
     public function walk(PortalHydrationRun $run, string $view, callable $write): void
     {
-        $seen = 0;
-        [$opened, $closed] = $this->reader->snapshot($view, function (Generator $pages) use ($run, $write, &$seen): void {
-            foreach ($pages as $batch) {
-                DB::transaction(function () use ($batch, $run, $write, &$seen): void {
-                    foreach ($batch as $row) {
-                        if ($this->past($seen)) {
-                            return;
-                        }
+        $journal = $run->journal();
+        [$seen, $declined] = [0, 0];
 
-                        $seen++;
-                        $status = $this->retired($row);
-                        if ($status === null) {
-                            $write($run, $row);
+        try {
+            [$opened, $closed] = $this->reader->snapshot($view, function (PortalSnapshot $seal, Generator $pages) use ($run, $write, $journal, &$seen, &$declined): void {
+                $journal->open($seal, $this->limit);
 
-                            continue;
-                        }
+                foreach ($pages as $batch) {
+                    [$fresh, $refused] = $this->batch($batch, $run, $write, $journal, $seen);
+                    $seen += $fresh;
+                    $declined += $refused;
 
-                        $run->refuse($this->retirement($row, $status));
+                    if ($this->past($seen)) {
+                        return;
                     }
-                }, self::ATTEMPTS);
-
-                if ($this->past($seen)) {
-                    return;
                 }
-            }
-        });
+            });
+        } catch (Throwable $thrown) {
+            $journal->fail($seen, $declined, $thrown->getMessage());
+
+            throw $thrown;
+        }
 
         // A capped load is short by the operator's own choice, which the receipt already names; only a walk
         // that meant to finish has a gap worth reporting.
-        if (! $this->past($seen)) {
-            foreach ($opened->gaps($closed, $seen) as $reason) {
-                $run->refuse($reason);
-            }
+        $gaps = $this->past($seen) ? [] : $opened->gaps($closed, $seen);
+        foreach ($gaps as $reason) {
+            $run->refuse($reason);
         }
+
+        $journal->seal($seen, $declined, $gaps, $this->past($seen));
+    }
+
+    /**
+     * One batch written in its own transaction, returning the rows it reached and the rows it declined. Both
+     * are counted afterwards rather than during, because a batch retried on a deadlock runs its rows a second
+     * time and the walk's position is the one the LMS actually holds.
+     *
+     * @param  list<PortalRow>  $batch
+     * @return array{0: int, 1: int}
+     */
+    private function batch(array $batch, PortalHydrationRun $run, callable $write, PortalFeedJournal $journal, int $seen): array
+    {
+        [$fresh, $refused] = [0, 0];
+
+        DB::transaction(function () use ($batch, $run, $write, $journal, $seen, &$fresh, &$refused): void {
+            foreach ($batch as $row) {
+                if ($this->past($seen + $fresh)) {
+                    break;
+                }
+
+                $fresh++;
+                $status = $this->retired($row);
+                if ($status === null) {
+                    $journal->reading($row);
+                    $write($run, $row);
+
+                    continue;
+                }
+
+                $refused++;
+                $run->refuse($this->retirement($row, $status));
+            }
+
+            $journal->flush();
+        }, self::ATTEMPTS);
+
+        return [$fresh, $refused];
     }
 
     /**

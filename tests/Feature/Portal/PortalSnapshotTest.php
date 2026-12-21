@@ -49,7 +49,7 @@ final class PortalSnapshotTest extends TestCase
         ]);
 
         $read = 0;
-        [$opened, $closed] = $this->reader->snapshot('cohorts', function (Generator $pages) use (&$read): void {
+        [$opened, $closed] = $this->reader->snapshot('cohorts', function (PortalSnapshot $seal, Generator $pages) use (&$read): void {
             foreach ($pages as $page) {
                 $read += count($page);
             }
@@ -111,7 +111,7 @@ final class PortalSnapshotTest extends TestCase
     public function a_feed_that_cannot_be_dialled_refuses_the_snapshot_before_trying_to(): void
     {
         try {
-            $this->reader->snapshot('faculties', function (Generator $pages): void {
+            $this->reader->snapshot('faculties', function (PortalSnapshot $seal, Generator $pages): void {
                 $this->fail('A feed with no connection must not reach a walk.');
             });
             $this->fail('A feed with no connection must refuse the snapshot.');

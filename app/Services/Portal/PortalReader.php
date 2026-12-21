@@ -80,7 +80,8 @@ final class PortalReader
      * of the feed promising an atomicity it cannot have. The transaction is rolled back because nothing in it
      * writes; leaving it open would hold the portal's snapshot until the connection was next used.
      *
-     * @param  callable(Generator<int, list<PortalRow>>): void  $consume
+     * @param  callable(PortalSnapshot, Generator<int, list<PortalRow>>): void  $consume  the seal taken inside
+     *                                                                                    the read transaction, then the pages a caller may walk under it
      * @return array{0: PortalSnapshot, 1: PortalSnapshot}
      */
     public function snapshot(string $view, callable $consume): array
@@ -109,7 +110,7 @@ final class PortalReader
     }
 
     /**
-     * @param  callable(Generator<int, list<PortalRow>>): void  $consume
+     * @param  callable(PortalSnapshot, Generator<int, list<PortalRow>>): void  $consume
      */
     private function reading(string $view, callable $consume): PortalSnapshot
     {
@@ -120,7 +121,7 @@ final class PortalReader
 
         try {
             $opened = $this->marker($view);
-            $consume($this->batches($view));
+            $consume($opened, $this->batches($view));
         } finally {
             $connection->rollBack();
         }

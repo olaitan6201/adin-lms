@@ -6,14 +6,10 @@ use App\Enums\CourseCatalogueEvent;
 use App\Enums\CurriculumStatus;
 use App\Enums\PathwayCurriculumAuditAction;
 use App\Models\User;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
-/**
- * Structures and record corrections submitted for a decision. Submission is proven by the
- * audit row the review step wrote; where no reviewer is recorded the desk says so rather than
- * guessing one.
- */
 final class QualityReviewQueue
 {
     private const LIMIT = 10;
@@ -22,88 +18,75 @@ final class QualityReviewQueue
     public function rows(User $actor): array
     {
         $rows = [...$this->curriculumRows(), ...$this->revisionRows(), ...$this->correctionRows($actor)];
-
-        usort($rows, fn (array $a, array $b): int => strcmp((string) $b['sort'], (string) $a['sort']));
+        usort($rows, fn (array $a, array $b): int => strcmp($b['sort'], $a['sort']) ?: strcmp($a['key'], $b['key']));
 
         return array_values(array_map(function (array $row): array {
-            unset($row['sort']);
+            unset($row['sort'], $row['key']);
 
             return $row;
         }, array_slice($rows, 0, self::LIMIT)));
     }
 
-    /**
-     * Legacy structures awaiting a decision. A curriculum already projected onto an academic
-     * pathway is reviewed on that pathway's desk, so the legacy queue must not list it twice.
-     *
-     * @return list<array<string, mixed>>
-     */
     private function curriculumRows(): array
     {
-        $versions = DB::table('curricula as c')
-            ->join('programmes as p', 'p.id', '=', 'c.programme_id')
+        $query = DB::table('curricula as c')
+            ->leftJoin('programmes as p', 'p.id', '=', 'c.programme_id')
+            ->leftJoin('academic_pathways as pathway', 'pathway.id', '=', 'c.academic_pathway_id')
+            ->leftJoin('academic_programmes as programme', 'programme.id', '=', 'pathway.academic_programme_id')
+            ->leftJoin('specializations as specialization', 'specialization.id', '=', 'pathway.specialization_id')
             ->where('c.status', CurriculumStatus::Reviewed)
-            ->whereNull('c.academic_pathway_id')
-            ->orderBy('p.name')->orderByDesc('c.version')
-            ->select(['c.id', 'p.name as programme', 'c.version', 'c.framework_revision', 'c.updated_at'])
-            ->limit(self::LIMIT)->get();
-        $reviewed = $this->reviewers('curricula', $versions->pluck('id')->all(), PathwayCurriculumAuditAction::Reviewed->value);
+            ->select(['c.id', 'c.academic_pathway_id', 'p.name as legacy_programme', 'programme.name as academic_programme',
+                'specialization.name as specialization', 'c.version', 'c.framework_revision', 'c.updated_at']);
+        $versions = $this->latest($query, 'curricula', 'c', PathwayCurriculumAuditAction::Reviewed->value);
         $rows = [];
-
         foreach ($versions as $version) {
-            $entry = $reviewed[$version->id] ?? null;
-
+            $programme = $version->academic_pathway_id === null ? $version->legacy_programme
+                : $version->academic_programme.' · '.$version->specialization;
             $rows[] = [
-                'programme' => $version->programme,
+                'programme' => $programme,
                 'version' => (int) $version->version,
                 'framework' => $version->framework_revision,
-                'href' => route('academics.curriculum.show', $version->id, false),
-                'subject' => "Course structure change: {$version->programme} · v{$version->version}",
+                'href' => $version->academic_pathway_id === null ? route('academics.curriculum.show', $version->id, false)
+                    : route('admin.academic-core', ['section' => 'versions', 'version' => $version->id], false),
+                'subject' => "Course structure change: {$programme} · v{$version->version}",
                 'area' => 'Curriculum',
-                'submittedBy' => $entry['name'] ?? 'Not recorded',
-                'submitted' => $this->stamp($entry['at'] ?? ($version->updated_at === null ? null : (string) $version->updated_at)),
+                'submittedBy' => $version->reviewer ?? 'Not recorded',
+                'submitted' => $this->stamp($version->sort),
                 'state' => 'Awaiting review',
-                'sort' => (string) ($entry['at'] ?? $version->updated_at ?? ''),
+                'sort' => (string) $version->sort,
+                'key' => 'curricula:'.$version->id,
             ];
         }
 
         return $rows;
     }
 
-    /** @return list<array<string, mixed>> */
     private function revisionRows(): array
     {
-        $revisions = DB::table('course_revisions as r')
-            ->join('courses as c', 'c.id', '=', 'r.course_id')
+        $query = DB::table('course_revisions as r')->join('courses as c', 'c.id', '=', 'r.course_id')
             ->where('r.status', CurriculumStatus::Reviewed)
-            ->orderBy('c.code')->orderByDesc('r.revision_number')
-            ->select(['r.id', 'r.course_id', 'c.code', 'r.revision_number', 'r.updated_at'])
-            ->limit(self::LIMIT)->get();
-        $reviewed = $this->reviewers('course_revisions', $revisions->pluck('id')->all(), CourseCatalogueEvent::RevisionReviewed->value);
+            ->select(['r.id', 'r.course_id', 'c.code', 'r.revision_number', 'r.updated_at']);
+        $revisions = $this->latest($query, 'course_revisions', 'r', CourseCatalogueEvent::RevisionReviewed->value);
         $rows = [];
-
         foreach ($revisions as $revision) {
-            $entry = $reviewed[$revision->id] ?? null;
-            $sort = $entry['at'] ?? $revision->updated_at ?? null;
-
             $rows[] = [
                 'programme' => $revision->code,
                 'version' => (int) $revision->revision_number,
                 'framework' => null,
-                'href' => route('admin.academic-core', ['course' => $revision->course_id], false),
+                'href' => route('admin.academic-core', ['course' => $revision->course_id, 'revision' => $revision->id], false),
                 'subject' => "Course outline revision: {$revision->code} · r{$revision->revision_number}",
                 'area' => 'Catalogue',
-                'submittedBy' => $entry['name'] ?? 'Not recorded',
-                'submitted' => $this->stamp($sort === null ? null : (string) $sort),
+                'submittedBy' => $revision->reviewer ?? 'Not recorded',
+                'submitted' => $this->stamp($revision->sort),
                 'state' => 'Awaiting review',
-                'sort' => (string) $sort,
+                'sort' => (string) $revision->sort,
+                'key' => 'course_revisions:'.$revision->id,
             ];
         }
 
         return $rows;
     }
 
-    /** @return list<array<string, mixed>> */
     private function correctionRows(User $actor): array
     {
         $updates = DB::table('placement_updates as pu')
@@ -111,12 +94,10 @@ final class QualityReviewQueue
             ->join('students as s', 's.id', '=', 'reg.student_id')
             ->join('users as u', 'u.id', '=', 'pu.submitted_by')
             ->leftJoin('placement_acceptances as pa', 'pa.placement_update_id', '=', 'pu.id')
-            ->whereNull('pa.id')
-            ->orderByDesc('pu.created_at')->orderBy('pu.id')
+            ->whereNull('pa.id')->orderByDesc('pu.created_at')->orderBy('pu.id')
             ->select(['pu.id', 'pu.update_number', 'pu.created_at', 'u.full_name as submitted_by', 's.matric_number'])
             ->limit(self::LIMIT)->get();
         $rows = [];
-
         foreach ($updates as $update) {
             $rows[] = [
                 'programme' => $update->matric_number,
@@ -126,39 +107,30 @@ final class QualityReviewQueue
                 'subject' => "Student record correction: {$update->matric_number} · #{$update->update_number}",
                 'area' => 'Records',
                 'submittedBy' => $update->submitted_by,
-                'submitted' => $this->stamp((string) $update->created_at),
+                'submitted' => $this->stamp($update->created_at),
                 'state' => 'Awaiting review',
                 'sort' => (string) $update->created_at,
+                'key' => 'placement_updates:'.$update->id,
             ];
         }
 
         return $rows;
     }
 
-    /**
-     * The reviewer recorded against the subject's review action, newest kept.
-     *
-     * @param  list<string>  $ids
-     * @return array<string, array{name: string, at: string}>
-     */
-    private function reviewers(string $table, array $ids, string $action): array
+    private function latest(Builder $query, string $table, string $alias, string $action): iterable
     {
-        if ($ids === []) {
-            return [];
-        }
+        $audit = DB::table('audit_logs as log')->select('log.id')->where('log.action', $action)
+            ->where('log.subject_key', 'like', $table.':%')
+            ->whereRaw("SUBSTR(log.subject_key, ?) = CAST({$alias}.id AS CHAR(36))", [strlen($table) + 2])
+            ->orderByDesc('log.occurred_at')->orderByDesc('log.id')->limit(1);
+        $query->selectSub($audit, 'review_id');
 
-        $keys = array_map(fn (string $id): string => $table.':'.$id, $ids);
-
-        return DB::table('audit_logs as log')
-            ->join('users as u', 'u.id', '=', 'log.actor_id')
-            ->whereIn('log.subject_key', $keys)
-            ->where('log.action', $action)
-            ->orderBy('log.occurred_at')->orderBy('log.id')
-            ->get(['log.subject_key', 'log.occurred_at', 'u.full_name'])
-            ->mapWithKeys(fn (object $row): array => [substr($row->subject_key, strlen($table) + 1) => [
-                'name' => (string) $row->full_name,
-                'at' => (string) $row->occurred_at,
-            ]])->all();
+        return DB::query()->fromSub($query, 'subjects')
+            ->leftJoin('audit_logs as review', 'review.id', '=', 'subjects.review_id')
+            ->leftJoin('users as reviewer', 'reviewer.id', '=', 'review.actor_id')
+            ->select(['subjects.*', 'reviewer.full_name as reviewer'])
+            ->selectRaw('COALESCE(review.occurred_at, subjects.updated_at) as sort')
+            ->orderByDesc('sort')->orderBy('subjects.id')->limit(self::LIMIT)->get();
     }
 
     private function stamp(?string $moment): string

@@ -135,7 +135,7 @@ final class PortalReader
      */
     private function marker(string $view): PortalSnapshot
     {
-        $seal = PortalKeyset::orderable($this->base($view), $view)
+        $seal = PortalKeyset::resumable($this->base($view), $view)
             ->selectRaw('count(*) as orderable, max('.PortalViewContract::TAIL[0].') as revision')
             ->first();
 

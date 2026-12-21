@@ -22,17 +22,27 @@ final class PortalKeyset
     /**
      * The published rows in walk order, oldest replay first, ties broken on the whole identifier.
      *
-     * The filter is the other half of resumability: a row with no value in one of its identifying columns has
-     * no place to continue from, and a walk that read it would either stop or restart from its own beginning.
-     * Such a row is left out of the paged read and reported by {@see PortalSnapshot::gaps()}, never quietly.
+     * The filter is the other half of resumability, which {@see self::resumable()} carries: a walk that read a row
+     * it cannot continue from would either stop or restart from its own beginning. Such a row is left out of the
+     * paged read and reported by {@see PortalSnapshot::gaps()}, never quietly.
      */
     public static function orderable(Builder $query, string $view): Builder
+    {
+        return self::order(self::resumable($query, $view), $view);
+    }
+
+    /**
+     * Keep only the rows that carry a complete identifier, which is the part of the view a paged walk covers.
+     * Counted on its own it is what a seal compares the rows a walk reached against, and a count needs no order:
+     * an engine that checks its grouping refuses a query ordered by a column it is aggregating over.
+     */
+    public static function resumable(Builder $query, string $view): Builder
     {
         foreach (PortalViewContract::keyColumns($view) as $column) {
             $query->where($column, '<>', '');
         }
 
-        return self::order($query, $view);
+        return $query;
     }
 
     /** The view's own ordering, which a plain read uses so two passes over it agree. */

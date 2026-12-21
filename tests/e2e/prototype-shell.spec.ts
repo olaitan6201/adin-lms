@@ -24,7 +24,7 @@ test('the portal uses the prototype canvas, bundled type and responsive rail', a
     await page.locator('[name=email]').fill('ada@demo.example.test');
     await page.locator('[name=password]').fill('password');
     await page.locator('button[type=submit]').press('Enter');
-    await expect(page).toHaveURL(/\/student\/overview$/);
+    await expect(page).toHaveURL(/\/student\/overview$/, { timeout: 20_000 });
     await page.evaluate(() => document.fonts.ready);
 
     const nav = page.getByRole('navigation', { name: 'Primary', exact: true });

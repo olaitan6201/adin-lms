@@ -12,13 +12,11 @@ use Illuminate\Support\Str;
  * The receipts a hydration run leaves about itself, written beside the rows it placed.
  *
  * A run's truth is not held in the registers it wrote: a course row does not say which portal revision it came
- * from, and the audit trail speaks only when a value moved, so a replay that changed nothing is invisible
- * there. This records the operational half — one run per view walked, carrying the seal it read under and the
- * rows its committed batches reached, plus one line per accepted source row holding the revision and payload the
- * LMS took. Those are what make a replay safe to attempt and a short load visible as short.
- *
- * A receipt line is buffered and written inside its batch's own transaction, so a line and the register row it
- * names commit together or not at all. The run row sits outside that, opened before the first batch and sealed
+ * from, and the audit trail speaks only when a value moved, so a replay that changed nothing is invisible there.
+ * This records the operational half — one run per view walked, carrying the seal it read under and the rows its
+ * committed batches reached, plus one line per accepted source row holding the revision and payload the LMS took.
+ * A receipt line is buffered and flushed inside its batch's own transaction, so a line and the register row it
+ * names commit together or not at all; the run row sits outside that, opened before the first batch and sealed
  * after the last, which is how a load interrupted mid-way leaves something to read. A preview writes neither,
  * because a preview promises nothing.
  */
@@ -78,19 +76,6 @@ final class PortalFeedJournal
         ];
     }
 
-    /**
-     * The row the feed accepted for this source key at the load that last reached it, which is the only ordering
-     * the registers have. Read from the table rather than this walk's buffer, so a row an earlier batch placed is
-     * still measured against what was written, and a preview answers what a real load would have asked.
-     */
-    public function accepted(PortalRow $row): ?PortalFeedRecord
-    {
-        return PortalFeedRecord::query()
-            ->where('view', $row->view)
-            ->where('key_digest', $row->keyDigest())
-            ->first();
-    }
-
     /** The local row this source row became, keeping the first placement the writer makes: the record the view names. */
     public function target(string $view, string $table, string $id): void
     {
@@ -120,6 +105,32 @@ final class PortalFeedJournal
 
         $this->write($placed, ['key_data', 'source_revision', 'payload_digest', 'target_table', 'target_id', 'run_id', 'updated_at']);
         $this->write($reported, ['key_data', 'source_revision', 'payload_digest', 'run_id', 'updated_at']);
+    }
+
+    /**
+     * The records this view placed for an earlier load and no longer names. A row the publisher stopped exporting
+     * is news about the export, not permission to delete: the register keeps the record and everything hanging
+     * beneath it, and the operator hears that the feed went quiet. The count is a lower bound rather than a list,
+     * because a view that lost one record and gained another has no difference left to show — it never reads high,
+     * which is what makes it worth sealing a run on.
+     *
+     * @return list<string>
+     */
+    public function vanished(string $view, int $published): array
+    {
+        if ($this->runId === null) {
+            return [];
+        }
+
+        $held = PortalFeedRecord::query()->where('view', $view)->whereNotNull('target_table')->count();
+        if ($held <= $published) {
+            return [];
+        }
+
+        $quiet = $held - $published;
+        $plural = $quiet === 1 ? 'record' : 'records';
+
+        return ["{$view}: the registers hold {$held} records the feed has placed and this snapshot publishes {$published}, so {$quiet} {$plural} stopped being exported; nothing was removed."];
     }
 
     /**

@@ -24,7 +24,8 @@ use Tests\TestCase;
  * The registers cannot answer whether a load finished: a row that moved and a row that stood still look alike,
  * and a replay that changed nothing leaves no audit entry at all. The run row is that operational record, so
  * every case here asks whether it describes what actually happened to the data beside it — including the loads
- * that were capped, previewed or stopped mid-batch, which are the ones a count alone would misreport.
+ * that were capped, previewed or stopped mid-batch, and the records the feed fell quiet about, which are the ones
+ * a count alone would misreport.
  *
  * {@see PortalFeedLinesTest} covers the per-row half of the same receipt.
  */
@@ -147,6 +148,30 @@ final class PortalFeedReceiptsTest extends TestCase
         $this->assertNotNull($failed->sealed_at);
         $this->assertSame(['the desk stopped the load'], $failed->gaps);
         $this->assertSame(0, $failed->rows_read);
+    }
+
+    #[Test]
+    public function a_record_the_feed_stopped_exporting_stays_in_the_register_and_is_reported(): void
+    {
+        $this->publishFaculties();
+        $this->hydrate();
+
+        PortalFeed::stopExporting('faculties', ['faculty_code' => 'FBA']);
+        $ledger = $this->hydrate();
+
+        // A row the publisher stopped exporting is news about the export, not permission to delete: the faculty
+        // and the receipt line the earlier load placed both stand, and the run says the feed went quiet about it.
+        $this->assertSame(2, DB::table('faculties')->count());
+        $this->assertSame(2, PortalFeedRecord::where('view', 'faculties')->count());
+        $this->assertSame('Faculty of Business', DB::table('faculties')->where('code', 'FBA')->value('name'));
+        $this->assertSame((string) $this->runs('faculties')->first()->id, (string) $this->facultyLine('FBA')->run_id);
+
+        $quiet = 'faculties: the registers hold 2 records the feed has placed and this snapshot publishes 1, so 1 record stopped being exported; nothing was removed.';
+        $run = $this->runs('faculties')->last();
+        $this->assertSame(1, $run->rows_read);
+        $this->assertSame(PortalFeedOutcome::Partial, $run->outcome);
+        $this->assertSame([$quiet], $ledger->exceptions());
+        $this->assertSame([$quiet], $run->gaps);
     }
 
     private function publishCohorts(): void

@@ -33,9 +33,23 @@ final class PortalRowStanding
     /**
      * Why this row does not reach a writer, or null when the walk may place it.
      */
-    public static function refusal(PortalRow $row, ?PortalFeedRecord $held): ?string
+    public static function refusal(PortalRow $row): ?string
     {
-        return self::retirement($row) ?? self::outranked($row, $held);
+        return self::retirement($row) ?? self::outranked($row, self::accepted($row));
+    }
+
+    /**
+     * The row the feed accepted for this source key at the load that last reached it. The stored receipt is the
+     * only ordering these registers have — a course row does not say which portal revision it came from — so it
+     * is read from the table rather than from anything this walk buffered, which is what lets a preview report the
+     * rows a real load would decline.
+     */
+    private static function accepted(PortalRow $row): ?PortalFeedRecord
+    {
+        return PortalFeedRecord::query()
+            ->where('view', $row->view)
+            ->where('key_digest', $row->keyDigest())
+            ->first();
     }
 
     /**

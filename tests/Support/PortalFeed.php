@@ -94,4 +94,14 @@ final class PortalFeed
             'last_seen_at' => '2026-12-08 09:00:00',
         ]);
     }
+
+    /**
+     * A row the publisher stopped exporting: the record left the view rather than changing shape inside it.
+     *
+     * @param  array<string, mixed>  $key
+     */
+    public static function stopExporting(string $view, array $key): void
+    {
+        DB::connection(self::CONNECTION)->table($view)->where($key)->delete();
+    }
 }

@@ -66,14 +66,19 @@ final class PortalViewFeed
             throw $thrown;
         }
 
-        // A capped load is short by the operator's own choice, which the receipt already names; only a walk
-        // that meant to finish has a gap worth reporting.
-        $gaps = $this->past($seen) ? [] : $opened->gaps($closed, $seen);
+        // A capped load is short by the operator's own choice, which the receipt already names; only a walk that
+        // meant to finish has a gap worth reporting, including records the publisher stopped exporting.
+        $capped = $this->past($seen);
+        $gaps = $capped ? [] : $opened->gaps($closed, $seen);
+        if (! $capped && $gaps === []) {
+            $gaps = $journal->vanished($view, $opened->published);
+        }
+
         foreach ($gaps as $reason) {
             $run->refuse($reason);
         }
 
-        $journal->seal($seen, $declined, $gaps, $this->past($seen));
+        $journal->seal($seen, $declined, $gaps, $capped);
     }
 
     /**
@@ -95,7 +100,7 @@ final class PortalViewFeed
                 }
 
                 $fresh++;
-                $reason = PortalRowStanding::refusal($row, $journal->accepted($row));
+                $reason = PortalRowStanding::refusal($row);
                 if ($reason === null) {
                     $journal->reading($row);
                     $write($run, $row);

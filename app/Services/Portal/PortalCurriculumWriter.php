@@ -8,6 +8,23 @@ use App\Enums\CurriculumStatus;
 use Illuminate\Support\Facades\DB;
 use stdClass;
 
+/**
+ * The plan a programme follows: one curriculum per pathway and every course it requires.
+ *
+ * The requirement view is a curriculum read one row per required course, so the plan itself is built from the
+ * rows that name it. It is keyed on the legacy programme the roster importer resolves a department through, and
+ * it carries the academic programme and pathway beside that key because the constraints between the two shapes
+ * refuse a half-filled tuple. The portal publishes a single plan per programme with no version numbering of its
+ * own, so the imported plan is number one and an officer's later revision stays a neighbour of it.
+ *
+ * A placement repeats the wording the catalogue pass gave the revision it points at, which is how the academic
+ * core desk and the versioned copy are kept reading the same course. An approval is a named officer's act, so a
+ * plan the feed creates arrives as a draft, a plan it finds already there keeps the status it was given, and a
+ * plan an officer has reviewed or approved keeps the courses that plan was decided on. The academic tuple is
+ * filled only where a plan is still waiting for one: a plan the registers already hold under another academic
+ * programme carries no placements, because a course checked against it would be checked against a tuple that
+ * record does not have.
+ */
 final class PortalCurriculumWriter
 {
     /** The plan the import writes, the portal publishing no version numbering of its own. */

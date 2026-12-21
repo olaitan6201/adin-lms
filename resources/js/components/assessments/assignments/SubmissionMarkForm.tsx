@@ -23,9 +23,10 @@ export type Rubric = {
 type SubmissionMarkFormProps = {
     version: string;
     rubric: Rubric | null;
+    returnMarkedScript: boolean;
 };
 
-export function SubmissionMarkForm({ version, rubric }: SubmissionMarkFormProps) {
+export function SubmissionMarkForm({ version, rubric, returnMarkedScript }: SubmissionMarkFormProps) {
     return (
         <CourseDisclosure label="Mark this revision">
             <Post url={`/submission-versions/${version}/marks`} button="Record mark">
@@ -63,10 +64,12 @@ export function SubmissionMarkForm({ version, rubric }: SubmissionMarkFormProps)
                     <ValidatedTextarea name="feedback" />
                 </Label>
                 <Field label="Reason for this mark" name="reason" />
-                <Label className="grid min-w-0 gap-2 leading-normal">
-                    Marked copy (.pdf or .txt)
-                    <ValidatedInput type="file" name="script" accept=".pdf,.txt" />
-                </Label>
+                {returnMarkedScript && (
+                    <Label className="grid min-w-0 gap-2 leading-normal">
+                        Marked copy (.pdf or .txt)
+                        <ValidatedInput type="file" name="script" accept=".pdf,.txt" />
+                    </Label>
+                )}
                 <Check name="release" label="Return this mark and feedback to the recipients" />
             </Post>
         </CourseDisclosure>

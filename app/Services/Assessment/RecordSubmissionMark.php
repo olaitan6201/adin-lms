@@ -14,6 +14,7 @@ use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class RecordSubmissionMark
 {
@@ -34,6 +35,9 @@ class RecordSubmissionMark
                 'This submission is already marked and cannot be edited.',
             );
             $item = AssessmentItem::lockForUpdate()->findOrFail($version->submission->assignment->item_id);
+            if ($script !== null && ! $version->submission->assignment()->sharedLock()->firstOrFail()->return_marked_script) {
+                throw ValidationException::withMessages(['script' => 'This assignment does not return marked scripts.']);
+            }
             $recipients = SubmissionRecipient::where('version_id', $version->id)
                 ->orderBy('enrolment_id')->pluck('enrolment_id');
             abort_if($recipients->isEmpty(), 422, 'This submission has no frozen recipients.');

@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Policies\AssessmentItemPolicy;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class ReturnSubmissionMark
 {
@@ -26,6 +27,9 @@ class ReturnSubmissionMark
             $version = SubmissionVersion::lockForUpdate()->findOrFail($version->id);
             $item = AssessmentItem::lockForUpdate()->findOrFail($version->submission->assignment->item_id);
             abort_unless($this->access->administers($actor, $item), 403);
+            if ($script !== null && ! $version->submission->assignment()->sharedLock()->firstOrFail()->return_marked_script) {
+                throw ValidationException::withMessages(['script' => 'This assignment does not return marked scripts.']);
+            }
             $recipients = SubmissionRecipient::where('version_id', $version->id)->pluck('enrolment_id');
             $scores = AssessmentScore::where('item_id', $item->id)
                 ->where('submission_version_id', $version->id)

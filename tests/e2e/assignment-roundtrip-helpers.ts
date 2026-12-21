@@ -9,7 +9,7 @@ export function deskRow(page: Page, title: string): Locator {
     return page.getByRole('row').filter({ hasText: title });
 }
 
-export async function authorAssignment(page: Page, title: string, run: string, project: string): Promise<void> {
+export async function authorAssignment(page: Page, title: string, run: string, project: string, returnScript: boolean): Promise<void> {
     await page.locator('header').getByRole('button', { name: 'New assignment' }).click();
     const dialog = page.getByRole('dialog');
     await expect(dialog.getByRole('heading', { name: 'New assignment' })).toBeVisible();
@@ -30,6 +30,7 @@ export async function authorAssignment(page: Page, title: string, run: string, p
     await formats.fill('txt');
     await formats.press('Enter');
     await expect(dialog.getByRole('button', { name: 'Remove txt' })).toBeVisible();
+    await dialog.getByRole('checkbox', { name: 'Return the marked script with annotations' }).setChecked(returnScript);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.screenshot({ path: join(run, `${project}-assignment-settings.png`) });
     await dialog.getByRole('button', { name: 'Save', exact: true }).click();
@@ -59,7 +60,7 @@ export async function submitRevision(learner: Page, url: string, run: string, pr
     await expect(learner.getByRole('button', { name: 'Submit revision' })).toHaveCount(0);
 }
 
-export async function returnDeskMark(page: Page, learner: Page, desk: string, title: string): Promise<void> {
+export async function returnDeskMark(page: Page, learner: Page, desk: string, title: string, returnScript: boolean): Promise<void> {
     await page.goto(desk);
     const section = desk === '/admin/assignments' ? /Submission queue/ : /Marking queue/;
     await page.getByRole('navigation', { name: 'Page sections' }).getByRole('button', { name: section }).click();
@@ -85,7 +86,11 @@ export async function returnDeskMark(page: Page, learner: Page, desk: string, ti
     await row.getByRole('button', { name: 'Open', exact: true }).click();
     await expect(dialog.getByText(comment)).toBeVisible();
     const script = dialog.getByLabel('Marked copy (.pdf or .txt)');
-    await script.setInputFiles({ name: 'marked.txt', mimeType: 'text/plain', buffer: Buffer.from('Annotated answer') });
+    if (returnScript) {
+        await script.setInputFiles({ name: 'marked.txt', mimeType: 'text/plain', buffer: Buffer.from('Annotated answer') });
+    } else {
+        await expect(script).toHaveCount(0);
+    }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await dialog.getByRole('button', { name: 'Return feedback', exact: true }).click();
     await expect(dialog).toHaveCount(0);
@@ -94,10 +99,14 @@ export async function returnDeskMark(page: Page, learner: Page, desk: string, ti
     await expect(dialog.getByRole('button', { name: 'Return feedback', exact: true })).toHaveCount(0);
     await dialog.getByRole('button', { name: 'Close panel' }).click();
     await learner.reload();
-    await expect(learner.getByRole('heading', { name: 'Feedback' })).toBeVisible();
+    await expect(learner.getByRole('heading', { name: 'Feedback', exact: true })).toBeVisible();
     await expect(learner.getByText(comment)).toBeVisible();
     await expect(learner.getByText(/Mark: 8/)).toHaveCount(0);
-    const download = learner.waitForEvent('download');
-    await learner.getByText('Marked copy', { exact: true }).click();
-    expect((await download).suggestedFilename()).toBe('marked.txt');
+    if (returnScript) {
+        const download = learner.waitForEvent('download');
+        await learner.getByText('Marked copy', { exact: true }).click();
+        expect((await download).suggestedFilename()).toBe('marked.txt');
+    } else {
+        await expect(learner.getByText('Marked copy', { exact: true })).toHaveCount(0);
+    }
 }

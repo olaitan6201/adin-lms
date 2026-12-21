@@ -110,6 +110,7 @@ export default function Assignment({
                 url={url}
                 marker={marker}
                 rubric={rubric}
+                returnMarkedScript={a.return_marked_script}
             />
         </AssessmentWorkspace>
     );

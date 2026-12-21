@@ -31,5 +31,6 @@ export type AssignmentDetail = {
     accepted_formats: string[];
     max_bytes: number;
     editable: boolean;
+    return_marked_script: boolean;
     late_policy: { allow: boolean; penalty_percent?: number };
 };

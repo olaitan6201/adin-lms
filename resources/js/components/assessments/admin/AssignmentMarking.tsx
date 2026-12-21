@@ -133,7 +133,13 @@ export function AssignmentMarking({
                         <p className="mt-2 whitespace-pre-wrap text-[13px] text-ink-600">
                             {row.feedback || 'No written feedback was recorded.'}
                         </p>
-                        {!row.returned && <SubmissionReturnForm url={row.return} onSuccess={returned} />}
+                        {!row.returned && (
+                            <SubmissionReturnForm
+                                url={row.return}
+                                onSuccess={returned}
+                                returnMarkedScript={row.returnMarkedScript}
+                            />
+                        )}
                     </Card>
                 ) : (
                     <>

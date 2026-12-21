@@ -38,14 +38,21 @@ function closeRoundtrip(db: DatabaseSync, book: string, item: string): void {
     db.prepare('DELETE FROM gradebooks WHERE id = ?').run(book);
 }
 
-for (const role of ['lecturer', 'officer']) {
-    test(`the ${role} desk saves then returns feedback and a marked script`, async ({ page, browser }, info) => {
+for (const scenario of [
+    { role: 'lecturer', returnScript: true },
+    { role: 'officer', returnScript: true },
+    { role: 'lecturer', returnScript: false },
+    { role: 'officer', returnScript: false },
+]) {
+    const { role, returnScript } = scenario;
+    const mode = returnScript ? 'script' : 'feedback only';
+    test(`the ${role} desk saves then returns ${mode}`, async ({ page, browser }, info) => {
         test.setTimeout(150_000);
         const run = process.env.PORTAL_E2E_RUN!;
         const project = info.project.name;
         const course = readFileSync(join(run, `assignment-${project}.course`), 'utf8').trim();
         const desk = `/lecturer/courses/${course}/assignments`;
-        const title = `Study plan ${project} ${role}`;
+        const title = `Study plan ${project} ${role} ${mode}`;
         const db = examDatabase();
         const book = openGradebook(db, course);
         const learner = await browser.newPage({ baseURL: info.project.use.baseURL, viewport: info.project.use.viewport });
@@ -55,7 +62,7 @@ for (const role of ['lecturer', 'officer']) {
             await page.goto(desk);
             await expect(page.getByRole('heading', { name: 'Assignments and marking', level: 1 })).toBeVisible();
             await expect(page.getByText('No assignments configured yet.')).toBeVisible();
-            await authorAssignment(page, title, run, project);
+            await authorAssignment(page, title, run, project, returnScript);
             const written = db.prepare('SELECT a.id AS assignment FROM assignments a JOIN assessment_items i ON i.id = a.item_id WHERE i.title = ?')
                 .get(title) as { assignment: string };
             const url = `/assignments/${written.assignment}`;
@@ -66,7 +73,7 @@ for (const role of ['lecturer', 'officer']) {
                 await page.context().clearCookies();
                 await loginOffice(page);
             }
-            await returnDeskMark(page, learner, role === 'officer' ? '/admin/assignments' : desk, title);
+            await returnDeskMark(page, learner, role === 'officer' ? '/admin/assignments' : desk, title, returnScript);
             const score = db.prepare('SELECT revision, points, released_at FROM assessment_scores WHERE item_id = (SELECT id FROM assessment_items WHERE title = ?)')
                 .get(title) as { revision: number; points: number; released_at: string };
             expect(score.revision).toBe(1);

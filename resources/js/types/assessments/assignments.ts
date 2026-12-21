@@ -145,6 +145,7 @@ export interface DeskSubmission extends Submission {
     mark: string;
     returned: boolean;
     return: string;
+    returnMarkedScript: boolean;
 }
 
 export interface AssignmentDefaults {

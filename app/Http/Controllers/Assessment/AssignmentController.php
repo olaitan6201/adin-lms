@@ -88,7 +88,7 @@ class AssignmentController
 
         return Inertia::render('Assessments/Assignment', [
             'assignment' => $assignment->only('id', 'instructions', 'group_work', 'opens_at', 'due_at', 'closes_at',
-                'accepted_formats', 'max_bytes', 'editable', 'late_policy'),
+                'accepted_formats', 'max_bytes', 'editable', 'late_policy', 'return_marked_script'),
             'title' => $item->title,
             'rubric' => $rubricVisible ? $item->rubric : null,
             'marker' => $marker,

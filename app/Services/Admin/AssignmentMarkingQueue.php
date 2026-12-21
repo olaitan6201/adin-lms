@@ -97,6 +97,7 @@ final class AssignmentMarkingQueue
             'feedback' => $scores->pluck('feedback')->filter()->first(),
             'returned' => $scores->isNotEmpty() && $scores->every(fn ($score): bool => $score->released_at?->lte(now()) ?? false),
             'return' => route('assignments.return', ['version' => $version->id], absolute: false),
+            'returnMarkedScript' => $assignment->return_marked_script,
             'body' => $version->body,
             'file' => $file?->filename,
             'size' => $file === null ? null : DeskFiles::size((int) $file->size_bytes),

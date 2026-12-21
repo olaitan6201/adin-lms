@@ -8,11 +8,13 @@ export function SubmissionHistory({
     url,
     marker,
     rubric,
+    returnMarkedScript,
 }: {
     rows: SubmissionRow[];
     url: string;
     marker: boolean;
     rubric: Rubric | null;
+    returnMarkedScript: boolean;
 }) {
     return (
         <section aria-labelledby="submissions" className="space-y-4">
@@ -67,7 +69,11 @@ export function SubmissionHistory({
                         </div>
                     ))}
                     {marker && !r.scores.length && (
-                        <SubmissionMarkForm version={r.id} rubric={rubric} />
+                        <SubmissionMarkForm
+                            version={r.id}
+                            rubric={rubric}
+                            returnMarkedScript={returnMarkedScript}
+                        />
                     )}
                 </article>
             ))}

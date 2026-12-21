@@ -3,6 +3,7 @@
 namespace App\Services\Portal;
 
 use App\Services\Academics\DeliveryLinkAttestation;
+use Illuminate\Support\Facades\DB;
 
 /**
  * What an offering answers in a programme's plan.
@@ -22,6 +23,8 @@ use App\Services\Academics\DeliveryLinkAttestation;
  */
 final class PortalEquivalenceWriter
 {
+    public function __construct(private readonly PortalRequirementIndex $requirements) {}
+
     public function write(PortalHydrationRun $run, PortalViewFeed $feed): void
     {
         $feed->walk($run, 'offering_requirements', function (PortalHydrationRun $run, PortalRow $row) use ($feed): void {
@@ -49,30 +52,99 @@ final class PortalEquivalenceWriter
     }
 
     /**
-     * The placement the requirement key names, read as the portal wrote it: programme, level, course. The level
-     * is part of the reference the officer reads rather than a column these registers join on, so it is kept in
-     * `equivalence_reference` and not matched here.
+     * The placement the published requirement names, taken from the row the view publishes under that key: its
+     * programme, its level, its course. {@see PortalRequirementIndex} reads the tuple rather than the key's
+     * spelling, because a key the portal minted is a name and not a sentence, and a link drawn from whatever
+     * halves a split leaves behind is a wrong answer that reads as a right one.
+     *
+     * The level travels with the programme and the course. A placement is keyed by its course inside a plan, so a
+     * programme that requires one unit at two levels leaves a single row holding the reading the walk reached
+     * first; a link drawn against the other reading of that course is refused rather than placed.
      */
     private function placement(PortalHydrationRun $run, PortalViewFeed $feed, PortalRow $row): ?string
     {
-        $parts = explode('-', $row->required('requirement_key'));
-        if (count($parts) !== 3 || $parts[0] === '' || $parts[2] === '') {
-            $run->refuse($row->label().': it answers '.$row->required('requirement_key')
-                .', which is not a programme, a level and a course.');
+        $name = $row->required('requirement_key');
+        $requirement = $this->requirements->requirement($name);
+        if ($requirement === null) {
+            $run->refuse($row->label().': '.$this->requirements->reason($name).', so the offering is left unlinked.');
 
             return null;
         }
 
-        $programme = $feed->refer($run, $row, 'programmes', ['code' => $parts[0]]);
-        $course = $feed->refer($run, $row, 'courses', ['code' => $parts[2]]);
-        $plan = $programme === null
-            ? null
-            : $feed->refer($run, $row, 'curricula', ['programme_id' => $programme, 'version' => PortalCurriculumWriter::PLAN_VERSION]);
-        if ($course === null || $plan === null) {
+        $programme = $feed->refer($run, $row, 'programmes', ['code' => $requirement['programme']]);
+        $core = $feed->refer($run, $row, 'academic_programmes', ['code' => $requirement['programme']]);
+        $course = $feed->refer($run, $row, 'courses', ['code' => $requirement['course']]);
+        $stage = $core === null ? null : $this->stage($run, $row, $core, $requirement);
+        $plan = $programme === null ? null : $feed->refer($run, $row, 'curricula', [
+            'programme_id' => $programme,
+            'version' => PortalCurriculumWriter::PLAN_VERSION,
+        ]);
+        if ($course === null || $plan === null || $stage === null) {
             return null;
         }
 
-        return $feed->refer($run, $row, 'curriculum_courses', ['curriculum_id' => $plan, 'course_id' => $course]);
+        $key = ['curriculum_id' => $plan, 'course_id' => $course];
+        $placement = $feed->refer($run, $row, 'curriculum_courses', $key);
+        if ($placement === null) {
+            return null;
+        }
+
+        return $this->answers($run, $row, $key, $placement, $stage, $requirement);
+    }
+
+    /**
+     * The programme's record of the level its requirement sits at, reported in the codes the portal published. A
+     * reference looked up by local id names its absence with a uuid, which an officer cannot match to the
+     * requirement the receipt carries.
+     *
+     * @param  array{programme: string, level: string, course: string}  $requirement
+     */
+    private function stage(PortalHydrationRun $run, PortalRow $row, string $core, array $requirement): ?string
+    {
+        $stage = $run->id('programme_levels', ['academic_programme_id' => $core, 'code' => $requirement['level']]);
+        if ($stage === null) {
+            $run->refuse($row->label().': answers '.$requirement['programme'].' at level '.$requirement['level']
+                .', which the programme does not carry, so the offering is left unlinked.');
+        }
+
+        return $stage;
+    }
+
+    /**
+     * @param  array<string, mixed>  $key
+     * @param  array{programme: string, level: string, course: string}  $requirement
+     */
+    private function answers(PortalHydrationRun $run, PortalRow $row, array $key, string $placement, string $stage, array $requirement): ?string
+    {
+        $held = $this->heldLevel($run, $key, $placement);
+        if ($held === null || $held === $stage) {
+            return $placement;
+        }
+
+        $run->refuse($row->label().': the plan holds '.$requirement['course'].' at a level other than '
+            .$requirement['level'].', which '.$requirement['programme'].' does not require of that unit'
+            .', so the offering is left unlinked for an officer to reconcile.');
+
+        return null;
+    }
+
+    /**
+     * The level the placement carries, from what this run wrote for it or — when the register already held the
+     * placement the feed found — from the row itself. A placement nobody has put at a level cannot disagree with
+     * the requirement that names one.
+     *
+     * @param  array<string, mixed>  $key
+     */
+    private function heldLevel(PortalHydrationRun $run, array $key, string $placement): ?string
+    {
+        $written = $run->written('curriculum_courses', $key)['programme_level_id'] ?? null;
+        if ($written !== null || PortalHydrationValues::pending($placement)) {
+            return $written === null ? null : (string) $written;
+        }
+
+        $stored = DB::table('curriculum_courses')->where('id', $placement)->value('programme_level_id');
+
+        return $stored === null ? null : (string) $stored;
     }
 
     /**

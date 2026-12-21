@@ -15,10 +15,11 @@ use App\Enums\ScopeType;
  *
  * The units come from the published link rather than from these registers, because the record that ties an
  * offering to a plan is written by the equivalences pass ahead of this one and does not exist at all during a
- * preview: the portal says which requirement each offering answers, and its requirement key is the programme, the
- * level and the course. The same reading {@see PortalEquivalenceWriter} places, so the two passes cannot disagree
- * about which programme a unit belongs to. Each code then reaches the register through the run, which is what
- * lets a preview name the unit it would grant over.
+ * preview: the portal says which requirement each offering answers, and {@see PortalRequirementIndex} reads the
+ * programme that requirement belongs to out of the published row rather than out of the key's spelling. The same
+ * reading {@see PortalEquivalenceWriter} places, so the two passes cannot disagree about which programme a unit
+ * belongs to. Each code then reaches the register through the run, which is what lets a preview name the unit it
+ * would grant over.
  */
 final class PortalAdviserHandover
 {
@@ -28,11 +29,17 @@ final class PortalAdviserHandover
     /** The place the portal scopes an advisorship to, which is no place a grant these registers hold can name. */
     private const string PROGRAMME = 'programme';
 
-    public function __construct(private readonly PortalReader $reader) {}
+    public function __construct(
+        private readonly PortalReader $reader,
+        private readonly PortalRequirementIndex $requirements,
+    ) {}
 
     /**
      * The units each programme carries, as the portal links them: its code against the offering codes that
      * answer one of its requirements. Sorted and deduplicated so an officer reads each unit once, in order.
+     *
+     * A key the published requirements do not carry contributes nothing here; the pass that places the link is
+     * the one that reports it, and this reading has no run to report through.
      *
      * @return array<string, list<string>>
      */
@@ -40,10 +47,12 @@ final class PortalAdviserHandover
     {
         $units = [];
         foreach ($this->reader->rows('offering_requirements') as $row) {
-            $programme = $this->programme($row->required('requirement_key'));
-            if ($programme !== null) {
-                $units[$programme][] = $row->required('offering_code');
+            $requirement = $this->requirements->requirement($row->required('requirement_key'));
+            if ($requirement === null) {
+                continue;
             }
+
+            $units[$requirement['programme']][] = $row->required('offering_code');
         }
 
         foreach ($units as $programme => $codes) {
@@ -125,16 +134,5 @@ final class PortalAdviserHandover
     private function stated(PortalRow $row): string
     {
         return strtolower($row->required('role_code')).' over '.$row->required('scope_kind').' '.$row->required('scope_code');
-    }
-
-    /**
-     * The programme half of a requirement key, which is the portal's own reference rather than a column these
-     * registers join on. A key that is not programme, level and course is left to the pass that reports it.
-     */
-    private function programme(string $key): ?string
-    {
-        $parts = explode('-', $key);
-
-        return count($parts) === 3 && $parts[0] !== '' ? $parts[0] : null;
     }
 }

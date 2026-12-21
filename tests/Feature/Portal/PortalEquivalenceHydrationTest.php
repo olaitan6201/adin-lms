@@ -63,13 +63,16 @@ final class PortalEquivalenceHydrationTest extends TestCase
     public function a_reference_the_plan_holds_nothing_for_is_reported_by_the_part_that_failed(): void
     {
         $this->publishDelivery();
-        $this->answer('REQ-SHAPE', 'CSC101-2026-2027-1', 'BSC-100');
+        $this->answer('REQ-ABSENT', 'CSC101-2026-2027-1', 'BSC-100');
         $this->answer('REQ-PHI999', 'GST111-2026-2027-1', 'BSC-100-PHI999');
+        PortalFeed::insert('programme_requirements', [$this->requirement('BSC-100-PHI999', course: 'PHI999')]);
 
         $ledger = $this->publishDelivery();
 
+        // The first key names no published requirement at all; the second names one whose course the extract
+        // never carries. A link is refused either way, and the reason says which half was missing.
         $this->assertSame(0, DB::table('offering_curriculum_courses')->count());
-        $this->assertStringContainsString('is not a programme, a level and a course', $this->exceptionAbout($ledger, 'REQ-SHAPE'));
+        $this->assertStringContainsString('carry no requirement named BSC-100', $this->exceptionAbout($ledger, 'REQ-ABSENT'));
         $this->assertStringContainsString('names courses PHI999', $this->exceptionAbout($ledger, 'REQ-PHI999'));
     }
 

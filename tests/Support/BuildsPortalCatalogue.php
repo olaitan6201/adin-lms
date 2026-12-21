@@ -78,12 +78,13 @@ trait BuildsPortalCatalogue
         string $units = '3.00000000',
         int $semester = 1,
         string $compulsory = '1',
+        string $level = '100',
     ): array {
         return [
             'requirement_key' => $key,
             'programme_code' => $programme,
             'pathway_code' => $pathway,
-            'level_code' => '100',
+            'level_code' => $level,
             'course_code' => $course,
             'category' => $category,
             'requirement_mode' => 'individual',

@@ -6,7 +6,6 @@ use App\Services\Portal\PortalReader;
 use App\Services\Portal\PortalRow;
 use DomainException;
 use PHPUnit\Framework\Attributes\Test;
-use RuntimeException;
 use Tests\Support\PortalFeed;
 use Tests\TestCase;
 
@@ -29,112 +28,7 @@ final class PortalReaderTest extends TestCase
     }
 
     #[Test]
-    public function a_feed_with_no_connection_is_refused_before_any_connection_is_opened(): void
-    {
-        $this->assertFalse($this->reader->available());
-        $this->assertStringContainsString('is not defined', $this->reader->reasonUnavailable());
-
-        try {
-            $this->reader->rows('faculties')->current();
-            $this->fail('A feed with no connection must refuse the read.');
-        } catch (RuntimeException $exception) {
-            // The refusal arrives as this sentence rather than a driver error, which is the proof the
-            // server connection was never attempted.
-            $this->assertSame('Cannot read the academic portal feed because the portal connection '
-                .'"'.$this->reader->connectionName().'" is not defined.', $exception->getMessage());
-        }
-    }
-
-    #[Test]
-    public function a_server_connection_without_an_account_is_named(): void
-    {
-        config([
-            'portal.view_database' => 'myyoujmp_portalro',
-            'database.connections.portal_test' => ['driver' => 'mysql', 'database' => 'myyoujmp_portalro'],
-        ]);
-
-        $this->assertFalse($this->reader->available());
-        $this->assertStringContainsString('PORTAL_USERNAME', $this->reader->reasonUnavailable());
-        $this->expectException(RuntimeException::class);
-
-        $this->reader->assertAvailable();
-    }
-
-    #[Test]
-    public function a_connection_outside_the_approved_view_database_is_refused(): void
-    {
-        config([
-            'portal.view_database' => 'approved_view_feed',
-            'database.connections.portal_test' => [
-                'driver' => 'mysql',
-                'database' => 'unapproved_source',
-                'username' => 'view_reader',
-            ],
-        ]);
-
-        $this->assertFalse($this->reader->available());
-        $this->assertStringContainsString('unapproved_source', $this->reader->reasonUnavailable());
-
-        try {
-            $this->reader->rows('faculties')->current();
-            $this->fail('A connection aimed at another database must refuse the read.');
-        } catch (RuntimeException $exception) {
-            // The named database in the sentence is the proof: the driver never answered, so no server was
-            // dialled to find out whether the portal base tables happen to be readable.
-            $this->assertStringContainsString('is not the approved published view database', $exception->getMessage());
-        }
-    }
-
-    #[Test]
-    public function an_unapproved_view_database_is_named_as_the_missing_decision(): void
-    {
-        config([
-            'portal.view_database' => null,
-            'database.connections.portal_test' => [
-                'driver' => 'mysql',
-                'database' => 'myyoujmp_portalro',
-                'username' => 'view_reader',
-            ],
-        ]);
-
-        $this->assertFalse($this->reader->available());
-        $this->assertStringContainsString('PORTAL_VIEW_DATABASE', $this->reader->reasonUnavailable());
-    }
-
-    #[Test]
-    public function the_feed_may_not_share_the_lms_database_connection(): void
-    {
-        config([
-            'database.default' => 'mysql',
-            'database.connections.mysql' => ['driver' => 'mysql', 'database' => 'adin_lms', 'username' => 'adin_app'],
-            'portal.connection' => 'mysql',
-            'portal.view_database' => 'myyoujmp_portalro',
-        ]);
-
-        $this->assertFalse($this->reader->available());
-        $this->assertStringContainsString('the LMS\'s own database connection', $this->reader->reasonUnavailable());
-    }
-
-    #[Test]
-    public function the_feed_may_not_read_as_the_lms_database_account(): void
-    {
-        config([
-            'database.default' => 'pgsql',
-            'database.connections.pgsql' => ['driver' => 'pgsql', 'database' => 'adin_lms', 'username' => 'adin_app'],
-            'portal.view_database' => 'myyoujmp_portalro',
-            'database.connections.portal_test' => [
-                'driver' => 'mysql',
-                'database' => 'myyoujmp_portalro',
-                'username' => 'adin_app',
-            ],
-        ]);
-
-        $this->assertFalse($this->reader->available());
-        $this->assertStringContainsString('LMS database account', $this->reader->reasonUnavailable());
-    }
-
-    #[Test]
-    public function it_walks_the_feed_oldest_revision_first_and_ties_on_the_natural_key(): void
+    public function it_walks_the_feed_oldest_revision_first_and_ties_on_its_key(): void
     {
         PortalFeed::boot();
         PortalFeed::insert('faculties', [

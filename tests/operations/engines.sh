@@ -14,6 +14,11 @@ start_engine() {
         # The row-lock proofs wipe their own database, so the cluster offers one and names it for them.
         "$pg/createdb" qa_gate
         export DB_GATE_DATABASE=qa_gate
+        # The published-view snapshot proofs read a view through an account that holds nothing else, so the cluster
+        # keeps the portal's table and that account side by side.
+        "$pg/createdb" qa_portal
+        "$pg/createuser" --no-superuser --no-createrole --no-createdb qa_portal_ro
+        export PORTAL_GATE_DATABASE=qa_portal PORTAL_GATE_ROLE=qa_portal_ro
         "$pg/postgres" --version
     else
         export DB_HOST=localhost DB_USERNAME=root DB_SOCKET="$QA_ROOT/socket/mysql.sock"

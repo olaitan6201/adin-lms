@@ -39,13 +39,14 @@ echo "Source $revision; PHP $(php -r 'echo PHP_VERSION;'); $DB_CONNECTION $mode"
 start_engine
 if [[ $mode == suite ]]; then
     export SESSION_DRIVER=array CACHE_STORE=array BCRYPT_ROUNDS=4
-    # A skipped assertion is a hole in the ledger, so the suite fails on one. The only exemption is the
-    # group that cannot exist off PostgreSQL: it is named on the command line rather than left to pass quietly.
-    if [[ -n ${DB_GATE_DATABASE:-} ]]; then
-        vendor/bin/phpunit --do-not-cache-result --fail-on-skipped --fail-on-empty-test-suite
-    else
-        vendor/bin/phpunit --do-not-cache-result --fail-on-skipped --fail-on-empty-test-suite --exclude-group row-lock
+    # A skipped assertion is a hole in the ledger, so the suite fails on one. The only exemption is the groups that
+    # cannot exist off PostgreSQL: they are named on the command line rather than left to pass quietly, and the
+    # cluster names the database and read-only account those groups read in the environment they export.
+    engine=()
+    if [[ $DB_CONNECTION != pgsql ]]; then
+        engine=(--exclude-group row-lock,portal-engine)
     fi
+    vendor/bin/phpunit --do-not-cache-result --fail-on-skipped --fail-on-empty-test-suite "${engine[@]}"
     exit 0
 fi
 php artisan migrate --seed --no-interaction >/dev/null

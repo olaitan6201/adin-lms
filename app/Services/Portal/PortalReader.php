@@ -73,12 +73,12 @@ final class PortalReader
      * One published view read under a single source snapshot, and the same view as it stands once that read
      * is closed.
      *
-     * The portal connection holds one read transaction for the whole walk, so a publisher writing mid-load
-     * cannot move the rows the walk is paging through; the seal taken afterwards is what shows the publisher
-     * moved at all. Source reads and local writes cannot commit together — the portal is a second connection
-     * on a second server — which is why the caller gets the pair of seals and reports a partial load instead
-     * of the feed promising an atomicity it cannot have. The transaction is rolled back because nothing in it
-     * writes; leaving it open would hold the portal's snapshot until the connection was next used.
+     * The portal connection holds one read transaction pinned to one snapshot of the engine for the whole walk, so
+     * a publisher writing mid-load cannot move the rows the walk is paging through; the seal taken afterwards is
+     * what shows the publisher moved at all. Source reads and local writes cannot commit together — the portal is a
+     * second connection on a second server — which is why the caller gets the pair of seals and reports a partial
+     * load instead of the feed promising an atomicity it cannot have. The transaction is rolled back because nothing
+     * in it writes; leaving it open would hold the portal's snapshot until the connection was next used.
      *
      * @param  callable(PortalSnapshot, Generator<int, list<PortalRow>>): void  $consume  the seal taken inside
      *                                                                                    the read transaction, then the pages a caller may walk under it
@@ -118,6 +118,7 @@ final class PortalReader
 
         $connection = $this->connection();
         $connection->beginTransaction();
+        $this->seal($connection);
 
         try {
             $opened = $this->marker($view);
@@ -127,6 +128,15 @@ final class PortalReader
         }
 
         return $opened;
+    }
+
+    /** Raise the walk's read transaction to one snapshot of the engine, which its default may not give it. */
+    private function seal(ConnectionInterface $connection): void
+    {
+        $statement = PortalSourceSnapshot::statement($connection->getDriverName());
+        if ($statement !== null) {
+            $connection->statement($statement);
+        }
     }
 
     /**

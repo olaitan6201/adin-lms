@@ -29,9 +29,10 @@ final class PortalViewFeed
      * does not exist, which is why the run reports a digest rather than promising an all-or-nothing load.
      *
      * The portal's own read transaction spans the whole walk, which is what one consistent snapshot costs: a
-     * writer that works on each row as it arrives — the photograph register fetches bytes from the media host —
-     * holds the source open while it does. Keeping the source server's snapshot short is the reason a writer
-     * that reaches outside the feed reads its rows after the walk rather than during it.
+     * writer that works on each row as it arrives holds the source open while it does. Keeping the source server's
+     * snapshot short is why a writer that reaches outside the feed reads its rows after the walk rather than during
+     * it — the photograph register notes the objects its walk reaches and asks the media host for their bytes once
+     * the snapshot is released.
      *
      * Each batch consults {@see PortalRowStanding} before it calls a writer, so a record the institution has
      * retired and a row the receipt already outranks are reported rather than written. Each accepted row is also

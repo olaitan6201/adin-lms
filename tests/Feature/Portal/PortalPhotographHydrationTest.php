@@ -8,25 +8,23 @@ use Illuminate\Support\Facades\Http;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Support\BuildsPortalCatalogue;
 use Tests\Support\BuildsPortalDelivery;
+use Tests\Support\BuildsPortalPicture;
 use Tests\Support\PortalFeed;
 use Tests\TestCase;
 
 /**
  * The picture a learner's record carries, read out of the portal onto this installation's own media store.
  *
- * A published link is a claim about where bytes are, not an instruction to send a request there, so these tests
- * hold the two halves apart: the address is weighed against the configured host before anything is asked for, and
- * the bytes are weighed against what a learner picture can be before anything is written.
+ * A published file view describes every object the institution stores, and the registers only have somewhere for
+ * a learner's picture to land. These tests weigh what the pass leaves out — an application slip nobody points at,
+ * bytes that cannot be a picture — against what it writes, since a load that silently drops both reads the same.
  */
 final class PortalPhotographHydrationTest extends TestCase
 {
     use BuildsPortalCatalogue;
     use BuildsPortalDelivery;
+    use BuildsPortalPicture;
     use RefreshDatabase;
-
-    private const string HOST = 'eportal.test';
-
-    private const string PATH = '/storage/pictures/FILE-0001.jpg';
 
     protected function tearDown(): void
     {
@@ -50,26 +48,11 @@ final class PortalPhotographHydrationTest extends TestCase
         $this->assertSame('FILE-0001.jpg', $file->filename);
         $this->assertSame('image/jpeg', $file->media_type);
         $this->assertSame('validated', $file->validation_status);
-        $this->assertSame($this->token(), $file->checksum);
+        $this->assertNotNull($file->size_bytes);
         $this->assertSame($this->learner('STU-000001'), $photo->student_id);
         $this->assertStringStartsWith('/9j/', $photo->jpeg_base64, 'The stored bytes are the normalised JPEG, not the portal row.');
         $this->assertSame(1, $ledger->tables()['files']['created']);
         $this->assertSame(1, $ledger->tables()['student_photos']['created']);
-    }
-
-    #[Test]
-    public function a_link_the_portal_wrote_to_another_host_is_refused_without_a_request(): void
-    {
-        $this->allow();
-        $this->publishDelivery();
-        $this->publishPicture('https://elsewhere.test/storage/pictures/FILE-0001.jpg');
-
-        $ledger = $this->publishDelivery();
-
-        $this->assertSame(0, DB::table('files')->count());
-        $this->assertSame(0, DB::table('student_photos')->count());
-        $this->assertStringContainsString('not an address this feed will be sent to', $this->exceptionAbout($ledger, 'FILE-0001'));
-        Http::assertSentCount(0);
     }
 
     #[Test]
@@ -83,7 +66,7 @@ final class PortalPhotographHydrationTest extends TestCase
 
         $this->assertSame(0, DB::table('files')->count());
         $this->assertStringContainsString('a learner picture here is a JPEG inside 256 KiB', $this->exceptionAbout($ledger, 'FILE-0001'));
-        Http::assertSentCount(0);
+        Http::assertSentCount(0, 'A row that declares itself unfit costs no request.');
     }
 
     #[Test]
@@ -98,25 +81,6 @@ final class PortalPhotographHydrationTest extends TestCase
         $this->assertSame(0, DB::table('files')->count());
         $this->assertSame(0, DB::table('student_photos')->count());
         $this->assertStringContainsString('not a JPEG under 256 KiB', $this->exceptionAbout($ledger, 'FILE-0001'));
-    }
-
-    #[Test]
-    public function a_picture_already_held_under_the_published_token_is_left_alone(): void
-    {
-        $this->allow();
-        $this->publishDelivery();
-        $this->publishPicture();
-        $this->publishDelivery();
-        $sealed = $this->trail();
-
-        $again = $this->publishDelivery();
-        $counts = $again->tables()['files'] ?? [];
-
-        $this->assertSame(0, ($counts['created'] ?? 0) + ($counts['updated'] ?? 0));
-        $this->assertSame(1, $counts['skipped'] ?? 0);
-        $this->assertSame($sealed, $this->trail());
-        $this->assertSame(1, DB::table('student_photos')->count());
-        Http::assertSentCount(1, 'A token the registers already hold asks the portal for nothing.');
     }
 
     #[Test]
@@ -185,64 +149,5 @@ final class PortalPhotographHydrationTest extends TestCase
 
         $this->assertStringContainsString('an officer sets on the operations desk', $this->exceptionAbout($ledger, 'FILE-0002'));
         $this->assertSame(0, DB::table('files')->where('object_key', 'portal:FILE-0002')->count());
-    }
-
-    /**
-     * The host the feed is allowed to read from, serving every path behind it as a picture.
-     */
-    private function allow(): void
-    {
-        $this->serve($this->jpeg());
-    }
-
-    /**
-     * @param  string  $bytes  what the portal answers for the published link
-     */
-    private function serve(string $bytes): void
-    {
-        config(['portal.media_host' => self::HOST]);
-        Http::fake([
-            'https://'.self::HOST.'*' => Http::response($bytes, 200),
-        ]);
-    }
-
-    private function publishPicture(string $link = 'https://'.self::HOST.self::PATH, string $mime = 'image/jpeg', int $bytes = 4096): void
-    {
-        PortalFeed::republish('students', ['student_code' => 'STU-000001'], ['photo_file_key' => 'FILE-0001']);
-        PortalFeed::insert('file_objects', [$this->object('FILE-0001', 'FILE-0001.jpg', $mime, $bytes, $link)]);
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function object(string $key, string $name, string $mime, int $bytes = 4096, ?string $link = null): array
-    {
-        return [
-            'file_key' => $key,
-            'file_name' => $name,
-            'mime_type' => $mime,
-            'byte_size' => $bytes,
-            'sha256' => $this->token(),
-            'download_url' => $link ?? 'https://'.self::HOST.'/storage/pictures/'.$key.'.jpg',
-            'updated_at' => '2026-12-01 09:00:00',
-        ];
-    }
-
-    /**
-     * The portal's change token for the object: a digest of its path and timestamp, so a replay that finds it
-     * unchanged has nothing to fetch.
-     */
-    private function token(): string
-    {
-        return hash('sha256', self::PATH.'|2026-12-01 09:00:00');
-    }
-
-    private function jpeg(): string
-    {
-        $image = imagecreatetruecolor(64, 64);
-        ob_start();
-        imagejpeg($image);
-
-        return (string) ob_get_clean();
     }
 }

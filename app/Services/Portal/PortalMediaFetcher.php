@@ -10,8 +10,8 @@ use Throwable;
  *
  * The file view publishes a whole download URL, and a feed that fetched wherever a row pointed could be sent at
  * any address the portal invented, including one this installation's own network keeps open. So the outbound
- * host comes from configuration alone and this class is handed a path: the writer compares the published link's
- * origin against {@see config('portal.media_host')} before it asks for anything, and a row naming another host
+ * host comes from configuration alone and this class is handed a path: {@see PortalMediaLink} weighs the published
+ * link against {@see config('portal.media_host')} before anything is asked for, and a row naming another host
  * never reaches this call. Redirects are refused for the same reason — a redirect would carry the request past
  * the one host the allow-list approved.
  */

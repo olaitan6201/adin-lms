@@ -2,6 +2,7 @@
 
 namespace App\Services\Portal;
 
+use App\Models\PortalFeedRecord;
 use App\Services\Roster\ProfilePhotograph;
 use DomainException;
 use Illuminate\Support\Facades\DB;
@@ -14,18 +15,14 @@ use Illuminate\Support\Facades\DB;
  * slip or a statement of account. A row nothing points at is passed over rather than reported, since a list of
  * every document the institution stores would bury the handful an officer can act on.
  *
- * Where the bytes come from is not the portal's decision to make: the published link names a whole address, and
- * this pass reads its path on the installation's configured media host and nowhere else. The `files` row keyed
- * under this feed's own namespace is what the load remembers a picture by, and the portal's hash — a digest of an
- * object's path and timestamp rather than of its bytes — answers only "has the portal published this again",
- * which is what a replay asks before it spends a request. A picture held under the same token is left alone, so
- * an unchanged register reaches silence and a person's later erasure is not quietly undone.
- *
- * The bytes then go through the same normalisation an uploaded profile sheet runs, so a feed and a desk leave a
- * learner with one kind of row. A preview reads the portal and writes no register, which is what every other pass
- * already does and is what lets a preview report the counts the load will. A load that names no picture for any
- * learner says nothing at all, including when no host is configured: that is a setting rather than a row an
- * officer has to clear, and a register already at rest reaching silence is what makes a refusal worth reading.
+ * Where the bytes come from is not the portal's decision to make, so {@see PortalMediaLink} weighs the published
+ * address against the configured host and the walk only notes what is owed: the portal's read transaction spans
+ * the whole walk, and a request per learner would hold the publisher's snapshot open for the length of them all.
+ * The bytes are then asked for once the snapshot is released, and digested as {@see PortalHeldPicture} rather than
+ * filed under the change token the row publishes. A picture the receipts say the portal has not moved, held under
+ * a digest this pass computed, is left alone without a request — an unchanged register reaches silence, and a
+ * person's later erasure is not quietly undone. A preview reads the portal and writes no register, as every other
+ * pass does, and an absent host is a setting rather than a row an officer has to clear.
  */
 final class PortalPhotographWriter
 {
@@ -34,12 +31,8 @@ final class PortalPhotographWriter
 
     private const string JPEG = 'image/jpeg';
 
-    private const string PREFIX = 'data:image/jpeg;base64,';
-
     /** The `files` namespace this feed writes, kept apart from the object keys the upload desks mint. */
     private const string OBJECT = 'portal:';
-
-    private const string VALIDATED = 'validated';
 
     public function __construct(
         private readonly PortalMediaFetcher $media,
@@ -64,9 +57,14 @@ final class PortalPhotographWriter
             return;
         }
 
-        $feed->walk($run, 'file_objects', function (PortalHydrationRun $run, PortalRow $row) use ($host, $photographs): void {
-            $this->store($run, $host, $row, $photographs);
+        $waiting = [];
+        $feed->walk($run, 'file_objects', function (PortalHydrationRun $run, PortalRow $row) use ($host, $photographs, &$waiting): void {
+            $this->note($run, $host, $row, $photographs, $waiting);
         });
+
+        foreach ($waiting as $picture) {
+            $this->hold($run, $picture);
+        }
 
         foreach (['files', 'student_photos'] as $table) {
             $run->record($table);
@@ -88,11 +86,17 @@ final class PortalPhotographWriter
     }
 
     /**
+     * What the walk learns of one published object, so the request for its bytes can wait. An object is noted
+     * under its own file key, which is what lets a batch run a second time after a deadlock note it again rather
+     * than twice over.
+     *
      * @param  array<string, string>  $photographs
+     * @param  array<string, array{row: PortalRow, link: PortalMediaLink, student: string, resting: array{checksum: string, size: int}|null}>  $waiting
      */
-    private function store(PortalHydrationRun $run, string $host, PortalRow $row, array $photographs): void
+    private function note(PortalHydrationRun $run, string $host, PortalRow $row, array $photographs, array &$waiting): void
     {
-        $student = $photographs[$row->required('file_key')] ?? null;
+        $key = $row->required('file_key');
+        $student = $photographs[$key] ?? null;
         if ($student === null) {
             return;
         }
@@ -105,60 +109,77 @@ final class PortalPhotographWriter
             return;
         }
 
-        $path = $this->path($run, $host, $row);
-        if ($path !== null) {
-            $this->hold($run, $path, $row, $student);
+        $link = $row->optional('download_url');
+        $address = PortalMediaLink::followable($link, $host);
+        if ($address === null) {
+            $run->refuse($row->label().': the portal links it as '.($link ?? 'nothing').', which is not an address this feed will be sent to.');
+
+            return;
         }
+
+        $waiting[$key] = ['row' => $row, 'link' => $address, 'student' => $student, 'resting' => $this->resting($row)];
     }
 
     /**
-     * The path this installation reads the object from, or nothing when the published link is not one to follow.
-     * A link the portal wrote is no instruction to send a request wherever it points, so the scheme, the host, the
-     * credentials and the shape of the path are weighed here rather than left to the client.
+     * The picture these registers already hold for a portal row the publisher has not moved, or nothing when the
+     * bytes still have to be asked for. Two things have to agree: the register must hold a digest this pass
+     * computed from bytes it weighed — a checksum that repeats the portal's token was filled from a path and a
+     * moment, so nothing about its bytes has been checked — and the receipt, read here because the same run
+     * rewrites it when its batch closes, must still carry the payload of the row that placed the file.
+     *
+     * @return array{checksum: string, size: int}|null
      */
-    private function path(PortalHydrationRun $run, string $host, PortalRow $row): ?string
+    private function resting(PortalRow $row): ?array
     {
-        $link = $row->optional('download_url');
-        $parts = $link === null ? [] : (parse_url($link) ?: []);
-
-        $path = (string) ($parts['path'] ?? '');
-        $authority = strtolower((string) ($parts['host'] ?? '')).(isset($parts['port']) ? ':'.$parts['port'] : '');
-        $plain = str_starts_with($path, '/') && ! str_starts_with($path, '//') && ! str_contains($path, '\\');
-        $https = ($parts['scheme'] ?? '') === 'https' && ! isset($parts['user']) && ! isset($parts['pass']);
-
-        if (! $https || ! $plain || $authority !== $host) {
-            $run->refuse($row->label().': the portal links it as '.($link ?? 'nothing').', which is not an address this feed will be sent to.');
-
+        $held = DB::table('files')->where('object_key', self::OBJECT.$row->required('file_key'))
+            ->where('checksum', '!=', $row->required('sha256'))
+            ->whereNotNull('size_bytes')
+            ->first(['checksum', 'size_bytes']);
+        if ($held === null) {
             return null;
         }
 
-        return $path.(isset($parts['query']) ? '?'.$parts['query'] : '');
+        $taken = PortalFeedRecord::query()->where('view', $row->view)
+            ->where('key_digest', $row->keyDigest())
+            ->value('payload_digest');
+
+        return $taken !== null && $taken === $row->digest()
+            ? ['checksum' => (string) $held->checksum, 'size' => (int) $held->size_bytes]
+            : null;
     }
 
     /**
-     * @param  array<string, mixed>  $key
+     * One noted object, held now that the walk has released the portal's snapshot.
+     *
+     * @param  array{row: PortalRow, link: PortalMediaLink, student: string, resting: array{checksum: string, size: int}|null}  $picture
      */
-    private function hold(PortalHydrationRun $run, string $path, PortalRow $row, string $student): void
+    private function hold(PortalHydrationRun $run, array $picture): void
     {
+        $row = $picture['row'];
         $key = ['object_key' => self::OBJECT.$row->required('file_key')];
-        $metadata = $this->metadata($row);
-        if (DB::table('files')->where($key)->where('checksum', $metadata['checksum'])->exists()) {
-            $run->place($row->view, 'files', $key, $metadata);
+        $name = $row->required('file_name');
+        $resting = $picture['resting'];
+
+        if ($resting !== null) {
+            $run->place($row->view, 'files', $key, PortalHeldPicture::columns($name, $resting['checksum'], $resting['size']));
 
             return;
         }
 
-        $jpeg = $this->picture($run, $path, $row);
-        if ($jpeg === null || $run->place($row->view, 'files', $key, $metadata) === null) {
+        $object = $this->picture($run, $row, $picture['link']);
+        if ($object === null || $run->place($row->view, 'files', $key, PortalHeldPicture::columns($name, $object->checksum, $object->sizeBytes)) === null) {
             return;
         }
 
-        $run->place($row->view, 'student_photos', ['student_id' => $student], ['jpeg_base64' => $jpeg]);
+        $run->place($row->view, 'student_photos', ['student_id' => $picture['student']], ['jpeg_base64' => $object->jpeg]);
     }
 
-    private function picture(PortalHydrationRun $run, string $path, PortalRow $row): ?string
+    /**
+     * The bytes behind the published link, weighed against what a learner picture can be before anything is stored.
+     */
+    private function picture(PortalHydrationRun $run, PortalRow $row, PortalMediaLink $link): ?PortalHeldPicture
     {
-        $bytes = $this->media->get($path);
+        $bytes = $this->media->get($link->path);
         if ($bytes === null) {
             $run->refuse($row->label().': nothing is served behind the link the portal gives, so the learner is left with no picture from the feed.');
 
@@ -166,30 +187,11 @@ final class PortalPhotographWriter
         }
 
         try {
-            // The importer's row ordinal means nothing for an object named by its key; the refusal names the row.
-            return $this->photograph->normalise(self::PREFIX.base64_encode($bytes), 0);
+            return PortalHeldPicture::read($bytes, $this->photograph);
         } catch (DomainException $rejected) {
             $run->refuse($row->label().': the bytes behind it are not a JPEG under 256 KiB at up to 1024 pixels wide, which is all a learner picture here can be.');
 
             return null;
         }
-    }
-
-    /**
-     * The object as these registers describe one the installation holds.
-     *
-     * @return array<string, mixed>
-     */
-    private function metadata(PortalRow $row): array
-    {
-        $name = (string) preg_replace('/[^a-zA-Z0-9._-]/', '_', basename($row->required('file_name')));
-
-        return [
-            'filename' => mb_substr($name, 0, 191),
-            'media_type' => self::JPEG,
-            'size_bytes' => $row->integer('byte_size'),
-            'checksum' => $row->required('sha256'),
-            'validation_status' => self::VALIDATED,
-        ];
     }
 }

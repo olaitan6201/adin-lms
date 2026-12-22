@@ -91,4 +91,18 @@ final class PortalHydrationValuesTest extends TestCase
             $this->assertFalse(PortalHydrationValues::isMoment($value), $value.' is not a day a register can hold.');
         }
     }
+
+    #[Test]
+    public function units_are_an_amount_the_column_keeps_exactly(): void
+    {
+        foreach (['0', '3', '3.00000000', '2.5', '12.75000000'] as $value) {
+            $this->assertTrue(PortalHydrationValues::isUnits($value), $value.' is a weight the portal publishes.');
+        }
+
+        // A ninth decimal place is the one figure the register cannot return unchanged: the server engines round it
+        // and the load reports a correction for a credit weight nobody moved.
+        foreach (['three', '', '-3', '+3', '.5', '3.', '3,5', '3.123456789', '3 ', ' 3', '1e3'] as $value) {
+            $this->assertFalse(PortalHydrationValues::isUnits($value), $value.' is not an amount of units.');
+        }
+    }
 }

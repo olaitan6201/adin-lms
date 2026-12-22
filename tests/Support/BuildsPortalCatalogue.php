@@ -92,7 +92,7 @@ trait BuildsPortalCatalogue
         string $course = 'CSC101',
         string $category = 'core',
         string $units = '3.00000000',
-        int $semester = 1,
+        string|int $semester = 1,
         string $compulsory = '1',
         string $level = '100',
     ): array {

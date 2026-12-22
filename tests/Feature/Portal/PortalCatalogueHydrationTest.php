@@ -41,6 +41,27 @@ final class PortalCatalogueHydrationTest extends TestCase
     }
 
     #[Test]
+    public function a_unit_whose_weight_the_portal_wrote_as_prose_lands_neither_record(): void
+    {
+        $this->publish();
+        PortalFeed::insert('courses', [
+            ['course_code' => 'CSC130', 'title' => 'Technical Writing', 'owning_department_code' => 'CSC', 'credit_units' => 'three', 'level_code' => '100', 'level_of_study' => 'undergraduate', 'status' => 'active'],
+        ]);
+
+        $ledger = $this->publish();
+
+        // The weight and the wording come off one row, so the unit is reported rather than landed as a course the
+        // desk can open and cannot read: a revision holding text where its units belong answers every later credit
+        // question by asking a number of a word.
+        $this->assertSame(3, DB::table('courses')->count());
+        $this->assertSame(3, DB::table('course_revisions')->count(), 'The units already placed stand unchanged.');
+        $this->assertStringContainsString(
+            'the portal publishes three where credit_units should hold an amount of units.',
+            $this->exceptionAbout($ledger, 'CSC130'),
+        );
+    }
+
+    #[Test]
     public function a_course_two_programmes_share_is_kept_once_and_required_twice(): void
     {
         $this->publishApproved();

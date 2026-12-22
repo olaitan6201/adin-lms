@@ -43,6 +43,13 @@ final class PortalCatalogueWriter
         $carrier = $this->carrier($run, $shared);
 
         $feed->walk($run, 'courses', function (PortalHydrationRun $run, PortalRow $row) use ($feed, $shared, $carrier): void {
+            // The weight is asked for before the unit is placed because both records come from this row: a course
+            // landed without its revision is a unit the course desk cannot read or approve.
+            $units = $run->units($row, 'credit_units');
+            if ($units === null) {
+                return;
+            }
+
             $unit = isset($shared[$row->required('course_code')]) && $carrier !== null;
             if ($unit) {
                 $department = $carrier;
@@ -64,7 +71,7 @@ final class PortalCatalogueWriter
                 $parents,
             );
             if ($course !== null) {
-                $this->revision($run, $row, $course);
+                $this->revision($run, $row, $course, $units);
             }
         });
 
@@ -118,7 +125,7 @@ final class PortalCatalogueWriter
         return $carrier;
     }
 
-    private function revision(PortalHydrationRun $run, PortalRow $row, string $course): void
+    private function revision(PortalHydrationRun $run, PortalRow $row, string $course, string $units): void
     {
         $key = ['course_id' => $course, 'revision_number' => self::REVISION];
         $arriving = $this->arriving($key);
@@ -127,7 +134,7 @@ final class PortalCatalogueWriter
 
         $attributes = [
             'title' => $row->required('title'),
-            'standard_units' => $row->required('credit_units'),
+            'standard_units' => $units,
             'status' => CurriculumStatus::Draft->value,
         ];
 

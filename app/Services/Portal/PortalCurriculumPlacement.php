@@ -20,8 +20,7 @@ use App\Enums\CurriculumRequirementMode;
 final class PortalCurriculumPlacement
 {
     /**
-     * Place the course this row requires in the plan it belongs to, reporting the row instead whenever a value it
-     * publishes cannot reach a column the placement is keyed or ordered on.
+     * Place the course this row requires in the plan it belongs to.
      *
      * @param  array{id: string, status: string}  $plan
      */
@@ -43,7 +42,12 @@ final class PortalCurriculumPlacement
         }
 
         $key = ['curriculum_id' => $plan['id'], 'course_id' => $course];
-        $attributes = $this->entries($row, $requirement, $revisionId, $number, $stage, $core, $run->written('course_revisions', $revision));
+        $published = $run->written('course_revisions', $revision);
+        $attributes = $this->entries($run, $row, $requirement, $revisionId, $number, $stage, $core, $published);
+        if ($attributes === null) {
+            return;
+        }
+
         $run->place($row->view, 'curriculum_courses', $key, $attributes);
     }
 
@@ -67,19 +71,29 @@ final class PortalCurriculumPlacement
     }
 
     /**
+     * The columns the register keeps for this placement, or nothing once a value the plan is read for cannot reach
+     * its column. A placement is ordered by its term and summed by its units, so a course landed at position 0 or
+     * weighted at whatever the engine made of prose tells an officer the institution required something it did not.
+     *
      * The wording the catalogue pass published for this unit rides along, which is how the academic core desk and
      * the versioned copy are kept reading the same course. Text the feed published nothing for is left out: a
      * blank reads as erasing an officer's note.
      *
      * @param  array{0: CurriculumCourseCategory, 1: CurriculumRequirementMode}  $requirement
      * @param  array<string, mixed>  $published
-     * @return array<string, mixed>
+     * @return array<string, mixed>|null
      */
-    private function entries(PortalRow $row, array $requirement, string $revisionId, string $number, string $stage, string $core, array $published): array
+    private function entries(PortalHydrationRun $run, PortalRow $row, array $requirement, string $revisionId, string $number, string $stage, string $core, array $published): ?array
     {
+        $units = $run->units($row, 'credit_units');
+        $position = $run->whole($row, 'semester_position');
+        if ($units === null || $position === null) {
+            return null;
+        }
+
         return [
-            'credits' => $row->required('credit_units'),
-            'semester_position' => (int) $row->required('semester_position'),
+            'credits' => $units,
+            'semester_position' => $position,
             'compulsory' => PortalHydrationValues::flag($row->boolean('is_compulsory')),
             'category' => $requirement[0]->value,
             'requirement_mode' => $requirement[1]->value,

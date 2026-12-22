@@ -7,6 +7,7 @@ use App\Services\Portal\PortalHydrationLedger;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Test;
+use Tests\Support\BuildsPortalCatalogue;
 use Tests\Support\PortalFeed;
 use Tests\TestCase;
 
@@ -15,12 +16,14 @@ use Tests\TestCase;
  *
  * The portal publishes every column as text and the engine the suite runs on keeps whatever it is handed, so a
  * session that opens "whenever the term feels like it" would be stored, read back as a date and answer every later
- * date question with a guess; a term at position "first" would be keyed at 0 beside its real siblings. Each case
- * here reports the row and leaves the register alone, beside a well-formed neighbour so the guard is seen to stop
- * one record rather than the load.
+ * date question with a guess; a term at position "first" would be keyed at 0 beside its real siblings, and a unit
+ * weighted "three" would be summed into a credit load the institution never published. Each case here reports the
+ * row and leaves the register alone, beside a well-formed neighbour so the guard is seen to stop one record rather
+ * than the load.
  */
 final class PortalValueShapeTest extends TestCase
 {
+    use BuildsPortalCatalogue;
     use RefreshDatabase;
 
     protected function tearDown(): void
@@ -90,9 +93,59 @@ final class PortalValueShapeTest extends TestCase
         );
     }
 
+    #[Test]
+    public function a_plan_term_the_portal_wrote_as_text_keeps_its_course_off_the_timetable(): void
+    {
+        $this->publishApproved();
+        $this->requireUnit('CSC120', semester: 'second');
+
+        $ledger = $this->publish();
+
+        // A plan is read in term order, so a unit landed at position 0 beside the real first-term courses tells an
+        // officer the institution scheduled a term it never published. The unit itself is a sound record and stays.
+        $this->assertSame(4, DB::table('curriculum_courses')->count());
+        $this->assertSame(1, DB::table('courses')->where('code', 'CSC120')->count());
+        $this->assertStringContainsString(
+            'the portal publishes second where semester_position should hold a whole number.',
+            $this->reason($ledger, 'semester_position'),
+        );
+    }
+
+    #[Test]
+    public function units_the_plan_wrote_as_prose_are_reported_rather_than_summed(): void
+    {
+        $this->publishApproved();
+        $this->requireUnit('CSC130', units: 'three');
+
+        $ledger = $this->publish();
+
+        // The placement is the credit load of a year read as a number, and one engine rejects prose where another
+        // keeps it as text; either way the plan would carry a weighting nobody published.
+        $this->assertSame(4, DB::table('curriculum_courses')->count());
+        $this->assertSame(1, DB::table('courses')->where('code', 'CSC130')->count());
+        $this->assertStringContainsString(
+            'the portal publishes three where credit_units should hold an amount of units.',
+            $this->reason($ledger, 'credit_units'),
+        );
+    }
+
     private function hydrate(): PortalHydrationLedger
     {
         return app(PortalHydration::class)->run(true);
+    }
+
+    /**
+     * A unit these registers have never seen, required by the BSC plan under whatever shape the case is about. The
+     * course row is sound on its own, so only the value under test can be what stops the placement.
+     */
+    private function requireUnit(string $code, string|int $semester = 1, string $units = '3.00000000'): void
+    {
+        PortalFeed::insert('courses', [
+            ['course_code' => $code, 'title' => 'Unit '.$code, 'owning_department_code' => 'CSC', 'credit_units' => '3.00000000', 'level_code' => '100', 'level_of_study' => 'undergraduate', 'status' => 'active'],
+        ]);
+        PortalFeed::insert('programme_requirements', [
+            $this->requirement('BSC-100-'.$code, course: $code, units: $units, semester: $semester),
+        ]);
     }
 
     /** The one reported reason naming this column, so a test reads the sentence an officer would. */

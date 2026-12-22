@@ -19,6 +19,9 @@ final class PortalHydrationValues
     /** A date or datetime as the portal writes one: a calendar day, optionally followed by its time and offset. */
     private const string MOMENT = '#^\d{4}-\d{2}-\d{2}(?:[ T]\d{2}:\d{2}(?::\d{2})?(?:\.\d+)?(?:[+-]\d{2}:?\d{2}|Z)?)?$#';
 
+    /** An amount of units as the extract writes one: unsigned digits and at most the places the column keeps. */
+    private const string UNITS = '#^\d+(?:\.\d{1,8})?$#';
+
     /**
      * A natural key as one stable string, used both to cache a placed record and to name it in a receipt.
      *
@@ -75,6 +78,17 @@ final class PortalHydrationValues
         }
 
         return checkdate((int) substr($value, 5, 2), (int) substr($value, 8, 2), (int) substr($value, 0, 4));
+    }
+
+    /**
+     * Whether the portal wrote units the column keeps exactly. Prose reaching a decimal column is refused outright
+     * by the server engines and kept as text by SQLite, where every later reader of a unit's weight asks a number
+     * of it; a figure written past the eight places the register keeps comes back rounded either way, which is the
+     * institution's credit load changed by the load that carried it.
+     */
+    public static function isUnits(string $value): bool
+    {
+        return preg_match(self::UNITS, $value) === 1;
     }
 
     /**

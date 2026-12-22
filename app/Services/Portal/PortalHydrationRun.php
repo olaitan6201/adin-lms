@@ -117,6 +117,16 @@ final class PortalHydrationRun
         return $this->shapes->span($row, $start, $end);
     }
 
+    /**
+     * The units a row publishes for a decimal column, or nothing once the row is reported.
+     *
+     * @see PortalValueShapes::units()
+     */
+    public function units(PortalRow $row, string $column): ?string
+    {
+        return $this->shapes->units($row, $column);
+    }
+
     public function refuse(string $reason): void
     {
         $this->ledger->refuse($reason);

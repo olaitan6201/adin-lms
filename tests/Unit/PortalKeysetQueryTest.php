@@ -28,6 +28,18 @@ final class PortalKeysetQueryTest extends TestCase
     }
 
     #[Test]
+    public function one_sentence_names_the_rows_a_seal_counts_and_the_pages_it_filters(): void
+    {
+        $this->assertSame("faculty_code <> ''", PortalKeyset::resumeTest('faculties'));
+        $this->assertSame("programme_code <> '' and level_code <> ''", PortalKeyset::resumeTest('programme_levels'));
+
+        // The seal counts what the pages reach, so both are weighed from the same sentence rather than from one
+        // that was edited and one that was not.
+        $sql = PortalKeyset::resumable(DB::table('programme_levels'), 'programme_levels')->toSql();
+        $this->assertStringContainsString(PortalKeyset::resumeTest('programme_levels'), $sql);
+    }
+
+    #[Test]
     public function a_page_is_ordered_by_the_replay_counter_then_the_whole_identifier(): void
     {
         $query = PortalKeyset::orderable(DB::table('programme_levels'), 'programme_levels');

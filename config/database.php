@@ -138,10 +138,16 @@ return [
             'prefix' => '',
             'prefix_indexes' => true,
             'strict' => true,
-            'options' => extension_loaded('pdo_mysql') ? array_filter([
-                Mysql::ATTR_SSL_CA => env('PORTAL_SSL_CA'),
-                Mysql::ATTR_SSL_VERIFY_SERVER_CERT => filled(env('PORTAL_SSL_CA')) ? true : null,
-            ]) : [],
+            'options' => array_filter([
+                // A feed on a host that stopped answering has to fail the walk at the open, which is the answer
+                // PortalReader turns into a named refusal, rather than leaving the command on a socket that will
+                // not reply. Both server drivers read this attribute as the connect timeout in seconds.
+                PDO::ATTR_TIMEOUT => (int) env('PORTAL_CONNECT_TIMEOUT', 5),
+                ...(extension_loaded('pdo_mysql') ? [
+                    Mysql::ATTR_SSL_CA => env('PORTAL_SSL_CA'),
+                    Mysql::ATTR_SSL_VERIFY_SERVER_CERT => filled(env('PORTAL_SSL_CA')) ? true : null,
+                ] : []),
+            ]),
         ],
 
     ],

@@ -38,11 +38,21 @@ final class PortalKeyset
      */
     public static function resumable(Builder $query, string $view): Builder
     {
+        return $query->whereRaw(self::resumeTest($view));
+    }
+
+    /**
+     * The same sentence as a filter the walk cannot skip, so a seal counting the resumable part of a view weighs
+     * exactly the rows its pages can reach. Column names come from the published contract and never from the feed.
+     */
+    public static function resumeTest(string $view): string
+    {
+        $complete = [];
         foreach (PortalViewContract::keyColumns($view) as $column) {
-            $query->where($column, '<>', '');
+            $complete[] = $column." <> ''";
         }
 
-        return $query;
+        return implode(' and ', $complete);
     }
 
     /** The view's own ordering, which a plain read uses so two passes over it agree. */

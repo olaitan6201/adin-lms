@@ -5,6 +5,7 @@ namespace Tests\Support;
 use Illuminate\Database\SQLiteConnection;
 use Illuminate\Support\Facades\DB;
 use PDO;
+use PDOException;
 use Tests\Feature\Portal\PortalSnapshotReadTest;
 
 /**
@@ -26,6 +27,9 @@ final class PortalEngineStandIn extends SQLiteConnection
 
     /** Every statement the walk sent, in order, each read counted as one. */
     public array $trace = [];
+
+    /** Text of a sentence this engine refuses to hear, which is how a test says the open itself broke. */
+    public string $refuses = '';
 
     public function __construct(string $engine)
     {
@@ -66,7 +70,12 @@ final class PortalEngineStandIn extends SQLiteConnection
     public function statement($query, $bindings = []): bool
     {
         $this->trace[] = 'statement: '.$query;
-        if (str_contains($query, 'isolation level')) {
+
+        // Engine wording is spelled as each driver spells it, so a match on it is weighed without minding case.
+        if ($this->refuses !== '' && stripos($query, $this->refuses) !== false) {
+            throw new PDOException('SQLSTATE[42000]: this engine will not speak "'.$query.'"');
+        }
+        if (stripos($query, 'isolation level') !== false) {
             return true;
         }
 

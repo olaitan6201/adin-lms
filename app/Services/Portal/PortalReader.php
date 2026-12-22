@@ -6,7 +6,6 @@ use Generator;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
-use PDOException;
 use RuntimeException;
 
 /**
@@ -111,49 +110,32 @@ final class PortalReader
     {
         $this->assertAvailable();
 
-        $connection = $this->connection();
-        $this->opening($connection);
-
-        try {
+        return PortalReadTransaction::run($this->connectionName(), function () use ($view, $consume): PortalSnapshot {
             $opened = $this->marker($view);
             $consume($opened, $this->batches($view));
-        } finally {
-            $connection->rollBack();
-        }
 
-        return $opened;
+            return $opened;
+        });
     }
 
     /**
-     * Begin the walk's read transaction and raise it to one snapshot of the engine, which its default may not give it.
+     * The view as it stands to a read taken now: what it publishes, what a walk resumes from, the replay counter.
      *
-     * A host that is down and a port nobody listens on fail at this open rather than as a query, and the error they
-     * raise carries no connection name — so the refusal is translated here, by the only class that dials the portal.
+     * The three numbers answer one statement, because a seal that reads its counts twice can have them disagree for
+     * a reason that has nothing to do with the walk — a publisher committing between the count of the whole view and
+     * the count of its resumable part files a gap the load never crossed.
      */
-    private function opening(ConnectionInterface $connection): void
-    {
-        try {
-            $connection->beginTransaction();
-        } catch (PDOException $refused) {
-            throw new PortalFeedUnreadable($this->connectionName(), $refused->getMessage(), $refused);
-        }
-
-        $statement = PortalSourceSnapshot::statement($connection->getDriverName());
-        if ($statement !== null) {
-            $connection->statement($statement);
-        }
-    }
-
-    /** The view as it stands to a read taken now: what it publishes, what a walk resumes from, the replay counter. */
     private function marker(string $view): PortalSnapshot
     {
-        $seal = PortalKeyset::resumable($this->base($view), $view)
-            ->selectRaw('count(*) as orderable, max('.PortalViewContract::TAIL[0].') as revision')
-            ->first();
+        $seal = $this->base($view)->selectRaw(implode(', ', [
+            'count(*) as published',
+            'count(case when '.PortalKeyset::resumeTest($view).' then 1 end) as orderable',
+            'max('.PortalViewContract::TAIL[0].') as revision',
+        ]))->first();
 
         return new PortalSnapshot(
             $view,
-            $this->count($view),
+            (int) ($seal->published ?? 0),
             (int) ($seal->orderable ?? 0),
             (int) ($seal->revision ?? 0),
         );

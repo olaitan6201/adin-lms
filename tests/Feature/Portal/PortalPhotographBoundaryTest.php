@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Portal;
 
+use App\Services\Portal\PortalMediaFetcher;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -81,6 +82,40 @@ final class PortalPhotographBoundaryTest extends TestCase
         $this->assertSame(0, DB::table('student_photos')->count());
         $this->assertStringContainsString('nothing is served behind the link', $this->exceptionAbout($ledger, 'FILE-0001'));
         Http::assertSentCount(2, 'An absent picture is asked about twice, which is all the fetcher spends on it.');
+    }
+
+    #[Test]
+    public function a_media_host_written_with_capitals_is_still_the_host_the_feed_reads(): void
+    {
+        $this->allow();
+        config(['portal.media_host' => 'EPortal.TEST']);
+        $this->publishDelivery();
+        $this->publishPicture();
+
+        $this->publishDelivery();
+
+        // A published link's authority is weighed lower-cased, so an allow-list kept in the capitalised form an
+        // operator typed would refuse every picture while appearing to name a host.
+        $this->assertSame(1, DB::table('files')->count());
+        $this->assertSame(1, DB::table('student_photos')->count());
+    }
+
+    #[Test]
+    public function a_body_longer_than_a_picture_can_be_is_refused_and_never_buffered_whole(): void
+    {
+        $this->serve(str_repeat('x', 4_000_000));
+        $this->publishDelivery();
+        $this->publishPicture();
+
+        $ledger = $this->publishDelivery();
+        $served = app(PortalMediaFetcher::class)->get(self::PATH);
+
+        // The row declared 4 KiB, and a declared size is the portal's word for an object rather than a ceiling on
+        // what its host answers with, so the read stops near the ceiling a learner picture carries.
+        $this->assertIsString($served);
+        $this->assertLessThan(300_000, strlen($served), 'A body of any length was taken into memory whole.');
+        $this->assertSame(0, DB::table('files')->count());
+        $this->assertStringContainsString('not a JPEG under 256 KiB', $this->exceptionAbout($ledger, 'FILE-0001'));
     }
 
     #[Test]

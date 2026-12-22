@@ -10,14 +10,14 @@ use App\Services\Portal\PortalHydrationLedger;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Test;
+use Tests\Support\BuildsPortalStructure;
 use Tests\Support\PortalFeed;
 use Tests\TestCase;
 
 final class PortalStructureHydrationTest extends TestCase
 {
+    use BuildsPortalStructure;
     use RefreshDatabase;
-
-    private bool $published = false;
 
     protected function tearDown(): void
     {
@@ -29,7 +29,7 @@ final class PortalStructureHydrationTest extends TestCase
     #[Test]
     public function it_places_the_institution_above_the_programme(): void
     {
-        $ledger = $this->publish();
+        $ledger = $this->publishStructure();
 
         $this->assertSame('Faculty of Computing', DB::table('faculties')->where('code', 'FOC')->value('name'));
         $this->assertSame('Business Studies', DB::table('departments')->where('code', 'BUS')->value('name'));
@@ -45,11 +45,11 @@ final class PortalStructureHydrationTest extends TestCase
     #[Test]
     public function a_replay_writes_nothing_and_leaves_the_trail_alone(): void
     {
-        $this->publish();
+        $this->publishStructure();
         $after = AuditLog::where('subject_key', PortalHydrationLedger::SUBJECT)->count();
         $this->assertGreaterThan(0, $after);
 
-        $second = $this->publish();
+        $second = $this->publishStructure();
 
         $this->assertSame(0, $second->totals()['created']);
         $this->assertSame(0, $second->totals()['updated']);
@@ -68,7 +68,7 @@ final class PortalStructureHydrationTest extends TestCase
             'label' => '2026/2027', 'starts_on' => '2026-09-01', 'ends_on' => '2027-06-30',
         ]);
 
-        $ledger = $this->publish();
+        $ledger = $this->publishStructure();
 
         $this->assertSame(1, DB::table('academic_sessions')->where('label', '2026/2027')->count());
         $this->assertSame((string) $opened->id, DB::table('academic_sessions')->where('label', '2026/2027')->value('id'));
@@ -80,10 +80,10 @@ final class PortalStructureHydrationTest extends TestCase
     #[Test]
     public function a_name_the_portal_corrects_lands_with_an_entry_on_the_record(): void
     {
-        $this->publish();
+        $this->publishStructure();
         DB::table('faculties')->where('code', 'FOC')->update(['name' => 'Computing']);
 
-        $ledger = $this->publish();
+        $ledger = $this->publishStructure();
 
         $this->assertSame('Faculty of Computing', DB::table('faculties')->where('code', 'FOC')->value('name'));
         $this->assertSame(1, $ledger->totals()['updated']);
@@ -110,11 +110,11 @@ final class PortalStructureHydrationTest extends TestCase
     #[Test]
     public function a_department_the_portal_would_re_parent_keeps_its_place(): void
     {
-        $this->publish();
+        $this->publishStructure();
         $other = DB::table('faculties')->where('code', 'FBA')->value('id');
         DB::table('departments')->where('code', 'CSC')->update(['faculty_id' => $other]);
 
-        $ledger = $this->publish();
+        $ledger = $this->publishStructure();
 
         $this->assertSame($other, DB::table('departments')->where('code', 'CSC')->value('faculty_id'));
         $this->assertStringContainsString('would move its faculty_id', $this->exceptionAbout($ledger, 'departments CSC'));
@@ -138,7 +138,7 @@ final class PortalStructureHydrationTest extends TestCase
     public function a_dry_run_previews_the_load_it_could_not_have_shown(): void
     {
         PortalFeed::boot();
-        $this->rows();
+        $this->structureRows();
 
         $preview = $this->hydrate(writes: false);
 
@@ -159,46 +159,10 @@ final class PortalStructureHydrationTest extends TestCase
     public function the_feed_leaves_a_record_it_did_not_place_alongside_its_own(): void
     {
         DB::table('faculties')->insert(['id' => (string) str()->uuid7(), 'code' => 'DEMO-SCI', 'name' => 'Demo Science']);
-        $this->publish();
+        $this->publishStructure();
 
         $this->assertSame(3, DB::table('faculties')->count());
         $this->assertSame('Demo Science', DB::table('faculties')->where('code', 'DEMO-SCI')->value('name'));
-    }
-
-    /**
-     * @return PortalHydrationLedger the record of a real load of the demo-shaped institutional feed
-     */
-    private function publish(): PortalHydrationLedger
-    {
-        PortalFeed::boot();
-        if (! $this->published) {
-            $this->published = true;
-            $this->rows();
-        }
-
-        return $this->hydrate();
-    }
-
-    private function rows(): void
-    {
-        PortalFeed::insert('faculties', [
-            ['faculty_code' => 'FOC', 'name' => 'Faculty of Computing', 'status' => 'active'],
-            ['faculty_code' => 'FBA', 'name' => 'Faculty of Business', 'status' => 'active'],
-        ]);
-        PortalFeed::insert('departments', [
-            ['department_code' => 'CSC', 'faculty_code' => 'FOC', 'name' => 'Computer Science', 'status' => 'active'],
-            ['department_code' => 'BUS', 'faculty_code' => 'FBA', 'name' => 'Business Studies', 'status' => 'active'],
-        ]);
-        PortalFeed::insert('academic_sessions', [
-            ['session_code' => '2026-2027', 'label' => '2026/2027', 'starts_on' => '2026-09-01', 'ends_on' => '2027-07-31', 'status' => 'active'],
-            ['session_code' => '2025-2026', 'label' => '2025/2026', 'starts_on' => '2025-09-01', 'ends_on' => '2026-07-31', 'status' => 'active'],
-        ]);
-        PortalFeed::insert('terms', [
-            ['term_code' => '2026-2027-1', 'session_code' => '2026-2027', 'position' => 1, 'starts_on' => '2026-09-01', 'ends_on' => '2026-12-15', 'status' => 'active'],
-            ['term_code' => '2026-2027-2', 'session_code' => '2026-2027', 'position' => 2, 'starts_on' => '2027-01-10', 'ends_on' => '2027-05-30', 'status' => 'active'],
-            ['term_code' => '2025-2026-1', 'session_code' => '2025-2026', 'position' => 1, 'starts_on' => '2025-09-01', 'ends_on' => '2025-12-15', 'status' => 'active'],
-        ]);
-        PortalFeed::insert('cohorts', [['cohort_code' => 'FT-2026', 'label' => '2026 Full-time', 'status' => 'active']]);
     }
 
     private function hydrate(bool $writes = true): PortalHydrationLedger

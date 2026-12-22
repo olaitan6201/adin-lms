@@ -115,6 +115,33 @@ final class OfficialPlacementRegisterTest extends TestCase
         $this->assertSame($earlier->getRawOriginal(), PlacementAcceptance::findOrFail($earlier->id)->getRawOriginal());
     }
 
+    public function test_a_handed_snapshot_takes_the_place_the_history_leaves_free(): void
+    {
+        $actor = $this->academicUser('registrar');
+        $register = app(OfficialPlacementRegister::class);
+        $base = $this->row();
+        $standing = $this->snapshot($base);
+
+        $first = $register->queueNext($actor, $standing);
+        $this->assertSame(1, $first->update_number);
+        $this->assertNull($register->queueNext($actor, $standing), 'An unchanged export has nothing to review twice.');
+
+        $moved = $this->snapshot($this->revision($base, 1, now()->startOfYear()->addDays(4)->toDateString()));
+        $second = $register->queueNext($actor, $moved);
+        $this->assertSame(2, $second->update_number, 'The move takes the place after the row the history ends on.');
+        $this->assertSame($first->official_registration_id, $second->official_registration_id);
+    }
+
+    public function test_a_handover_by_an_account_with_no_registrar_authority_is_refused_before_it_reads(): void
+    {
+        $this->academicUser('registrar');
+        $stranger = $this->academicUser('super_admin');
+        $snapshot = $this->snapshot($this->row());
+
+        $this->expectException(AuthorizationException::class);
+        app(OfficialPlacementRegister::class)->queueNext($stranger, $snapshot);
+    }
+
     private function row(): PlacementCsvRow
     {
         $adoption = CurriculumAdoption::factory()->create();
@@ -125,6 +152,15 @@ final class OfficialPlacementRegisterTest extends TestCase
             'REG-001', 1, $student->external_student_id, $adoption->academic_pathway_id,
             $adoption->academic_session_id, $adoption->entry_cohort_id, $level->id,
             now()->startOfYear()->toDateString(),
+        );
+    }
+
+    /** The same standing as a source states it, with the place in the sequence left for the register to give. */
+    private function snapshot(PlacementCsvRow $row): PlacementCsvRow
+    {
+        return PlacementCsvRow::snapshot(
+            $row->registrationId, $row->studentId, $row->pathwayId, $row->sessionId,
+            $row->cohortId, $row->programmeLevelId, $row->effectiveOn,
         );
     }
 

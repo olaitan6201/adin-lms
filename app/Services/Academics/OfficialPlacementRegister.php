@@ -25,6 +25,7 @@ final class OfficialPlacementRegister
         private PlacementPin $pins,
         private PlacementUpdateOrder $order,
         private PlacementIdentity $identity,
+        private PlacementHistory $history,
     ) {}
 
     /** @param list<PlacementCsvRow> $rows */
@@ -92,22 +93,26 @@ final class OfficialPlacementRegister
      * Hand one source's snapshot to the queue under the number this register's own history gives it. A registrar
      * typing a CSV decides a row's number; a source stating only its standing cannot, and the counter a publisher
      * stamps is that channel's clock rather than this register's sequence. So a snapshot arrives numberless and
-     * takes the place after the last row the registration holds, under the same locks the typed path takes. One
-     * already held at that place queues nothing, so replaying an unchanged export leaves no duplicate to read;
+     * takes the place after the last row the registration holds — weighed under the registration's own lock, since
+     * two snapshots handed for one registration in the same moment would otherwise both be told the same place is
+     * free. The actor is refused before the history is read: a handover carries an account that has no business
+     * seeing whose placement is under review, and an answer of `nothing to queue` would read as a settled register.
+     * One already held at that place queues nothing, so replaying an unchanged export leaves no duplicate to read;
      * a snapshot that moved queues the move as the row an officer reviews. Accepted history is never reached.
      */
     public function queueNext(User $actor, PlacementCsvRow $snapshot): ?PlacementUpdate
     {
+        $this->authorize($actor);
+
         if ($snapshot->updateNumber !== PlacementCsvRow::ALLOCATED) {
             throw new LogicException('A snapshot handed for its place in the sequence carries no number of its own.');
         }
 
         return DB::transaction(function () use ($actor, $snapshot): ?PlacementUpdate {
-            if ($this->current($snapshot)) {
+            $held = $this->history->endsOn($snapshot, true);
+            if ($held !== null && $this->carries($held, $snapshot)) {
                 return null;
             }
-
-            $held = $this->reviewed($snapshot);
 
             return $this->queue($actor, $snapshot->numbered(($held->update_number ?? 0) + 1));
         }, 3);
@@ -116,23 +121,9 @@ final class OfficialPlacementRegister
     /** Whether this register already ends on this standing for this learner, not merely under a matching number. */
     public function current(PlacementCsvRow $snapshot): bool
     {
-        $held = $this->reviewed($snapshot);
+        $held = $this->history->endsOn($snapshot, false);
 
         return $held !== null && $this->carries($held, $snapshot);
-    }
-
-    /**
-     * The review item a registration's history ends on, or nothing while it holds none. Read without a lock so
-     * a report can say what a handover would do; {@see self::queueNext()} weighs the same answer again under one.
-     * A split registration answers nothing: an officer settles it before any row can be reviewed.
-     */
-    private function reviewed(PlacementCsvRow $snapshot): ?PlacementUpdate
-    {
-        $codes = OfficialRegistration::where('registration_code', $snapshot->registrationId)->pluck('id');
-
-        return $codes->count() === 1
-            ? PlacementUpdate::where('official_registration_id', $codes->first())->orderByDesc('update_number')->first()
-            : null;
     }
 
     /** Whether one review row holds the standing a source states: its tuple part for part, and its learner. */

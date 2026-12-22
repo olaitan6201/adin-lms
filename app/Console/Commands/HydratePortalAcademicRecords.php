@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Services\Portal\PortalFeedBoundary;
+use App\Services\Portal\PortalFeedUnreadable;
 use App\Services\Portal\PortalHydration;
 use App\Services\Portal\PortalHydrationLedger;
 use App\Services\Portal\PortalHydrationReceipt;
@@ -52,7 +53,15 @@ class HydratePortalAcademicRecords extends Command
                 throw $unreadable;
             }
 
-            $this->error('The published portal feed could not be read: '.$unreadable->getMessage());
+            return $this->unreadable($reader, $unreadable->getMessage());
+        } catch (PortalFeedUnreadable $refused) {
+            return $this->unreadable($reader, $refused->getMessage());
+        } catch (DomainException $contract) {
+            // A row that cannot be described in the shape this installation agreed to read stops the load where it
+            // stands: the batches before it are committed, the ones after it are not, and the run's receipts name
+            // the walk that broke. This is the feed failing its contract, not an officer owing a desk a decision.
+            $this->error('The published portal feed does not answer its contract: '.$contract->getMessage());
+            $this->line('The load stopped there, so what the registers already took stands and nothing after it ran.');
             $this->diagnose($reader);
 
             return self::FAILURE;
@@ -61,6 +70,18 @@ class HydratePortalAcademicRecords extends Command
         $this->report(PortalHydrationReceipt::read($ledger, $preview, $through, $cap), $preview);
 
         return self::SUCCESS;
+    }
+
+    /**
+     * Where the feed itself is the thing that did not answer, said the same way whatever refused: a view that is
+     * not there and a host that will not open both leave the operator with the same next step.
+     */
+    private function unreadable(PortalReader $reader, string $reason): int
+    {
+        $this->error('The published portal feed could not be read: '.$reason);
+        $this->diagnose($reader);
+
+        return self::FAILURE;
     }
 
     /**

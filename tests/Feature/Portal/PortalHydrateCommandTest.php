@@ -4,12 +4,12 @@ namespace Tests\Feature\Portal;
 
 use App\Models\AuditLog;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Support\BuildsPortalCatalogue;
 use Tests\Support\BuildsPortalDelivery;
 use Tests\Support\PortalFeed;
+use Tests\Support\RunsPortalHydration;
 use Tests\TestCase;
 
 /**
@@ -24,13 +24,7 @@ final class PortalHydrateCommandTest extends TestCase
     use BuildsPortalCatalogue;
     use BuildsPortalDelivery;
     use RefreshDatabase;
-
-    protected function tearDown(): void
-    {
-        PortalFeed::disconnect();
-
-        parent::tearDown();
-    }
+    use RunsPortalHydration;
 
     #[Test]
     public function a_feed_that_cannot_be_read_is_refused_with_the_reason(): void
@@ -140,16 +134,5 @@ final class PortalHydrateCommandTest extends TestCase
         $this->assertSame(1, DB::table('students')->count());
         $this->assertSame(1, DB::table('offerings')->count());
         $this->assertSame(1, DB::table('enrolments')->count());
-    }
-
-    /**
-     * @param  array<string, mixed>  $options
-     * @return array{exit: int, output: string}
-     */
-    private function hydrate(array $options = []): array
-    {
-        $exit = Artisan::call('portal:hydrate', $options);
-
-        return ['exit' => $exit, 'output' => Artisan::output()];
     }
 }

@@ -6,6 +6,7 @@ use Generator;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
+use PDOException;
 use RuntimeException;
 
 /**
@@ -71,14 +72,8 @@ final class PortalReader
 
     /**
      * One published view read under a single source snapshot, and the same view as it stands once that read
-     * is closed.
-     *
-     * The portal connection holds one read transaction pinned to one snapshot of the engine for the whole walk, so
-     * a publisher writing mid-load cannot move the rows the walk is paging through; the seal taken afterwards is
-     * what shows the publisher moved at all. Source reads and local writes cannot commit together — the portal is a
-     * second connection on a second server — which is why the caller gets the pair of seals and reports a partial
-     * load instead of the feed promising an atomicity it cannot have. The transaction is rolled back because nothing
-     * in it writes; leaving it open would hold the portal's snapshot until the connection was next used.
+     * is closed. The pair is what a caller needs: a walk pinned to the first seal reports a publisher that moved
+     * beneath it by disagreeing with the second, because source reads and local writes cannot commit together.
      *
      * @param  callable(PortalSnapshot, Generator<int, list<PortalRow>>): void  $consume  the seal taken inside
      *                                                                                    the read transaction, then the pages a caller may walk under it
@@ -117,8 +112,7 @@ final class PortalReader
         $this->assertAvailable();
 
         $connection = $this->connection();
-        $connection->beginTransaction();
-        $this->seal($connection);
+        $this->opening($connection);
 
         try {
             $opened = $this->marker($view);
@@ -130,19 +124,27 @@ final class PortalReader
         return $opened;
     }
 
-    /** Raise the walk's read transaction to one snapshot of the engine, which its default may not give it. */
-    private function seal(ConnectionInterface $connection): void
+    /**
+     * Begin the walk's read transaction and raise it to one snapshot of the engine, which its default may not give it.
+     *
+     * A host that is down and a port nobody listens on fail at this open rather than as a query, and the error they
+     * raise carries no connection name — so the refusal is translated here, by the only class that dials the portal.
+     */
+    private function opening(ConnectionInterface $connection): void
     {
+        try {
+            $connection->beginTransaction();
+        } catch (PDOException $refused) {
+            throw new PortalFeedUnreadable($this->connectionName(), $refused->getMessage(), $refused);
+        }
+
         $statement = PortalSourceSnapshot::statement($connection->getDriverName());
         if ($statement !== null) {
             $connection->statement($statement);
         }
     }
 
-    /**
-     * The seal of the view as it stands to a read taken now: what it publishes, what a walk can resume from,
-     * and how far the replay counter has reached.
-     */
+    /** The view as it stands to a read taken now: what it publishes, what a walk resumes from, the replay counter. */
     private function marker(string $view): PortalSnapshot
     {
         $seal = PortalKeyset::resumable($this->base($view), $view)

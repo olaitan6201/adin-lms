@@ -142,12 +142,16 @@ final class PortalFeedJournal
 
     /**
      * Close the run on what the walk found. A capped load is partial on its own terms, and a seal that reports a
-     * gap is partial whatever the counts say, because the registers are short of records the portal holds.
+     * gap is partial whatever the counts say, because the registers are short of records the portal holds. The
+     * outcome is returned as well as written so the walk can carry it onto the run's counters, which even a
+     * preview has: a preview files no receipts here but still has to be read as short.
      */
-    public function seal(int $read, int $refused, array $gaps, bool $capped): void
+    public function seal(int $read, int $refused, array $gaps, bool $capped): PortalFeedOutcome
     {
         $outcome = $gaps !== [] || $capped ? PortalFeedOutcome::Partial : PortalFeedOutcome::Completed;
         $this->close($read, $refused, $gaps, $outcome);
+
+        return $outcome;
     }
 
     /**

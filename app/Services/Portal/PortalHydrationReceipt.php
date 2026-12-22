@@ -2,13 +2,15 @@
 
 namespace App\Services\Portal;
 
+use App\Enums\PortalFeedOutcome;
+
 /**
  * What one hydration run did, in the shape an operator reads at a terminal.
  *
  * The ledger counts per target table rather than globally, because a receipt that says "41 records" hides whether
- * those were 41 new offerings or 41 renamed faculties. This adds the two facts only the command knows — that the
- * run wrote nothing, and how far into the pipeline it was asked to go — so a short count can be told apart from a
- * register that was genuinely already current.
+ * those were 41 new offerings or 41 renamed faculties. This adds the three facts only the run itself knows — that
+ * it wrote nothing, how far into the pipeline it was asked to go, and whether each walk carried the view it read to
+ * its end — so a short count can be told apart from a register that was genuinely already current.
  */
 final class PortalHydrationReceipt
 {
@@ -29,9 +31,38 @@ final class PortalHydrationReceipt
 
     public function headline(): string
     {
-        return $this->preview
-            ? 'Portal feed previewed: no row was written.'
-            : 'Portal feed loaded into the academic registers.';
+        if ($this->preview) {
+            return 'Portal feed previewed: no row was written.';
+        }
+
+        $short = $this->short();
+        if ($short === []) {
+            return 'Portal feed loaded: every view it walked finished.';
+        }
+
+        return 'Portal feed loaded in part: '.implode(', ', $short).' did not carry the whole view it read.';
+    }
+
+    /**
+     * The walks that sealed short of the rows the portal publishes. A load stopped after one pass is not among
+     * them — the scope clause says where the operator asked it to stop — but a capped or gap-reported read is,
+     * because its counters otherwise print as a finished population. A walk that sealed as anything other than
+     * partial names itself, since it is a different thing to fix than a read that stopped at the cap.
+     *
+     * @return list<string>
+     */
+    private function short(): array
+    {
+        $short = [];
+        foreach ($this->ledger->outcomes() as $view => $outcome) {
+            if ($outcome === PortalFeedOutcome::Completed) {
+                continue;
+            }
+
+            $short[] = $outcome === PortalFeedOutcome::Partial ? $view : $view.' ('.$outcome->value.')';
+        }
+
+        return $short;
     }
 
     /**

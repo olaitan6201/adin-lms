@@ -81,7 +81,11 @@ final class PortalViewFeed
             $run->refuse($reason);
         }
 
-        $journal->seal($seen, $declined, $gaps, $capped);
+        $sealed = $journal->seal($seen, $declined, $gaps, $capped);
+
+        // Carried onto the run's counters as well as the receipts, because a preview seals nothing in the
+        // ledger it writes and its operator still has to be told the read came up short.
+        $run->ledger()->outcome($view, $sealed);
     }
 
     /**

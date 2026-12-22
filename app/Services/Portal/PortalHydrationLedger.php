@@ -3,6 +3,7 @@
 namespace App\Services\Portal;
 
 use App\Enums\PortalFeedAuditAction;
+use App\Enums\PortalFeedOutcome;
 use App\Models\AuditLog;
 
 /**
@@ -32,10 +33,35 @@ final class PortalHydrationLedger
      */
     private array $exceptions = [];
 
+    /**
+     * How far each view this run walked got, in the order the passes reached them.
+     *
+     * @var array<string, PortalFeedOutcome>
+     */
+    private array $outcomes = [];
+
     public function __construct(
         private readonly bool $writes,
         private readonly ?string $actorId = null,
     ) {}
+
+    /**
+     * The outcome a walk sealed for one view. A receipt that only counts rows cannot tell a register that was
+     * already current from a read that stopped short of the rows the portal holds, which is the difference between
+     * a quiet feed and a population nobody finished.
+     */
+    public function outcome(string $view, PortalFeedOutcome $outcome): void
+    {
+        $this->outcomes[$view] = $outcome;
+    }
+
+    /**
+     * @return array<string, PortalFeedOutcome>
+     */
+    public function outcomes(): array
+    {
+        return $this->outcomes;
+    }
 
     /**
      * @param  'created'|'updated'|'skipped'  $outcome
@@ -127,11 +153,11 @@ final class PortalHydrationLedger
     /**
      * What has been counted and reported so far, in the shape only this class reads.
      *
-     * @return array{tables: array<string, array{created: int, updated: int, skipped: int}>, exceptions: list<string>}
+     * @return array{tables: array<string, array{created: int, updated: int, skipped: int}>, exceptions: list<string>, outcomes: array<string, PortalFeedOutcome>}
      */
     public function standing(): array
     {
-        return ['tables' => $this->tables, 'exceptions' => $this->exceptions];
+        return ['tables' => $this->tables, 'exceptions' => $this->exceptions, 'outcomes' => $this->outcomes];
     }
 
     /**
@@ -139,12 +165,13 @@ final class PortalHydrationLedger
      * rows that committed. The audit entries that attempt wrote are gone with its transaction; the names it
      * reported would outlive it in a run that read them as this load's own refusals.
      *
-     * @param  array{tables: array<string, array{created: int, updated: int, skipped: int}>, exceptions: list<string>}  $standing
+     * @param  array{tables: array<string, array{created: int, updated: int, skipped: int}>, exceptions: list<string>, outcomes: array<string, PortalFeedOutcome>}  $standing
      */
     public function return_to(array $standing): void
     {
         $this->tables = $standing['tables'];
         $this->exceptions = $standing['exceptions'];
+        $this->outcomes = $standing['outcomes'];
     }
 
     /**

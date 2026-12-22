@@ -142,7 +142,7 @@ final class PortalOfferingHydrationTest extends TestCase
     public function an_offering_the_desk_registered_by_hand_is_the_one_the_portal_load_finds(): void
     {
         $this->deliverCalendar();
-        $this->publish();
+        $this->publishApproved();
         $placement = $this->placement('CSC101');
         $id = (string) Str::uuid7();
         $semester = $this->semester('2026-2027', 1);

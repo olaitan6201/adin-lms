@@ -18,6 +18,8 @@ use Illuminate\Support\Facades\DB;
  */
 trait BuildsPortalCatalogue
 {
+    use BuildsPortalApproval;
+
     protected bool $published = false;
 
     protected function publish(bool $writes = true, bool $lecturers = false): PortalHydrationLedger

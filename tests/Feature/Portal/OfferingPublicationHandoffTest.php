@@ -25,7 +25,7 @@ final class OfferingPublicationHandoffTest extends TestCase
     public function test_an_imported_approved_placement_reaches_publication_confirmation_and_quality(): void
     {
         $actor = $this->academicUser('super_admin');
-        $this->publishDelivery();
+        $this->publishApprovedDelivery();
         $this->describeUnits();
         $this->publishDelivery();
         $offering = Offering::where('external_offering_id', 'CSC101-2026-2027-1')->sole();
@@ -99,7 +99,7 @@ final class OfferingPublicationHandoffTest extends TestCase
     public function test_incomplete_approval_evidence_is_not_selectable_or_publishable(): void
     {
         $this->academicUser();
-        $this->publishDelivery();
+        $this->publishApprovedDelivery();
         $offering = Offering::where('external_offering_id', 'CSC101-2026-2027-1')->sole();
         $entry = CurriculumCourse::where('course_id', $this->course('CSC101'))->sole();
         TeachingAllocation::factory()->create(['offering_id' => $offering->id]);

@@ -33,7 +33,7 @@ final class PortalEquivalenceHydrationTest extends TestCase
     #[Test]
     public function a_requirement_the_portal_answered_lands_as_a_link_awaiting_confirmation(): void
     {
-        $this->publishDelivery();
+        $this->publishApprovedDelivery();
         $this->answer('REQ-CSC101', 'CSC101-2026-2027-1', 'BSC-100-CSC101');
 
         $ledger = $this->publishDelivery();
@@ -50,7 +50,7 @@ final class PortalEquivalenceHydrationTest extends TestCase
     #[Test]
     public function an_offering_the_feed_has_not_placed_is_reported_rather_than_linked(): void
     {
-        $this->publishDelivery();
+        $this->publishApprovedDelivery();
         $this->answer('REQ-ACC999', 'ACC999-2031-2032-1', 'BSC-100-CSC101');
 
         $ledger = $this->publishDelivery();
@@ -62,7 +62,7 @@ final class PortalEquivalenceHydrationTest extends TestCase
     #[Test]
     public function a_reference_the_plan_holds_nothing_for_is_reported_by_the_part_that_failed(): void
     {
-        $this->publishDelivery();
+        $this->publishApprovedDelivery();
         $this->answer('REQ-ABSENT', 'CSC101-2026-2027-1', 'BSC-100');
         $this->answer('REQ-PHI999', 'GST111-2026-2027-1', 'BSC-100-PHI999');
         PortalFeed::insert('programme_requirements', [$this->requirement('BSC-100-PHI999', course: 'PHI999')]);
@@ -79,7 +79,7 @@ final class PortalEquivalenceHydrationTest extends TestCase
     #[Test]
     public function a_substitution_the_portal_says_someone_approved_is_reported_beside_the_link(): void
     {
-        $this->publishDelivery();
+        $this->publishApprovedDelivery();
         $this->answer('REQ-GST', 'GST111-2026-2027-1', 'BSC-100-GST111', 'The unit moved schools.', 'STF-00001');
 
         $ledger = $this->publishDelivery();
@@ -96,7 +96,7 @@ final class PortalEquivalenceHydrationTest extends TestCase
     #[Test]
     public function a_replay_leaves_the_link_and_the_trail_as_they_were(): void
     {
-        $this->publishDelivery();
+        $this->publishApprovedDelivery();
         $this->answer('REQ-CSC101', 'CSC101-2026-2027-1', 'BSC-100-CSC101');
         $sealed = $this->trail();
 

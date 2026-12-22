@@ -35,7 +35,7 @@ final class PortalRequirementKeyTest extends TestCase
     #[Test]
     public function a_key_that_is_not_three_codes_lands_on_the_requirement_it_names(): void
     {
-        $this->publishDelivery();
+        $this->publishApprovedDelivery();
         PortalFeed::insert('programme_requirements', [
             $this->requirement('REQ-04d9c1f2-88', pathway: 'BSC-DEFAULT', course: 'CSC101'),
         ]);
@@ -52,7 +52,7 @@ final class PortalRequirementKeyTest extends TestCase
     #[Test]
     public function a_level_the_programme_does_not_carry_stops_the_link(): void
     {
-        $this->publishDelivery();
+        $this->publishApprovedDelivery();
         PortalFeed::insert('programme_requirements', [
             $this->requirement('BSC-400-CSC105', course: 'CSC105', level: '400'),
         ]);
@@ -69,7 +69,7 @@ final class PortalRequirementKeyTest extends TestCase
     #[Test]
     public function a_plan_that_holds_the_course_at_another_level_reports_the_link_it_could_not_make(): void
     {
-        $this->publishDelivery();
+        $this->publishApprovedDelivery();
         PortalFeed::insert('programme_levels', [
             ['programme_code' => 'BSC', 'level_code' => '200', 'label' => '200 Level', 'position' => 2, 'status' => 'active'],
         ]);

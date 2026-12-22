@@ -17,7 +17,7 @@ class CurriculumApprovalReplayTest extends TestCase
     public function test_draft_plan_keeps_the_wording_of_its_approved_exact_revision_on_replay(): void
     {
         $this->academicUser('super_admin');
-        $this->publish();
+        $this->publishApproved();
         $this->describeUnits();
         $this->publish();
         $entry = CurriculumCourse::where('course_id', $this->course('CSC101'))->sole();
@@ -35,7 +35,7 @@ class CurriculumApprovalReplayTest extends TestCase
     public function test_replay_preserves_reviewed_and_approved_definitions_and_plan_assignments(): void
     {
         $this->academicUser('super_admin');
-        $this->publish();
+        $this->publishApproved();
         $this->describeUnits();
         $this->publish();
         $entry = CurriculumCourse::where('course_id', $this->course('CSC101'))->sole();

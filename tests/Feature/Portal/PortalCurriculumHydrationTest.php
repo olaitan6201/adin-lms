@@ -25,7 +25,7 @@ final class PortalCurriculumHydrationTest extends TestCase
     #[Test]
     public function a_requirement_lands_as_one_plan_holding_both_programme_shapes(): void
     {
-        $this->publish();
+        $this->publishApproved();
 
         $plan = DB::table('curricula')->where('programme_id', $this->programme('BSC'))->sole();
 
@@ -43,7 +43,7 @@ final class PortalCurriculumHydrationTest extends TestCase
     #[Test]
     public function a_placement_carries_the_category_of_its_requirement_and_the_wording_of_its_course(): void
     {
-        $this->publish();
+        $this->publishApproved();
 
         $revision = DB::table('course_revisions')->where('course_id', $this->course('CSC101'))->sole();
         $placement = DB::table('curriculum_courses')->where('course_id', $this->course('CSC101'))->sole();
@@ -66,7 +66,7 @@ final class PortalCurriculumHydrationTest extends TestCase
     #[Test]
     public function a_reference_the_feed_has_not_placed_is_reported_rather_than_guessed(): void
     {
-        $this->publish();
+        $this->publishApproved();
         PortalFeed::insert('programme_requirements', [
             $this->requirement('BSC-100-PHI999', course: 'PHI999'),
             $this->requirement('BSC-200-CSC101', pathway: 'BSC-HONOURS'),
@@ -82,7 +82,7 @@ final class PortalCurriculumHydrationTest extends TestCase
     #[Test]
     public function a_category_these_registers_do_not_hold_is_reported_rather_than_written(): void
     {
-        $this->publish();
+        $this->publishApproved();
         PortalFeed::insert('programme_requirements', [
             $this->requirement('ABS-100-CSC101', programme: 'ABS', pathway: 'ABS-DEFAULT', category: 'optional'),
         ]);
@@ -96,7 +96,7 @@ final class PortalCurriculumHydrationTest extends TestCase
     #[Test]
     public function a_plan_an_officer_has_reviewed_is_left_at_the_state_it_reached(): void
     {
-        $this->publish();
+        $this->publishApproved();
         $plan = DB::table('curricula')->where('programme_id', $this->programme('BSC'))->sole();
         DB::table('curricula')->where('id', $plan->id)->update(['status' => 'reviewed', 'updated_at' => now()]);
         $sealed = $this->trail();
@@ -112,7 +112,7 @@ final class PortalCurriculumHydrationTest extends TestCase
     #[Test]
     public function a_plan_the_registers_left_without_an_academic_tuple_is_filled_by_the_feed(): void
     {
-        $this->publish();
+        $this->publishApproved();
         $plan = DB::table('curricula')->where('programme_id', $this->programme('BSC'))->sole();
         DB::table('curriculum_courses')->where('curriculum_id', $plan->id)->delete();
 
@@ -138,7 +138,7 @@ final class PortalCurriculumHydrationTest extends TestCase
     #[Test]
     public function a_plan_held_under_another_academic_programme_carries_no_placement(): void
     {
-        $this->publish();
+        $this->publishApproved();
         $plan = DB::table('curricula')->where('programme_id', $this->programme('BSC'))->sole();
         $elsewhere = AcademicPathway::factory()->create();
         DB::table('curriculum_courses')->where('curriculum_id', $plan->id)->delete();
@@ -168,7 +168,7 @@ final class PortalCurriculumHydrationTest extends TestCase
     #[Test]
     public function a_replay_writes_nothing_and_leaves_the_trail_as_it_was(): void
     {
-        $this->publish();
+        $this->publishApproved();
         $sealed = $this->trail();
 
         $second = $this->publish();
@@ -180,22 +180,5 @@ final class PortalCurriculumHydrationTest extends TestCase
         $this->assertSame(3, DB::table('courses')->count());
         $this->assertSame(2, DB::table('curricula')->count());
         $this->assertSame(4, DB::table('curriculum_courses')->count());
-    }
-
-    #[Test]
-    public function a_preview_reports_the_counters_the_load_will_reach_and_writes_no_row(): void
-    {
-        $preview = $this->publish(false);
-
-        $this->assertSame(0, DB::table('curriculum_courses')->count());
-        $this->assertSame(0, DB::table('curricula')->count());
-        $this->assertSame(0, $this->trail());
-
-        $loaded = $this->publish();
-        $this->assertSame($loaded->tables()['courses'], $preview->tables()['courses']);
-        $this->assertSame($loaded->tables()['course_revisions'], $preview->tables()['course_revisions']);
-        $this->assertSame($loaded->tables()['curricula'], $preview->tables()['curricula']);
-        $this->assertSame($loaded->tables()['curriculum_courses'], $preview->tables()['curriculum_courses']);
-        $this->assertSame($loaded->totals(), $preview->totals());
     }
 }

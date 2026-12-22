@@ -57,4 +57,12 @@ return [
     // A line present but blank says the same thing as no line, so an installation that uncomments the
     // example without filling it in keeps the owners the view gives.
     'general_studies_department' => env('PORTAL_GENERAL_STUDIES_DEPARTMENT') ?: null,
+
+    // The code of the specialization these registers approve as a programme's general track. The pathway view
+    // carries a specialization code for some pathways only, while an academic pathway cannot be recorded without
+    // one, so a pathway published without a code is landed on the track named here — under the school that owns
+    // the programme, because a track belongs to a school. Naming a record here does not create it: a school that
+    // holds no such track has its pathway reported and left out until an officer approves one, and an unset
+    // value leaves every pathway published without a code unplaced. A line present but blank is no line.
+    'general_track' => env('PORTAL_GENERAL_TRACK') ?: null,
 ];

@@ -12,9 +12,13 @@ namespace App\Services\Portal;
  * number every other register points at, and `programme_levels` is that number read as one of a programme's
  * own, which is where a curriculum later points.
  *
- * The pathway view publishes no specialization code while `academic_pathways.specialization_id` is NOT NULL,
- * so each pathway is given its owning department's general track under the code the demo registers already
- * use. Keyed by department, that record is a neighbour of the demo one rather than a collision.
+ * The pathway view publishes a specialization code for some pathways only, while
+ * `academic_pathways.specialization_id` is NOT NULL. A pathway published without a code is landed on the general
+ * track the installation names in `portal.general_track`. Either way the track is the institution's record to
+ * hold: the load reads the specializations these registers keep and creates none, so a programme whose school has
+ * no approved track has its pathway reported and left out rather than given one it never had. A code is read
+ * inside the school that owns the programme because a track belongs to a school, and the same code held by
+ * another one is that school's answer rather than this programme's.
  *
  * The owning department is institutional master data, which the portal holds and a desk does not decide, so a
  * feed that names a new home for a programme moves it. Only the department moves: the code the registers key
@@ -22,10 +26,6 @@ namespace App\Services\Portal;
  */
 final class PortalProgrammeWriter
 {
-    private const string TRACK_CODE = 'GEN';
-
-    private const string TRACK_NAME = 'General track';
-
     /**
      * @return array<string, string> the portal's pathway codes mapped to the records placed for them, which is
      *                               how the curriculum pass resolves the pathway a requirement names: an `academic_pathways` row holds
@@ -42,7 +42,6 @@ final class PortalProgrammeWriter
             'academic_programmes',
             'academic_levels',
             'programme_levels',
-            'specializations',
             'academic_pathways',
         ];
         foreach ($tables as $table) {
@@ -121,21 +120,38 @@ final class PortalProgrammeWriter
         return $placed;
     }
 
-    private function track(PortalHydrationRun $run, PortalViewFeed $feed, PortalRow $row, ?string $department): ?string
+    /**
+     * The track a pathway is recorded against: the specialization the portal names, or the general track this
+     * installation names for the school that owns the programme. A track is a record an officer holds, so the
+     * load reads it and creates none.
+     *
+     * @param  ?string  $owning  the department code the programme view gives as its owner
+     */
+    private function track(PortalHydrationRun $run, PortalViewFeed $feed, PortalRow $row, ?string $owning): ?string
     {
-        if ($department === null) {
+        if ($owning === null) {
             $run->refuse($row->label().': no programme named '.$row->required('programme_code').', so no track can be given to it.');
 
             return null;
         }
 
-        $owning = $feed->refer($run, $row, 'departments', ['code' => $department]);
+        $school = $feed->refer($run, $row, 'departments', ['code' => $owning]);
+        if ($school === null) {
+            return null;
+        }
 
-        return $owning === null ? null : $run->place(
-            $row->view,
-            'specializations',
-            ['department_id' => $owning, 'code' => self::TRACK_CODE],
-            ['name' => self::TRACK_NAME],
-        );
+        $code = $row->optional('specialization_code') ?? config('portal.general_track');
+        if ($code === null || $code === '') {
+            $run->refuse($row->label().': publishes no track and portal.general_track names none, so the pathway is left unplaced.');
+
+            return null;
+        }
+
+        $held = $run->id('specializations', ['department_id' => $school, 'code' => (string) $code]);
+        if ($held === null) {
+            $run->refuse($row->label().': names the track '.$code.' of '.$owning.', which these registers do not hold, so the pathway is left unplaced for an officer to approve one.');
+        }
+
+        return $held;
     }
 }

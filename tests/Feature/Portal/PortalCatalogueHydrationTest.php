@@ -43,7 +43,7 @@ final class PortalCatalogueHydrationTest extends TestCase
     #[Test]
     public function a_course_two_programmes_share_is_kept_once_and_required_twice(): void
     {
-        $this->publish();
+        $this->publishApproved();
 
         $shared = DB::table('courses')->where('code', 'GST111')->sole();
 
@@ -56,7 +56,7 @@ final class PortalCatalogueHydrationTest extends TestCase
     #[Test]
     public function a_description_the_portal_publishes_later_reaches_the_plan_that_carries_it(): void
     {
-        $this->publish();
+        $this->publishApproved();
         PortalFeed::republish('courses', ['course_code' => 'CSC101'], [
             'description' => 'Foundations of computing, taught from the first term.',
         ]);
@@ -75,7 +75,7 @@ final class PortalCatalogueHydrationTest extends TestCase
     #[Test]
     public function a_column_the_portal_publishes_nothing_for_is_left_as_the_desk_holds_it(): void
     {
-        $this->publish();
+        $this->publishApproved();
         DB::table('course_revisions')->where('id', $this->revision('CSC105'))->update([
             'description' => 'A summary an officer wrote for the catalogue.',
             'learning_outcomes' => 'Reads a recurrence and names its terms.',

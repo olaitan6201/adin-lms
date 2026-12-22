@@ -4,19 +4,16 @@ namespace Tests\Feature\Portal;
 
 use App\Enums\PortalFeedAuditAction;
 use App\Models\AuditLog;
-use App\Services\Portal\PortalHydration;
-use App\Services\Portal\PortalHydrationLedger;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Test;
+use Tests\Support\BuildsPortalProgrammes;
 use Tests\Support\PortalFeed;
 use Tests\TestCase;
 
 final class PortalProgrammeHydrationTest extends TestCase
 {
-    use RefreshDatabase;
-
-    private bool $published = false;
+    use BuildsPortalProgrammes, RefreshDatabase;
 
     protected function tearDown(): void
     {
@@ -28,7 +25,7 @@ final class PortalProgrammeHydrationTest extends TestCase
     #[Test]
     public function a_programme_lands_in_both_registers_that_read_it(): void
     {
-        $ledger = $this->publish();
+        $ledger = $this->publishProgrammes();
 
         $this->assertSame('Computer Science', DB::table('programmes')->where('code', 'BSC')->value('name'));
         $this->assertSame('Computer Science', DB::table('academic_programmes')->where('code', 'BSC')->value('name'));
@@ -42,7 +39,7 @@ final class PortalProgrammeHydrationTest extends TestCase
     #[Test]
     public function a_level_lands_as_the_number_and_as_one_of_the_programmes_own(): void
     {
-        $this->publish();
+        $this->publishProgrammes();
 
         $this->assertSame(['100', '200'], DB::table('academic_levels')->orderBy('label')->pluck('label')->all());
         $level = DB::table('academic_programmes')->where('code', 'BSC')->value('id');
@@ -54,27 +51,74 @@ final class PortalProgrammeHydrationTest extends TestCase
     }
 
     #[Test]
-    public function a_pathway_with_no_specialization_is_given_its_departments_general_track(): void
+    public function a_pathway_published_without_a_track_waits_for_an_officer_to_name_one(): void
     {
-        $ledger = $this->publish();
+        $ledger = $this->publishProgrammes();
 
-        $track = DB::table('specializations')->sole();
-        $this->assertSame('GEN', $track->code);
-        $this->assertSame('General track', $track->name);
-        $this->assertSame(DB::table('departments')->where('code', 'CSC')->value('id'), $track->department_id);
-        $this->assertSame(1, $ledger->tables()['academic_pathways']['created']);
+        // A pathway cannot be recorded without a specialization and the view published no code, so the load
+        // reports the gap rather than creating an upstream record to satisfy the column.
+        $this->assertSame(0, DB::table('specializations')->count());
+        $this->assertSame(0, DB::table('academic_pathways')->count());
+        $this->assertStringContainsString(
+            'publishes no track and portal.general_track names none, so the pathway is left unplaced',
+            $this->exceptionAbout($ledger, 'programme_pathways BSC-DEFAULT'),
+        );
+    }
 
+    #[Test]
+    public function a_named_track_lands_the_pathway_that_published_no_code(): void
+    {
+        $this->publishProgrammes();
+        $track = $this->holdTrack('CSC', 'GEN');
+        $this->nameTrack('GEN');
+
+        $second = $this->hydrate();
+
+        $this->assertSame(1, $second->tables()['academic_pathways']['created']);
+        $this->assertSame(1, DB::table('specializations')->count(), 'The load reads the track an officer holds and creates none.');
         $pathway = DB::table('academic_pathways')->sole();
-        $this->assertSame($track->id, $pathway->specialization_id);
+        $this->assertSame($track, $pathway->specialization_id);
         $this->assertSame(DB::table('academic_programmes')->where('code', 'BSC')->value('id'), $pathway->academic_programme_id);
+    }
+
+    #[Test]
+    public function a_track_the_pathway_names_itself_lands_without_any_default_mapping(): void
+    {
+        $this->publishProgrammes();
+        $track = $this->holdTrack('CSC', 'CS-ADVANCED');
+        $this->republishProgrammeRows('CS-ADVANCED');
+
+        $second = $this->hydrate();
+
+        $this->assertSame(1, $second->tables()['academic_pathways']['created']);
+        $this->assertSame($track, DB::table('academic_pathways')->sole()->specialization_id);
+    }
+
+    #[Test]
+    public function a_track_held_by_another_school_does_not_answer_this_programme(): void
+    {
+        $this->publishProgrammes();
+        $this->anotherSchool();
+        $this->holdTrack('MTH', 'GEN');
+        $this->nameTrack('GEN');
+
+        $second = $this->hydrate();
+
+        // A track belongs to a school, so the same code held by another one is that school's answer rather than
+        // this programme's, and the load names both codes rather than pointing the pathway at the wrong register.
+        $this->assertSame(0, DB::table('academic_pathways')->count());
+        $this->assertStringContainsString(
+            'names the track GEN of CSC, which these registers do not hold',
+            $this->exceptionAbout($second, 'programme_pathways BSC-DEFAULT'),
+        );
     }
 
     #[Test]
     public function a_pathway_for_a_programme_the_feed_never_placed_is_reported(): void
     {
-        $this->publish();
+        $this->publishProgrammes();
         PortalFeed::insert('programme_pathways', [[
-            'pathway_code' => 'MSc-DEFAULT',
+            'pathway_code' => 'MSC-DEFAULT',
             'programme_code' => 'MSC',
             'specialization_code' => null,
             'name' => 'General',
@@ -83,27 +127,14 @@ final class PortalProgrammeHydrationTest extends TestCase
 
         $ledger = $this->hydrate();
 
-        $this->assertSame(1, DB::table('academic_pathways')->count());
-        $this->assertStringContainsString('no programme named MSC', $this->exceptionAbout($ledger, 'programme_pathways MSc-DEFAULT'));
-    }
-
-    #[Test]
-    public function a_demo_track_under_another_department_stays_alongside_the_feeds_own(): void
-    {
-        $this->publish();
-        $demo = $this->placeDemoDepartmentHoldingAGeneralTrack();
-
-        $second = $this->hydrate();
-
-        $this->assertSame(2, DB::table('specializations')->count());
-        $this->assertSame('General Studies track', DB::table('specializations')->where('department_id', $demo)->value('name'));
-        $this->assertSame(0, $second->tables()['specializations']['created']);
+        $this->assertSame(0, DB::table('academic_pathways')->count());
+        $this->assertStringContainsString('no programme named MSC', $this->exceptionAbout($ledger, 'programme_pathways MSC-DEFAULT'));
     }
 
     #[Test]
     public function a_replay_adds_nothing_to_the_programme_registers(): void
     {
-        $this->publish();
+        $this->publishProgrammes();
 
         $second = $this->hydrate();
 
@@ -116,10 +147,12 @@ final class PortalProgrammeHydrationTest extends TestCase
     #[Test]
     public function the_owning_school_the_portal_names_moves_a_programme_held_under_another(): void
     {
-        $this->publish();
+        $this->publishProgrammes();
+        $this->holdTrack('CSC', 'GEN');
+        $this->nameTrack('GEN');
         $programme = DB::table('programmes')->where('code', 'BSC')->sole();
         DB::table('programmes')->where('id', $programme->id)->update([
-            'department_id' => $this->another_school(),
+            'department_id' => $this->anotherSchool(),
             'updated_at' => now(),
         ]);
 
@@ -136,97 +169,5 @@ final class PortalProgrammeHydrationTest extends TestCase
         $this->assertSame(1, AuditLog::where('action', PortalFeedAuditAction::Corrected->value)
             ->where('subject_key', AuditLog::key('programmes', $programme->id))
             ->count());
-    }
-
-    /**
-     * A school these registers hold locally that the published feed says owns nothing, which is what makes a
-     * move observable rather than a no-op.
-     */
-    private function another_school(): string
-    {
-        $id = (string) str()->uuid7();
-        $faculty = (string) DB::table('faculties')->where('code', 'FOC')->value('id');
-        DB::table('departments')->insert([
-            'id' => $id,
-            'faculty_id' => $faculty,
-            'code' => 'MTH',
-            'name' => 'Mathematics',
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-
-        return $id;
-    }
-
-    private function publish(): PortalHydrationLedger
-    {
-        PortalFeed::boot();
-        if (! $this->published) {
-            $this->published = true;
-            $this->rows();
-        }
-
-        return $this->hydrate();
-    }
-
-    private function rows(): void
-    {
-        PortalFeed::insert('faculties', [['faculty_code' => 'FOC', 'name' => 'Computing', 'status' => 'active']]);
-        PortalFeed::insert('departments', [['department_code' => 'CSC', 'faculty_code' => 'FOC', 'name' => 'Computer Science', 'status' => 'active']]);
-        PortalFeed::insert('programmes', [[
-            'programme_code' => 'BSC',
-            'title' => 'Computer Science',
-            'owning_faculty_code' => 'FOC',
-            'owning_department_code' => 'CSC',
-            'status' => 'active',
-        ]]);
-        PortalFeed::insert('programme_levels', [
-            ['programme_code' => 'BSC', 'level_code' => '100', 'label' => '100 Level', 'position' => 1, 'status' => 'active'],
-            ['programme_code' => 'BSC', 'level_code' => '200', 'label' => '200 Level', 'position' => 2, 'status' => 'active'],
-        ]);
-        PortalFeed::insert('programme_pathways', [[
-            'pathway_code' => 'BSC-DEFAULT',
-            'programme_code' => 'BSC',
-            'specialization_code' => null,
-            'name' => 'General',
-            'status' => 'active',
-        ]]);
-    }
-
-    /**
-     * @return string the identifier of a department the demo registers own, with the track under it
-     */
-    private function placeDemoDepartmentHoldingAGeneralTrack(): string
-    {
-        $faculty = (string) str()->uuid7();
-        $department = (string) str()->uuid7();
-        DB::table('faculties')->insert(['id' => $faculty, 'code' => 'DEMO-SCI', 'name' => 'Demo Science', 'created_at' => now(), 'updated_at' => now()]);
-        DB::table('departments')->insert(['id' => $department, 'faculty_id' => $faculty, 'code' => 'DEMO-CSC', 'name' => 'Demo Computing', 'created_at' => now(), 'updated_at' => now()]);
-        DB::table('specializations')->insert([
-            'id' => (string) str()->uuid7(),
-            'department_id' => $department,
-            'code' => 'GEN',
-            'name' => 'General Studies track',
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-
-        return $department;
-    }
-
-    private function hydrate(bool $writes = true): PortalHydrationLedger
-    {
-        return app(PortalHydration::class)->run($writes);
-    }
-
-    private function exceptionAbout(PortalHydrationLedger $ledger, string $subject): string
-    {
-        foreach ($ledger->exceptions() as $reason) {
-            if (str_contains($reason, $subject)) {
-                return $reason;
-            }
-        }
-
-        $this->fail('No reported exception names '.$subject.'.');
     }
 }

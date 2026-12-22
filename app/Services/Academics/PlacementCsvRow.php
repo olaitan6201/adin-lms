@@ -6,6 +6,9 @@ final readonly class PlacementCsvRow
 {
     public const MAX_UPDATE_NUMBER = 999_999_999;
 
+    /** The number of a snapshot whose place in the review sequence the register has yet to choose. */
+    public const ALLOCATED = 0;
+
     public function __construct(
         public string $registrationId,
         public int $updateNumber,
@@ -16,6 +19,29 @@ final readonly class PlacementCsvRow
         public string $programmeLevelId,
         public string $effectiveOn,
     ) {}
+
+    /**
+     * A registration as one source states it, with no number of its own: the sequence a placement is reviewed
+     * by belongs to the register, so an adapter hands over the tuple and the register gives it its place.
+     */
+    public static function snapshot(
+        string $registrationId,
+        string $studentId,
+        string $pathwayId,
+        string $sessionId,
+        string $cohortId,
+        string $programmeLevelId,
+        string $effectiveOn,
+    ): self {
+        return new self($registrationId, self::ALLOCATED, $studentId, $pathwayId, $sessionId, $cohortId, $programmeLevelId, $effectiveOn);
+    }
+
+    /** The same tuple standing at another place in the sequence, which is how the register numbers a snapshot. */
+    public function numbered(int $number): self
+    {
+        return new self($this->registrationId, $number, $this->studentId, $this->pathwayId,
+            $this->sessionId, $this->cohortId, $this->programmeLevelId, $this->effectiveOn);
+    }
 
     public static function validUpdateNumber(int $number): bool
     {

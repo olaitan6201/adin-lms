@@ -16,16 +16,15 @@ use App\Services\Authority\ScopedAuthority;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use LogicException;
 
 final class OfficialPlacementRegister
 {
-    /** The digest drawn from the institution's own code, which is what one registration is keyed on. */
-    private const IDENTITY = 'registration_code:';
-
     public function __construct(
         private ScopedAuthority $authority,
         private PlacementPin $pins,
         private PlacementUpdateOrder $order,
+        private PlacementIdentity $identity,
     ) {}
 
     /** @param list<PlacementCsvRow> $rows */
@@ -68,7 +67,7 @@ final class OfficialPlacementRegister
                 $this->hold('Use a student and academic records already confirmed in the LMS.');
             }
 
-            $registration = $this->registration($row, $student);
+            $registration = $this->identity->resolve($row, $student);
 
             $fields = [
                 'academic_pathway_id' => $row->pathwayId,
@@ -78,22 +77,65 @@ final class OfficialPlacementRegister
                 'effective_on' => $row->effectiveOn,
             ];
             $update = PlacementUpdate::lockForUpdate()->firstOrCreate(
-                ['official_registration_id' => $registration->id, 'update_number' => $row->updateNumber],
+                ['official_registration_id' => $registration, 'update_number' => $row->updateNumber],
                 $fields + ['submitted_by' => $actor->id],
             );
-            $stored = [
-                'academic_pathway_id' => $update->academic_pathway_id,
-                'academic_session_id' => $update->academic_session_id,
-                'entry_cohort_id' => $update->entry_cohort_id,
-                'programme_level_id' => $update->programme_level_id,
-                'effective_on' => $update->effective_on->toDateString(),
-            ];
-            if ($stored !== $fields) {
+            if (! self::carries($update, $row)) {
                 $this->hold('This update number already has different details.');
             }
 
             return $update;
         }, 3);
+    }
+
+    /**
+     * Hand one source's snapshot of a registration to the review queue under the number the register's own
+     * history gives it.
+     *
+     * A registrar typing a CSV decides the number a row is reviewed at; a source that only states the standing
+     * it holds cannot, and a counter the publisher stamps is the channel's clock rather than this register's
+     * sequence. So the tuple arrives numberless and takes the place after the last row the registration holds,
+     * under the same student and registration locks the typed path takes. A snapshot the register already holds
+     * at that place answers to no new review item: replaying an unchanged export queues nothing, and a snapshot
+     * that moved queues the move as the row an officer then reviews. Accepted history is never reached.
+     */
+    public function queueNext(User $actor, PlacementCsvRow $snapshot): ?PlacementUpdate
+    {
+        if ($snapshot->updateNumber !== PlacementCsvRow::ALLOCATED) {
+            throw new LogicException('A snapshot handed for its place in the sequence carries no number of its own.');
+        }
+
+        return DB::transaction(function () use ($actor, $snapshot): ?PlacementUpdate {
+            $held = $this->reviewed($snapshot);
+            if ($held !== null && self::carries($held, $snapshot)) {
+                return null;
+            }
+
+            return $this->queue($actor, $snapshot->numbered(($held->update_number ?? 0) + 1));
+        }, 3);
+    }
+
+    /**
+     * The review item a registration's history ends on, or nothing while it holds none. Read without a lock so
+     * a report can say what a handover would do; {@see self::queueNext()} weighs the same answer again under one.
+     */
+    public function reviewed(PlacementCsvRow $snapshot): ?PlacementUpdate
+    {
+        $codes = OfficialRegistration::where('registration_code', $snapshot->registrationId)->pluck('id');
+
+        return $codes->count() === 1
+            ? PlacementUpdate::where('official_registration_id', $codes->first())->orderByDesc('update_number')->first()
+            : null;
+    }
+
+    /** Whether one review row already holds exactly the tuple a source states, part for part. */
+    public static function carries(PlacementUpdate $update, PlacementCsvRow $row): bool
+    {
+        return $update->academic_pathway_id === $row->pathwayId
+            && $update->academic_session_id === $row->sessionId
+            && $update->entry_cohort_id === $row->cohortId
+            && $update->programme_level_id === $row->programmeLevelId
+            && $update->effective_on->toDateString() === $row->effectiveOn;
     }
 
     public function accept(User $actor, PlacementUpdate $update, ?string $note = null): PlacementAcceptance
@@ -128,42 +170,6 @@ final class OfficialPlacementRegister
                 'approval_note' => $note,
             ]);
         }, 3);
-    }
-
-    /**
-     * The registration this number names, which one channel's import does not get to mint a second time.
-     *
-     * A code is the institution's name for one registration, so the identity is drawn from the code alone: a number
-     * a registrar typed and the same number the portal publishes arrive at one row, and the history a placement is
-     * ordered by stays in one line rather than splitting across two registers that say the same thing about one
-     * learner. A number the registers already hold under another learner is that registration rather than a new one,
-     * so it is refused instead of re-pointed. A number held under more than one row — which the channel-namespaced
-     * digests this application used to mint can leave behind — is answered by a person deciding which record the
-     * history belongs to, because choosing here would rewrite a placement an officer accepted.
-     */
-    private function registration(PlacementCsvRow $row, Student $student): OfficialRegistration
-    {
-        $held = OfficialRegistration::lockForUpdate()->where('registration_code', $row->registrationId)
-            ->orderBy('id')->get(['id', 'student_id']);
-
-        if ($held->count() > 1) {
-            $this->hold('This registration number stands under '.$held->count().' records, which an officer has to reconcile first.');
-        }
-
-        $existing = $held->first();
-        if ($existing !== null) {
-            if ($existing->student_id !== $student->id) {
-                $this->hold('This registration already belongs to a different student.');
-            }
-
-            return $existing;
-        }
-
-        return OfficialRegistration::create([
-            'registration_code' => $row->registrationId,
-            'registration_key' => hash('sha256', self::IDENTITY.$row->registrationId),
-            'student_id' => $student->id,
-        ]);
     }
 
     private function authorize(User $actor): void

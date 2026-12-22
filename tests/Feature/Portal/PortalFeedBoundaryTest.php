@@ -136,4 +136,45 @@ final class PortalFeedBoundaryTest extends TestCase
         $this->assertFalse($this->reader->available());
         $this->assertStringContainsString('LMS database account', $this->reader->reasonUnavailable());
     }
+
+    #[Test]
+    public function the_feed_may_not_read_as_an_account_another_of_the_lms_connections_holds(): void
+    {
+        config([
+            'database.default' => 'pgsql',
+            'database.connections.pgsql' => ['driver' => 'pgsql', 'database' => 'adin_lms', 'username' => 'adin_app'],
+            'database.connections.reporting' => ['driver' => 'mysql', 'database' => 'adin_lms', 'username' => 'adin_reports'],
+            'portal.view_database' => 'myyoujmp_portalro',
+            'database.connections.portal_test' => [
+                'driver' => 'mysql',
+                'database' => 'myyoujmp_portalro',
+                'username' => 'adin_reports',
+            ],
+        ]);
+
+        // The application's own credentials are not the only ones that hold the registers: a reporting handle on the
+        // same server was granted what its owner needed, and a feed dialling it reads as that rather than as the
+        // account a DBA named for the published views alone.
+        $this->assertFalse($this->reader->available());
+        $this->assertStringContainsString('LMS database account', $this->reader->reasonUnavailable());
+    }
+
+    #[Test]
+    public function a_database_name_written_with_spare_space_still_names_the_approved_view_database(): void
+    {
+        config([
+            'database.default' => 'pgsql',
+            'database.connections.pgsql' => ['driver' => 'pgsql', 'database' => 'adin_lms', 'username' => 'adin_app'],
+            'portal.view_database' => 'myyoujmp_portalro',
+            'database.connections.portal_test' => [
+                'driver' => 'mysql',
+                'database' => ' myyoujmp_portalro ',
+                'username' => 'view_reader',
+            ],
+        ]);
+
+        // Both halves of the comparison are read as a name rather than as the characters an operator typed, so a
+        // padded value answers as the database it means instead of refusing a feed nobody misconfigured.
+        $this->assertTrue($this->reader->available());
+    }
 }

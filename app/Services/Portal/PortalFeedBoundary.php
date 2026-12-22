@@ -36,7 +36,7 @@ final class PortalFeedBoundary
             return "the portal connection \"{$name}\" is the LMS's own database connection";
         }
 
-        $database = (string) ($connection['database'] ?? '');
+        $database = trim((string) ($connection['database'] ?? ''));
         if ($database === '') {
             return "the portal connection \"{$name}\" has no database (set PORTAL_DATABASE)";
         }
@@ -73,7 +73,11 @@ final class PortalFeedBoundary
     }
 
     /**
-     * Whether the LMS's own account is the one the portal connection would dial.
+     * Whether an account this installation configures for its own registers is the one the feed would dial.
+     *
+     * Every connection is weighed and not just the default one: a queue, a session store or a reporting handle
+     * pointed at the LMS holds what the LMS granted it, so a feed reading as any of them reads with more than the
+     * published views even when it was not handed the application's own credentials.
      *
      * @param  array<string, mixed>  $connection
      */
@@ -83,10 +87,32 @@ final class PortalFeedBoundary
             return false;
         }
 
-        $username = (string) ($connection['username'] ?? '');
-        $default = (array) config('database.connections.'.config('database.default'));
+        $username = trim((string) ($connection['username'] ?? ''));
 
-        return $username !== '' && $username === (string) ($default['username'] ?? '');
+        return $username !== '' && in_array($username, self::lmsAccounts(), true);
+    }
+
+    /**
+     * The accounts this installation hands to its own databases, which are never the one a DBA granted the views.
+     *
+     * @return list<string>
+     */
+    private static function lmsAccounts(): array
+    {
+        $held = [];
+        foreach ((array) config('database.connections') as $name => $settings) {
+            $configured = (array) $settings;
+            if ($name === self::connectionName() || ! self::isServer($configured)) {
+                continue;
+            }
+
+            $account = trim((string) ($configured['username'] ?? ''));
+            if ($account !== '') {
+                $held[] = $account;
+            }
+        }
+
+        return $held;
     }
 
     /**

@@ -16,12 +16,6 @@ use RuntimeException;
  */
 final class PortalReferenceMysql
 {
-    /** Schemas the server itself owns, which no reference name may take. */
-    private const RESERVED = ['information_schema', 'mysql', 'performance_schema', 'sys'];
-
-    /** An unqualified database name, with no room for a statement to hide in. */
-    private const SCHEMA_NAME = '/^[A-Za-z0-9_]{1,64}$/';
-
     private ?string $defaultsFile = null;
 
     /**
@@ -83,41 +77,10 @@ final class PortalReferenceMysql
      */
     public function recreateSchema(string $schema): void
     {
-        self::assertDisposable($schema);
-        $quoted = self::quote($schema);
+        PortalReferenceSchema::assertDisposable($schema);
+        $quoted = PortalReferenceSchema::quote($schema);
         $this->statement("DROP DATABASE IF EXISTS {$quoted};");
         $this->statement("CREATE DATABASE {$quoted} CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;");
-    }
-
-    /**
-     * @throws RuntimeException when the name is not safe to replace
-     */
-    public static function assertDisposable(string $schema): void
-    {
-        if (! preg_match(self::SCHEMA_NAME, $schema) || in_array(strtolower($schema), self::RESERVED, true)) {
-            throw new RuntimeException("{$schema} is not a usable portal reference schema name.");
-        }
-
-        if (in_array($schema, self::appOwned(), true)) {
-            throw new RuntimeException("{$schema} holds records this application writes, so the reference loader will not replace it.");
-        }
-    }
-
-    /**
-     * Every database name an LMS connection already writes to, across the configured servers.
-     *
-     * @return list<string>
-     */
-    private static function appOwned(): array
-    {
-        $names = [];
-        foreach ((array) config('database.connections') as $name => $connection) {
-            if (! str_starts_with($name, 'portal')) {
-                $names[] = (string) ($connection['database'] ?? '');
-            }
-        }
-
-        return array_values(array_filter($names));
     }
 
     /**
@@ -200,10 +163,5 @@ final class PortalReferenceMysql
     private function quoteValue(string $value): string
     {
         return '"'.str_replace(['\\', '"'], ['\\\\', '\\"'], $value).'"';
-    }
-
-    private static function quote(string $identifier): string
-    {
-        return '`'.str_replace('`', '', $identifier).'`';
     }
 }

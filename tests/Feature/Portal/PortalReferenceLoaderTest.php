@@ -3,7 +3,7 @@
 namespace Tests\Feature\Portal;
 
 use App\Services\Portal\ImportPortalReferenceDumps;
-use App\Services\Portal\PortalReferenceMysql;
+use App\Services\Portal\PortalReferenceSchema;
 use App\Services\Portal\PortalViewContract;
 use App\Services\Portal\PortalViewDdl;
 use Illuminate\Support\Facades\Artisan;
@@ -199,14 +199,14 @@ final class PortalReferenceLoaderTest extends TestCase
         $this->assertRefuses('myyoujmp_portail', 'holds records this application writes');
         $this->assertRefuses('feed` DROP DATABASE `campus', 'not a usable portal reference schema name');
 
-        PortalReferenceMysql::assertDisposable('myyoujmp_portalro');
+        PortalReferenceSchema::assertDisposable('myyoujmp_portalro');
         $this->addToAssertionCount(1);
     }
 
     private function assertRefuses(string $schema, string $reason): void
     {
         try {
-            PortalReferenceMysql::assertDisposable($schema);
+            PortalReferenceSchema::assertDisposable($schema);
             $this->fail("{$schema} was accepted as a reference schema: {$reason}");
         } catch (RuntimeException $refusal) {
             $this->assertStringContainsString($reason, $refusal->getMessage());

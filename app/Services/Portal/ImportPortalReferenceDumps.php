@@ -116,7 +116,7 @@ final class ImportPortalReferenceDumps
             );
         }
 
-        PortalReferenceMysql::assertDisposable($bases[0]);
+        PortalReferenceSchema::assertDisposable($bases[0]);
 
         return $bases[0];
     }

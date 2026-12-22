@@ -26,6 +26,11 @@ final class PortalFeedHandshakeTest extends TestCase
 {
     use RefreshDatabase;
 
+    /** Two receipts for one view that share the second the run table keeps, separated only by their identifiers. */
+    private const string EARLIER = '00000000-0000-7000-8000-000000000000';
+
+    private const string LATER = 'ffffffff-ffff-7fff-bfff-ffffffffffff';
+
     #[Test]
     public function a_configured_feed_nobody_has_walked_is_configured_and_never_checked(): void
     {
@@ -118,6 +123,22 @@ final class PortalFeedHandshakeTest extends TestCase
         $this->assertTrue($report['publisher_gap']);
         $this->assertSame(27, $report['generation']);
         $this->assertSame([], $report['short']);
+    }
+
+    #[Test]
+    public function two_walks_of_a_view_filed_in_one_second_stand_on_the_later_receipt(): void
+    {
+        $this->openFeed();
+        $moment = now();
+        $this->walked('offerings', PortalFeedOutcome::Completed, ['started_at' => $moment, 'id' => self::EARLIER]);
+        $this->walked('offerings', PortalFeedOutcome::Failed, ['started_at' => $moment, 'id' => self::LATER]);
+
+        $report = $this->handshake()->report();
+
+        // The receipts group a view by a second, so two runs filed inside one are tied and the engine is free to
+        // return either first. The identifier is the only ordering the receipt keeps, and it settles the view.
+        $this->assertSame(['offerings (failed)'], $report['short']);
+        $this->assertSame($report['short'], $this->handshake()->report()['short'], 'The same receipts answer alike.');
     }
 
     /**

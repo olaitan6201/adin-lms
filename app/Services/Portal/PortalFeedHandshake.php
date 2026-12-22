@@ -94,7 +94,9 @@ final class PortalFeedHandshake
 
     /**
      * One run per view: the latest the receipts hold. A view whose newest two runs were filed in the same second
-     * stands once, since either is its latest and the difference between them is a moment of the same load.
+     * is settled by their identifiers, which the receipts carry in time order and nothing finer — without that,
+     * the engine returns the tied rows in whichever order it reaches them and the same receipts answer differently
+     * on two loads of the same page.
      *
      * @return list<PortalFeedRun>
      */
@@ -108,6 +110,7 @@ final class PortalFeedHandshake
                     ->on('latest.started_at', '=', 'portal_feed_runs.started_at');
             })
             ->orderBy('portal_feed_runs.view')
+            ->orderByDesc('portal_feed_runs.id')
             ->get()
             ->unique('view')
             ->values()

@@ -13,7 +13,7 @@ abstract class StudentExamHallCase extends StudentOverviewCase
     use BuildsExamHall;
 
     /** Every prop the shell shares on all pages, so the hall's own prop can be counted exactly. */
-    protected const SHARED = ['branding', 'signedIn', 'portalIdentity', 'workspaceHome', 'academicLinks', 'adminNavigation', 'academicPeriod', 'errors'];
+    protected const SHARED = ['branding', 'signedIn', 'offlineOwner', 'portalIdentity', 'workspaceHome', 'academicLinks', 'adminNavigation', 'academicPeriod', 'errors'];
 
     protected const SIBLINGS = ['overview', 'courses', 'assignments', 'results', 'player', 'lessons', 'downloads'];
 

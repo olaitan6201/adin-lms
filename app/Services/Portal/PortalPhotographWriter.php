@@ -3,8 +3,6 @@
 namespace App\Services\Portal;
 
 use App\Models\PortalFeedRecord;
-use App\Services\Roster\ProfilePhotograph;
-use DomainException;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -14,24 +12,22 @@ use Illuminate\Support\Facades\DB;
  * have somewhere to land, since `student_photos` holds one JPEG per learner and no register here keeps an
  * application slip. A row nothing points at is passed over rather than reported.
  *
- * The walk only notes what a row is owed, and the fetch runs after {@see PortalViewFeed::walk()} has released the
- * portal's read transaction — a request made during the walk would hold the publisher's snapshot open for the
- * length of every learner behind it. Bytes the receipts say the portal has not moved are left alone without a
- * request: an unchanged register reaches silence, and a person's later erasure is not quietly undone.
+ * The walk only notes what a row is owed, and {@see PortalPictureLanding} fetches and files it after
+ * {@see PortalViewFeed::walk()} has released the portal's read transaction — a request made during the walk would
+ * hold the publisher's snapshot open for the length of every learner behind it. Bytes the receipts say the portal has
+ * not moved are left alone without a request: an unchanged register reaches silence, and a person's later erasure is
+ * not quietly undone.
  */
 final class PortalPhotographWriter
 {
-    /** The ceiling {@see ProfilePhotograph} puts on the bytes it decodes, asked about before they are fetched. */
+    /** The ceiling a learner picture is kept under, weighed before any request is made for its bytes. */
     private const int BYTES = 262144;
 
     private const string JPEG = 'image/jpeg';
 
-    /** The `files` namespace this feed writes, kept apart from the object keys the upload desks mint. */
-    private const string OBJECT = 'portal:';
-
     public function __construct(
         private readonly PortalMediaFetcher $media,
-        private readonly ProfilePhotograph $photograph,
+        private readonly PortalPictureLanding $landing,
     ) {}
 
     /**
@@ -55,13 +51,8 @@ final class PortalPhotographWriter
         $waiting = [];
         $feed->walk($run, 'file_objects', function (PortalHydrationRun $run, PortalRow $row) use ($host, $photographs, &$waiting): void {
             $this->note($run, $host, $row, $photographs, $waiting);
-        }, function (PortalHydrationRun $run, PortalFeedJournal $journal) use (&$waiting): void {
-            foreach ($waiting as $picture) {
-                // The line this object belongs to was sealed with the batch that read the row, so it is opened
-                // again from that row before the bytes land: the walk still owns what this object became.
-                $journal->reading($picture['row']);
-                $this->hold($run, $picture);
-            }
+        }, function (PortalHydrationRun $run) use (&$waiting): void {
+            $this->landing->land($run, $waiting);
         });
 
         foreach (['files', 'student_photos'] as $table) {
@@ -129,7 +120,7 @@ final class PortalPhotographWriter
      */
     private function resting(PortalRow $row): ?array
     {
-        $held = DB::table('files')->where('object_key', self::OBJECT.$row->required('file_key'))
+        $held = DB::table('files')->where(PortalHeldPicture::key($row->required('file_key')))
             ->where('checksum', '!=', $row->required('sha256'))
             ->whereNotNull('size_bytes')
             ->first(['checksum', 'size_bytes']);
@@ -144,52 +135,5 @@ final class PortalPhotographWriter
         return $taken !== null && $taken === $row->digest()
             ? ['checksum' => (string) $held->checksum, 'size' => (int) $held->size_bytes]
             : null;
-    }
-
-    /**
-     * One noted object, held now that the walk has released the portal's snapshot.
-     *
-     * @param  array{row: PortalRow, link: PortalMediaLink, student: string, resting: array{checksum: string, size: int}|null}  $picture
-     */
-    private function hold(PortalHydrationRun $run, array $picture): void
-    {
-        $row = $picture['row'];
-        $key = ['object_key' => self::OBJECT.$row->required('file_key')];
-        $name = $row->required('file_name');
-        $resting = $picture['resting'];
-
-        if ($resting !== null) {
-            $run->place($row->view, 'files', $key, PortalHeldPicture::columns($name, $resting['checksum'], $resting['size']));
-
-            return;
-        }
-
-        $object = $this->picture($run, $row, $picture['link']);
-        if ($object === null || $run->place($row->view, 'files', $key, PortalHeldPicture::columns($name, $object->checksum, $object->sizeBytes)) === null) {
-            return;
-        }
-
-        $run->place($row->view, 'student_photos', ['student_id' => $picture['student']], ['jpeg_base64' => $object->jpeg]);
-    }
-
-    /**
-     * The bytes behind the published link, weighed against what a learner picture can be before anything is stored.
-     */
-    private function picture(PortalHydrationRun $run, PortalRow $row, PortalMediaLink $link): ?PortalHeldPicture
-    {
-        $bytes = $this->media->get($link->path);
-        if ($bytes === null) {
-            $run->refuse($row->label().': nothing is served behind the link the portal gives, so the learner is left with no picture from the feed.');
-
-            return null;
-        }
-
-        try {
-            return PortalHeldPicture::read($bytes, $this->photograph);
-        } catch (DomainException $rejected) {
-            $run->refuse($row->label().': the bytes behind it are not a JPEG under 256 KiB at up to 1024 pixels wide, which is all a learner picture here can be.');
-
-            return null;
-        }
     }
 }

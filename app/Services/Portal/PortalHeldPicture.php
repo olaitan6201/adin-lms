@@ -23,6 +23,9 @@ final class PortalHeldPicture
 
     private const string VALIDATED = 'validated';
 
+    /** The `files` namespace this feed writes, kept apart from the object keys the upload desks mint. */
+    public const string OBJECT = 'portal:';
+
     public readonly string $checksum;
 
     public readonly int $sizeBytes;
@@ -44,6 +47,16 @@ final class PortalHeldPicture
         $jpeg = $photograph->normalise(self::PREFIX.base64_encode($bytes), 0);
 
         return new self($jpeg, (string) base64_decode($jpeg, true));
+    }
+
+    /**
+     * The natural key of the `files` row one published object becomes, in the portal's own file key.
+     *
+     * @return array<string, string>
+     */
+    public static function key(string $fileKey): array
+    {
+        return ['object_key' => self::OBJECT.$fileKey];
     }
 
     /**

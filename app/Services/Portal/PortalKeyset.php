@@ -44,6 +44,11 @@ final class PortalKeyset
     /**
      * The same sentence as a filter the walk cannot skip, so a seal counting the resumable part of a view weighs
      * exactly the rows its pages can reach. Column names come from the published contract and never from the feed.
+     *
+     * The replay counter belongs to the sentence because the pages are resumed from it: {@see PortalRow::revision()}
+     * refuses a row that carries no counter, so a view that published one would stop the load part way through it
+     * rather than leave it for a person. It is weighed as a presence and not as a non-empty string because the
+     * publisher projects a number, and an engine that types its comparisons refuses to weigh one against text.
      */
     public static function resumeTest(string $view): string
     {
@@ -51,6 +56,8 @@ final class PortalKeyset
         foreach (PortalViewContract::keyColumns($view) as $column) {
             $complete[] = $column." <> ''";
         }
+
+        $complete[] = PortalViewContract::TAIL[0].' is not null';
 
         return implode(' and ', $complete);
     }

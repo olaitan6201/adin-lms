@@ -7,10 +7,10 @@ namespace App\Services\Portal;
  *
  * The two counts answer different questions. `published` is the whole view as the portal has it; `orderable`
  * is the part of it a paged walk can resume from, which differs when a row carries no value in one of its
- * identifying columns. Saying the difference out loud is what keeps a short load from reading as a complete
- * register. `revision` is the highest replay counter in the view, the closest thing this feed has to a
- * publisher generation: an in-place edit that leaves it alone is invisible here, and is caught by the
- * per-record digest rather than by this seal.
+ * identifying columns or none in the replay counter the pages are resumed from. Saying the difference out loud is
+ * what keeps a short load from reading as a complete register. `revision` is the highest replay counter in the
+ * view, the closest thing this feed has to a publisher generation: an in-place edit that leaves it alone is
+ * invisible here, and is caught by the per-record digest rather than by this seal.
  */
 final class PortalSnapshot
 {
@@ -34,7 +34,7 @@ final class PortalSnapshot
     {
         $reasons = [];
         if ($this->published !== $this->orderable) {
-            $reasons[] = "{$this->view}: the feed holds {$this->published} rows and the walk can resume past {$this->orderable}, because some publish no complete identifier.";
+            $reasons[] = "{$this->view}: the feed holds {$this->published} rows and the walk can resume past {$this->orderable}, because some publish no complete identifier or carry no replay counter.";
         }
 
         if ($seen !== $this->orderable) {

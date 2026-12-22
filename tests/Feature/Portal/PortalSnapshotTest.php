@@ -88,7 +88,35 @@ final class PortalSnapshotTest extends TestCase
         $this->assertSame(3, $this->reader->count('cohorts'));
         $this->assertSame(['C-1', 'C-2'], $read);
         $this->assertSame([
-            'cohorts: the feed holds 3 rows and the walk can resume past 2, because some publish no complete identifier.',
+            'cohorts: the feed holds 3 rows and the walk can resume past 2, because some publish no complete identifier or carry no replay counter.',
+        ], $run->ledger()->exceptions());
+    }
+
+    #[Test]
+    public function a_row_that_carries_no_replay_counter_is_left_out_of_the_walk_instead_of_stopping_it(): void
+    {
+        PortalFeed::boot();
+        PortalFeed::insert('cohorts', [
+            ['cohort_code' => 'C-1', 'label' => 'Unnumbered', 'status' => 'active', 'source_revision' => null],
+            ['cohort_code' => 'C-2', 'label' => 'Held', 'status' => 'active'],
+            ['cohort_code' => 'C-3', 'label' => 'Held too', 'status' => 'active'],
+        ]);
+
+        $read = [];
+        $feed = new PortalViewFeed($this->reader);
+        $run = new PortalHydrationRun(false);
+        $feed->walk($run, 'cohorts', function (PortalHydrationRun $placed, PortalRow $row) use (&$read): void {
+            $read[] = $row->required('cohort_code');
+            $placed->ledger()->count('cohorts', 'skipped');
+        });
+
+        // Each page is resumed from the counter of the last row of the one before it, so a row that publishes none
+        // would break the load as soon as it reached the front of a page. A counter is part of what a walk resumes
+        // from, and a row without one is reported beside a row without an identifier.
+        $this->assertSame(3, $this->reader->count('cohorts'));
+        $this->assertSame(['C-2', 'C-3'], $read);
+        $this->assertSame([
+            'cohorts: the feed holds 3 rows and the walk can resume past 2, because some publish no complete identifier or carry no replay counter.',
         ], $run->ledger()->exceptions());
     }
 

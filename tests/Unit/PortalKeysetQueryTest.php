@@ -30,8 +30,11 @@ final class PortalKeysetQueryTest extends TestCase
     #[Test]
     public function one_sentence_names_the_rows_a_seal_counts_and_the_pages_it_filters(): void
     {
-        $this->assertSame("faculty_code <> ''", PortalKeyset::resumeTest('faculties'));
-        $this->assertSame("programme_code <> '' and level_code <> ''", PortalKeyset::resumeTest('programme_levels'));
+        $this->assertSame("faculty_code <> '' and source_revision is not null", PortalKeyset::resumeTest('faculties'));
+        $this->assertSame("programme_code <> '' and level_code <> '' and source_revision is not null", PortalKeyset::resumeTest('programme_levels'));
+
+        // The counter is weighed as a presence because the pages resume from it, and an engine that types its
+        // comparisons refuses to weigh a number against text.
 
         // The seal counts what the pages reach, so both are weighed from the same sentence rather than from one
         // that was edited and one that was not.

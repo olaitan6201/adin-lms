@@ -18,6 +18,8 @@ class CurriculumApprovalReplayTest extends TestCase
     {
         $this->academicUser('super_admin');
         $this->publish();
+        $this->describeUnits();
+        $this->publish();
         $entry = CurriculumCourse::where('course_id', $this->course('CSC101'))->sole();
         $url = "/academics/course-revisions/$entry->course_revision_id";
         $this->post("$url/review", ['status' => 'draft'])->assertSessionHasNoErrors();
@@ -33,6 +35,8 @@ class CurriculumApprovalReplayTest extends TestCase
     public function test_replay_preserves_reviewed_and_approved_definitions_and_plan_assignments(): void
     {
         $this->academicUser('super_admin');
+        $this->publish();
+        $this->describeUnits();
         $this->publish();
         $entry = CurriculumCourse::where('course_id', $this->course('CSC101'))->sole();
         $revision = CourseRevision::findOrFail($entry->course_revision_id);

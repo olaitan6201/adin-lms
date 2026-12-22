@@ -53,7 +53,7 @@ final class PortalCurriculumHydrationTest extends TestCase
         $this->assertSame($this->academic('BSC'), $placement->academic_programme_id);
         $this->assertSame($this->stage('BSC', '100'), $placement->programme_level_id);
         $this->assertSame($revision->title, $placement->title);
-        $this->assertSame($revision->description, $placement->description);
+        $this->assertNull($placement->description, 'A unit published without a description carries no invented text onto the plan.');
         $this->assertSame('core', $placement->category);
         $this->assertSame('individual', $placement->requirement_mode);
         $this->assertSame(1, (int) $placement->compulsory);

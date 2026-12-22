@@ -4,6 +4,7 @@ namespace App\Services\Portal;
 
 use App\Enums\CurriculumCourseCategory;
 use App\Enums\CurriculumStatus;
+use Illuminate\Support\Facades\DB;
 
 /**
  * The course catalogue: a unit and the first revision that describes it.
@@ -13,11 +14,13 @@ use App\Enums\CurriculumStatus;
  * revision numbering of its own, so every imported unit arrives as its first revision — the record the
  * curriculum pass later points a placement at, and the copy the academic core desk shows.
  *
- * Two values need a decision rather than a copy. A revision requires a description and the extract leaves that
- * column empty for every course, so the feed states the level and title the row does publish instead of
- * shipping a blank. A revision also carries an approval, which belongs to a named officer and never to an
- * import, so each one lands as a draft and its status is a parent the feed refuses to move: an approval given
- * on the curriculum desk survives the next load.
+ * Two columns the register asks for are not the portal's to answer. A revision requires a description, and the
+ * extract carries one for some units only: a unit seen for the first time is placed blank for the course desk to
+ * write, because prose the feed built out of a title and a level would reach an officer as the institution's own
+ * words. A revision also carries an approval, which belongs to a named officer and never to an import, so each
+ * one lands as a draft and its status is a parent the feed refuses to move: an approval given on the curriculum
+ * desk survives the next load, wording and all. Where the portal does publish text, the load corrects it — and
+ * where it publishes nothing, what the desk holds stands.
  *
  * Ownership is the third decision, and it splits on whether the portal can answer it. Most units are taught by
  * the department that owns them, so that department is a parent the feed reports rather than moves. A unit
@@ -117,34 +120,42 @@ final class PortalCatalogueWriter
 
     private function revision(PortalHydrationRun $run, PortalRow $row, string $course): void
     {
+        $key = ['course_id' => $course, 'revision_number' => self::REVISION];
+        $arriving = $this->arriving($key);
+        $description = PortalHydrationValues::text($row->optional('description'));
+        $outcomes = PortalHydrationValues::text($row->optional('learning_outcomes'));
+
         $attributes = [
             'title' => $row->required('title'),
-            'description' => $this->describe($row),
             'standard_units' => $row->required('credit_units'),
             'status' => CurriculumStatus::Draft->value,
         ];
 
-        // A column the portal has no value for is left as the desk holds it rather than blanked over.
-        $outcomes = $row->optional('learning_outcomes');
+        // The register asks every revision for a description and the extract carries one for some units only. A
+        // unit seen for the first time is placed blank for the course desk to write; a load with no text leaves an
+        // officer's copy standing rather than blanking it over. Prose the feed made up out of a title and a level
+        // would reach an officer as the institution's own words.
+        if ($arriving || $description !== null) {
+            $attributes['description'] = $description ?? '';
+        }
+
         if ($outcomes !== null) {
             $attributes['learning_outcomes'] = $outcomes;
         }
 
-        $run->place(
-            $row->view,
-            'course_revisions',
-            ['course_id' => $course, 'revision_number' => self::REVISION],
-            $attributes,
-            ['status'],
-        );
+        $run->place($row->view, 'course_revisions', $key, $attributes, ['status']);
     }
 
     /**
-     * The description a course revision must carry, taken from the portal wherever it published one.
+     * Whether these registers have never held this revision, which decides which columns a first landing carries.
+     * The register is read directly because a lookup through the run remembers the row as placed, and the load
+     * would then have nothing left to write.
+     *
+     * @param  array<string, mixed>  $key
      */
-    private function describe(PortalRow $row): string
+    private function arriving(array $key): bool
     {
-        return $row->optional('description')
-            ?? 'Level '.$row->required('level_code').' study in '.$row->required('title').'.';
+        return PortalHydrationValues::provisional($key)
+            || ! DB::table('course_revisions')->where($key)->exists();
     }
 }

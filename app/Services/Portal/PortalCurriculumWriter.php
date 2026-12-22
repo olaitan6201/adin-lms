@@ -141,7 +141,7 @@ final class PortalCurriculumWriter
         }
 
         $key = ['curriculum_id' => $plan, 'course_id' => $course];
-        $attributes = $this->entries($row, $requirement, $revisionId, $number, $stage, $core) + $this->wording($run, $revision);
+        $attributes = $this->entries($row, $requirement, $revisionId, $number, $stage, $core, $run->written('course_revisions', $revision));
         $run->place($row->view, 'curriculum_courses', $key, $attributes);
     }
 
@@ -166,12 +166,15 @@ final class PortalCurriculumWriter
 
     /**
      * Both shapes the LMS keeps for one placement: the academic tuple the constraints require, and the legacy
-     * columns the registers that predate them still read.
+     * columns the registers that predate them still read. The wording the catalogue pass read for this unit rides
+     * along so a chapter repeats the revision rather than the portal's row a second time, and text the feed
+     * published nothing for is left out: a blank would read as an erasure of what an officer wrote on the plan.
      *
      * @param  array{0: CurriculumCourseCategory, 1: CurriculumRequirementMode}  $requirement
+     * @param  array<string, mixed>  $published
      * @return array<string, mixed>
      */
-    private function entries(PortalRow $row, array $requirement, string $revisionId, string $number, string $stage, string $core): array
+    private function entries(PortalRow $row, array $requirement, string $revisionId, string $number, string $stage, string $core, array $published): array
     {
         return [
             'credits' => $row->required('credit_units'),
@@ -183,24 +186,12 @@ final class PortalCurriculumWriter
             'course_revision_id' => $revisionId,
             'academic_programme_id' => $core,
             'programme_level_id' => $stage,
-        ];
-    }
-
-    /**
-     * @param  array<string, mixed>  $revision
-     * @return array<string, string>
-     */
-    private function wording(PortalHydrationRun $run, array $revision): array
-    {
-        $published = $run->written('course_revisions', $revision);
-        $wording = [];
-        foreach (['title', 'description'] as $field) {
-            $text = $published[$field] ?? null;
-            if ($text !== null) {
-                $wording[$field] = (string) $text;
-            }
-        }
-
-        return $wording;
+        ] + array_filter(
+            [
+                'title' => $published['title'] ?? null,
+                'description' => $published['description'] ?? null,
+            ],
+            fn (mixed $text): bool => is_string($text) && $text !== '',
+        );
     }
 }

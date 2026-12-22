@@ -26,6 +26,8 @@ final class OfferingPublicationHandoffTest extends TestCase
     {
         $actor = $this->academicUser('super_admin');
         $this->publishDelivery();
+        $this->describeUnits();
+        $this->publishDelivery();
         $offering = Offering::where('external_offering_id', 'CSC101-2026-2027-1')->sole();
         $entry = CurriculumCourse::where('course_id', $this->course('CSC101'))->sole();
         $data = ['curriculum_course_id' => $entry->id, 'semester_id' => $offering->semester_id,

@@ -67,6 +67,20 @@ trait BuildsPortalCatalogue
     }
 
     /**
+     * The wording the institution publishes beside its units. The extract carries a description for some courses
+     * only, and the course desk asks for recorded text before it reviews a definition, so a test that walks an
+     * imported unit to approval publishes the prose the import leaves blank.
+     */
+    protected function describeUnits(): void
+    {
+        foreach (['CSC101', 'CSC105', 'GST111'] as $code) {
+            PortalFeed::republish('courses', ['course_code' => $code], [
+                'description' => $code.' is taught across the term with weekly supervised work.',
+            ]);
+        }
+    }
+
+    /**
      * @return array<string, mixed>
      */
     private function requirement(

@@ -33,7 +33,7 @@ final class PortalCatalogueHydrationTest extends TestCase
 
         $this->assertSame($this->department('CSC'), $unit->department_id);
         $this->assertSame('Introduction to Computer Science I', $revision->title);
-        $this->assertSame('Level 100 study in Introduction to Computer Science I.', $revision->description);
+        $this->assertSame('', $revision->description, 'Prose the portal did not publish is the course desk to write.');
         $this->assertSame(3.0, (float) $revision->standard_units);
         $this->assertSame('draft', $revision->status);
         $this->assertNull($revision->approved_by);
@@ -77,6 +77,7 @@ final class PortalCatalogueHydrationTest extends TestCase
     {
         $this->publish();
         DB::table('course_revisions')->where('id', $this->revision('CSC105'))->update([
+            'description' => 'A summary an officer wrote for the catalogue.',
             'learning_outcomes' => 'Reads a recurrence and names its terms.',
             'syllabus' => 'An outline an officer wrote.',
             'updated_at' => now(),
@@ -85,10 +86,41 @@ final class PortalCatalogueHydrationTest extends TestCase
         $second = $this->publish();
 
         $revision = DB::table('course_revisions')->where('id', $this->revision('CSC105'))->sole();
+        $this->assertSame('A summary an officer wrote for the catalogue.', $revision->description);
         $this->assertSame('Reads a recurrence and names its terms.', $revision->learning_outcomes);
         $this->assertSame('An outline an officer wrote.', $revision->syllabus);
         $this->assertSame(0, $second->totals()['updated']);
         $this->assertSame(0, $second->totals()['refused']);
+    }
+
+    #[Test]
+    public function an_approved_revision_keeps_its_wording_and_the_decision_that_locked_it(): void
+    {
+        $this->publish();
+        $revision = $this->revision('CSC101');
+        DB::table('course_revisions')->where('id', $revision)->update([
+            'description' => 'A summary an officer wrote for the catalogue.',
+            'status' => 'approved',
+            'approved_at' => now(),
+            'updated_at' => now(),
+        ]);
+        PortalFeed::republish('courses', ['course_code' => 'CSC101'], [
+            'title' => 'Renamed by the portal',
+            'description' => 'Foundations of computing, taught from the first term.',
+        ]);
+
+        $ledger = $this->publish();
+        $row = DB::table('course_revisions')->where('id', $revision)->sole();
+
+        // An approval is an officer's decision, so the revision and the wording it locked stand as the desk has
+        // them, and the load names the parent it would have moved rather than moving it.
+        $this->assertSame('approved', $row->status);
+        $this->assertSame('Introduction to Computer Science I', $row->title);
+        $this->assertSame('A summary an officer wrote for the catalogue.', $row->description);
+        $this->assertStringContainsString(
+            'the portal would move its status',
+            $this->exceptionAbout($ledger, $this->course('CSC101')),
+        );
     }
 
     /**

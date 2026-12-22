@@ -140,6 +140,23 @@ final class PortalPlacementCoverageTest extends TestCase
         $this->assertSame(2, OfficialRegistration::count());
     }
 
+    #[Test]
+    public function a_standing_the_export_leaves_blank_is_named_as_unsettled_rather_than_as_an_empty_word(): void
+    {
+        $this->loadAcademics();
+        $this->openRegistrations();
+        PortalFeed::insert('student_registrations', [
+            ['registration_code' => 'REG-2026-2027-000011', 'student_code' => 'STU-000011', 'academic_session_code' => '2026-2027', 'programme_code' => 'BSC', 'pathway_code' => 'BSC-DEFAULT', 'level_code' => '100', 'cohort_code' => '2026-2027-C1', 'registration_status' => '', 'effective_from' => '2026-10-05'],
+        ]);
+
+        $outcome = $this->hand($this->registrar());
+
+        // A published cell that is blank reads as an empty string rather than as nothing, so the gap an officer reads
+        // has to say the standing is unsettled instead of leaving the space where the standing was quoted.
+        $this->assertStringContainsString('marks the registration with no standing', $this->gapAbout($outcome, 'REG-2026-2027-000011'));
+        $this->assertSame(2, $outcome['queued']);
+    }
+
     /** A second open standing for the learner the first registration already places. */
     private function publishSecondStanding(): void
     {

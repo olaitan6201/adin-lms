@@ -56,7 +56,7 @@ final class PortalAccountWriter
         $state = $row->optional('authentication_status');
         $verified = $row->moment('last_verified_at');
         if ($state !== self::ENABLED) {
-            $run->refuse($row->label().': the portal says '.$account.' is '.($state ?? 'unpublished')
+            $run->refuse($row->label().': the portal says '.$account.' is '.($state ?: 'unpublished')
                 .', so the learner is left unbound.');
 
             return;

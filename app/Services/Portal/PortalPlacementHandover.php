@@ -98,7 +98,7 @@ final class PortalPlacementHandover
             if ($row->optional('registration_code') === null) {
                 $gaps[] = 'student_registrations: a row names no registration code, which is what one placement is recorded under.';
             } elseif ($standing !== self::LIVE) {
-                $gaps[] = $row->label().': the portal marks the registration '.($standing ?? 'with no standing').', which is not a standing to hand for review.';
+                $gaps[] = $row->label().': the portal marks the registration '.($standing ?: 'with no standing').', which is not a standing to hand for review.';
             } elseif ($row->optional('effective_to') !== null) {
                 $retired++;
             } else {

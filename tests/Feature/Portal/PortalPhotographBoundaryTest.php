@@ -70,6 +70,21 @@ final class PortalPhotographBoundaryTest extends TestCase
     }
 
     #[Test]
+    public function a_link_the_export_left_blank_is_reported_as_an_address_that_is_not_there(): void
+    {
+        $this->allow();
+        $this->publishDelivery();
+        $this->publishPicture('');
+
+        $ledger = $this->publishDelivery();
+
+        // A cell published blank reads as an empty string, so the report names the absence rather than quoting a
+        // link that shows an officer nothing between the words.
+        $this->assertStringContainsString('links it as nothing, which is not an address', $this->exceptionAbout($ledger, 'FILE-0001'));
+        Http::assertSentCount(0);
+    }
+
+    #[Test]
     public function nothing_served_behind_the_published_link_is_reported_and_the_learner_keeps_no_picture(): void
     {
         $this->serveNothing();

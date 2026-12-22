@@ -65,7 +65,7 @@ final class PortalGrantScope
 
     private function unscoped(PortalHydrationRun $run, PortalRow $row, string $kind, ?string $code): ?string
     {
-        $run->refuse($row->label().': the portal scopes it to '.$kind.' '.($code ?? 'nothing')
+        $run->refuse($row->label().': the portal scopes it to '.$kind.' '.($code ?: 'nothing')
             .', which is not a place these registers grant over.');
 
         return null;

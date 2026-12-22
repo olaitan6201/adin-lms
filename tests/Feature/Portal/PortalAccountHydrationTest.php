@@ -69,6 +69,22 @@ final class PortalAccountHydrationTest extends TestCase
     }
 
     #[Test]
+    public function an_account_the_export_leaves_the_standing_of_blank_is_named_as_unpublished(): void
+    {
+        $this->publishDelivery();
+        $this->link('STU-000001', 'a.bello@adin.test', '', '2026-11-30 14:02:00');
+
+        $ledger = $this->publishDelivery();
+
+        // A cell published blank is an empty string rather than nothing, and the sentence an officer reads has to
+        // say the directory recorded no standing instead of quoting an empty one.
+        $this->assertStringContainsString(
+            'a.bello@adin.test is unpublished, so the learner is left unbound',
+            $this->exceptionAbout($ledger, 'student_account_links STU-000001'),
+        );
+    }
+
+    #[Test]
     public function an_enabled_account_that_carries_no_verification_time_names_no_identity(): void
     {
         $this->publishDelivery();

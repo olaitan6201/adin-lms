@@ -101,7 +101,7 @@ final class PortalPhotographWriter
         $link = $row->optional('download_url');
         $address = PortalMediaLink::followable($link, $host);
         if ($address === null) {
-            $run->refuse($row->label().': the portal links it as '.($link ?? 'nothing').', which is not an address this feed will be sent to.');
+            $run->refuse($row->label().': the portal links it as '.($link ?: 'nothing').', which is not an address this feed will be sent to.');
 
             return;
         }

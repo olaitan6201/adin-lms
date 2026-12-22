@@ -3,6 +3,7 @@
 namespace Tests\Feature\Portal;
 
 use App\Models\AuditLog;
+use App\Models\PortalFeedRecord;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Test;
@@ -144,5 +145,19 @@ final class PortalRosterHydrationTest extends TestCase
             'student_id' => $this->learner('STU-000002'),
             'offering_id' => $this->offered('CSC101-2026-2027-1'),
         ])->value('status'));
+    }
+
+    #[Test]
+    public function the_receipt_line_for_a_registration_names_the_enrolment_the_importer_wrote(): void
+    {
+        $this->publishDelivery();
+        $placed = DB::table('enrolments')->pluck('id')->sort()->values()->all();
+        $held = PortalFeedRecord::query()->where('view', 'enrolments')->where('target_table', 'enrolments')->pluck('target_id')->sort()->values()->all();
+
+        // The importer owns the write and answers only whether anything changed, so the feed has no identifier to
+        // carry onto its own receipt the way a record it placed does. A line that names nothing reads as a row the
+        // feed never landed, and a registration the institution later stops exporting goes unreported.
+        $this->assertSame($placed, $held);
+        $this->assertCount(3, PortalFeedRecord::where('view', 'enrolments')->get());
     }
 }

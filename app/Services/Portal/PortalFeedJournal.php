@@ -63,6 +63,25 @@ final class PortalFeedJournal
         $this->lines->target($view, $table, $id);
     }
 
+    /**
+     * The record a collaborator wrote for the row being read, which the feed could not place itself.
+     *
+     * The roster importer owns an enrolment and answers only whether it changed, so no identifier arrives through
+     * {@see self::target()} the way one does for a record the feed wrote. The pair the entry was applied to is the
+     * row's natural key, so the record is read back from it and named on the line the walk opened. Without that
+     * name nothing can later tell that a registration the registers hold has stopped being exported, which is the
+     * one thing a receipt is for.
+     *
+     * @param  array<string, mixed>  $key  the target's natural key columns
+     */
+    public function attest(string $view, string $table, array $key): void
+    {
+        $id = DB::table($table)->where($key)->value('id');
+        if ($id !== null) {
+            $this->lines->target($view, $table, (string) $id);
+        }
+    }
+
     /** Carry the buffered lines into the transaction about to commit their register rows. */
     public function flush(): void
     {

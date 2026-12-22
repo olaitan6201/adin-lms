@@ -80,6 +80,7 @@ final class PortalRosterWriter
         }
 
         $this->apply($run, $row, $student, $offering, $status, $held !== null);
+        $run->journal()->attest($row->view, 'enrolments', ['student_id' => $studentId, 'offering_id' => $offeringId]);
     }
 
     /**

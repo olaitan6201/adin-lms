@@ -187,8 +187,8 @@ final class PortalHydrationRun
 
     /**
      * Where the walk reports the rows it accepted, so a receipt line is written in the same transaction as the
-     * register row beside it. Only {@see PortalViewFeed} opens and seals it; writers place records and the
-     * journal notices them through {@see self::place()}.
+     * register row beside it. Only {@see PortalViewFeed} opens and seals it: a record the feed places is noticed
+     * through {@see self::place()}, one a collaborator wrote through {@see PortalFeedJournal::attest()}.
      */
     public function journal(): PortalFeedJournal
     {

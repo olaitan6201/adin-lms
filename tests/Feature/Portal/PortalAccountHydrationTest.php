@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Portal;
 
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Test;
@@ -107,6 +108,21 @@ final class PortalAccountHydrationTest extends TestCase
             'names students STU-999999, which the feed has not placed',
             $this->exceptionAbout($ledger, 'student_account_links STU-999999'),
         );
+    }
+
+    #[Test]
+    public function an_address_that_matches_an_account_here_binds_nothing_because_a_feed_does_not_read_matches_off_addresses(): void
+    {
+        $this->publishDelivery();
+        $stranger = User::factory()->create(['email' => 'a.bello@adin.test']);
+        $this->link('STU-000001', 'a.bello@adin.test', 'enabled', '2026-11-30 14:02:00');
+
+        $ledger = $this->publishDelivery();
+        $claim = $this->exceptionAbout($ledger, 'student_account_links STU-000001');
+
+        $this->assertNull($this->bound('STU-000001'), 'An address two people can hold is not an identity.');
+        $this->assertStringNotContainsString((string) $stranger->id, $claim, 'The claim names the account the portal row carries, not a directory row it reached.');
+        $this->assertSame(1, DB::table('users')->where('email', 'a.bello@adin.test')->count(), 'The pass hands a link over rather than provisioning an account for it.');
     }
 
     #[Test]

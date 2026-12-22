@@ -11,9 +11,9 @@ use Illuminate\Support\Facades\DB;
  * collected on the way belong to {@see PortalHydrationLedger}, the records resolved so far — plus the parents
  * the feed reported it would move — to {@see PortalPlacedRecords}, and what the walk itself saw to
  * {@see PortalFeedJournal}. This class is the seam writers use for all four, so no writer reaches into a table
- * the feed has not agreed to own. The values a typed column must hold are weighed here as well, which is what
- * lets a writer either place a row or report it rather than coercing text into a column its readers take for a
- * number or a day.
+ * the feed has not agreed to own. A value a typed column must hold is weighed by {@see PortalValueShapes} on the
+ * run's behalf, which is what lets a writer either place a row or report it rather than coercing text into a
+ * column its readers take for a number or a day.
  */
 final class PortalHydrationRun
 {
@@ -25,12 +25,15 @@ final class PortalHydrationRun
 
     private PortalFeedJournal $journal;
 
+    private PortalValueShapes $shapes;
+
     public function __construct(bool $writes, ?string $actorId = null)
     {
         $this->ledger = new PortalHydrationLedger($writes, $actorId);
         $this->placed = new PortalPlacedRecords;
         $this->placement = new PortalHydrationPlacement($writes, $this->ledger, $this->placed);
         $this->journal = new PortalFeedJournal($writes, $actorId);
+        $this->shapes = new PortalValueShapes($this->ledger);
     }
 
     /**
@@ -93,57 +96,25 @@ final class PortalHydrationRun
     }
 
     /**
-     * A whole number the row publishes, or nothing once the row is reported. Text read as a number would place a
-     * semester at position 0 of its session and a level at the bottom of its programme, which is a shape the feed
-     * invented rather than one the institution published, so the row is refused and the register keeps its order.
-     * The two columns weighed here belong to a row's natural key, so a number the portal left out has the same
-     * consequence: there is nothing to place.
+     * A whole number the row publishes for a column that must hold one, or nothing once the row is reported.
+     *
+     * @see PortalValueShapes::whole()
      */
     public function whole(PortalRow $row, string $column): ?int
     {
-        $value = $row->optional($column);
-        if ($value === null) {
-            $this->refuse($row->label().': the portal publishes no '.$column.', so the row is left unplaced.');
-
-            return null;
-        }
-
-        if (! ctype_digit($value)) {
-            $this->refuse($row->label().': the portal publishes '.$value.' where '.$column.' should hold a whole number.');
-
-            return null;
-        }
-
-        return (int) $value;
+        return $this->shapes->whole($row, $column);
     }
 
     /**
-     * The dates a row publishes, as the two columns a register holds its span in, or nothing when the row leaves
-     * one side of the pair unanswered. {@see PortalHydrationValues::isMoment()} says why a value that is not a day
-     * cannot be kept. Absence is reported by the writer rather than here: the window is scheduling policy the
-     * institution may not have settled, and the registers already hold the dates an officer set beside it.
+     * The dates a row publishes, as the two columns a register holds its span in.
+     *
+     * @see PortalValueShapes::span()
      *
      * @return array<string, string>|null
      */
     public function span(PortalRow $row, string $start, string $end): ?array
     {
-        $span = [];
-        foreach ([$start, $end] as $column) {
-            $value = $row->optional($column);
-            if ($value === null) {
-                return null;
-            }
-
-            if (! PortalHydrationValues::isMoment($value)) {
-                $this->refuse($row->label().': the portal publishes '.$value.' where '.$column.' should hold a date.');
-
-                return null;
-            }
-
-            $span[$column] = $value;
-        }
-
-        return $span;
+        return $this->shapes->span($row, $start, $end);
     }
 
     public function refuse(string $reason): void

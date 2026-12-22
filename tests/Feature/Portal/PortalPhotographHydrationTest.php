@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Portal;
 
+use App\Models\PortalFeedRecord;
+use App\Models\PortalFeedRun;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -149,5 +151,40 @@ final class PortalPhotographHydrationTest extends TestCase
 
         $this->assertStringContainsString('an officer sets on the operations desk', $this->exceptionAbout($ledger, 'FILE-0002'));
         $this->assertSame(0, DB::table('files')->where('object_key', 'portal:FILE-0002')->count());
+    }
+
+    #[Test]
+    public function the_receipt_line_for_a_held_picture_names_the_file_it_became(): void
+    {
+        $this->allow();
+        $this->publishDelivery();
+        $this->publishPicture();
+
+        $this->publishDelivery();
+        $line = PortalFeedRecord::where('view', 'file_objects')->sole();
+
+        // The bytes are fetched after the walk released the portal's snapshot, so the line the batch sealed is
+        // opened again before they land. A file the registers hold whose receipt names no record reads as a row
+        // the feed never placed, which is the state a later replay would then re-ask the host about.
+        $this->assertSame('files', $line->target_table);
+        $this->assertSame((string) DB::table('files')->sole()->id, $line->target_id);
+        $this->assertSame(PortalFeedRun::where('view', 'file_objects')->value('id'), $line->run_id);
+    }
+
+    #[Test]
+    public function a_picture_the_host_does_not_serve_is_counted_as_a_row_the_load_refused(): void
+    {
+        $this->serveNothing();
+        $this->publishDelivery();
+        $this->publishPicture();
+
+        $this->publishDelivery();
+        $run = PortalFeedRun::where('view', 'file_objects')->sole();
+
+        // The refusal happens outside every batch, where the walk's own counting has already closed: a run that
+        // reports a quiet register while the ledger names a picture nobody served hides the gap from the desk.
+        $this->assertSame(1, $run->rows_read);
+        $this->assertSame(1, $run->rows_refused);
+        $this->assertNull(PortalFeedRecord::where('view', 'file_objects')->sole()->target_table);
     }
 }

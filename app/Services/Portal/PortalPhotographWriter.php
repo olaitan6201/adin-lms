@@ -11,18 +11,13 @@ use Illuminate\Support\Facades\DB;
  * The picture a learner's record carries, read out of the portal and held here.
  *
  * The file view publishes every object the portal stores, and only the ones a learner's record hangs a picture on
- * have somewhere to land: `student_photos` holds one JPEG per learner, and no register here keeps an application
- * slip or a statement of account. A row nothing points at is passed over rather than reported, since a list of
- * every document the institution stores would bury the handful an officer can act on.
+ * have somewhere to land, since `student_photos` holds one JPEG per learner and no register here keeps an
+ * application slip. A row nothing points at is passed over rather than reported.
  *
- * Where the bytes come from is not the portal's decision to make, so {@see PortalMediaLink} weighs the published
- * address against the configured host and the walk only notes what is owed: the portal's read transaction spans
- * the whole walk, and a request per learner would hold the publisher's snapshot open for the length of them all.
- * The bytes are then asked for once the snapshot is released, and digested as {@see PortalHeldPicture} rather than
- * filed under the change token the row publishes. A picture the receipts say the portal has not moved, held under
- * a digest this pass computed, is left alone without a request — an unchanged register reaches silence, and a
- * person's later erasure is not quietly undone. A preview reads the portal and writes no register, as every other
- * pass does, and an absent host is a setting rather than a row an officer has to clear.
+ * The walk only notes what a row is owed, and the fetch runs after {@see PortalViewFeed::walk()} has released the
+ * portal's read transaction — a request made during the walk would hold the publisher's snapshot open for the
+ * length of every learner behind it. Bytes the receipts say the portal has not moved are left alone without a
+ * request: an unchanged register reaches silence, and a person's later erasure is not quietly undone.
  */
 final class PortalPhotographWriter
 {
@@ -60,11 +55,14 @@ final class PortalPhotographWriter
         $waiting = [];
         $feed->walk($run, 'file_objects', function (PortalHydrationRun $run, PortalRow $row) use ($host, $photographs, &$waiting): void {
             $this->note($run, $host, $row, $photographs, $waiting);
+        }, function (PortalHydrationRun $run, PortalFeedJournal $journal) use (&$waiting): void {
+            foreach ($waiting as $picture) {
+                // The line this object belongs to was sealed with the batch that read the row, so it is opened
+                // again from that row before the bytes land: the walk still owns what this object became.
+                $journal->reading($picture['row']);
+                $this->hold($run, $picture);
+            }
         });
-
-        foreach ($waiting as $picture) {
-            $this->hold($run, $picture);
-        }
 
         foreach (['files', 'student_photos'] as $table) {
             $run->record($table);

@@ -42,9 +42,15 @@ final class PortalViewFeed
      * returns to it at the head of every attempt, so the retry Laravel runs after a deadlock writes its rows as
      * if for the first time.
      *
+     * A writer that reaches outside the feed passes $settle, which runs once the source snapshot has closed and
+     * before the run is sealed. Its row belongs to this walk — it was the walk that noted it — so what it refuses
+     * is counted as a declined row and what it places lands on the receipt line the walk opened, rather than
+     * arriving after the seal has written its numbers and nothing is left to carry them.
+     *
      * @param  callable(PortalHydrationRun, PortalRow): void  $write
+     * @param  (callable(PortalHydrationRun, PortalFeedJournal): void)|null  $settle
      */
-    public function walk(PortalHydrationRun $run, string $view, callable $write): void
+    public function walk(PortalHydrationRun $run, string $view, callable $write, ?callable $settle = null): void
     {
         $journal = $run->journal();
         [$seen, $declined] = [0, 0];
@@ -63,6 +69,8 @@ final class PortalViewFeed
                     }
                 }
             });
+
+            $declined += $settle === null ? 0 : $this->settle($run, $settle);
         } catch (Throwable $thrown) {
             $journal->fail($seen, $declined, $thrown->getMessage());
 
@@ -86,6 +94,26 @@ final class PortalViewFeed
         // Carried onto the run's counters as well as the receipts, because a preview seals nothing in the
         // ledger it writes and its operator still has to be told the read came up short.
         $run->ledger()->outcome($view, $sealed);
+    }
+
+    /**
+     * One pass a writer takes once the source snapshot has closed, counted into the walk that noted its rows.
+     *
+     * The lines its records belong to were written by the batches above and have left the buffer, so the writer
+     * opens each one again from its row before it places: an object fetched after the seal would otherwise land
+     * beside a receipt that says nothing was placed for it.
+     *
+     * @param  callable(PortalHydrationRun, PortalFeedJournal): void  $settle
+     */
+    private function settle(PortalHydrationRun $run, callable $settle): int
+    {
+        $journal = $run->journal();
+        $reported = $run->ledger()->refusals();
+
+        $settle($run, $journal);
+        $journal->flush();
+
+        return $run->ledger()->refusals() - $reported;
     }
 
     /**

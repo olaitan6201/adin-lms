@@ -56,6 +56,21 @@ final class PortalStaffHydrationTest extends TestCase
     }
 
     #[Test]
+    public function a_person_the_rating_spells_as_no_in_another_casing_is_left_unmentioned(): void
+    {
+        $this->publishDelivery();
+        PortalFeed::insert('staff', [
+            ['staff_code' => 'STF-00003', 'full_name' => 'Ms C. Bello', 'institutional_email' => 'c.bello@adin.test', 'primary_department_code' => 'CSC', 'staff_category' => 'academic', 'status' => 'active', 'teaching_eligible' => 'False'],
+        ]);
+
+        $ledger = $this->publishDelivery(lecturers: true);
+
+        // The roster publishes the rating as text, and a casing the reader could not hear reports a person the
+        // institution never rated as a lecturer the feed is only waiting to be asked about.
+        $this->assertSame([], $this->refusalsFor($ledger, 'staff STF-00003'));
+    }
+
+    #[Test]
     public function an_inferred_department_the_register_already_holds_asks_for_no_confirmation(): void
     {
         $this->publishDelivery();

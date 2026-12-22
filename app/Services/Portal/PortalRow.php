@@ -80,11 +80,20 @@ final class PortalRow
         return $this->optional($column);
     }
 
+    /**
+     * A published flag, read however the export spells its answer. The views carry these columns as text, and a
+     * case-sensitive comparison hears `FALSE` and `NO` as yes: a person the portal never rated for teaching
+     * reported as a lecturer candidate, and a course nobody made compulsory weighted as one. An empty cell — which
+     * is also what a driver's own `false` casts to — is no answer rather than an affirmative one.
+     */
     public function boolean(string $column): ?bool
     {
         $value = $this->optional($column);
+        if ($value === null || $value === '') {
+            return null;
+        }
 
-        return $value === null ? null : ! in_array($value, ['0', 'false', 'no'], true);
+        return ! in_array(strtolower($value), ['0', 'false', 'no'], true);
     }
 
     /**

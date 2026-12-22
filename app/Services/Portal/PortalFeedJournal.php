@@ -6,7 +6,6 @@ use App\Enums\PortalFeedOutcome;
 use App\Models\PortalFeedRecord;
 use App\Models\PortalFeedRun;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 
 /**
  * The receipts a hydration run leaves about itself, written beside the rows it placed.
@@ -15,25 +14,22 @@ use Illuminate\Support\Str;
  * from, and the audit trail speaks only when a value moved, so a replay that changed nothing is invisible there.
  * This records the operational half — one run per view walked, carrying the seal it read under and the rows its
  * committed batches reached, plus one line per accepted source row holding the revision and payload the LMS took.
- * A receipt line is buffered and flushed inside its batch's own transaction, so a line and the register row it
- * names commit together or not at all; a batch that runs its rows a second time after a rollback discards the
- * buffer the failed attempt left, so a retry cannot write a line for a row it never reached. The run row sits
- * outside that, opened before the first batch and sealed after the last, which is how a load interrupted mid-way
- * leaves something to read. A preview writes neither, because a preview promises nothing.
+ * The lines themselves are buffered and written by {@see PortalReceiptLines}; the run row sits outside that, opened
+ * before the first batch and sealed after the last, which is how a load interrupted mid-way leaves something to
+ * read. A preview writes neither, because a preview promises nothing.
  */
 final class PortalFeedJournal
 {
     private ?string $runId = null;
 
-    /**
-     * @var list<array<string, mixed>>
-     */
-    private array $lines = [];
+    private PortalReceiptLines $lines;
 
     public function __construct(
         private readonly bool $writes,
         private readonly ?string $actorId = null,
-    ) {}
+    ) {
+        $this->lines = new PortalReceiptLines;
+    }
 
     /** Begin one view's run from the seal it reads under, so an interrupted load still names its starting point. */
     public function open(PortalSnapshot $seal, ?int $cap): void
@@ -53,65 +49,30 @@ final class PortalFeedJournal
             'started_at' => now(),
             'actor_id' => $this->actorId,
         ])->id;
+
+        $this->lines->begin($this->runId);
     }
 
-    /**
-     * Begin the receipt line for a row the walk accepted, before its writer has placed anything. A row the feed
-     * refuses is not one the LMS holds, so it is named in the run's refusals rather than here.
-     */
     public function reading(PortalRow $row): void
     {
-        if ($this->runId === null) {
-            return;
-        }
-
-        $key = $row->key();
-        $this->lines[] = [
-            'view' => $row->view,
-            'key_digest' => $row->keyDigest(),
-            'key_data' => json_encode($key, JSON_THROW_ON_ERROR),
-            'source_revision' => $row->revision(),
-            'payload_digest' => $row->digest(),
-            'target_table' => null,
-            'target_id' => null,
-        ];
+        $this->lines->reading($row);
     }
 
-    /** The local row this source row became, keeping the first placement the writer makes: the record the view names. */
     public function target(string $view, string $table, string $id): void
     {
-        $last = array_key_last($this->lines);
-        if ($last === null || $this->lines[$last]['view'] !== $view || $this->lines[$last]['target_table'] !== null) {
-            return;
-        }
-
-        $this->lines[$last]['target_table'] = $table;
-        $this->lines[$last]['target_id'] = $id;
+        $this->lines->target($view, $table, $id);
     }
 
-    /**
-     * Carry the buffered lines into the transaction about to commit their register rows. Lines whose writer
-     * placed nothing keep whatever reference an earlier run recorded, so a row that falls into dispute does not
-     * lose the record it was already pointing at.
-     */
+    /** Carry the buffered lines into the transaction about to commit their register rows. */
     public function flush(): void
     {
-        if ($this->runId === null || $this->lines === []) {
-            return;
-        }
-
-        $placed = array_filter($this->lines, fn (array $line): bool => $line['target_id'] !== null);
-        $reported = array_filter($this->lines, fn (array $line): bool => $line['target_id'] === null);
-        $this->lines = [];
-
-        $this->write($placed, ['key_data', 'source_revision', 'payload_digest', 'target_table', 'target_id', 'run_id', 'updated_at']);
-        $this->write($reported, ['key_data', 'source_revision', 'payload_digest', 'run_id', 'updated_at']);
+        $this->lines->flush();
     }
 
     /** Forget the lines a batch buffered but never wrote, which is all a rolled-back attempt leaves behind. */
     public function discard(): void
     {
-        $this->lines = [];
+        $this->lines->discard();
     }
 
     /**
@@ -171,7 +132,7 @@ final class PortalFeedJournal
 
         $runId = $this->runId;
         $this->runId = null;
-        $this->lines = [];
+        $this->lines->begin(null);
 
         DB::transaction(function () use ($gaps, $outcome, $read, $refused, $runId): void {
             PortalFeedRun::query()->whereKey($runId)->update([
@@ -187,24 +148,5 @@ final class PortalFeedJournal
                 PortalFeedRecord::query()->where('run_id', $runId)->update(['complete_run_id' => $runId, 'updated_at' => now()]);
             }
         });
-    }
-
-    /**
-     * @param  array<array-key, array<string, mixed>>  $lines
-     * @param  list<string>  $changed
-     */
-    private function write(array $lines, array $changed): void
-    {
-        if ($lines === []) {
-            return;
-        }
-
-        $now = now();
-        $rows = [];
-        foreach ($lines as $line) {
-            $rows[] = $line + ['id' => (string) Str::uuid7(), 'created_at' => $now, 'updated_at' => $now, 'run_id' => $this->runId];
-        }
-
-        PortalFeedRecord::query()->upsert($rows, ['view', 'key_digest'], $changed);
     }
 }

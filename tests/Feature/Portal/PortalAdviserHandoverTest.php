@@ -4,6 +4,7 @@ namespace Tests\Feature\Portal;
 
 use App\Models\Lecturer;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Support\BuildsPortalCatalogue;
 use Tests\Support\BuildsPortalDelivery;
@@ -16,7 +17,9 @@ use Tests\TestCase;
  * An advisorship is scoped to a programme, and no grant these registers hold names a programme: what the portal
  * records is a person answering for the units it carries, which is the lecturer an offering is assigned to. So
  * one assignment becomes one handover per unit, and the breadth that adds is stated on the line rather than
- * buried in a mapping — including for whoever sets `portal.role_codes` against the advisorship word.
+ * buried in a mapping — including for whoever sets `portal.role_codes` against the advisorship word. The line
+ * names the scope the feed publishes and the halves it does not, and the run leaves the teaching team, the role
+ * grants and every offering's lead exactly as it found them: a handover is a claim an officer reads, never a write.
  */
 final class PortalAdviserHandoverTest extends TestCase
 {
@@ -50,10 +53,32 @@ final class PortalAdviserHandoverTest extends TestCase
             $this->assertStringContainsString('the portal gives course_advisor over programme BSC', $claim);
             $this->assertStringContainsString('the lecturer the unit is assigned to', $claim);
             $this->assertStringContainsString(
+                'programme BSC is the whole scope the feed publishes — no level and no academic session come with it',
+                $claim,
+                'a claim over one unit says what the roster scoped it by',
+            );
+            $this->assertStringContainsString(
                 'authority:grant '.$account.' lecturer offering:'.$this->offered($code),
                 $claim,
             );
         }
+    }
+
+    #[Test]
+    public function a_handed_advisorship_writes_no_teaching_team_and_grants_no_role(): void
+    {
+        $this->publishDelivery();
+        $this->account('STF-00001');
+        $this->answer('REQ-CSC101', 'CSC101-2026-2027-1', 'BSC-100-CSC101');
+        $this->assign('ASG-ADV', 'STF-00001', 'course_advisor', 'programme', 'BSC');
+        [$grants, $teams, $leads] = $this->authorityHeld();
+
+        $ledger = $this->publishDelivery();
+
+        $this->assertCount(1, $this->refusalsFor($ledger, 'ASG-ADV (CSC101-2026-2027-1)'));
+        $this->assertSame($grants, DB::table('role_grants')->count());
+        $this->assertSame($teams, DB::table('teaching_allocations')->count());
+        $this->assertSame($leads, DB::table('offerings')->whereNotNull('lead_lecturer_id')->count());
     }
 
     #[Test]
@@ -140,5 +165,19 @@ final class PortalAdviserHandoverTest extends TestCase
     private function account(string $number): string
     {
         return (string) Lecturer::factory()->create(['staff_number' => $number])->user_id;
+    }
+
+    /**
+     * Where teaching authority stands before the run is read, so the handover can be shown to have moved nothing.
+     *
+     * @return array{int, int, int}
+     */
+    private function authorityHeld(): array
+    {
+        return [
+            DB::table('role_grants')->count(),
+            DB::table('teaching_allocations')->count(),
+            DB::table('offerings')->whereNotNull('lead_lecturer_id')->count(),
+        ];
     }
 }

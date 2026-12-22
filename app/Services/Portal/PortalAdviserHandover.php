@@ -11,7 +11,11 @@ use App\Enums\ScopeType;
  * `course_advisor` is not a role these registers hold: no authority is granted over a programme. What the portal
  * records is a member of staff answering for the units of a programme, which is the relation the delivery desk
  * keeps as the lecturer an offering is assigned to. So one roster row becomes one handover per unit, each naming
- * the offering it grants `lecturer` over, and the programme is only how the units are found.
+ * the offering it grants `lecturer` over, and the programme is only how the units are found. That breadth is the
+ * owner's ruling of 2026-12-14, taken with the loss stated: an advisorship is not automatically the lecturer of
+ * every unit a programme carries, so each line is a claim an officer reads before running it and never a write.
+ * The teaching team itself stays the delivery desk's to set through {@see OfferingAllocation::assign()}, and
+ * nothing in this pass reaches that table, a role grant, or an offering's lead.
  *
  * The units come from the published link rather than from these registers, because the record that ties an
  * offering to a plan is written by the equivalences pass ahead of this one and does not exist at all during a
@@ -118,9 +122,19 @@ final class PortalAdviserHandover
         }
 
         $run->refuse($row->label().' ('.$code.'): the portal gives '.$this->stated($row).' to the account '
-            .$account.' holding '.$row->required('staff_code').'. These registers carry that as the lecturer the'
-            .' unit is assigned to: authority:grant '.$account.' '.RoleCode::Lecturer->value.' '
-            .ScopeType::Offering->key($offering).'.');
+            .$account.' holding '.$row->required('staff_code').', and '.$this->scope($row).'. These registers carry'
+            .' it as the lecturer the unit is assigned to: authority:grant '.$account.' '
+            .RoleCode::Lecturer->value.' '.ScopeType::Offering->key($offering).'.');
+    }
+
+    /**
+     * Why a unit list is wider than the row it came from: the institution scopes an advisorship to a level and an
+     * academic session as well, and this feed publishes neither, so the handover reaches every unit of the programme.
+     */
+    private function scope(PortalRow $row): string
+    {
+        return strtolower($row->required('scope_kind')).' '.$row->required('scope_code')
+            .' is the whole scope the feed publishes — no level and no academic session come with it';
     }
 
     private function unfound(PortalRow $row, string $account, string $programme): string

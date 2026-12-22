@@ -8,7 +8,9 @@ use App\Models\PlacementAcceptance;
 use App\Models\PlacementUpdate;
 use App\Models\Student;
 use App\Services\Academics\OfficialPlacementRegister;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Support\BuildsPortalPlacement;
 use Tests\Support\PortalFeed;
@@ -133,6 +135,31 @@ final class PortalPlacementHandoverTest extends TestCase
         $this->assertSame(1, $outcome['queued']);
         $this->assertSame(1, PlacementUpdate::count());
         $this->assertCount(1, $outcome['gaps']);
+    }
+
+    #[Test]
+    public function both_passes_over_the_published_registrations_answer_from_one_read_of_the_feed(): void
+    {
+        $this->loadAcademics();
+        $actor = $this->registrar();
+        $this->openRegistrations();
+
+        $apart = [];
+        DB::listen(function (QueryExecuted $query) use (&$apart): void {
+            $sql = strtolower($query->sql);
+            $published = $query->connection->getName() === PortalFeed::CONNECTION;
+            if ($published && str_starts_with($sql, 'select') && $query->connection->transactionLevel() === 0) {
+                $apart[] = $query->sql;
+            }
+        });
+
+        $outcome = $this->hand($actor);
+
+        // A registration the portal opens between the tally and the rows would be handed against a count that never
+        // saw it: whether a learner holds more than one open place is exactly what the tally decides, so both passes
+        // have to answer from one moment of the feed.
+        $this->assertSame(2, $outcome['queued']);
+        $this->assertSame([], $apart, 'Every published read the handover takes should answer inside one portal transaction.');
     }
 
     private function learnerId(string $code): string

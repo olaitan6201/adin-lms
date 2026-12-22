@@ -84,6 +84,23 @@ final class PortalReader
     }
 
     /**
+     * Reads taken as one moment, for a caller that passes over a view twice without sealing a run: two passes taken
+     * apart can pair a tally from one moment with rows from the next. {@see self::snapshot()} pins a walk and files
+     * what it read, which is more than a caller that reads without sealing needs.
+     *
+     * @template T
+     *
+     * @param  callable(): T  $read
+     * @return T
+     */
+    public function pinned(callable $read): mixed
+    {
+        $this->assertAvailable();
+
+        return PortalReadTransaction::run($this->connectionName(), $read);
+    }
+
+    /**
      * The view walked in source-revision order, oldest replay first, $size rows at a time, each page resumed
      * from the last row of the one before it rather than counted past the rows already read.
      *

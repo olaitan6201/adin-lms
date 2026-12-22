@@ -18,7 +18,9 @@ use Illuminate\Validation\ValidationException;
  *
  * Rows are read and resolved before any is handed, because handing takes row locks here while the portal is a
  * second connection on a second server; a handover that wrote between two source reads would hold the publisher's
- * snapshot open across its own work. The sequence a tuple is reviewed at is the register's to choose, so a snapshot
+ * snapshot open across its own work. Both passes over the published registrations are pinned inside one read of the
+ * feed instead, so the count a learner's open registrations are weighed against answers from the moment the rows
+ * handed came from. The sequence a tuple is reviewed at is the register's to choose, so a snapshot
  * arrives numberless and the counter the publisher stamps never orders it.
  *
  * A registration the portal has closed is counted as history rather than handed, and a learner the portal holds in
@@ -45,7 +47,10 @@ final class PortalPlacementHandover
      */
     public function hand(User $actor, bool $writes): array
     {
-        [$handed, $retired, $gaps] = $this->stated($this->openRegistrations());
+        [$handed, $retired, $gaps] = $this->reader->pinned(function (): array {
+            return $this->stated($this->openRegistrations());
+        });
+
         [$queued, $current] = $this->queue($actor, $handed, $writes, $gaps);
 
         return ['queued' => $queued, 'current' => $current, 'retired' => $retired, 'gaps' => $gaps];

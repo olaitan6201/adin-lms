@@ -3,10 +3,8 @@
 namespace App\Services\Admin;
 
 use App\Enums\CoursePackageFormat;
-use App\Enums\PortalFeedAuditAction;
-use App\Models\AuditLog;
-use App\Services\Portal\PortalHydrationLedger;
-use App\Services\Portal\PortalReader;
+use App\Services\Portal\PortalFeedHandshake;
+use Carbon\CarbonImmutable;
 
 /**
  * Institution-level connection points as they are actually provisioned today:
@@ -18,7 +16,7 @@ use App\Services\Portal\PortalReader;
  */
 final class IntegrationRegistry
 {
-    public function __construct(private readonly PortalReader $portal) {}
+    public function __construct(private readonly PortalFeedHandshake $handshake) {}
 
     /** @return array<int, array<string, string>> */
     public function connections(): array
@@ -26,6 +24,7 @@ final class IntegrationRegistry
         $oidc = config('integrations.oidc');
         $tools = config('integrations.tools');
         $libraries = config('integrations.libraries');
+        $feed = $this->handshake->report();
 
         return [
             [
@@ -60,8 +59,8 @@ final class IntegrationRegistry
                 'id' => 'portal-academic-feed',
                 'name' => 'Academic portal feed',
                 'kind' => 'Inbound institutional reference',
-                'state' => $this->portal->available() ? 'configured' : 'not_configured',
-                'detail' => $this->portalDetail(),
+                'state' => $feed['configured'] ? 'configured' : 'not_configured',
+                'detail' => $this->portalDetail($feed),
             ],
         ];
     }
@@ -69,26 +68,81 @@ final class IntegrationRegistry
     /**
      * The inbound reference, stated as this installation actually has it. A feed that cannot be opened says
      * why rather than showing a knob nobody can turn: there is no integration store to switch it on from.
+     * A feed that can be opened is reported from the receipts its own runs filed, which keeps three things apart
+     * that one word used to blur — the connection is configured, the portal was actually read at a recorded time,
+     * and a walk carried what it read to the end.
+     *
+     * @param  array{configured: bool, reason: string, checked_at: CarbonImmutable|null, complete_at: CarbonImmutable|null,
+     *     generation: int|null, stalled: list<string>, short: list<string>, unread: list<string>,
+     *     refused: int, publisher_gap: bool}  $feed
      */
-    private function portalDetail(): string
+    private function portalDetail(array $feed): string
     {
-        if (! $this->portal->available()) {
+        if (! $feed['configured']) {
             return 'Read-only portal views fill the academic registers from the e-portal. Right now the feed '
-                .'cannot be opened because '.$this->portal->reasonUnavailable().'.';
+                .'cannot be opened because '.$feed['reason'].'.';
         }
 
-        $last = AuditLog::where('subject_key', PortalHydrationLedger::SUBJECT)
-            ->where('action', PortalFeedAuditAction::Reconciled->value)
-            ->latest('occurred_at')
-            ->first();
-
-        if ($last === null) {
+        if ($feed['checked_at'] === null) {
             return 'Read-only portal views fill the academic registers from the e-portal. The feed is readable '
-                .'here, but no load has filed a reconciliation yet.';
+                .'here, but no run has filed a receipt yet.';
         }
 
-        return 'Read-only portal views fill the academic registers from the e-portal. The trail last filed a '
-            .'reconciliation on '.$last->occurred_at->format('j M Y, H:i').'.';
+        return 'Read-only portal views fill the academic registers from the e-portal. Last read '
+            .$feed['checked_at']->format('j M Y, H:i')
+            .($feed['generation'] === null ? '' : ', at publisher generation '.$feed['generation'])
+            .'; '.$this->portalStanding($feed).'.'
+            .$this->portalCarried($feed);
+    }
+
+    /**
+     * How far the receipts say the feed got. A row the registers declined is counted apart from a walk that came
+     * up short, because one is a record the desk has to settle and the other is a read the publisher owes.
+     *
+     * @param  array<string, mixed>  $feed  the standing {@see PortalFeedHandshake::report()} describes
+     */
+    private function portalStanding(array $feed): string
+    {
+        $facts = [$feed['short'] !== []
+            ? implode(', ', $feed['short']).' did not finish'
+            : 'every view it walked finished'];
+
+        if ($feed['stalled'] !== []) {
+            $facts[] = implode(', ', $feed['stalled']).' is still filed as running';
+        }
+
+        if ($feed['unread'] !== []) {
+            $facts[] = 'the feed has never been read for '.count($feed['unread']).' view(s)';
+        }
+
+        if ($feed['refused'] > 0) {
+            $facts[] = $feed['refused'].' row(s) the registers declined';
+        }
+
+        if ($feed['publisher_gap']) {
+            $facts[] = 'a snapshot published rows a walk could not order';
+        }
+
+        return implode('; ', $facts);
+    }
+
+    /**
+     * The last walk that finished, named only when the newest read did not, so a short feed still says how far the
+     * registers were carried rather than leaving the desk to guess whether anything ever completed.
+     *
+     * @param  array<string, mixed>  $feed  the standing {@see PortalFeedHandshake::report()} describes
+     */
+    private function portalCarried(array $feed): string
+    {
+        if ($feed['short'] === [] && $feed['stalled'] === []) {
+            return '';
+        }
+
+        if ($feed['complete_at'] === null) {
+            return ' No walk has ever finished.';
+        }
+
+        return ' The last walk that finished was '.$feed['complete_at']->format('j M Y, H:i').'.';
     }
 
     /** @return array<int, array<string, string>> */

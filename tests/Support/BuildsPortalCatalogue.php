@@ -95,6 +95,7 @@ trait BuildsPortalCatalogue
         string|int $semester = 1,
         string $compulsory = '1',
         string $level = '100',
+        string $mode = 'individual',
     ): array {
         return [
             'requirement_key' => $key,
@@ -103,7 +104,7 @@ trait BuildsPortalCatalogue
             'level_code' => $level,
             'course_code' => $course,
             'category' => $category,
-            'requirement_mode' => 'individual',
+            'requirement_mode' => $mode,
             'credit_units' => $units,
             'semester_position' => $semester,
             'is_compulsory' => $compulsory,

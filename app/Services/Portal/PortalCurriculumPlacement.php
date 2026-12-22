@@ -53,7 +53,8 @@ final class PortalCurriculumPlacement
 
     /**
      * The category and the requirement mode are closed sets here, so a value the portal invents is reported
-     * rather than written into a column every reader casts to an enum.
+     * rather than written into a column every reader casts to an enum. The sentence names the column that failed:
+     * an officer told a category is unknown about a mode goes looking at the wrong register.
      *
      * @return array{0: CurriculumCourseCategory, 1: CurriculumRequirementMode}|null
      */
@@ -62,12 +63,29 @@ final class PortalCurriculumPlacement
         $category = CurriculumCourseCategory::tryFrom($row->required('category'));
         $mode = CurriculumRequirementMode::tryFrom($row->required('requirement_mode'));
         if ($category === null || $mode === null) {
-            $run->refuse($row->label().': the plan calls it '.$row->required('category').', which is not a category these registers hold.');
+            $run->refuse($row->label().': '.$this->closedSets($row, $category, $mode));
 
             return null;
         }
 
         return [$category, $mode];
+    }
+
+    /**
+     * What the plan got wrong, in the one line the row is reported under — both halves where the row missed both.
+     */
+    private function closedSets(PortalRow $row, ?CurriculumCourseCategory $category, ?CurriculumRequirementMode $mode): string
+    {
+        $wrong = [];
+        if ($category === null) {
+            $wrong[] = 'the plan calls it '.$row->required('category').', which is not a category these registers hold';
+        }
+
+        if ($mode === null) {
+            $wrong[] = 'the plan requires it as '.$row->required('requirement_mode').', which is not a mode these registers hold';
+        }
+
+        return implode(', and ', $wrong).'.';
     }
 
     /**

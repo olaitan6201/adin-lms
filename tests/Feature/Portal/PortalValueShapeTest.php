@@ -16,10 +16,11 @@ use Tests\TestCase;
  *
  * The portal publishes every column as text and the engine the suite runs on keeps whatever it is handed, so a
  * session that opens "whenever the term feels like it" would be stored, read back as a date and answer every later
- * date question with a guess; a term at position "first" would be keyed at 0 beside its real siblings, and a unit
- * weighted "three" would be summed into a credit load the institution never published. Each case here reports the
- * row and leaves the register alone, beside a well-formed neighbour so the guard is seen to stop one record rather
- * than the load.
+ * date question with a guess; a term at position "first" would be keyed at 0 beside its real siblings, a unit
+ * weighted "three" would be summed into a credit load the institution never published, and a mode outside the two
+ * the register keeps would be blamed on the sound category written beside it. Each case here reports the row and
+ * leaves the register alone, beside a well-formed neighbour so the guard is seen to stop one record rather than the
+ * load.
  */
 final class PortalValueShapeTest extends TestCase
 {
@@ -129,6 +130,24 @@ final class PortalValueShapeTest extends TestCase
         );
     }
 
+    #[Test]
+    public function a_mode_the_registers_do_not_keep_names_the_column_that_missed(): void
+    {
+        $this->publishApproved();
+        $this->requireUnit('CSC140', mode: 'team');
+
+        $ledger = $this->publish();
+
+        // The category beside it is sound, so a report that blames the category sends an officer to the wrong
+        // register: the row is left out either way, and only the mode is what the plan wrote wrongly.
+        $this->assertSame(4, DB::table('curriculum_courses')->count());
+        $this->assertSame(1, DB::table('courses')->where('code', 'CSC140')->count());
+        $this->assertSame(
+            ['programme_requirements BSC-100-CSC140: the plan requires it as team, which is not a mode these registers hold.'],
+            $this->refusalsFor($ledger, 'BSC-100-CSC140'),
+        );
+    }
+
     private function hydrate(): PortalHydrationLedger
     {
         return app(PortalHydration::class)->run(true);
@@ -138,13 +157,13 @@ final class PortalValueShapeTest extends TestCase
      * A unit these registers have never seen, required by the BSC plan under whatever shape the case is about. The
      * course row is sound on its own, so only the value under test can be what stops the placement.
      */
-    private function requireUnit(string $code, string|int $semester = 1, string $units = '3.00000000'): void
+    private function requireUnit(string $code, string|int $semester = 1, string $units = '3.00000000', string $mode = 'individual'): void
     {
         PortalFeed::insert('courses', [
             ['course_code' => $code, 'title' => 'Unit '.$code, 'owning_department_code' => 'CSC', 'credit_units' => '3.00000000', 'level_code' => '100', 'level_of_study' => 'undergraduate', 'status' => 'active'],
         ]);
         PortalFeed::insert('programme_requirements', [
-            $this->requirement('BSC-100-'.$code, course: $code, units: $units, semester: $semester),
+            $this->requirement('BSC-100-'.$code, course: $code, units: $units, semester: $semester, mode: $mode),
         ]);
     }
 

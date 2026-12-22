@@ -131,6 +131,27 @@ final class PortalProgrammeHydrationTest extends TestCase
         $this->assertStringContainsString('no programme named MSC', $this->exceptionAbout($ledger, 'programme_pathways MSC-DEFAULT'));
     }
 
+    /**
+     * A level the institution numbers but has not yet sequenced inside the programme: the number is a directory
+     * entry the rest of the registers resolve, so it stands and only the place in the programme is reported.
+     */
+    #[Test]
+    public function a_level_published_without_its_place_in_the_programme_is_reported_rather_than_ranked(): void
+    {
+        PortalFeed::boot();
+        $this->programmeRows();
+        PortalFeed::republish('programme_levels', ['programme_code' => 'BSC', 'level_code' => '200'], ['position' => null]);
+
+        $ledger = $this->hydrate();
+
+        $programme = DB::table('academic_programmes')->where('code', 'BSC')->value('id');
+        $this->assertSame(['100'], DB::table('programme_levels')->where('academic_programme_id', $programme)->pluck('code')->all());
+        $this->assertStringContainsString(
+            'publishes no position, so the row is left unplaced',
+            $this->exceptionAbout($ledger, 'programme_levels BSC/200'),
+        );
+    }
+
     #[Test]
     public function a_replay_adds_nothing_to_the_programme_registers(): void
     {

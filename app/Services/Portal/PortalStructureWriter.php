@@ -14,6 +14,13 @@ namespace App\Services\Portal;
  *
  * Anything the portal has archived is reported rather than written, because these registers have no retired
  * state to hold it.
+ *
+ * A calendar row can also arrive without its window: the published view derives a session's dates from the way
+ * the institution spelled its year, so a name it cannot read leaves the row silent rather than wrong. The year and
+ * the position within it are the identifiers the whole delivery resolves, and the window is scheduling policy the
+ * institution may not have settled, so the load keeps them apart. It writes no day the portal did not publish and
+ * erases no day an officer set; a record these registers already hold is read back and lands the rows beneath it,
+ * and a record nobody has opened is reported, because these columns hold no empty.
  */
 final class PortalStructureWriter
 {
@@ -68,12 +75,11 @@ final class PortalStructureWriter
     {
         $placed = [];
         $feed->walk($run, 'academic_sessions', function (PortalHydrationRun $run, PortalRow $row) use (&$placed): void {
+            $key = ['label' => $row->required('label')];
             $span = $run->span($row, 'starts_on', 'ends_on');
-            if ($span === null) {
-                return;
-            }
-
-            $id = $run->place($row->view, 'academic_sessions', ['label' => $row->required('label')], $span);
+            $id = $span === null
+                ? $this->windowless($run, $row, 'academic_sessions', $key, 'session')
+                : $run->place($row->view, 'academic_sessions', $key, $span);
             if ($id !== null) {
                 $placed[$row->required('session_code')] = $id;
             }
@@ -98,20 +104,39 @@ final class PortalStructureWriter
                 return;
             }
 
-            $span = $run->span($row, 'starts_on', 'ends_on');
             $position = $run->whole($row, 'position');
-            if ($span === null || $position === null) {
+            if ($position === null) {
                 return;
             }
 
             $key = ['session_id' => $session, 'position' => $position];
-            $id = $run->place($row->view, 'semesters', $key, $span);
+            $span = $run->span($row, 'starts_on', 'ends_on');
+            $id = $span === null
+                ? $this->windowless($run, $row, 'semesters', $key, 'term')
+                : $run->place($row->view, 'semesters', $key, $span);
             if ($id !== null) {
                 $terms[$row->required('term_code')] = $id;
             }
         });
 
         return $terms;
+    }
+
+    /**
+     * A calendar row the portal publishes without windows: the identifier is answered apart from the scheduling
+     * policy, so a record an officer has opened is read back and still lands the rows beneath it, and one nobody
+     * has opened is left unlanded because these columns hold no empty.
+     *
+     * @param  array<string, mixed>  $key
+     */
+    private function windowless(PortalHydrationRun $run, PortalRow $row, string $table, array $key, string $thing): ?string
+    {
+        $held = $run->id($table, $key);
+        $run->refuse($row->label().': the portal publishes no window for the '.$thing.', so '.($held === null
+            ? 'it is not landed and every row beneath it is reported beside it.'
+            : 'the dates these registers hold for it stand.'));
+
+        return $held;
     }
 
     private function cohorts(PortalHydrationRun $run, PortalViewFeed $feed): void

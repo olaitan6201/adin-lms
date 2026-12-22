@@ -96,10 +96,18 @@ final class PortalHydrationRun
      * A whole number the row publishes, or nothing once the row is reported. Text read as a number would place a
      * semester at position 0 of its session and a level at the bottom of its programme, which is a shape the feed
      * invented rather than one the institution published, so the row is refused and the register keeps its order.
+     * The two columns weighed here belong to a row's natural key, so a number the portal left out has the same
+     * consequence: there is nothing to place.
      */
     public function whole(PortalRow $row, string $column): ?int
     {
-        $value = $row->required($column);
+        $value = $row->optional($column);
+        if ($value === null) {
+            $this->refuse($row->label().': the portal publishes no '.$column.', so the row is left unplaced.');
+
+            return null;
+        }
+
         if (! ctype_digit($value)) {
             $this->refuse($row->label().': the portal publishes '.$value.' where '.$column.' should hold a whole number.');
 
@@ -110,8 +118,10 @@ final class PortalHydrationRun
     }
 
     /**
-     * The dates a row publishes, as the two columns a register holds its span in, or nothing once the row is
-     * reported. {@see PortalHydrationValues::isMoment()} says why a value that is not a day cannot be kept.
+     * The dates a row publishes, as the two columns a register holds its span in, or nothing when the row leaves
+     * one side of the pair unanswered. {@see PortalHydrationValues::isMoment()} says why a value that is not a day
+     * cannot be kept. Absence is reported by the writer rather than here: the window is scheduling policy the
+     * institution may not have settled, and the registers already hold the dates an officer set beside it.
      *
      * @return array<string, string>|null
      */
@@ -119,7 +129,11 @@ final class PortalHydrationRun
     {
         $span = [];
         foreach ([$start, $end] as $column) {
-            $value = $row->required($column);
+            $value = $row->optional($column);
+            if ($value === null) {
+                return null;
+            }
+
             if (! PortalHydrationValues::isMoment($value)) {
                 $this->refuse($row->label().': the portal publishes '.$value.' where '.$column.' should hold a date.');
 

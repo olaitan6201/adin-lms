@@ -14,8 +14,9 @@ use Tests\TestCase;
  * The registration an enrolment names, weighed before the importer is reached.
  *
  * `registration_code` is the export's proof that a registration put a learner in a class, so a row that answers to
- * nothing, to another learner, or to a year the class does not run in enrols nobody. These cases hold the feed to its
- * own side of that: report the row, leave the register standing, and let a preview count exactly what the load refuses.
+ * nothing, to a standing the portal no longer holds open, to another learner, or to a year the class does not run in
+ * enrols nobody. These cases hold the feed to its own side of that: report the row, leave the register standing, and
+ * let a preview count exactly what the load refuses.
  */
 final class PortalEnrolmentProofTest extends TestCase
 {
@@ -116,6 +117,24 @@ final class PortalEnrolmentProofTest extends TestCase
         $this->assertSame(3, DB::table('enrolments')->count());
         $this->assertStringContainsString(
             'the portal sequences CSC105-2026-2027-2 in no session',
+            $this->exceptionAbout($ledger, 'enrolments STU-000001/CSC105-2026-2027-2'),
+        );
+    }
+
+    #[Test]
+    public function an_enrolment_under_a_registration_the_portal_withdrew_is_reported_rather_than_taken(): void
+    {
+        $this->publishDelivery();
+        PortalFeed::republish('student_registrations', ['registration_code' => 'REG-2026-2027-000001'], ['registration_status' => 'withdrawn']);
+        $this->enrol('STU-000001', 'CSC105-2026-2027-2', 'REG-2026-2027-000001');
+
+        $ledger = $this->publishDelivery();
+
+        // The learner held the place while the class was taken; giving it up is a registrar's move, not a standing an
+        // enrolment row still proves, so the row is reported and the register keeps the places it holds.
+        $this->assertSame(3, DB::table('enrolments')->count());
+        $this->assertStringContainsString(
+            'the portal marks the registration withdrawn, so the place it names is not taken',
             $this->exceptionAbout($ledger, 'enrolments STU-000001/CSC105-2026-2027-2'),
         );
     }

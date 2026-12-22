@@ -13,8 +13,9 @@ use Tests\TestCase;
  *
  * A registration code is the institution's name for one record and these registers hold no copy of it until a
  * registrar accepts one, so the index has to answer from the export alone. These cases separate what a reader can be
- * shown: a row that names a learner and a session, a row missing one of the two, a code the view carries no row for,
- * and a row the institution corrected after the first reading.
+ * shown: a row that names a learner and a session, a row missing one of the two, a row whose standing the portal
+ * holds elsewhere or left blank, a code the view carries no row for, and a row the institution corrected after the
+ * first reading.
  */
 final class PortalRegistrationIndexTest extends TestCase
 {
@@ -68,6 +69,34 @@ final class PortalRegistrationIndexTest extends TestCase
         PortalFeed::republish('student_registrations', ['registration_code' => 'REG-2026-000001'], ['academic_session_code' => '2027-2028']);
 
         $this->assertSame('2027-2028', $this->index->registration('REG-2026-000001')['session']);
+    }
+
+    #[Test]
+    public function a_registration_the_portal_marks_withdrawn_proves_no_place_and_names_the_standing(): void
+    {
+        $this->publish(['registration_code' => 'REG-2026-000004', 'student_code' => 'STU-000001', 'academic_session_code' => '2026-2027', 'registration_status' => 'withdrawn']);
+
+        $this->assertNull($this->index->registration('REG-2026-000004'), 'A place the institution gave up is not a place an enrolment can lean on.');
+        $this->assertStringContainsString('the portal marks the registration withdrawn', $this->index->reason('REG-2026-000004'));
+    }
+
+    #[Test]
+    public function a_registration_the_export_leaves_blank_stands_as_unsettled_rather_than_live(): void
+    {
+        $this->publish(['registration_code' => 'REG-2026-000005', 'student_code' => 'STU-000001', 'academic_session_code' => '2026-2027', 'registration_status' => null]);
+
+        $this->assertNull($this->index->registration('REG-2026-000005'));
+        $this->assertStringContainsString('with no standing', $this->index->reason('REG-2026-000005'));
+    }
+
+    #[Test]
+    public function a_standing_withdrawn_after_the_first_reading_closes_the_code(): void
+    {
+        $this->publish(['registration_code' => 'REG-2026-000001', 'student_code' => 'STU-000001', 'academic_session_code' => '2026-2027']);
+        PortalFeed::republish('student_registrations', ['registration_code' => 'REG-2026-000001'], ['registration_status' => 'cancelled']);
+
+        $this->assertNull($this->index->registration('REG-2026-000001'));
+        $this->assertStringContainsString('the portal marks the registration cancelled', $this->index->reason('REG-2026-000001'));
     }
 
     /**

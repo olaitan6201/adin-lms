@@ -8,9 +8,9 @@ namespace App\Services\Portal;
  * `enrolments` is a current-state view: it says a learner sits in a class, and `registration_code` is the upstream
  * record that says why. The LMS keeps that proof as a placement a registrar accepts, which a feed may not mint, so
  * the check is read from the export beside the row, which publishes the registration's own learner and session. A row
- * that answers to nothing, or to another learner, or to a year the class does not run in, is reported rather than
- * enrolled:
- * the register keeps what it holds, and the gap is the portal's to correct.
+ * that answers to nothing, to a standing the portal no longer holds open, to another learner, or to a year the class
+ * does not run in is reported rather than enrolled: the register keeps what it holds, and the gap is the portal's to
+ * correct.
  *
  * Every part of the weighing is on portal codes, which is what lets a preview report exactly the rows a load refuses.
  * Neither side can be read from these registers: a preview carries placeholder ids for records it never wrote, and an

@@ -14,12 +14,16 @@ namespace App\Services\Portal;
  *
  * As with {@see PortalRequirementIndex}, this reads the whole view and not the part one pass walked, so a load capped
  * with `--limit` cannot turn a published registration into news the portal never sent. A row the export publishes
- * without its learner or its session registers nobody in nothing, so it is remembered as unusable with the reason
- * rather than resolved to a half tuple. The published view carries one row per registration, which is why the latest
- * reading of a code simply replaces the earlier one here as it does in the registers.
+ * without its learner or its session registers nobody in nothing, and a row the portal marks withdrawn, deferred or
+ * cancelled is a place the institution no longer holds; either is remembered as unusable with the reason rather than
+ * resolved to a half tuple or a standing it lost. The published view carries one row per registration, which is why
+ * the latest reading of a code simply replaces the earlier one here as it does in the registers.
  */
 final class PortalRegistrationIndex
 {
+    /** The published standing that means the learner holds the place the registration names. */
+    private const string LIVE = 'registered';
+
     /** @var array<string, array{student: string, session: string}> */
     private array $usable = [];
 
@@ -31,7 +35,7 @@ final class PortalRegistrationIndex
     public function __construct(private readonly PortalReader $reader) {}
 
     /**
-     * The registration the export publishes for one code, in the portal's own codes.
+     * The registration the export publishes for one code, in the portal's own codes, and only while it is standing.
      *
      * @return array{student: string, session: string}|null
      */
@@ -66,6 +70,14 @@ final class PortalRegistrationIndex
     {
         $code = $row->optional('registration_code') ?? '';
         if ($code === '') {
+            return;
+        }
+
+        $standing = $row->optional('registration_status');
+        if ($standing !== self::LIVE) {
+            $this->incomplete[$code] = 'the portal marks the registration '.($standing ?: 'with no standing');
+            unset($this->usable[$code]);
+
             return;
         }
 

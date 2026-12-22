@@ -76,7 +76,7 @@ final class PlacementCsv
         }
 
         [$registration, $number, $student, $pathway, $session, $cohort, $level, $date] = $fields;
-        if (! $this->schoolId($registration) || ! $this->schoolId($student)) {
+        if (! PlacementCsvRow::validIdentity($registration) || ! PlacementCsvRow::validIdentity($student)) {
             $this->reject($line, 'provide a valid school registration and student ID.');
         }
 
@@ -99,11 +99,6 @@ final class PlacementCsv
             $registration, (int) $number, $student, strtolower($pathway), strtolower($session),
             strtolower($cohort), strtolower($level), $date,
         );
-    }
-
-    private function schoolId(?string $id): bool
-    {
-        return $id !== null && preg_match('/\A[a-zA-Z0-9][a-zA-Z0-9_.:-]{0,127}\z/', $id) === 1;
     }
 
     private function reject(int $line, string $reason): never

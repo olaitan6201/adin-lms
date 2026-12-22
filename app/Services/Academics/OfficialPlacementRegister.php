@@ -80,7 +80,7 @@ final class OfficialPlacementRegister
                 ['official_registration_id' => $registration, 'update_number' => $row->updateNumber],
                 $fields + ['submitted_by' => $actor->id],
             );
-            if (! self::carries($update, $row)) {
+            if (! $this->carries($update, $row)) {
                 $this->hold('This update number already has different details.');
             }
 
@@ -89,15 +89,12 @@ final class OfficialPlacementRegister
     }
 
     /**
-     * Hand one source's snapshot of a registration to the review queue under the number the register's own
-     * history gives it.
-     *
-     * A registrar typing a CSV decides the number a row is reviewed at; a source that only states the standing
-     * it holds cannot, and a counter the publisher stamps is the channel's clock rather than this register's
-     * sequence. So the tuple arrives numberless and takes the place after the last row the registration holds,
-     * under the same student and registration locks the typed path takes. A snapshot the register already holds
-     * at that place answers to no new review item: replaying an unchanged export queues nothing, and a snapshot
-     * that moved queues the move as the row an officer then reviews. Accepted history is never reached.
+     * Hand one source's snapshot to the queue under the number this register's own history gives it. A registrar
+     * typing a CSV decides a row's number; a source stating only its standing cannot, and the counter a publisher
+     * stamps is that channel's clock rather than this register's sequence. So a snapshot arrives numberless and
+     * takes the place after the last row the registration holds, under the same locks the typed path takes. One
+     * already held at that place queues nothing, so replaying an unchanged export leaves no duplicate to read;
+     * a snapshot that moved queues the move as the row an officer reviews. Accepted history is never reached.
      */
     public function queueNext(User $actor, PlacementCsvRow $snapshot): ?PlacementUpdate
     {
@@ -106,20 +103,30 @@ final class OfficialPlacementRegister
         }
 
         return DB::transaction(function () use ($actor, $snapshot): ?PlacementUpdate {
-            $held = $this->reviewed($snapshot);
-            if ($held !== null && self::carries($held, $snapshot)) {
+            if ($this->current($snapshot)) {
                 return null;
             }
+
+            $held = $this->reviewed($snapshot);
 
             return $this->queue($actor, $snapshot->numbered(($held->update_number ?? 0) + 1));
         }, 3);
     }
 
+    /** Whether this register already ends on this standing for this learner, not merely under a matching number. */
+    public function current(PlacementCsvRow $snapshot): bool
+    {
+        $held = $this->reviewed($snapshot);
+
+        return $held !== null && $this->carries($held, $snapshot);
+    }
+
     /**
      * The review item a registration's history ends on, or nothing while it holds none. Read without a lock so
      * a report can say what a handover would do; {@see self::queueNext()} weighs the same answer again under one.
+     * A split registration answers nothing: an officer settles it before any row can be reviewed.
      */
-    public function reviewed(PlacementCsvRow $snapshot): ?PlacementUpdate
+    private function reviewed(PlacementCsvRow $snapshot): ?PlacementUpdate
     {
         $codes = OfficialRegistration::where('registration_code', $snapshot->registrationId)->pluck('id');
 
@@ -128,14 +135,20 @@ final class OfficialPlacementRegister
             : null;
     }
 
-    /** Whether one review row already holds exactly the tuple a source states, part for part. */
-    public static function carries(PlacementUpdate $update, PlacementCsvRow $row): bool
+    /** Whether one review row holds the standing a source states: its tuple part for part, and its learner. */
+    private function carries(PlacementUpdate $update, PlacementCsvRow $row): bool
     {
-        return $update->academic_pathway_id === $row->pathwayId
-            && $update->academic_session_id === $row->sessionId
-            && $update->entry_cohort_id === $row->cohortId
-            && $update->programme_level_id === $row->programmeLevelId
-            && $update->effective_on->toDateString() === $row->effectiveOn;
+        if ($update->academic_pathway_id !== $row->pathwayId
+            || $update->academic_session_id !== $row->sessionId
+            || $update->entry_cohort_id !== $row->cohortId
+            || $update->programme_level_id !== $row->programmeLevelId
+            || $update->effective_on->toDateString() !== $row->effectiveOn) {
+            return false;
+        }
+
+        $owner = OfficialRegistration::whereKey($update->official_registration_id)->value('student_id');
+
+        return $owner !== null && Student::whereKey($owner)->where('external_student_id', $row->studentId)->exists();
     }
 
     public function accept(User $actor, PlacementUpdate $update, ?string $note = null): PlacementAcceptance

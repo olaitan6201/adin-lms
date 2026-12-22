@@ -149,7 +149,19 @@ final class PortalRow
      */
     public function keyDigest(): string
     {
-        return hash('sha256', $this->view."\0".json_encode($this->key(), JSON_THROW_ON_ERROR));
+        return self::keyDigestOf($this->view, $this->key());
+    }
+
+    /**
+     * The digest one portal record's key carries in the feed's receipts, spelled the same way from the outside
+     * as {@see self::keyDigest()} spells it from a row — which is what lets a reader ask what a finished load
+     * placed for a code without rebuilding the row that carried it.
+     *
+     * @param  array<string, string>  $key
+     */
+    public static function keyDigestOf(string $view, array $key): string
+    {
+        return hash('sha256', $view."\0".json_encode($key, JSON_THROW_ON_ERROR));
     }
 
     /**

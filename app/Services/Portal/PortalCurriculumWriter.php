@@ -21,9 +21,8 @@ use stdClass;
  * core desk and the versioned copy are kept reading the same course. An approval is a named officer's act, so a
  * plan the feed creates arrives as a draft, a plan it finds already there keeps the status it was given, and a
  * plan an officer has reviewed or approved keeps the courses that plan was decided on. The academic tuple is
- * filled only where a plan is still waiting for one: a plan the registers already hold under another academic
- * programme carries no placements, because a course checked against it would be checked against a tuple that
- * record does not have.
+ * filled only where a plan is still waiting for one: a plan held under another academic programme carries no
+ * placements, because a course checked against it reads a tuple that record does not have.
  */
 final class PortalCurriculumWriter
 {
@@ -74,15 +73,14 @@ final class PortalCurriculumWriter
         return $id;
     }
 
-    private function plan(PortalHydrationRun $run, PortalRow $row, string $legacy, string $core, string $pathway): ?string
+    private function plan(PortalHydrationRun $run, PortalRow $row, string $legacy, string $core, string $pathway): ?array
     {
         $key = ['programme_id' => $legacy, 'version' => self::PLAN_VERSION];
-        $held = $this->held($key);
+        $held = $this->held($run, $key);
         $attributes = ['academic_programme_id' => $core, 'academic_pathway_id' => $pathway];
 
-        // A plan whose academic tuple is still empty is a gap this feed was asked to fill. One that already
-        // names a programme belongs to the officer who set it, so the columns are guarded as parents: the
-        // disagreement is reported and the row is left as the desk has it.
+        // A plan whose academic tuple is still empty is a gap this feed was asked to fill; one that already names a
+        // programme belongs to the officer who set it, so those columns are guarded as parents and stay as they are.
         $parents = $held?->academic_programme_id === null ? [] : array_keys($attributes);
         if ($held === null) {
             $attributes['status'] = CurriculumStatus::Draft->value;
@@ -90,36 +88,41 @@ final class PortalCurriculumWriter
         }
 
         $id = $run->place($row->view, 'curricula', $key, $attributes, $parents);
+        if ($id === null || $run->disputed('curricula', $key, 'academic_programme_id')) {
+            return null;
+        }
 
-        // A plan the registers hold under another academic programme has no row for the composite key its
-        // courses are checked against, so nothing is written under it.
-        $disputed = $run->disputed('curricula', $key, 'academic_programme_id');
-
-        return $id === null || $disputed ? null : $id;
+        return ['id' => $id, 'status' => $held?->status ?? CurriculumStatus::Draft->value];
     }
 
     /**
-     * The plan the registers already hold for this programme, read as nothing when the programme is a preview
-     * placeholder: a preview carries ids for records it never wrote, no register can hold a plan beneath one,
-     * and a uuid column rejects the parameter rather than answering with no row.
+     * The plan these registers already hold for this programme, read once so the placement is decided on the state
+     * this same reading held it under. A run that writes takes the lock; a preview reads it unlocked, since a
+     * report-only load that held the plan would stand between an officer and the desk while promising nothing. A
+     * preview placeholder answers as nothing: no register holds a plan beneath an id the run never wrote, and a
+     * uuid column rejects the parameter rather than returning no row.
      *
      * @param  array<string, mixed>  $key
      */
-    private function held(array $key): ?stdClass
+    private function held(PortalHydrationRun $run, array $key): ?stdClass
     {
         if (PortalHydrationValues::provisional($key)) {
             return null;
         }
 
-        $stored = DB::table('curricula')->where($key)->lockForUpdate()->first(['academic_programme_id', 'status']);
+        $stored = DB::table('curricula')->where($key)
+            ->when($run->ledger()->writing(), fn ($query) => $query->lockForUpdate())
+            ->first(['academic_programme_id', 'status']);
 
         return $stored === null ? null : (object) $stored;
     }
 
-    private function placement(PortalHydrationRun $run, PortalViewFeed $feed, PortalRow $row, string $plan, string $core): void
+    /**
+     * @param  array{id: string, status: string}  $plan
+     */
+    private function placement(PortalHydrationRun $run, PortalViewFeed $feed, PortalRow $row, array $plan, string $core): void
     {
-        if (! PortalHydrationValues::provisional(['id' => $plan])
-            && DB::table('curricula')->where('id', $plan)->lockForUpdate()->value('status') !== CurriculumStatus::Draft->value) {
+        if ($plan['status'] !== CurriculumStatus::Draft->value) {
             $run->refuse($row->label().': the reviewed or approved plan keeps its assigned courses unchanged.');
 
             return;
@@ -140,7 +143,7 @@ final class PortalCurriculumWriter
             return;
         }
 
-        $key = ['curriculum_id' => $plan, 'course_id' => $course];
+        $key = ['curriculum_id' => $plan['id'], 'course_id' => $course];
         $attributes = $this->entries($row, $requirement, $revisionId, $number, $stage, $core, $run->written('course_revisions', $revision));
         $run->place($row->view, 'curriculum_courses', $key, $attributes);
     }
@@ -166,9 +169,8 @@ final class PortalCurriculumWriter
 
     /**
      * Both shapes the LMS keeps for one placement: the academic tuple the constraints require, and the legacy
-     * columns the registers that predate them still read. The wording the catalogue pass read for this unit rides
-     * along so a chapter repeats the revision rather than the portal's row a second time, and text the feed
-     * published nothing for is left out: a blank would read as an erasure of what an officer wrote on the plan.
+     * columns the registers that predate them still read. The wording the catalogue pass published for this unit
+     * rides along, and text the feed published nothing for is left out: a blank reads as erasing an officer's note.
      *
      * @param  array{0: CurriculumCourseCategory, 1: CurriculumRequirementMode}  $requirement
      * @param  array<string, mixed>  $published

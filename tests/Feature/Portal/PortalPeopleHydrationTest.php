@@ -2,9 +2,6 @@
 
 namespace Tests\Feature\Portal;
 
-use App\Enums\PortalFeedAuditAction;
-use App\Models\AuditLog;
-use App\Models\Lecturer;
 use App\Services\Portal\PortalHydrationLedger;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -150,24 +147,6 @@ final class PortalPeopleHydrationTest extends TestCase
         $this->assertSame(0, DB::table('lecturers')->count());
         $this->assertSame(0, DB::table('users')->count());
         $this->assertStringContainsString('no lecturer here holds that staff number', $this->exceptionAbout($flagged, 'STF-00001'));
-    }
-
-    #[Test]
-    public function the_feed_corrects_the_department_of_a_lecturer_a_person_enrolled(): void
-    {
-        $this->publishDelivery();
-        $lecturer = Lecturer::factory()->create([
-            'staff_number' => 'STF-00001',
-            'department_id' => $this->department('BUS'),
-        ]);
-
-        $ledger = $this->publishDelivery(lecturers: true);
-
-        $this->assertSame($this->department('CSC'), DB::table('lecturers')->where('id', $lecturer->id)->value('department_id'));
-        $this->assertSame(1, $ledger->tables()['lecturers']['updated']);
-        $this->assertSame(1, AuditLog::where('action', PortalFeedAuditAction::Corrected->value)
-            ->where('subject_key', AuditLog::key('lecturers', $lecturer->id))
-            ->count());
     }
 
     /**

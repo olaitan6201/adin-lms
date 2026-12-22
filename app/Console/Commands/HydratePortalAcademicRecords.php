@@ -14,7 +14,7 @@ use Illuminate\Console\Command;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Validator;
 
-#[Signature('portal:hydrate {--view= : Stop after the pass that publishes this portal view, keeping the passes it depends on} {--limit= : Read at most this many rows from each view} {--dry-run : Report what the load would do without writing a row} {--with-lecturers : Let the feed correct the department of a lecturer the register already holds}')]
+#[Signature('portal:hydrate {--view= : Stop after the pass that publishes this portal view, keeping the passes it depends on} {--limit= : Read at most this many rows from each view} {--dry-run : Report what the load would do without writing a row} {--with-lecturers : Report the department the roster infers for a lecturer the register already holds}')]
 #[Description('Move the institutional portal feed into the academic registers')]
 class HydratePortalAcademicRecords extends Command
 {

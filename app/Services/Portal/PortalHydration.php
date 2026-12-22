@@ -79,7 +79,7 @@ final class PortalHydration
     /**
      * @param  bool  $writes  false previews the same counters without writing a row
      * @param  string|null  $actorId  the officer who started the load, when a person started it
-     * @param  bool  $withLecturers  let the feed correct the department of staff it cannot register
+     * @param  bool  $withLecturers  report the department the roster infers for staff the feed cannot register
      * @param  string|null  $through  stop after the pass that publishes this view, keeping the passes it needs
      * @param  int|null  $limit  read at most this many rows from each view, which makes the load partial
      */

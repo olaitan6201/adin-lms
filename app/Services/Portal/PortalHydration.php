@@ -17,7 +17,9 @@ use DomainException;
  * equivalence is drawn against a plan, and a picture is hung on the learner whose record names its file key. The
  * people registers follow the programmes a learner is admitted to, the staff register follows the departments that
  * employ it, the reconciliations of authority and of sign-in follow the people they name, and the enrolments come
- * last because an importer that finds neither side would have to invent one.
+ * last because an importer that finds neither side would have to invent one. The delivery pass carries the session
+ * each class runs in down to the enrolments, which are proved by the registration they name and a registration holds
+ * a learner for one year.
  */
 final class PortalHydration
 {
@@ -114,7 +116,7 @@ final class PortalHydration
             return $run->ledger();
         }
 
-        $this->offerings->write($run, $feed, $calendar['terms']);
+        $delivered = $this->offerings->write($run, $feed, $calendar['terms']);
         if ($pass === 'offerings') {
             return $run->ledger();
         }
@@ -149,7 +151,7 @@ final class PortalHydration
             return $run->ledger();
         }
 
-        $this->roster->write($run, $feed);
+        $this->roster->write($run, $feed, $delivered);
 
         return $run->ledger();
     }

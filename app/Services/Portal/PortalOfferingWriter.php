@@ -28,20 +28,30 @@ final class PortalOfferingWriter
 {
     /**
      * @param  array<string, string>  $terms  the portal's term codes mapped to the semesters placed for them
+     * @return array<string, string|null> the portal's offering codes mapped to the session each one runs in, which
+     *                                    is what the roster pass checks an enrolment's registration against
      */
-    public function write(PortalHydrationRun $run, PortalViewFeed $feed, array $terms): void
+    public function write(PortalHydrationRun $run, PortalViewFeed $feed, array $terms): array
     {
-        $feed->walk($run, 'offerings', function (PortalHydrationRun $run, PortalRow $row) use ($terms): void {
-            $this->offering($run, $row, $terms);
+        $delivered = [];
+        $feed->walk($run, 'offerings', function (PortalHydrationRun $run, PortalRow $row) use ($terms, &$delivered): void {
+            $delivered[$row->required('offering_code')] = $this->offering($run, $row, $terms);
         });
 
         $run->record('offerings');
+
+        return $delivered;
     }
 
     /**
+     * The offering is placed and the session the portal says it runs in is handed back beside it. A registration is
+     * proved against a session, so the roster pass needs the pair; the offering keeps its row either way, because the
+     * code is what the roster feed resolves the same class by, and a class sequenced in no year is named by the
+     * enrolment that tries to lean on it rather than dropped here.
+     *
      * @param  array<string, string>  $terms
      */
-    private function offering(PortalHydrationRun $run, PortalRow $row, array $terms): void
+    private function offering(PortalHydrationRun $run, PortalRow $row, array $terms): ?string
     {
         $key = ['external_offering_id' => $row->required('offering_code')];
         $attributes = ['status' => OfferingStatus::Draft->value];
@@ -69,6 +79,10 @@ final class PortalOfferingWriter
         }
 
         $run->place($row->view, 'offerings', $key, $attributes, $parents);
+
+        $sequenced = $row->optional('academic_session_code');
+
+        return $sequenced === '' ? null : $sequenced;
     }
 
     /**

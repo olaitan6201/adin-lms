@@ -18,27 +18,48 @@ use stdClass;
  * through the feed first, because the importer creates a stub for anything it cannot find, and a feed that
  * invents an offering would report a load it never earned.
  *
+ * A place is taken on the strength of the registration the enrolment names, and {@see PortalEnrolmentProof} weighs
+ * that claim against the published export before the importer is reached. A row that enrols a learner into another
+ * year's class, or under someone else's number, is academic history nothing upstream stands behind, and these
+ * registers hold a place because a record says why rather than because a view listed a pair of codes.
+ *
  * The dates the view publishes are not copied: the importer dates a registration from the moment it was
  * applied, and the interval record follows it.
  */
 final class PortalRosterWriter
 {
-    public function __construct(private readonly ImportRosterFile $roster) {}
+    public function __construct(
+        private readonly ImportRosterFile $roster,
+        private readonly PortalEnrolmentProof $proof,
+    ) {}
 
-    public function write(PortalHydrationRun $run, PortalViewFeed $feed): void
+    /**
+     * @param  array<string, string|null>  $delivered  the portal's offering codes mapped to the sessions they run in
+     */
+    public function write(PortalHydrationRun $run, PortalViewFeed $feed, array $delivered): void
     {
-        $feed->walk($run, 'enrolments', function (PortalHydrationRun $run, PortalRow $row) use ($feed): void {
-            $this->registration($run, $feed, $row);
+        $feed->walk($run, 'enrolments', function (PortalHydrationRun $run, PortalRow $row) use ($feed, $delivered): void {
+            $this->registration($run, $feed, $row, $delivered);
         });
 
         $run->record('enrolments');
     }
 
-    private function registration(PortalHydrationRun $run, PortalViewFeed $feed, PortalRow $row): void
+    /**
+     * @param  array<string, string|null>  $delivered
+     */
+    private function registration(PortalHydrationRun $run, PortalViewFeed $feed, PortalRow $row, array $delivered): void
     {
         $status = EnrolmentStatus::tryFrom($row->required('status'));
         if ($status === null) {
             $run->refuse($row->label().': the portal registers it as '.$row->required('status').', which is not a status these registers hold.');
+
+            return;
+        }
+
+        $gap = $this->proof->refusal($row, $delivered);
+        if ($gap !== null) {
+            $run->refuse($gap);
 
             return;
         }

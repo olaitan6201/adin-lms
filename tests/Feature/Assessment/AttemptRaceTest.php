@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Assessment;
 
+use App\Enums\OfferingStatus;
 use App\Models\AssessmentItem;
 use App\Models\AttemptQuestion;
 use App\Models\CurriculumCourse;
@@ -15,6 +16,8 @@ use App\Models\Offering;
 use App\Models\Question;
 use App\Models\QuestionBank;
 use App\Models\QuestionVersion;
+use App\Models\Semester;
+use App\Models\User;
 use App\Services\Assessment\StartAttempt;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -43,6 +46,16 @@ class AttemptRaceTest extends TestCase
             $offering = Offering::factory()->create(['curriculum_course_id' => $entry->id]);
             $member = Enrolment::factory()->create(['offering_id' => $offering->id]);
             $user = $member->student->user;
+            // The load refuses a paper whose offering the register has not published, so the two connections have
+            // to race over a published one — and the schema only lets an offering carry that status complete.
+            $offering->forceFill([
+                'status' => OfferingStatus::Published,
+                'semester_id' => Semester::factory()->create()->id,
+                'section' => 'A',
+                'delivery_mode' => 'online',
+                'approved_by' => User::factory()->create()->id,
+                'approved_at' => now(),
+            ])->save();
             $policy = GradingPolicy::forceCreate([
                 'name' => 'Race',
                 'version' => 1,

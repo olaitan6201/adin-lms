@@ -61,6 +61,8 @@ final class PortalMediaFetcher
      */
     public function get(string $path): ?string
     {
+        $response = null;
+
         try {
             $response = Http::baseUrl('https://'.$this->host())
                 ->timeout(self::SECONDS)
@@ -68,13 +70,14 @@ final class PortalMediaFetcher
                 ->withoutRedirecting()
                 ->withOptions(['stream' => true])
                 ->get($path);
-            if (! $response->successful()) {
-                return null;
-            }
 
-            return $this->bounded($response->getBody());
+            return $response->successful() ? $this->bounded($response->getBody()) : null;
         } catch (Throwable) {
             return null;
+        } finally {
+            // The bytes a caller receives are already a string, so the stream has nothing left to give: an object
+            // longer than a picture keeps its socket open on whatever the host went on sending.
+            $response?->close();
         }
     }
 

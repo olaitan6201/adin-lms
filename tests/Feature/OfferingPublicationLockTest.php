@@ -35,15 +35,15 @@ final class OfferingPublicationLockTest extends TestCase
             $holder = DB::connection(self::HOLDER);
             $holder->beginTransaction();
             $holder->table('curriculum_courses')->where('id', $entry->id)->lockForUpdate()->first();
-            DB::statement("set lock_timeout = '500ms'");
+            $this->waitBriefly();
             try {
                 $lifecycle->change($offering, $action, $action === 'prepare' ? $data : [], $actor);
                 $this->fail('The delivery write answered while another connection held its curriculum placement.');
             } catch (QueryException $error) {
-                $this->assertStringContainsString('canceling statement due to lock timeout', $error->getMessage());
+                $this->assertStringContainsString($this->lockWaitMessage(), $error->getMessage());
             } finally {
                 $holder->rollBack();
-                DB::statement('set lock_timeout = 0');
+                $this->stopWaiting();
             }
 
             $this->assertSame('draft', $offering->refresh()->status->value);

@@ -37,18 +37,18 @@ final class CurriculumApprovalLockTest extends TestCase
             $holder = DB::connection(self::HOLDER);
             $holder->beginTransaction();
             $holder->table($table)->where('id', $id)->lockForUpdate()->first();
-            DB::statement("set lock_timeout = '500ms'");
+            $this->waitBriefly();
 
             try {
                 try {
                     $approval->change($plan, CurriculumDecision::Review, CurriculumStatus::Draft, $actor);
                     $this->fail("The decision answered while another connection held the {$table} row.");
                 } catch (QueryException $error) {
-                    $this->assertStringContainsString('canceling statement due to lock timeout', $error->getMessage());
+                    $this->assertStringContainsString($this->lockWaitMessage(), $error->getMessage());
                 }
             } finally {
                 $holder->rollBack();
-                DB::statement('set lock_timeout = 0');
+                $this->stopWaiting();
             }
 
             $this->assertSame(CurriculumStatus::Draft, $plan->refresh()->status);

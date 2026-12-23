@@ -97,23 +97,23 @@ final class OfferingAvailabilityLockTest extends TestCase
         $holder = DB::connection(self::HOLDER);
         $holder->beginTransaction();
         $holder->table('offerings')->where('id', $this->offering->id)->sharedLock()->first();
-        DB::statement("set lock_timeout = '500ms'");
+        $this->waitBriefly();
     }
 
     private function releasePublishedOffering(): void
     {
         DB::connection(self::HOLDER)->rollBack();
-        DB::statement('set lock_timeout = 0');
+        $this->stopWaiting();
     }
 
     private function assertWithdrawalWaits(): void
     {
         $holder = DB::connection(self::HOLDER);
-        $holder->statement("set lock_timeout = '500ms'");
+        $this->waitBriefly(self::HOLDER);
         try {
             $this->assertLockTimeout(fn () => $this->withdrawOffering());
         } finally {
-            $holder->statement('set lock_timeout = 0');
+            $this->stopWaiting(self::HOLDER);
         }
     }
 
@@ -130,7 +130,7 @@ final class OfferingAvailabilityLockTest extends TestCase
             $write();
             $this->fail('The write answered while the offering row was held by another connection.');
         } catch (QueryException $error) {
-            $this->assertStringContainsString('canceling statement due to lock timeout', $error->getMessage());
+            $this->assertStringContainsString($this->lockWaitMessage(), $error->getMessage());
         } finally {
             $this->withExceptionHandling();
         }

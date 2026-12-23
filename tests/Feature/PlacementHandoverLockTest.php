@@ -23,8 +23,8 @@ use Tests\TestCase;
  * unlocked answer lets two snapshots handed in the same moment claim the same place, so the second arrives as a
  * collision rather than as the next review row. For a number the registers have not minted yet there is no
  * registration row to hold at all, and the learner's own row is what keeps two handovers apart. A file-backed test
- * passes either way, since SQLite has no row locks to hold — these watch the statements PostgreSQL is asked to run,
- * on the engine that will actually keep them. Which statements are asked for, in what order, is portable and is
+ * passes either way, since SQLite has no row locks to hold — these watch the statements the server is asked to run,
+ * on an engine that will actually keep them. Which statements are asked for, in what order, is portable and is
  * held by {@see PlacementHandoverOrderTest}.
  */
 #[Group('row-lock')]
@@ -74,18 +74,18 @@ final class PlacementHandoverLockTest extends TestCase
         $holder = DB::connection(self::HOLDER);
         $holder->beginTransaction();
         $holder->table('students')->where('external_student_id', $standing->studentId)->lockForUpdate()->first();
-        DB::connection(self::GATE)->statement("set lock_timeout = '500ms'");
+        $this->waitBriefly();
 
         try {
             try {
                 $register->queueNext($actor, $standing);
                 $this->fail('The handover numbered a snapshot while another connection held the learner row.');
             } catch (QueryException $waited) {
-                $this->assertStringContainsString('canceling statement due to lock timeout', $waited->getMessage());
+                $this->assertStringContainsString($this->lockWaitMessage(), $waited->getMessage());
             }
         } finally {
             $holder->rollBack();
-            DB::connection(self::GATE)->statement('set lock_timeout = 0');
+            $this->stopWaiting();
         }
 
         // Once the row is free the same handover completes, which is the number the wait was there to keep single.

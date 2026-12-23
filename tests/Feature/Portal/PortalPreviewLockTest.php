@@ -19,7 +19,7 @@ use Tests\TestCase;
  *
  * A preview reports the counters the real load would reach and writes no register, and the plan it weighs is the
  * row an officer may be editing at the same moment. Holding it for the length of a batch would stop the curriculum
- * desk to answer a question the desk can answer itself. SQLite emits no locking clause, so only PostgreSQL can be
+ * desk to answer a question the desk can answer itself. SQLite emits no locking clause, so only a real engine can be
  * asked whether the preview really reads without holding and the load still waits.
  */
 #[Group('row-lock')]
@@ -48,7 +48,7 @@ final class PortalPreviewLockTest extends TestCase
         $holder = DB::connection(self::HOLDER);
         $holder->beginTransaction();
         $holder->table('curricula')->where('id', $plan->id)->sharedLock()->get(['id']);
-        DB::statement("set lock_timeout = '500ms'");
+        $this->waitBriefly();
 
         try {
             $preview = $this->load(writes: false);
@@ -58,11 +58,11 @@ final class PortalPreviewLockTest extends TestCase
                 $this->load();
                 $this->fail('The load placed its requirements while another connection held the plan.');
             } catch (QueryException $error) {
-                $this->assertStringContainsString('canceling statement due to lock timeout', $error->getMessage());
+                $this->assertStringContainsString($this->lockWaitMessage(), $error->getMessage());
             }
         } finally {
             $holder->rollBack();
-            DB::statement('set lock_timeout = 0');
+            $this->stopWaiting();
         }
 
         $this->assertSame('approved', DB::table('curricula')->where('id', $plan->id)->value('status'));

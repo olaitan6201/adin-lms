@@ -19,9 +19,12 @@ use stdClass;
  * invents an offering would report a load it never earned.
  *
  * A place is taken on the strength of the registration the enrolment names, and {@see PortalEnrolmentProof} weighs
- * that claim against the published export before the importer is reached. A row that enrols a learner into another
- * year's class, or under someone else's number, is academic history nothing upstream stands behind, and these
- * registers hold a place because a record says why rather than because a view listed a pair of codes.
+ * that claim once the pair resolves and before the importer is reached: a row naming a class the registers do not
+ * hold is reported for the record it lacks, and one naming a class this pass never read is reported for the session
+ * nobody weighed, whether the operator capped the load or the publisher stopped exporting the class. A row that
+ * enrols a learner into another year's class, or under someone else's number, is academic history nothing upstream
+ * stands behind, and these registers hold a place because a record says why rather than because a view listed a pair
+ * of codes.
  *
  * The dates the view publishes are not copied: the importer dates a registration from the moment it was
  * applied, and the interval record follows it.
@@ -57,18 +60,18 @@ final class PortalRosterWriter
             return;
         }
 
-        $gap = $this->proof->refusal($row, $delivered);
-        if ($gap !== null) {
-            $run->refuse($gap);
-
-            return;
-        }
-
         $student = $row->required('student_code');
         $offering = $row->required('offering_code');
         $studentId = $feed->refer($run, $row, 'students', ['external_student_id' => $student]);
         $offeringId = $feed->refer($run, $row, 'offerings', ['external_offering_id' => $offering]);
         if ($studentId === null || $offeringId === null) {
+            return;
+        }
+
+        $gap = $this->proof->refusal($row, $delivered);
+        if ($gap !== null) {
+            $run->refuse($gap);
+
             return;
         }
 

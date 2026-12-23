@@ -20,11 +20,11 @@ trait BuildsPortalDelivery
 
     private bool $calendared = false;
 
-    protected function publishDelivery(bool $writes = true, bool $lecturers = false): PortalHydrationLedger
+    protected function publishDelivery(bool $writes = true, bool $lecturers = false, ?int $limit = null): PortalHydrationLedger
     {
         $this->deliver();
 
-        return $this->publish($writes, $lecturers);
+        return $this->publish($writes, $lecturers, $limit);
     }
 
     /**

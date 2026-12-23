@@ -22,7 +22,7 @@ trait BuildsPortalCatalogue
 
     protected bool $published = false;
 
-    protected function publish(bool $writes = true, bool $lecturers = false): PortalHydrationLedger
+    protected function publish(bool $writes = true, bool $lecturers = false, ?int $limit = null): PortalHydrationLedger
     {
         PortalFeed::boot();
         if (! $this->published) {
@@ -30,7 +30,7 @@ trait BuildsPortalCatalogue
             $this->rows();
         }
 
-        return app(PortalHydration::class)->run($writes, null, $lecturers);
+        return app(PortalHydration::class)->run($writes, null, $lecturers, null, $limit);
     }
 
     protected function rows(): void

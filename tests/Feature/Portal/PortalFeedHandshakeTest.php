@@ -4,14 +4,12 @@ namespace Tests\Feature\Portal;
 
 use App\Enums\PortalFeedOutcome;
 use App\Models\PortalFeedRun;
-use App\Services\Portal\PortalFeedHandshake;
-use App\Services\Portal\PortalHydration;
-use App\Services\Portal\PortalHydrationLedger;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Test;
+use Tests\Support\ReportsPortalFeed;
 use Tests\TestCase;
 
 /**
@@ -25,6 +23,7 @@ use Tests\TestCase;
 final class PortalFeedHandshakeTest extends TestCase
 {
     use RefreshDatabase;
+    use ReportsPortalFeed;
 
     /** Two receipts for one view that share the second the run table keeps, separated only by their identifiers. */
     private const string EARLIER = '00000000-0000-7000-8000-000000000000';
@@ -142,55 +141,33 @@ final class PortalFeedHandshakeTest extends TestCase
     }
 
     /**
-     * @param  array<string, mixed>  $overrides
+     * A view the pipeline opens only for somebody else's record is a decision the desk states, not a warning.
+     *
+     * `file_objects` is reached from a student row naming a portal file, so an installation that has taken its
+     * learners and holds no media host has nothing to walk it for. Listing it among views nobody has ever dialled
+     * asks an operator to run a load that can only return empty (audit High 2d, owner ruling 2026-12-23), and the
+     * hold belongs to the supplier's own walk — a load that stopped short of `students` still owes the view.
      */
-    private function walked(string $view, PortalFeedOutcome $outcome, array $overrides = []): PortalFeedRun
+    #[Test]
+    public function a_view_read_only_on_behalf_of_another_is_stated_rather_than_untouched(): void
     {
-        $started = $overrides['started_at'] ?? now();
+        $this->openFeed();
+        $this->walked('students', PortalFeedOutcome::Completed);
 
-        return PortalFeedRun::forceCreate($overrides + [
-            'source' => PortalHydrationLedger::SUBJECT,
-            'view' => $view,
-            'publisher_revision' => 7,
-            'rows_published' => 3,
-            'rows_orderable' => 3,
-            'rows_read' => 3,
-            'rows_refused' => 0,
-            'outcome' => $outcome,
-            'started_at' => $started,
-            'sealed_at' => $outcome === PortalFeedOutcome::Running ? null : CarbonImmutable::parse($started)->addSeconds(40),
-        ]);
-    }
+        $report = $this->handshake()->report();
 
-    /** @return list<string> */
-    private function views(): array
-    {
-        return array_merge(...array_values(PortalHydration::PASSES));
+        $this->assertNotContains('file_objects', $report['unread'], 'A view nothing needs yet is not a feed nobody opened.');
+        $this->assertSame([
+            'file_objects is read on behalf of a students record naming a portal file, and none named one',
+        ], $report['not_applicable']);
+
+        PortalFeedRun::query()->delete();
+
+        $this->assertContains('file_objects', $this->handshake()->report()['unread'], 'The hold lifts once its supplier is unread.');
     }
 
     private function date(?CarbonImmutable $moment): string
     {
         return $moment === null ? '' : $moment->format('Y-m-d H:i:s');
-    }
-
-    private function connectionName(): string
-    {
-        return (string) config('portal.connection', 'portal');
-    }
-
-    private function openFeed(): void
-    {
-        $name = $this->connectionName();
-        config([
-            'portal.view_database' => 'myyoujmp_portalro',
-            "database.connections.{$name}.driver" => 'mysql',
-            "database.connections.{$name}.database" => 'myyoujmp_portalro',
-            "database.connections.{$name}.username" => 'portal_reader',
-        ]);
-    }
-
-    private function handshake(): PortalFeedHandshake
-    {
-        return app(PortalFeedHandshake::class);
     }
 }

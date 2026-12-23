@@ -111,6 +111,18 @@ final class IntegrationRegistryPortalFeedTest extends TestCase
         $this->assertStringContainsString('no run has filed a receipt yet', $this->feed()['detail']);
     }
 
+    #[Test]
+    public function a_view_the_feed_only_reads_for_another_record_is_explained_not_counted_as_untouched(): void
+    {
+        $this->openFeed();
+        $this->walk('students', 'completed', now()->subMinutes(4));
+
+        $detail = $this->feed()['detail'];
+
+        $this->assertStringContainsString('file_objects is read on behalf of a students record naming a portal file', $detail);
+        $this->assertStringContainsString('never been read for 18 view(s)', $detail, 'The held view is off the count of reads nobody made.');
+    }
+
     private function walk(string $view, string $outcome, Carbon $started, int $generation = 7): void
     {
         PortalFeedRun::forceCreate([

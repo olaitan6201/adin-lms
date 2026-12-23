@@ -18,13 +18,26 @@ use Carbon\CarbonImmutable;
  *
  * The newest run per view is what stands, because a replay that changed nothing still files a sealed run: a load
  * that moved no column is a feed that was read and found current, which is not the same as silence. A view whose
- * last walk is still open, sealed short, or never filed at all is named rather than averaged into a count.
+ * last walk is still open, sealed short, or never filed at all is named rather than averaged into a count - except a
+ * view the pipeline reads only on behalf of a record that names one, which is stated as not applicable.
  *
  * These are operational states, not a verdict on whether the registers are correct — only the load and the audit
  * trail beside it say what a value became.
  */
 final class PortalFeedHandshake
 {
+    /**
+     * A view some pass reads only on behalf of a record that names one, and the view whose walk supplies it.
+     *
+     * `file_objects` is the only case: the photographs pass carries a learner's file key to it, so a register nobody
+     * has photographed has no reason to open the view. Naming it here lets the desk state that as a decision rather
+     * than file an unanswerable warning about a feed nobody walked (audit High 2d). Where references exist and no
+     * media host is configured, the run files a refusal naming the view, so it is still carried as a refused row.
+     *
+     * @var array<string, string> held view => the walked view that would have supplied its references
+     */
+    private const READ_ON_BEHALF = ['file_objects' => 'students'];
+
     public function __construct(private readonly PortalReader $reader) {}
 
     /**
@@ -39,6 +52,7 @@ final class PortalFeedHandshake
      *     stalled: list<string>,
      *     short: list<string>,
      *     unread: list<string>,
+     *     not_applicable: list<string>,
      *     refused: int,
      *     publisher_gap: bool
      * }
@@ -47,6 +61,7 @@ final class PortalFeedHandshake
     {
         $configured = $this->reader->available();
         $standing = $this->standing();
+        $held = $this->heldBack($standing['read']);
 
         return [
             'configured' => $configured,
@@ -56,7 +71,8 @@ final class PortalFeedHandshake
             'generation' => $standing['generation'],
             'stalled' => $standing['stalled'],
             'short' => $standing['short'],
-            'unread' => $this->unread($standing['read']),
+            'unread' => $this->unread($standing['read'], $held),
+            'not_applicable' => array_values($held),
             'refused' => $standing['refused'],
             'publisher_gap' => $standing['publisher_gap'],
         ];
@@ -133,11 +149,34 @@ final class PortalFeedHandshake
      * otherwise, because the views it never reached are absent from every count the receipts hold.
      *
      * @param  list<string>  $read
+     * @param  array<string, string>  $held  views no run is owed yet, which are not a feed nobody opened
      * @return list<string>
      */
-    private function unread(array $read): array
+    private function unread(array $read, array $held): array
     {
-        return array_values(array_diff(array_merge(...array_values(PortalHydration::PASSES)), $read));
+        return array_values(array_diff(array_merge(...array_values(PortalHydration::PASSES)), [...$read, ...array_keys($held)]));
+    }
+
+    /**
+     * The on-behalf views this installation may leave unwalked, which is only the case once the pass that would have
+     * supplied their references has itself been read. A load that stopped short of that pass still owes the view, so
+     * it stays where it was: unread.
+     *
+     * @param  list<string>  $read
+     * @return array<string, string> held view => why the desk holds it back
+     */
+    private function heldBack(array $read): array
+    {
+        $held = [];
+        foreach (self::READ_ON_BEHALF as $view => $supplier) {
+            if (in_array($view, $read, true) || ! in_array($supplier, $read, true)) {
+                continue;
+            }
+
+            $held[$view] = $view.' is read on behalf of a '.$supplier.' record naming a portal file, and none named one';
+        }
+
+        return $held;
     }
 
     private function later(?CarbonImmutable $held, ?CarbonImmutable $candidate): ?CarbonImmutable

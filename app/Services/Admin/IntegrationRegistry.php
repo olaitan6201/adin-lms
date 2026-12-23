@@ -74,7 +74,7 @@ final class IntegrationRegistry
      *
      * @param  array{configured: bool, reason: string, checked_at: CarbonImmutable|null, complete_at: CarbonImmutable|null,
      *     generation: int|null, stalled: list<string>, short: list<string>, unread: list<string>,
-     *     refused: int, publisher_gap: bool}  $feed
+     *     not_applicable: list<string>, refused: int, publisher_gap: bool}  $feed
      */
     private function portalDetail(array $feed): string
     {
@@ -113,6 +113,10 @@ final class IntegrationRegistry
 
         if ($feed['unread'] !== []) {
             $facts[] = 'the feed has never been read for '.count($feed['unread']).' view(s)';
+        }
+
+        if ($feed['not_applicable'] !== []) {
+            $facts[] = implode(', ', $feed['not_applicable']);
         }
 
         if ($feed['refused'] > 0) {

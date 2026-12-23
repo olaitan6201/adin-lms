@@ -88,13 +88,13 @@ final class PortalFeedShortfallTest extends TestCase
         $ledger = $this->hydrate();
 
         // A row the publisher stopped exporting is news about the export, not permission to delete: the faculty
-        // and the receipt line the earlier load placed both stand, and the run says the feed went quiet about it.
+        // and the receipt line the earlier load placed both stand, and the run names the record it went quiet about.
         $this->assertSame(2, DB::table('faculties')->count());
         $this->assertSame(2, PortalFeedRecord::where('view', 'faculties')->count());
         $this->assertSame('Faculty of Business', DB::table('faculties')->where('code', 'FBA')->value('name'));
         $this->assertSame((string) $this->runs('faculties')->first()->id, (string) $this->facultyLine('FBA')->run_id);
 
-        $quiet = 'faculties: the registers hold 2 records the feed has placed and this snapshot publishes 1, so 1 record stopped being exported; nothing was removed.';
+        $quiet = 'faculties FBA: the registers hold this record and this snapshot no longer exports it; nothing was removed.';
         $run = $this->runs('faculties')->last();
         $this->assertSame(1, $run->rows_read);
         $this->assertSame(PortalFeedOutcome::Partial, $run->outcome);

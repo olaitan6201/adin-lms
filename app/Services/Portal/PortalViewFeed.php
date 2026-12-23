@@ -82,7 +82,7 @@ final class PortalViewFeed
         $capped = $this->past($seen);
         $gaps = $capped ? [] : $opened->gaps($closed, $seen);
         if (! $capped && $gaps === []) {
-            $gaps = $journal->vanished($view, $opened->published);
+            $gaps = $journal->vanished($view);
         }
 
         foreach ($gaps as $reason) {

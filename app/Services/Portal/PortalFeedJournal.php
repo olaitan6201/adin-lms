@@ -106,29 +106,19 @@ final class PortalFeedJournal
     }
 
     /**
-     * The records this view placed for an earlier load and no longer names. A row the publisher stopped exporting
-     * is news about the export, not permission to delete: the register keeps the record and everything hanging
-     * beneath it, and the operator hears that the feed went quiet. The count is a lower bound rather than a list,
-     * because a view that lost one record and gained another has no difference left to show — it never reads high,
-     * which is what makes it worth sealing a run on.
+     * The records this view placed for an earlier load and this snapshot no longer names. A row the publisher stopped
+     * exporting is news about the export, not permission to delete: the register keeps the record and everything
+     * hanging beneath it, and the operator hears which one went quiet.
+     *
+     * {@see PortalQuietRecords} answers it from the reads this run noted, so a record the walk declined as retired
+     * or outranked stays off the list and a view that lost one record while gaining another still names the one it
+     * lost. Whether the walk meant to finish is the caller's rule, which is why it asks rather than the seal.
      *
      * @return list<string>
      */
-    public function vanished(string $view, int $published): array
+    public function vanished(string $view): array
     {
-        if ($this->runId === null) {
-            return [];
-        }
-
-        $held = PortalFeedRecord::query()->where('view', $view)->whereNotNull('target_table')->count();
-        if ($held <= $published) {
-            return [];
-        }
-
-        $quiet = $held - $published;
-        $plural = $quiet === 1 ? 'record' : 'records';
-
-        return ["{$view}: the registers hold {$held} records the feed has placed and this snapshot publishes {$published}, so {$quiet} {$plural} stopped being exported; nothing was removed."];
+        return PortalQuietRecords::since($this->runId, $view);
     }
 
     /**

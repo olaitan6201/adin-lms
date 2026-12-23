@@ -2,6 +2,7 @@
 
 namespace Tests\Support;
 
+use Illuminate\Database\QueryException;
 use Illuminate\Database\SQLiteConnection;
 use Illuminate\Support\Facades\DB;
 use PDO;
@@ -30,6 +31,12 @@ final class PortalEngineStandIn extends SQLiteConnection
 
     /** Text of a sentence this engine refuses to hear, which is how a test says the open itself broke. */
     public string $refuses = '';
+
+    /** Text of a read this engine answers with an error, which is how a test says the server broke on the walk's own comparisons. */
+    public string $refusesRead = '';
+
+    /** What the engine says back when it refuses a read, which is how a test names the error the walk has to interpret. */
+    public string $readRefusal = 'SQLSTATE[42000]: Syntax error or access violation: 1267 Illegal mix of collations';
 
     public function __construct(string $engine)
     {
@@ -90,6 +97,10 @@ final class PortalEngineStandIn extends SQLiteConnection
     public function select($query, $bindings = [], $useReadPdo = true, array $fetchUsing = []): array
     {
         $this->trace[] = 'read';
+
+        if ($this->refusesRead !== '' && stripos($query, $this->refusesRead) !== false) {
+            throw new QueryException(self::CONNECTION, $query, $bindings, new PDOException($this->readRefusal));
+        }
 
         return parent::select($query, $bindings, $useReadPdo, $fetchUsing);
     }

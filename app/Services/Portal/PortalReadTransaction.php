@@ -23,6 +23,9 @@ use Throwable;
  */
 final class PortalReadTransaction
 {
+    /** What to tell an operator when the server refuses the walk's comparisons: the setting, and the export item behind it. */
+    private const string COLLATIONS = 'the View DB publishes its text columns under more than one collation and this connection was told to use another, so the server refuses the walk\'s comparisons; set PORTAL_DB_COLLATION to the collation the published views share, or have the publisher export one (handoff item P1).';
+
     /**
      * Run $read inside one pinned snapshot of the feed, with the transaction closed afterwards either way.
      *
@@ -38,7 +41,7 @@ final class PortalReadTransaction
         try {
             self::opening($connection, $connectionName);
 
-            return $read();
+            return self::reading($read, $connectionName);
         } finally {
             self::release($connection, $connectionName);
         }
@@ -59,6 +62,39 @@ final class PortalReadTransaction
         } catch (PDOException|QueryException $refused) {
             throw new PortalFeedUnreadable($connectionName, $refused->getMessage(), $refused);
         }
+    }
+
+    /**
+     * The walk's own read, with a collation the connection cannot serve raised as the feed being unreadable.
+     *
+     * The published views hold their text columns under more than one collation until handoff item P1 lands, and a
+     * server refuses any comparison of such a column against a literal under a third — while the same column orders,
+     * null-tests and reads happily. Every one of the feed's comparisons is a walk's own sentence, so the failure is
+     * the shape of the connection rather than a row the portal sent badly, and it names the setting to change or the
+     * export to ask about instead of leaving a driver's code for a person to interpret.
+     *
+     * @template TResponse
+     *
+     * @param  callable(): TResponse  $read
+     * @return TResponse
+     */
+    private static function reading(callable $read, string $connectionName): mixed
+    {
+        try {
+            return $read();
+        } catch (QueryException $refused) {
+            if (! self::mismatched($refused)) {
+                throw $refused;
+            }
+
+            throw new PortalFeedUnreadable($connectionName, self::COLLATIONS, $refused);
+        }
+    }
+
+    /** Whether the server refused a comparison over text collations rather than anything the walk can fix. */
+    private static function mismatched(QueryException $refused): bool
+    {
+        return str_contains($refused->getMessage(), 'Illegal mix of collations');
     }
 
     /** Say the engine's sentence for one snapshot, on the engines that have one to hear. */

@@ -55,17 +55,19 @@ class CurriculumCataloguePathwayTest extends TestCase
                 ->where('programmeOutcomes', [])
                 ->where('mappings', [])
                 ->where('prerequisites', [])
-                ->where('version', [
-                    'id' => $linked->id,
-                    'programme_id' => $linked->programme_id,
-                    'version' => 3,
-                    'status' => 'reviewed',
-                    'framework_revision' => 'CCMAS 2023',
-                    'approved_by' => null,
-                    'approved_at' => null,
-                    'academic_pathway_id' => $linked->academic_pathway_id,
-                    'academic_programme_id' => $linked->academic_programme_id,
-                    'pathway' => ['programme' => 'Computing', 'specialization' => 'Data Engineering'],
+                ->where('version.id', $linked->id)
+                ->where('version.version', 3)
+                ->where('version.status', 'reviewed')
+                ->where('version.framework_revision', 'CCMAS 2023')
+                ->where('version.approved_by', null)
+                ->where('version.approved_at', null)
+                ->where('version.academic_pathway_id', $linked->academic_pathway_id)
+                ->where('version.academic_programme_id', $linked->academic_programme_id)
+                ->where('version.pathway', ['programme' => 'Computing', 'specialization' => 'Data Engineering'])
+                ->where('version.detail', route('admin.academic-core', ['section' => 'versions', 'version' => $linked->id], false))
+                ->where('version.actions', [
+                    'review' => null,
+                    'approve' => route('academics.curriculum.decision', [$linked->id, 'approve'], false),
                 ])
                 ->etc());
     }

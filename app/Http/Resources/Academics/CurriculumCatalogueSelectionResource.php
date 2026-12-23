@@ -14,6 +14,7 @@ final class CurriculumCatalogueSelectionResource extends JsonResource
      * @return array{
      *     id: string, programme_id: string|null, version: int, status: string,
      *     framework_revision: string|null, approved_by: string|null, approved_at: string|null,
+     *     actions: array{review: string|null, approve: string|null}, detail: string|null,
      *     academic_pathway_id: string|null, academic_programme_id: string|null,
      *     pathway: array{programme: string, specialization: string}|null
      * }

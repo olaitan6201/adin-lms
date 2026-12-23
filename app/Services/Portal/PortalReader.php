@@ -108,16 +108,7 @@ final class PortalReader
      */
     public function batches(string $view, int $size = self::BATCH): Generator
     {
-        $seen = null;
-        while (true) {
-            $page = $this->page($view, $size, $seen);
-            if ($page === []) {
-                return;
-            }
-
-            yield $page;
-            $seen = $page[count($page) - 1];
-        }
+        return PortalViewWalk::pages($view, fn (): Builder => $this->select($view), $size);
     }
 
     /**
@@ -135,47 +126,10 @@ final class PortalReader
         });
     }
 
-    /**
-     * The view as it stands to a read taken now: what it publishes, what a walk resumes from, the replay counter.
-     *
-     * The three numbers answer one statement, because a seal that reads its counts twice can have them disagree for
-     * a reason that has nothing to do with the walk — a publisher committing between the count of the whole view and
-     * the count of its resumable part files a gap the load never crossed.
-     */
+    /** The view as it stands to a read taken now. */
     private function marker(string $view): PortalSnapshot
     {
-        $seal = $this->base($view)->selectRaw(implode(', ', [
-            'count(*) as published',
-            'count(case when '.PortalKeyset::resumeTest($view).' then 1 end) as orderable',
-            'max('.PortalViewContract::TAIL[0].') as revision',
-        ]))->first();
-
-        return new PortalSnapshot(
-            $view,
-            (int) ($seal->published ?? 0),
-            (int) ($seal->orderable ?? 0),
-            (int) ($seal->revision ?? 0),
-        );
-    }
-
-    /**
-     * The next $size rows of the view, or its first $size rows when $seen is the walk's own beginning.
-     *
-     * @return list<PortalRow>
-     */
-    private function page(string $view, int $size, ?PortalRow $seen): array
-    {
-        $query = PortalKeyset::orderable($this->select($view), $view);
-        if ($seen !== null) {
-            PortalKeyset::after($query, $seen);
-        }
-
-        $rows = [];
-        foreach ($query->limit($size)->get() as $attributes) {
-            $rows[] = PortalRow::from($view, (array) $attributes);
-        }
-
-        return $rows;
+        return PortalViewSeal::measure($view, $this->base($view));
     }
 
     private function connection(): ConnectionInterface

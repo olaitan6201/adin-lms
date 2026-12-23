@@ -5,6 +5,7 @@ use App\Http\Controllers\Academics\CurriculumCatalogueController;
 use App\Http\Controllers\Academics\CurriculumDecisionController;
 use App\Http\Controllers\Academics\CurriculumEditorController;
 use App\Http\Controllers\Academics\OfferingDeliveryController;
+use App\Http\Controllers\Academics\OutcomeMappingController;
 use App\Services\Academics\HierarchyChanges;
 use Illuminate\Support\Facades\Route;
 
@@ -38,6 +39,15 @@ Route::middleware('auth')->prefix('academics')->name('academics.')->group(functi
             Route::post('/{version}/entries/{entry}/prerequisites', 'prerequisite')
                 ->whereUuid(['version', 'entry'])->name('entries.prerequisites.store');
             Route::post('/{version}/fork', 'fork')->whereUuid('version')->name('fork');
+        });
+
+    Route::controller(OutcomeMappingController::class)->prefix('curriculum')->name('curriculum.')
+        ->middleware('can:map-outcomes')->group(function (): void {
+            Route::post('/{version}/outcome-mappings', 'store')->whereUuid('version')->name('outcome-mappings.store');
+            Route::patch('/{version}/outcome-mappings/{mapping}', 'update')
+                ->whereUuid(['version', 'mapping'])->name('outcome-mappings.update');
+            Route::delete('/{version}/outcome-mappings/{mapping}', 'destroy')
+                ->whereUuid(['version', 'mapping'])->name('outcome-mappings.destroy');
         });
 
     Route::controller(CurriculumDecisionController::class)->group(function (): void {

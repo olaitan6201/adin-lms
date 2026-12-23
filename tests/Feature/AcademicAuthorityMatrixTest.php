@@ -5,10 +5,13 @@ namespace Tests\Feature;
 use App\Enums\PermissionCode;
 use App\Enums\RoleCode;
 use App\Enums\ScopeType;
+use App\Models\CourseOutcome;
 use App\Models\Curriculum;
 use App\Models\CurriculumCourse;
 use App\Models\Department;
 use App\Models\Offering;
+use App\Models\OutcomeMapping;
+use App\Models\ProgrammeOutcome;
 use App\Services\Authority\RoleCatalogue;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -48,18 +51,19 @@ final class AcademicAuthorityMatrixTest extends TestCase
     {
         $this->signIn($role);
         $held = array_map(fn (PermissionCode $code): string => $code->value, RoleCatalogue::permissions($role));
-        $version = Curriculum::factory()->create(['status' => 'reviewed']);
-        $entry = CurriculumCourse::factory()->create(['curriculum_id' => $version->id]);
+        $records = $this->records();
 
         foreach (self::doors() as $door) {
             $admitted = $role->scope() === ScopeType::Institution
                 && array_intersect($held, $door['admits']) !== []
                 && (! $door['workspace'] || in_array($role, self::WORKSPACE, true));
-            $url = str_replace(['{version}', '{entry}'], [$version->id, $entry->id], $door['url']);
+            $url = strtr($door['url'], $records);
+            $payload = array_map(fn (string $value): string => strtr($value, $records), $door['payload']);
             $response = match ($door['method']) {
                 'GET' => $this->get($url),
-                'PATCH' => $this->patch($url, $door['payload']),
-                default => $this->post($url, $door['payload']),
+                'PATCH' => $this->patch($url, $payload),
+                'DELETE' => $this->delete($url),
+                default => $this->post($url, $payload),
             };
 
             $this->assertSame(
@@ -100,6 +104,7 @@ final class AcademicAuthorityMatrixTest extends TestCase
         $structure = [PermissionCode::AcademicsManage->value];
         $curriculum = [PermissionCode::CurriculumEdit->value, PermissionCode::CurriculumApprove->value, PermissionCode::ComplianceRead->value];
         $edit = [PermissionCode::CurriculumEdit->value];
+        $map = [PermissionCode::ComplianceRead->value, PermissionCode::CurriculumApprove->value];
         $delivery = [PermissionCode::OfferingsManage->value];
         $oversight = [PermissionCode::RosterRead->value, PermissionCode::OperationsManage->value];
 
@@ -125,6 +130,40 @@ final class AcademicAuthorityMatrixTest extends TestCase
             self::door('PATCH', '/academics/curriculum/{version}/entries/{entry}', $edit, open: 302, payload: ['title' => 'Matrix'], workspace: false),
             self::door('POST', '/academics/curriculum/{version}/entries/{entry}/prerequisites', $edit, open: 302, workspace: false),
             self::door('POST', '/academics/curriculum/{version}/fork', $edit, open: 302, workspace: false),
+            // Likewise for the coverage map: `OutcomeMappingGuardTest` and `OutcomeMappingWritesTest` pin what
+            // these doors write, so the cell records only which roles clear `can:map-outcomes`.
+            self::door('POST', '/academics/curriculum/{version}/outcome-mappings', $map, open: 302, payload: ['course_outcome_id' => '{learned}', 'programme_outcome_id' => '{target}'], workspace: false),
+            self::door('PATCH', '/academics/curriculum/{version}/outcome-mappings/{mapping}', $map, open: 302, payload: ['course_outcome_id' => '{learned}', 'programme_outcome_id' => '{other}'], workspace: false),
+            self::door('DELETE', '/academics/curriculum/{version}/outcome-mappings/{mapping}', $map, open: 302, workspace: false),
+        ];
+    }
+
+    /**
+     * The records the doors name, keyed by the placeholder each door spells. A role is handed its own version and
+     * its own link because the write doors really write: a delete the plan editor must not make would otherwise
+     * leave the next role staring at a 404.
+     *
+     * @return array<string, string>
+     */
+    private function records(): array
+    {
+        $version = Curriculum::factory()->create(['status' => 'reviewed']);
+        $entry = CurriculumCourse::factory()->create(['curriculum_id' => $version->id]);
+        $learned = CourseOutcome::forceCreate([
+            'curriculum_course_id' => $entry->id,
+            'statement' => 'Matrix course outcome.',
+        ]);
+        $target = ProgrammeOutcome::forceCreate(['curriculum_id' => $version->id, 'statement' => 'Matrix promise.']);
+        $other = ProgrammeOutcome::forceCreate(['curriculum_id' => $version->id, 'statement' => 'Another promise.']);
+        $mapping = OutcomeMapping::forceCreate(['course_outcome_id' => $learned->id, 'programme_outcome_id' => $target->id]);
+
+        return [
+            '{version}' => $version->id,
+            '{entry}' => $entry->id,
+            '{learned}' => $learned->id,
+            '{target}' => $target->id,
+            '{other}' => $other->id,
+            '{mapping}' => $mapping->id,
         ];
     }
 

@@ -44,6 +44,8 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('view-academic-core', fn (User $actor): bool => $authority->institutionAllows($actor, PermissionCode::CurriculumEdit)
             || $authority->institutionAllows($actor, PermissionCode::CurriculumApprove)
             || $authority->institutionAllows($actor, PermissionCode::ComplianceRead));
+        Gate::define('map-outcomes', fn (User $actor): bool => $authority->institutionAllows($actor, PermissionCode::ComplianceRead)
+            || $authority->institutionAllows($actor, PermissionCode::CurriculumApprove));
         Gate::define('view-admin-content', fn (User $actor): bool => $authority->institutionAllows($actor, PermissionCode::CurriculumEdit)
             || $authority->institutionAllows($actor, PermissionCode::OfferingsManage));
         Gate::define('view-admin-assessments', fn (User $actor): bool => $authority->institutionAllows($actor, PermissionCode::ExaminationsManage));

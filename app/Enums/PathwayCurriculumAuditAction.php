@@ -12,6 +12,7 @@ enum PathwayCurriculumAuditAction: string
     case CourseOutcomeAdded = 'curriculum.pathway.course_outcome_added';
     case ProgrammeOutcomeAdded = 'curriculum.pathway.programme_outcome_added';
     case OutcomeMapped = 'curriculum.pathway.outcome_mapped';
+    case OutcomeRemoved = 'curriculum.pathway.outcome_removed';
     case Reviewed = 'curriculum.pathway.reviewed';
     case Approved = 'curriculum.pathway.approved';
     case Forked = 'curriculum.pathway.forked';

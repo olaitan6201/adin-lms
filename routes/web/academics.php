@@ -37,6 +37,7 @@ Route::middleware('auth')->prefix('academics')->name('academics.')->group(functi
                 ->whereUuid(['version', 'entry'])->name('entries.update');
             Route::post('/{version}/entries/{entry}/prerequisites', 'prerequisite')
                 ->whereUuid(['version', 'entry'])->name('entries.prerequisites.store');
+            Route::post('/{version}/fork', 'fork')->whereUuid('version')->name('fork');
         });
 
     Route::controller(CurriculumDecisionController::class)->group(function (): void {

@@ -8,7 +8,9 @@ use App\Http\Requests\CurriculumPrerequisiteRequest;
 use App\Models\Curriculum;
 use App\Models\CurriculumCourse;
 use App\Services\Academics\CurriculumDraftEditing;
+use App\Services\Academics\CurriculumFork;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 
 /**
  * The curriculum editor's writes, all of which are refused unless the gate admits the actor and the version is
@@ -48,5 +50,14 @@ class CurriculumEditorController extends Controller
         return back()->with('success', $recorded
             ? 'Prerequisite recorded.'
             : 'That prerequisite was already recorded.');
+    }
+
+    public function fork(Request $request, Curriculum $version, CurriculumFork $fork): RedirectResponse
+    {
+        $draft = $fork->from($version, $request->user());
+
+        return redirect()
+            ->route('academics.curriculum.show', ['version' => $draft])
+            ->with('success', "Version {$draft->version} is a draft taken from version {$version->version}.");
     }
 }

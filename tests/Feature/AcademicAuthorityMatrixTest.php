@@ -6,6 +6,7 @@ use App\Enums\PermissionCode;
 use App\Enums\RoleCode;
 use App\Enums\ScopeType;
 use App\Models\Curriculum;
+use App\Models\CurriculumCourse;
 use App\Models\Department;
 use App\Models\Offering;
 use App\Services\Authority\RoleCatalogue;
@@ -48,18 +49,22 @@ final class AcademicAuthorityMatrixTest extends TestCase
         $this->signIn($role);
         $held = array_map(fn (PermissionCode $code): string => $code->value, RoleCatalogue::permissions($role));
         $version = Curriculum::factory()->create(['status' => 'reviewed']);
+        $entry = CurriculumCourse::factory()->create(['curriculum_id' => $version->id]);
 
         foreach (self::doors() as $door) {
             $admitted = $role->scope() === ScopeType::Institution
                 && array_intersect($held, $door['admits']) !== []
                 && (! $door['workspace'] || in_array($role, self::WORKSPACE, true));
-            $url = str_replace('{version}', $version->id, $door['url']);
+            $url = str_replace(['{version}', '{entry}'], [$version->id, $entry->id], $door['url']);
+            $response = match ($door['method']) {
+                'GET' => $this->get($url),
+                'PATCH' => $this->patch($url, $door['payload']),
+                default => $this->post($url, $door['payload']),
+            };
 
             $this->assertSame(
                 $admitted ? $door['open'] : 403,
-                $door['method'] === 'GET'
-                    ? $this->get($url)->getStatusCode()
-                    : $this->post($url, $door['payload'])->getStatusCode(),
+                $response->getStatusCode(),
                 $role->value.' on '.$door['method'].' '.$door['url'],
             );
         }
@@ -94,6 +99,7 @@ final class AcademicAuthorityMatrixTest extends TestCase
     {
         $structure = [PermissionCode::AcademicsManage->value];
         $curriculum = [PermissionCode::CurriculumEdit->value, PermissionCode::CurriculumApprove->value, PermissionCode::ComplianceRead->value];
+        $edit = [PermissionCode::CurriculumEdit->value];
         $delivery = [PermissionCode::OfferingsManage->value];
         $oversight = [PermissionCode::RosterRead->value, PermissionCode::OperationsManage->value];
 
@@ -113,6 +119,12 @@ final class AcademicAuthorityMatrixTest extends TestCase
             self::door('GET', '/admin/placements', [PermissionCode::PlacementApprove->value], workspace: false),
             self::door('POST', '/academics/organisation/levels', $structure, open: 302, payload: ['label' => 'Matrix'], workspace: false),
             self::door('POST', '/academics/curriculum/{version}/approve', [PermissionCode::CurriculumApprove->value], open: 302, payload: ['status' => 'reviewed'], workspace: false),
+            // The entry doors refuse on the record as well as the gate, so any status they answer proves only
+            // that the actor got past `can:edit-academic-core`; `CurriculumEditorGuardTest` pins the refusals.
+            self::door('POST', '/academics/curriculum/{version}/entries', $edit, open: 302, payload: ['title' => 'Matrix'], workspace: false),
+            self::door('PATCH', '/academics/curriculum/{version}/entries/{entry}', $edit, open: 302, payload: ['title' => 'Matrix'], workspace: false),
+            self::door('POST', '/academics/curriculum/{version}/entries/{entry}/prerequisites', $edit, open: 302, workspace: false),
+            self::door('POST', '/academics/curriculum/{version}/fork', $edit, open: 302, workspace: false),
         ];
     }
 

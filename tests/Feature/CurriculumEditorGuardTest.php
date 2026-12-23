@@ -55,9 +55,11 @@ final class CurriculumEditorGuardTest extends TestCase
             ->assertSessionHasErrors('status');
         $this->post("$base/entries/$entry->id/prerequisites", ['required_entry_id' => (string) Str::uuid7()])
             ->assertSessionHasErrors('status');
+        $this->post("$base/fork")->assertSessionHasErrors('status');
 
         $this->assertSame($title, $entry->refresh()->title);
         $this->assertDatabaseMissing('courses', ['code' => 'CS-402']);
+        $this->assertSame(1, Curriculum::where('programme_id', $feed->programme_id)->count());
         $this->assertSame($audits, AuditLog::count());
     }
 
@@ -74,6 +76,7 @@ final class CurriculumEditorGuardTest extends TestCase
         $this->post("$base/entries", self::ENTRY)->assertForbidden();
         $this->patch("$base/entries/$entry->id", self::FIELDS + ['level_id' => $entry->level_id])->assertForbidden();
         $this->post("$base/entries/$entry->id/prerequisites", ['required_entry_id' => $other->id])->assertForbidden();
+        $this->post("$base/fork")->assertForbidden();
 
         $this->assertSame($title, $entry->refresh()->title);
         $this->assertDatabaseCount('curriculum_courses', 2);
@@ -82,6 +85,7 @@ final class CurriculumEditorGuardTest extends TestCase
             'curriculum.pathway.assigned',
             'curriculum.pathway.assignment_updated',
             'curriculum.pathway.prerequisite_added',
+            'curriculum.pathway.forked',
         ])->count());
     }
 }

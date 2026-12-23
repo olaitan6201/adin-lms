@@ -30,6 +30,9 @@ start_engine() {
             --pid-file="$QA_ROOT/mysql.pid" --socket="$DB_SOCKET"
         my=(mysql --no-defaults --socket="$DB_SOCKET" -uroot --batch --skip-column-names)
         "${my[@]}" -e 'CREATE DATABASE qa_source; CREATE DATABASE qa_restored; SELECT VERSION();'
+        # The row-lock proofs wipe their own database here too: InnoDB holds a row against a second connection.
+        "${my[@]}" -e 'CREATE DATABASE qa_gate;'
+        export DB_GATE_DATABASE=qa_gate
     fi
 }
 

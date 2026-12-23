@@ -39,12 +39,15 @@ echo "Source $revision; PHP $(php -r 'echo PHP_VERSION;'); $DB_CONNECTION $mode"
 start_engine
 if [[ $mode == suite ]]; then
     export SESSION_DRIVER=array CACHE_STORE=array BCRYPT_ROUNDS=4
-    # A skipped assertion is a hole in the ledger, so the suite fails on one. The only exemption is the groups that
-    # cannot exist off PostgreSQL: they are named on the command line rather than left to pass quietly, and the
+    # A skipped assertion is a hole in the ledger, so the suite fails on one. The only exemptions are the groups the
+    # engine under test cannot hold: they are named on the command line rather than left to pass quietly, and the
     # cluster names the database and read-only account those groups read in the environment they export.
-    engine=()
-    if [[ $DB_CONNECTION != pgsql ]]; then
-        engine=(--exclude-group row-lock,portal-engine)
+    engine=(--exclude-group row-lock,portal-engine)
+    if [[ $DB_CONNECTION == pgsql ]]; then
+        engine=()
+    elif [[ $DB_CONNECTION == mysql ]]; then
+        # InnoDB waits on a held row the same way, so only the published-view proofs stay off this engine.
+        engine=(--exclude-group portal-engine)
     fi
     vendor/bin/phpunit --do-not-cache-result --fail-on-skipped --fail-on-empty-test-suite "${engine[@]}"
     exit 0

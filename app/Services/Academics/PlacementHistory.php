@@ -17,8 +17,10 @@ use Illuminate\Database\Eloquent\Builder;
  * be told the same place is free — the second then fails as a collision rather than arriving as the next review row.
  *
  * The lock is the registration's own row, which is the lock {@see PlacementIdentity::resolve()} takes before it
- * writes history beneath it. A claim therefore asks for what the write that follows already holds, in the same
- * order, so numbering a snapshot cannot deadlock against the queueing path that takes its place.
+ * writes history beneath it. A claim therefore asks for what the write that follows already holds, and arrives
+ * behind the learner's row that {@see OfficialPlacementRegister::queueNext()} holds first: student, registration,
+ * then history is the order the queueing path takes its locks in, which is what keeps numbering a snapshot from
+ * deadlocking against an upload or an approval for the same learner.
  */
 final class PlacementHistory
 {

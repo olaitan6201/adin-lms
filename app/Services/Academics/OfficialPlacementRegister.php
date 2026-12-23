@@ -93,9 +93,10 @@ final class OfficialPlacementRegister
      * Hand one source's snapshot to the queue under the number this register's own history gives it. A registrar
      * typing a CSV decides a row's number; a source stating only its standing cannot, and the counter a publisher
      * stamps is that channel's clock rather than this register's sequence. So a snapshot arrives numberless and
-     * takes the place after the last row the registration holds — weighed under the registration's own lock, since
-     * two snapshots handed for one registration in the same moment would otherwise both be told the same place is
-     * free. The actor is refused before the history is read: a handover carries an account that has no business
+     * takes the place after the last row the registration holds — weighed under the same locks, in the same order,
+     * as the write that follows: the learner's row first, because a number the registers do not hold yet is
+     * numbered by no row at all until one exists, and the learner is the lock both handovers can agree on.
+     * The actor is refused before the history is read: a handover carries an account that has no business
      * seeing whose placement is under review, and an answer of `nothing to queue` would read as a settled register.
      * One already held at that place queues nothing, so replaying an unchanged export leaves no duplicate to read;
      * a snapshot that moved queues the move as the row an officer reviews. Accepted history is never reached.
@@ -109,6 +110,7 @@ final class OfficialPlacementRegister
         }
 
         return DB::transaction(function () use ($actor, $snapshot): ?PlacementUpdate {
+            Student::where('external_student_id', $snapshot->studentId)->lockForUpdate()->first();
             $held = $this->history->endsOn($snapshot, true);
             if ($held !== null && $this->carries($held, $snapshot)) {
                 return null;

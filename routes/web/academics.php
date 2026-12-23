@@ -3,6 +3,7 @@
 use App\Http\Controllers\Academics\AcademicHierarchyController;
 use App\Http\Controllers\Academics\CurriculumCatalogueController;
 use App\Http\Controllers\Academics\CurriculumDecisionController;
+use App\Http\Controllers\Academics\CurriculumEditorController;
 use App\Http\Controllers\Academics\OfferingDeliveryController;
 use App\Services\Academics\HierarchyChanges;
 use Illuminate\Support\Facades\Route;
@@ -28,6 +29,15 @@ Route::middleware('auth')->prefix('academics')->name('academics.')->group(functi
     Route::controller(CurriculumCatalogueController::class)->prefix('curriculum')->group(function (): void {
         Route::get('/{version?}', 'index')->whereUuid('version')->name('curriculum.show');
     });
+
+    Route::controller(CurriculumEditorController::class)->prefix('curriculum')->name('curriculum.')
+        ->middleware('can:edit-academic-core')->group(function (): void {
+            Route::post('/{version}/entries', 'store')->whereUuid('version')->name('entries.store');
+            Route::patch('/{version}/entries/{entry}', 'update')
+                ->whereUuid(['version', 'entry'])->name('entries.update');
+            Route::post('/{version}/entries/{entry}/prerequisites', 'prerequisite')
+                ->whereUuid(['version', 'entry'])->name('entries.prerequisites.store');
+        });
 
     Route::controller(CurriculumDecisionController::class)->group(function (): void {
         Route::post('/curriculum/{version}/{action}', 'curriculum')->whereUuid('version')

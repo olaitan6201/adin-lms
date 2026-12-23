@@ -15,7 +15,7 @@ use Illuminate\Console\Command;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Validator;
 
-#[Signature('portal:hydrate {--view= : Stop after the pass that publishes this portal view, keeping the passes it depends on} {--limit= : Read at most this many rows from each view} {--dry-run : Report what the load would do without writing a row} {--with-lecturers : Report the department the roster infers for a lecturer the register already holds}')]
+#[Signature('portal:hydrate {--view= : Stop after the pass that publishes this portal view, keeping the passes it depends on} {--limit= : Read at most this many rows from each view} {--dry-run : Report what the load would do without writing a row} {--with-lecturers : Report the department the roster infers for a lecturer the register already holds} {--strict : Leave a non-zero exit when a view came up short, which the plain run reports as success}')]
 #[Description('Move the institutional portal feed into the academic registers')]
 class HydratePortalAcademicRecords extends Command
 {
@@ -67,7 +67,19 @@ class HydratePortalAcademicRecords extends Command
             return self::FAILURE;
         }
 
-        $this->report(PortalHydrationReceipt::read($ledger, $preview, $through, $cap), $preview);
+        $receipt = PortalHydrationReceipt::read($ledger, $preview, $through, $cap);
+        $this->report($receipt, $preview);
+
+        // A view that sealed short of what the portal publishes is a record refusing to load, not a schedule that
+        // broke, so the plain run exits 0 and cron stays green over it; a rehearsal and the CI gate ask for the
+        // opposite reading by name. Nothing is rolled back either way — only the exit code differs.
+        $short = $receipt->short();
+
+        if ((bool) $this->option('strict') && $short !== []) {
+            $this->line('Strict mode reads a short walk as a failed run: '.implode(', ', $short).'.');
+
+            return self::FAILURE;
+        }
 
         return self::SUCCESS;
     }

@@ -73,6 +73,39 @@ final class PortalHydrateOutcomeTest extends TestCase
         $this->assertSame(PortalFeedOutcome::Partial, PortalFeedRun::query()->where('view', 'offerings')->value('outcome'));
     }
 
+    /**
+     * The exit code a rehearsal and the CI gate read a short walk as (owner ruling 2026-12-23).
+     *
+     * A capped load is correct behaviour over data the register will not take twice, so the plain run above exits 0
+     * and a scheduled night load stays green. `--strict` is the same run asked as a gate: it must fail, and it must
+     * fail without undoing the batches that already committed, or the run the operator is told about would differ
+     * from the run that happened.
+     */
+    #[Test]
+    public function a_short_walk_that_a_strict_run_was_asked_to_fail_still_leaves_the_registers_as_loaded(): void
+    {
+        $this->stageFeed();
+
+        $run = $this->hydrate(['--limit' => 1, '--strict' => true]);
+
+        $this->assertSame(1, $run['exit']);
+        $this->assertStringContainsString('Strict mode reads a short walk as a failed run', $run['output']);
+        $this->assertStringContainsString('offerings', $run['output']);
+        $this->assertGreaterThan(0, DB::table('faculties')->count(), 'The pass the cap cleared keeps what it wrote.');
+        $this->assertSame(PortalFeedOutcome::Partial, PortalFeedRun::query()->where('view', 'offerings')->value('outcome'));
+    }
+
+    #[Test]
+    public function a_strict_run_that_carried_every_view_it_walked_is_a_passing_run(): void
+    {
+        $this->stageFeed();
+
+        $run = $this->hydrate(['--strict' => true]);
+
+        $this->assertSame(0, $run['exit'], 'A gate that fails on nothing loaded would train an operator to ignore it.');
+        $this->assertStringNotContainsString('Strict mode', $run['output']);
+    }
+
     #[Test]
     public function a_published_application_is_left_to_the_platform_and_costs_the_load_nothing(): void
     {

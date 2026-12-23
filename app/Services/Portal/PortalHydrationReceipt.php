@@ -47,11 +47,12 @@ final class PortalHydrationReceipt
      * The walks that sealed short of the rows the portal publishes. A load stopped after one pass is not among
      * them — the scope clause says where the operator asked it to stop — but a capped or gap-reported read is,
      * because its counters otherwise print as a finished population. A walk that sealed as anything other than
-     * partial names itself, since it is a different thing to fix than a read that stopped at the cap.
+     * partial names itself, since it is a different thing to fix than a read that stopped at the cap. The command
+     * reads this to decide a strict run's exit code, which is the only thing a short walk can fail.
      *
      * @return list<string>
      */
-    private function short(): array
+    public function short(): array
     {
         $short = [];
         foreach ($this->ledger->outcomes() as $view => $outcome) {

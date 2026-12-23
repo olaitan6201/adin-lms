@@ -82,16 +82,21 @@ final class PortalFeedJournal
         }
     }
 
-    /** Forget the line for a row the writer refused, so nothing it declined is read back as a row it took. */
-    public function drop(): void
+    /** Forget the line for a row the writer refused, answering whether anything was forgotten. */
+    public function drop(): bool
     {
-        $this->lines->drop();
+        return $this->lines->drop();
     }
 
-    /** Carry the buffered lines into the transaction about to commit their register rows. */
-    public function flush(): void
+    /**
+     * Carry the buffered lines into the transaction about to commit their register rows, noting the receipts whose
+     * rows this batch judged as read under this run.
+     *
+     * @param  array<string, list<string>>  $read
+     */
+    public function flush(array $read = []): void
     {
-        $this->lines->flush();
+        $this->lines->flush($read);
     }
 
     /** Forget the lines a batch buffered but never wrote, which is all a rolled-back attempt leaves behind. */

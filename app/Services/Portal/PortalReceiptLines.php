@@ -68,34 +68,49 @@ final class PortalReceiptLines
     }
 
     /**
-     * Carry the buffered lines into the transaction about to commit their register rows.
+     * Carry the buffered lines into the transaction about to commit their register rows, and note on the receipts
+     * whose rows this batch judged that the open run read them.
+     *
+     * The note is separate from the lines on purpose. A row the standing declined opens no line and is still a
+     * record the portal exported in this snapshot, so it has to be noted or the seal reads it as one the feed
+     * stopped sending. Lines reopened after the snapshot has closed belong to rows their batch already noted.
+     *
+     * @param  array<string, list<string>>  $read  key digests this batch judged, by view
      */
-    public function flush(): void
+    public function flush(array $read = []): void
     {
-        if ($this->runId === null || $this->lines === []) {
+        if ($this->runId === null) {
             return;
         }
 
-        $placed = array_filter($this->lines, fn (array $line): bool => $line['target_id'] !== null);
-        $reported = array_filter($this->lines, fn (array $line): bool => $line['target_id'] === null);
+        $lines = $this->lines;
         $this->lines = [];
+
+        $placed = array_filter($lines, fn (array $line): bool => $line['target_id'] !== null);
+        $reported = array_filter($lines, fn (array $line): bool => $line['target_id'] === null);
 
         $this->write($placed, ['key_data', 'source_revision', 'payload_digest', 'target_table', 'target_id', 'run_id', 'updated_at']);
         $this->write($reported, ['key_data', 'run_id', 'updated_at']);
+        $this->note($read);
     }
 
     /**
      * Forget the line for a row the walk's own writer refused, which is the last one it opened. The refusal is
      * already named in the run's exceptions, and a line beside it would claim a payload the registers do not hold —
      * which is what tells a later load its bytes were taken and leaves it asking for nothing. A line the writer
-     * placed is kept: a refusal raised beside a record that landed is news about something else.
+     * placed is kept: a refusal raised beside a record that landed is news about something else. Whether one was
+     * forgotten is answered back, so the batch can drop the row from the standing it took it under.
      */
-    public function drop(): void
+    public function drop(): bool
     {
         $last = array_key_last($this->lines);
-        if ($last !== null && $this->lines[$last]['target_id'] === null) {
-            unset($this->lines[$last]);
+        if ($last === null || $this->lines[$last]['target_id'] !== null) {
+            return false;
         }
+
+        unset($this->lines[$last]);
+
+        return true;
     }
 
     /** Forget the lines a batch buffered but never wrote, which is all a rolled-back attempt leaves behind. */
@@ -121,5 +136,19 @@ final class PortalReceiptLines
         }
 
         PortalFeedRecord::query()->upsert($rows, ['view', 'key_digest'], $changed);
+    }
+
+    /**
+     * Mark the receipts this batch's rows name as read under the open run, whether the run took them or declined
+     * them. A digest no receipt answers to belongs to a record the feed has never held, so there is nothing to mark.
+     *
+     * @param  array<string, list<string>>  $read
+     */
+    private function note(array $read): void
+    {
+        foreach ($read as $view => $digests) {
+            PortalFeedRecord::query()->where('view', $view)->whereIn('key_digest', $digests)
+                ->update(['last_read_run_id' => $this->runId, 'updated_at' => now()]);
+        }
     }
 }

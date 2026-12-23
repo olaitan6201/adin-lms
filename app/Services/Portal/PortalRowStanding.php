@@ -13,6 +13,11 @@ use App\Models\PortalFeedRecord;
  * at a later revision is older news, and one that contradicts the accepted row at the very same revision is a
  * publisher the LMS cannot order — the view carries no second counter that says which of the two payloads the
  * institution means. Both are reported, neither is guessed at, and the register keeps what it holds.
+ *
+ * The accepted row arrives as an argument rather than being read here, because the only ordering these registers
+ * have lives in the receipt table and a batch asks about two hundred rows at once. {@see PortalReceiptStanding}
+ * reads one view's receipts in a single statement and hands each row the line naming it — including the rows the
+ * batch itself has taken, which no table can show until it commits.
  */
 final class PortalRowStanding
 {
@@ -32,24 +37,13 @@ final class PortalRowStanding
 
     /**
      * Why this row does not reach a writer, or null when the walk may place it.
+     *
+     * @param  PortalFeedRecord|null  $held  the row the feed accepted for this source key at the load that last
+     *                                       reached it, or the batch's own row for that key
      */
-    public static function refusal(PortalRow $row): ?string
+    public static function refusal(PortalRow $row, ?PortalFeedRecord $held): ?string
     {
-        return self::retirement($row) ?? self::outranked($row, self::accepted($row));
-    }
-
-    /**
-     * The row the feed accepted for this source key at the load that last reached it. The stored receipt is the
-     * only ordering these registers have — a course row does not say which portal revision it came from — so it
-     * is read from the table rather than from anything this walk buffered, which is what lets a preview report the
-     * rows a real load would decline.
-     */
-    private static function accepted(PortalRow $row): ?PortalFeedRecord
-    {
-        return PortalFeedRecord::query()
-            ->where('view', $row->view)
-            ->where('key_digest', $row->keyDigest())
-            ->first();
+        return self::retirement($row) ?? self::outranked($row, $held);
     }
 
     /**

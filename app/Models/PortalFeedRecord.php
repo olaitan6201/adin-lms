@@ -13,6 +13,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * a no-op the feed can prove. A row a writer places into a second table beside its own record, such as a
  * programme's levels, is named in the run's counts and the audit trail rather than by a line of its own here.
  *
+ * `run_id` names the walk that most recently accepted this row, which is not the walk that most recently read it: a
+ * load that saw a record and declined it as retired or outranked read it and took nothing. That second marker is
+ * what lets the feed tell a record the portal stopped exporting from one it stopped accepting, so the two stay apart.
+ *
  * `target_table` and `target_id` are nullable because the feed also reads views whose records it reports
  * instead of writing: a claim about who may mark a paper arrives here with no row behind it by design.
  */

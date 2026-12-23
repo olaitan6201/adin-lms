@@ -29,7 +29,8 @@ final class PortalPictureLanding
     /**
      * Each noted object, held in the order the walk reached it. The line its row was sealed on belongs to the batch
      * that read it and has long left the buffer, so it is opened again from that row before the bytes land. A row
-     * that lands nothing has its line written at once, since the buffer holds nothing else waiting behind it.
+     * that lands nothing has its line written at once, since the buffer holds nothing else waiting behind it — and
+     * a line beside no record carries no payload, which is what leaves the next pass a reason to ask again.
      *
      * @param  array<string, array{row: PortalRow, link: PortalMediaLink, student: string, resting: array{checksum: string, size: int}|null}>  $waiting
      */

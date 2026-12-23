@@ -126,6 +126,34 @@ final class PortalPhotographIntegrityTest extends TestCase
         Http::assertSentCount(2, 'Silence rests on a receipt this feed wrote for the row, not on a token it repeats.');
     }
 
+    #[Test]
+    public function a_picture_the_host_refused_once_is_asked_about_again_when_it_answers(): void
+    {
+        $this->allow();
+        $this->publishDelivery();
+        $this->publishPicture();
+        $this->publishDelivery();
+        $kept = $this->held();
+
+        $moved = $this->jpeg(32);
+        $this->republishPicture('2026-12-05 08:00:00');
+        $this->serve($moved, 503);
+        $refused = $this->publishDelivery();
+
+        $this->assertStringContainsString('nothing is served behind the link', $this->exceptionAbout($refused, 'FILE-0001'));
+        $this->assertSame($kept, $this->held(), 'A host that answered nothing filed nothing.');
+
+        // Re-stubbing restarts the request count, so the figure below covers only the run that found the host answering.
+        $this->serve($moved);
+        $this->publishDelivery();
+        $held = $this->held();
+
+        $this->assertNotSame($kept, $held, 'A refused row is not a payload these registers took.');
+        $this->assertSame(hash('sha256', $held), DB::table('files')->value('checksum'));
+        $this->assertSame(strlen($held), (int) DB::table('files')->value('size_bytes'));
+        Http::assertSentCount(1, 'A receipt that kept the earlier digest is what sends the next load back to the host.');
+    }
+
     /**
      * The bytes this installation kept for the learner's picture, which is what a digest has to describe.
      */

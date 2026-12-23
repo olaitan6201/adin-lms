@@ -79,8 +79,9 @@ final class PortalRosterWriter
             return;
         }
 
-        $this->apply($run, $row, $student, $offering, $status, $held !== null);
-        $run->journal()->attest($row->view, 'enrolments', ['student_id' => $studentId, 'offering_id' => $offeringId]);
+        if ($this->apply($run, $row, $student, $offering, $status, $held !== null)) {
+            $run->journal()->attest($row->view, 'enrolments', ['student_id' => $studentId, 'offering_id' => $offeringId]);
+        }
     }
 
     /**
@@ -99,18 +100,25 @@ final class PortalRosterWriter
         return (int) $held->source_revision < $row->revision() ? 'updated' : 'skipped';
     }
 
-    private function apply(PortalHydrationRun $run, PortalRow $row, string $student, string $offering, EnrolmentStatus $status, bool $held): void
+    /**
+     * Whether the importer took the entry. A registration the registers already hold stands whether or not this
+     * row was applied to it, so the receipt may only be named on an accepted row: attesting a refusal would name the
+     * load that stopped as the one the enrolment came from.
+     */
+    private function apply(PortalHydrationRun $run, PortalRow $row, string $student, string $offering, EnrolmentStatus $status, bool $held): bool
     {
         try {
             $changed = $this->roster->applyEntry($student, $offering, $status, $row->revision(), $row->label().' in '.$offering);
         } catch (DomainException $contradiction) {
             $run->refuse($contradiction->getMessage());
 
-            return;
+            return false;
         }
 
         $outcome = $changed ? ($held ? 'updated' : 'created') : 'skipped';
         $run->ledger()->count('enrolments', $outcome);
+
+        return true;
     }
 
     /**

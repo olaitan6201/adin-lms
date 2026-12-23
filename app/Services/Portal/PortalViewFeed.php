@@ -151,6 +151,9 @@ final class PortalViewFeed
                 if ($reason === null) {
                     $journal->reading($row);
                     $write($run, $row);
+                    if ($run->ledger()->refusals() > $reported) {
+                        $journal->drop();
+                    }
                 } else {
                     $run->refuse($reason);
                 }

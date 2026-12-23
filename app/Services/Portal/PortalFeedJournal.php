@@ -82,6 +82,12 @@ final class PortalFeedJournal
         }
     }
 
+    /** Forget the line for a row the writer refused, so nothing it declined is read back as a row it took. */
+    public function drop(): void
+    {
+        $this->lines->drop();
+    }
+
     /** Carry the buffered lines into the transaction about to commit their register rows. */
     public function flush(): void
     {

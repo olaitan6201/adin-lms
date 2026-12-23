@@ -11,9 +11,11 @@ use Illuminate\Support\Str;
  * A line begins when the walk accepts a source row and is written inside its batch's own transaction, so a line and
  * the register row beside it commit together or not at all. That pairing is why the buffer belongs to a batch rather
  * than to the run: a rolled-back attempt leaves lines behind for rows its retry never reached, so the retry clears the
- * buffer before it counts them again. Lines whose writer placed nothing keep whatever reference an earlier run
- * recorded, which is how a row that falls into dispute still names the record it was already pointing at. Nothing is
- * buffered while no run is open, which is what a preview keeps it from promising.
+ * buffer before it counts them again. Only a writer that placed a record moves the revision and the payload a line
+ * carries: a line that placed nothing refreshes the run that reached it and keeps what an earlier accepted write
+ * recorded, and a row its own writer refused leaves no line at all. A load that took a row would otherwise be read,
+ * on the next pass, as one that had already taken it. Nothing is buffered while no run is open, which is what a
+ * preview keeps it from promising.
  */
 final class PortalReceiptLines
 {
@@ -79,7 +81,21 @@ final class PortalReceiptLines
         $this->lines = [];
 
         $this->write($placed, ['key_data', 'source_revision', 'payload_digest', 'target_table', 'target_id', 'run_id', 'updated_at']);
-        $this->write($reported, ['key_data', 'source_revision', 'payload_digest', 'run_id', 'updated_at']);
+        $this->write($reported, ['key_data', 'run_id', 'updated_at']);
+    }
+
+    /**
+     * Forget the line for a row the walk's own writer refused, which is the last one it opened. The refusal is
+     * already named in the run's exceptions, and a line beside it would claim a payload the registers do not hold —
+     * which is what tells a later load its bytes were taken and leaves it asking for nothing. A line the writer
+     * placed is kept: a refusal raised beside a record that landed is news about something else.
+     */
+    public function drop(): void
+    {
+        $last = array_key_last($this->lines);
+        if ($last !== null && $this->lines[$last]['target_id'] === null) {
+            unset($this->lines[$last]);
+        }
     }
 
     /** Forget the lines a batch buffered but never wrote, which is all a rolled-back attempt leaves behind. */

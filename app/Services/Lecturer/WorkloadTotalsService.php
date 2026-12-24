@@ -4,9 +4,7 @@ namespace App\Services\Lecturer;
 
 use App\Enums\EnrolmentStatus;
 use App\Models\Enrolment;
-use App\Models\Grade;
 use App\Services\Assessment\PercentPoints;
-use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
 
 final class WorkloadTotalsService
@@ -25,22 +23,9 @@ final class WorkloadTotalsService
             ->groupBy('offering_id')
             ->get()
             ->keyBy('offering_id');
-        $performance = Grade::query()
-            ->join('enrolments', 'enrolments.id', '=', 'grades.enrolment_id')
-            ->whereIn('enrolments.offering_id', $offeringIds)
-            ->where('enrolments.status', EnrolmentStatus::Registered->value)
-            ->whereNotNull('grades.approved_at')
-            ->where('grades.published_at', '<=', now())
-            ->whereNotExists(function (Builder $latest): void {
-                $latest->selectRaw('1')
-                    ->from('grades as later_grades')
-                    ->whereColumn('later_grades.enrolment_id', 'grades.enrolment_id')
-                    ->whereColumn('later_grades.revision', '>', 'grades.revision')
-                    ->whereNotNull('later_grades.approved_at')
-                    ->where('later_grades.published_at', '<=', now());
-            })
-            ->selectRaw('enrolments.offering_id, COUNT(*) AS released_results, AVG(grades.total_percent) AS average_percent')
-            ->groupBy('enrolments.offering_id')
+        $performance = ReleasedResults::in($offeringIds)
+            ->selectRaw('e.offering_id, COUNT(*) AS released_results, AVG(g.total_percent) AS average_percent')
+            ->groupBy('e.offering_id')
             ->get()
             ->keyBy('offering_id');
 
@@ -49,7 +34,7 @@ final class WorkloadTotalsService
         });
     }
 
-    private function totals(?Enrolment $enrolment, ?Grade $performance): array
+    private function totals(?Enrolment $enrolment, ?object $performance): array
     {
         return [
             'enrolled' => (int) ($enrolment?->enrolled ?? 0),

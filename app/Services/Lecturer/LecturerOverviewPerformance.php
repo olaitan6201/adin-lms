@@ -2,12 +2,9 @@
 
 namespace App\Services\Lecturer;
 
-use App\Enums\EnrolmentStatus;
 use App\Services\Assessment\PercentPoints;
-use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 
 final class LecturerOverviewPerformance
 {
@@ -32,8 +29,8 @@ final class LecturerOverviewPerformance
         }
 
         $buckets = $this->buckets($offeringIds);
-        $overall = $this->released($offeringIds)
-            ->selectRaw('AVG(grades.total_percent) as mean, COUNT(*) as released')
+        $overall = ReleasedResults::in($offeringIds)
+            ->selectRaw('AVG(g.total_percent) as mean, COUNT(*) as released')
             ->first();
         $series = $this->series($buckets);
         $rates = $this->rates->build($offeringIds, $codes, $enrolled);
@@ -60,9 +57,9 @@ final class LecturerOverviewPerformance
      */
     private function buckets(array $offeringIds): Collection
     {
-        $rows = $this->released($offeringIds)
-            ->orderBy('grades.published_at')
-            ->get(['grades.published_at', 'grades.total_percent']);
+        $rows = ReleasedResults::in($offeringIds)
+            ->orderBy('g.published_at')
+            ->get(['g.published_at', 'g.total_percent']);
         $grouped = [];
 
         foreach ($rows as $row) {
@@ -88,24 +85,6 @@ final class LecturerOverviewPerformance
                     'first_published' => $bucket['earliest'],
                 ],
             );
-    }
-
-    /** @param list<string> $offeringIds */
-    private function released(array $offeringIds): Builder
-    {
-        return DB::table('grades')
-            ->join('enrolments', 'enrolments.id', '=', 'grades.enrolment_id')
-            ->whereIn('enrolments.offering_id', $offeringIds)
-            ->where('enrolments.status', EnrolmentStatus::Registered->value)
-            ->whereNotNull('grades.approved_at')
-            ->where('grades.published_at', '<=', now())
-            ->whereNotExists(fn (Builder $later): Builder => $later
-                ->selectRaw('1')
-                ->from('grades as later_grades')
-                ->whereColumn('later_grades.enrolment_id', 'grades.enrolment_id')
-                ->whereColumn('later_grades.revision', '>', 'grades.revision')
-                ->whereNotNull('later_grades.approved_at')
-                ->where('later_grades.published_at', '<=', now()));
     }
 
     /**

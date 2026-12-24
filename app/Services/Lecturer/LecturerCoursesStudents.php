@@ -2,10 +2,7 @@
 
 namespace App\Services\Lecturer;
 
-use App\Enums\EnrolmentStatus;
-use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 
 final class LecturerCoursesStudents
 {
@@ -27,8 +24,8 @@ final class LecturerCoursesStudents
             return null;
         }
 
-        $released = $this->released($offeringIds)
-            ->get(['grades.total_percent'])
+        $released = ReleasedResults::in($offeringIds)
+            ->get(['g.total_percent'])
             ->map(fn (object $grade): float => (float) $grade->total_percent);
         $bands = $this->bands($released);
         $unbanded = max(0, $total - (int) array_sum(array_column($bands, 'count')));
@@ -41,30 +38,6 @@ final class LecturerCoursesStudents
             'basis' => "Bands use each registered student's latest approved result published to students. "
                 .$unbanded.' of '.$total.' have no released result yet.',
         ];
-    }
-
-    /**
-     * Each registered enrolment's latest approved result already published to students,
-     * the same measure as the lecturer overview's released performance.
-     *
-     * @param  list<string>  $offeringIds
-     */
-    private function released(array $offeringIds): Builder
-    {
-        return DB::table('grades')
-            ->join('enrolments', 'enrolments.id', '=', 'grades.enrolment_id')
-            ->whereIn('enrolments.offering_id', $offeringIds)
-            ->where('enrolments.status', EnrolmentStatus::Registered->value)
-            ->whereNotNull('grades.approved_at')
-            ->where('grades.published_at', '<=', now())
-            ->whereNotExists(function (Builder $later): void {
-                $later->selectRaw('1')
-                    ->from('grades as later_grades')
-                    ->whereColumn('later_grades.enrolment_id', 'grades.enrolment_id')
-                    ->whereColumn('later_grades.revision', '>', 'grades.revision')
-                    ->whereNotNull('later_grades.approved_at')
-                    ->where('later_grades.published_at', '<=', now());
-            });
     }
 
     /**

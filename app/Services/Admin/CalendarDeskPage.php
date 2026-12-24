@@ -11,6 +11,7 @@ use App\Models\Examination;
 use App\Models\TeachingAllocation;
 use App\Models\User;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 
 final class CalendarDeskPage
@@ -39,11 +40,10 @@ final class CalendarDeskPage
         $now = CarbonImmutable::now(config('app.timezone'));
         $from = $now->subDays(self::LOOKBACK_DAYS)->utc();
         $until = $now->addDays(self::LOOKAHEAD_DAYS)->utc();
-        $presenters = $this->presenters();
 
         $events = [
             ...$this->institutional($from, $until),
-            ...$this->classes($from, $until, $presenters),
+            ...$this->classes($from, $until),
             ...$this->deadlines($from, $until),
             ...$this->examinations($from, $until),
         ];
@@ -93,28 +93,40 @@ final class CalendarDeskPage
     }
 
     /** @return array<string, string> */
-    private function presenters(): array
+    /**
+     * One presenter name per offering the window actually shows. Scoped to those offerings: read institution-wide
+     * this joined every allocation in the register on every calendar view.
+     *
+     * @param  Collection<int, string>  $offeringIds
+     * @return array<string, string>
+     */
+    private function presenters(Collection $offeringIds): array
     {
+        if ($offeringIds->isEmpty()) {
+            return [];
+        }
+
         return TeachingAllocation::query()
             ->join('lecturers', 'lecturers.id', '=', 'teaching_allocations.lecturer_id')
             ->join('users', 'users.id', '=', 'lecturers.user_id')
+            ->whereIn('teaching_allocations.offering_id', $offeringIds)
             ->orderBy('users.full_name')
             ->pluck('users.full_name', 'teaching_allocations.offering_id')
             ->all();
     }
 
-    /**
-     * @param  array<string, string>  $presenters
-     * @return list<array<string, string>>
-     */
-    private function classes(CarbonImmutable $from, CarbonImmutable $until, array $presenters): array
+    /** @return list<array<string, string>> */
+    private function classes(CarbonImmutable $from, CarbonImmutable $until): array
     {
-        return ClassSession::query()
+        $sessions = ClassSession::query()
             ->with('offering.curriculumCourse.course:id,code')
             ->whereBetween('starts_at', [$from, $until])
             ->orderBy('starts_at')
             ->limit(200)
-            ->get()
+            ->get();
+        $presenters = $this->presenters($sessions->pluck('offering_id')->filter()->unique());
+
+        return $sessions
             ->map(function (ClassSession $session) use ($presenters): array {
                 $starts = $session->starts_at->timezone(config('app.timezone'));
                 $offering = $session->offering;

@@ -294,22 +294,7 @@ final class ReferenceOptions
      */
     public function lecturers(string $query): array
     {
-        return Lecturer::query()
-            ->join('users', 'users.id', '=', 'lecturers.user_id')
-            ->join('departments', 'departments.id', '=', 'lecturers.department_id')
-            ->where(function (Builder $builder) use ($query): void {
-                LikeSearch::contains($builder, 'lecturers.staff_number', $query);
-                LikeSearch::contains($builder, 'users.full_name', $query, or: true);
-            })
-            ->orderBy('users.full_name')
-            ->limit(20)
-            ->get(['lecturers.staff_number', 'users.full_name', 'departments.name as department'])
-            ->map(fn (Lecturer $lecturer): array => [
-                'value' => $lecturer->staff_number,
-                'label' => $lecturer->full_name,
-                'description' => trim($lecturer->staff_number.' · '.$lecturer->department, ' ·'),
-            ])
-            ->all();
+        return $this->lecturerRows($query, fn (Lecturer $lecturer): string => $lecturer->staff_number);
     }
 
     /**
@@ -319,6 +304,18 @@ final class ReferenceOptions
      * @return list<array{value: string, label: string, description: string|null}>
      */
     public function lecturerChoices(string $query): array
+    {
+        return $this->lecturerRows($query, fn (Lecturer $lecturer): string => $lecturer->id);
+    }
+
+    /**
+     * One staff search, addressed either by staff number or by record id, so the two pickers cannot drift
+     * apart in what they match on or in the order they present.
+     *
+     * @param  Closure(Lecturer): string  $value
+     * @return list<array{value: string, label: string, description: string|null}>
+     */
+    private function lecturerRows(string $query, Closure $value): array
     {
         return Lecturer::query()
             ->join('users', 'users.id', '=', 'lecturers.user_id')
@@ -331,7 +328,7 @@ final class ReferenceOptions
             ->limit(20)
             ->get(['lecturers.id', 'lecturers.staff_number', 'users.full_name', 'departments.name as department'])
             ->map(fn (Lecturer $lecturer): array => [
-                'value' => $lecturer->id,
+                'value' => $value($lecturer),
                 'label' => $lecturer->full_name,
                 'description' => trim($lecturer->staff_number.' · '.$lecturer->department, ' ·'),
             ])

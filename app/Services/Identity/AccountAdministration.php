@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Services\Authority\ScopedAuthority;
 use App\Services\Security\WebSessions;
 use DomainException;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
 
@@ -21,21 +22,27 @@ class AccountAdministration
 
     public function provision(string $actorId, string $email, string $name): User
     {
-        $user = DB::transaction(function () use ($actorId, $email, $name): User {
-            $actor = User::lockForUpdate()
-                ->find($actorId);
-            $this->authorize($actor);
-            $accounts = $this->lookup->emailQuery($email);
+        try {
+            $user = DB::transaction(function () use ($actorId, $email, $name): User {
+                $actor = User::lockForUpdate()
+                    ->find($actorId);
+                $this->authorize($actor);
+                $accounts = $this->lookup->emailQuery($email);
 
-            if ($accounts->exists()) {
-                throw new DomainException('An account already uses this email.');
-            }
+                if ($accounts->exists()) {
+                    throw new DomainException('An account already uses this email.');
+                }
 
-            $user = User::create(['email' => $email, 'full_name' => $name]);
-            $this->record($actorId, $user, 'account.provisioned');
+                $user = User::create(['email' => $email, 'full_name' => $name]);
+                $this->record($actorId, $user, 'account.provisioned');
 
-            return $user;
-        });
+                return $user;
+            });
+        } catch (UniqueConstraintViolationException) {
+            // Two provisions of one email both passed the read above; the unique index decides which one wrote.
+            throw new DomainException('An account already uses this email.');
+        }
+
         SendAccountResetLink::dispatch($user->email);
 
         return $user;

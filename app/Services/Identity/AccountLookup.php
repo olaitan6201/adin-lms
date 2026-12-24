@@ -19,6 +19,10 @@ class AccountLookup
 
     public function emailQuery(string $email): Builder
     {
-        return User::query()->whereRaw('LOWER(TRIM(email)) = ?', [User::canonicalEmail($email)]);
+        // The User::$email mutator already stores canonical values, so canonicalising the parameter rather than
+        // the column keeps users_email_unique usable on the sign-in path. Wrapping the column also made the
+        // comparison case-sensitive in a way the unique index is not, which turned any row written around the
+        // mutator into a second account the lookup reports as ambiguous.
+        return User::query()->where('email', User::canonicalEmail($email));
     }
 }

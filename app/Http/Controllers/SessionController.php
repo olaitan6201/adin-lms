@@ -7,6 +7,7 @@ use App\Http\Middleware\EnsureActiveAccount;
 use App\Http\Requests\LoginRequest;
 use App\Services\Identity\AccountLookup;
 use App\Services\Identity\WorkspaceLanding;
+use App\Services\Security\BruteForceGate;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -27,17 +28,24 @@ class SessionController extends Controller
         ]);
     }
 
-    public function store(LoginRequest $request, AccountLookup $lookup, WorkspaceLanding $landing): RedirectResponse
+    public function store(LoginRequest $request, AccountLookup $lookup, WorkspaceLanding $landing, BruteForceGate $attempts): RedirectResponse
     {
-        $id = $lookup->loginId($request->validated('email'));
+        $email = (string) $request->validated('email');
+        $doors = BruteForceGate::doors($email, (string) $request->ip());
+        $attempts->ensureFree('email', 'sign-in', ...$doors);
+
+        $id = $lookup->loginId($email);
         if (! Auth::attempt([
             'id' => $id,
             'status' => AccountStatus::Active->value,
             'password' => $request->validated('password'),
         ])) {
+            $attempts->strike(...$doors);
+
             throw ValidationException::withMessages(['email' => __('auth.failed')]);
         }
 
+        $attempts->clear(...$doors);
         $request->session()->regenerate();
         $request->session()->put(EnsureActiveAccount::VERSION, Auth::user()->auth_version);
 

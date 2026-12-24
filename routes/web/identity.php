@@ -9,20 +9,21 @@ use App\Http\Controllers\Security\LoginHistoryController;
 use App\Http\Controllers\SessionController;
 use Illuminate\Support\Facades\Route;
 
+// The five doors below count their own attempts through BruteForceGate rather than route middleware: an inline
+// throttle keys a guest by address alone, which lets one mailbox exhaust the recovery allowance of every student in
+// a hostel and leaves a locked account locked for a minute after its owner finally typed the right password.
 Route::middleware('guest')->group(function (): void {
     Route::get('/login', [SessionController::class, 'create'])->name('login');
-    Route::post('/login', [SessionController::class, 'store'])
-        ->middleware('throttle:6,1,login')
-        ->name('login.store');
+    Route::post('/login', [SessionController::class, 'store'])->name('login.store');
     Route::get('/forgot-password', [PasswordRecoveryController::class, 'requestLink'])->name('password.request');
-    Route::post('/forgot-password', [PasswordRecoveryController::class, 'send'])->middleware('throttle:6,1,recovery')->name('password.email');
+    Route::post('/forgot-password', [PasswordRecoveryController::class, 'send'])->name('password.email');
     Route::get('/reset-password/{token}', [PasswordRecoveryController::class, 'edit'])->name('password.reset');
-    Route::post('/reset-password', [PasswordRecoveryController::class, 'update'])->middleware('throttle:6,1,reset')->name('password.update');
+    Route::post('/reset-password', [PasswordRecoveryController::class, 'update'])->name('password.update');
 
     Route::get('/invitations/{invitation}/accept', [InvitationAcceptanceController::class, 'show'])
         ->whereUuid('invitation')->middleware('signed')->name('invitations.show');
     Route::post('/invitations/{invitation}/accept', [InvitationAcceptanceController::class, 'accept'])
-        ->whereUuid('invitation')->middleware('signed')->middleware('throttle:6,1')->name('invitations.accept');
+        ->whereUuid('invitation')->middleware('signed')->name('invitations.accept');
 });
 
 Route::middleware('auth')->group(function (): void {
@@ -36,7 +37,7 @@ Route::middleware('auth')->group(function (): void {
     Route::prefix('security')->name('security.')->group(function (): void {
         Route::prefix('challenge')->controller(ChallengeController::class)->group(function (): void {
             Route::get('/', 'show')->name('challenge');
-            Route::post('/', 'verify')->middleware('throttle:6,1,mfa')->name('verify');
+            Route::post('/', 'verify')->name('verify');
         });
 
         Route::get('login-events', LoginHistoryController::class)->name('events');

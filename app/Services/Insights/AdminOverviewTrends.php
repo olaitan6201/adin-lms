@@ -5,7 +5,9 @@ namespace App\Services\Insights;
 use App\Enums\EnrolmentStatus;
 use App\Enums\OfferingStatus;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Month-end series for the overview cards. Enrolment, lecturers and material use
@@ -100,11 +102,21 @@ final class AdminOverviewTrends
     /** @return list<int> */
     private function material(Builder $offerings, Carbon $base): array
     {
+        // Aggregated once and joined: correlating min() per module re-reads the progress ledger for every
+        // published module on the landing page, and module_id is the non-leading column of the only index
+        // lesson_progress carries, so each of those reads scans the whole ledger.
+        $opened = DB::table('lesson_progress')
+            ->whereNotNull('completed_at')
+            ->selectRaw('module_id, min(completed_at) as first_at')
+            ->groupBy('module_id');
+
         $modules = $offerings
             ->where('o.status', OfferingStatus::Published)
             ->join('modules as m', 'm.offering_id', '=', 'o.id')
-            ->select('m.id')
-            ->selectRaw('(select min(lp.completed_at) from lesson_progress lp where lp.module_id = m.id and lp.completed_at is not null) as first_at')
+            ->leftJoinSub($opened, 'opened', function (JoinClause $join): void {
+                $join->on('opened.module_id', '=', 'm.id');
+            })
+            ->select('m.id', 'opened.first_at')
             ->get();
 
         if ($modules->isEmpty()) {

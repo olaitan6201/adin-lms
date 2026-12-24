@@ -5,6 +5,8 @@ namespace App\Services\Portal;
 use App\Enums\PortalFeedOutcome;
 use App\Models\PortalFeedRun;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Support\Facades\DB;
 
 /**
  * What this installation knows about the portal feed without dialling it.
@@ -118,18 +120,19 @@ final class PortalFeedHandshake
      */
     private function walks(): array
     {
-        $newest = PortalFeedRun::query()->selectRaw('view, max(started_at) as started_at')->groupBy('view');
+        $grammar = PortalFeedRun::query()->getQuery()->getGrammar();
+
+        $ranked = DB::table('portal_feed_runs')
+            ->select('id')
+            ->selectRaw('row_number() over (partition by '.$grammar->wrap('view')
+                .' order by '.$grammar->wrap('started_at').' desc, id desc) as newest');
 
         return PortalFeedRun::query()
-            ->joinSub($newest, 'latest', function ($join): void {
-                $join->on('latest.view', '=', 'portal_feed_runs.view')
-                    ->on('latest.started_at', '=', 'portal_feed_runs.started_at');
-            })
+            ->whereIn('id', fn (QueryBuilder $crown): mixed => $crown->select('crown.id')
+                ->fromSub($ranked, 'crown')
+                ->where('crown.newest', 1))
             ->orderBy('portal_feed_runs.view')
-            ->orderByDesc('portal_feed_runs.id')
             ->get()
-            ->unique('view')
-            ->values()
             ->all();
     }
 

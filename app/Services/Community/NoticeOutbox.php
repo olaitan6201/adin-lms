@@ -79,6 +79,6 @@ final class NoticeOutbox
                 'status' => DeliveryStatus::Pending,
                 'next_attempt_at' => $attempt,
             ]);
-        });
+        }, 3);
     }
 }

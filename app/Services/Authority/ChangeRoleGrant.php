@@ -56,7 +56,7 @@ class ChangeRoleGrant
                     'details' => ['role' => $code->value, 'scope' => $scopeKey, 'source' => $actorId ? 'web' : 'console'],
                 ]);
             }
-        });
+        }, 3);
     }
 
     /** @return array<string, string> */

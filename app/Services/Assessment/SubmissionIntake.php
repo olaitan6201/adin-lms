@@ -107,6 +107,6 @@ class SubmissionIntake
             RunOriginalityCheck::dispatch($version->id)->afterCommit();
 
             return $version;
-        });
+        }, 3);
     }
 }

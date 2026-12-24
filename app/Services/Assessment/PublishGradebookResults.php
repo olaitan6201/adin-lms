@@ -61,7 +61,7 @@ final class PublishGradebookResults
             ]);
 
             return $publication;
-        });
+        }, 3);
     }
 
     /**

@@ -65,7 +65,7 @@ class ImportStudentProfiles
             }
 
             return $count;
-        });
+        }, 3);
     }
 
     private function validatedFields(array $row, int $record): array

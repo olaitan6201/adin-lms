@@ -77,6 +77,6 @@ class ModerateResult
                 ReviewDecision::Publish => AssessmentEvent::GradePublished,
             };
             $this->ledger->audit($event, $grade, $actor, ['reason' => $data['reason']]);
-        });
+        }, 3);
     }
 }

@@ -68,7 +68,7 @@ class RecordSubmissionMark
                     AssessmentCriterionFeedback::forceCreate(['score_id' => $score->id] + $feedback);
                 }
             }
-        });
+        }, 3);
     }
 
     private function assertPoints(AssessmentItem $item, string $points): void

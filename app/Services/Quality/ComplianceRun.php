@@ -35,7 +35,7 @@ final class ComplianceRun
             $this->complete($run);
 
             return $moved;
-        });
+        }, self::RETRIES);
 
         $this->audit->run($actor, $run, $rows);
         $this->audit->findings($actor, ...$findings);

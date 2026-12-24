@@ -19,10 +19,14 @@ class AccountLookup
 
     public function emailQuery(string $email): Builder
     {
-        // The User::$email mutator already stores canonical values, so canonicalising the parameter rather than
-        // the column keeps users_email_unique usable on the sign-in path. Wrapping the column also made the
-        // comparison case-sensitive in a way the unique index is not, which turned any row written around the
-        // mutator into a second account the lookup reports as ambiguous.
-        return User::query()->where('email', User::canonicalEmail($email));
+        // The address is canonicalised as a function over the column rather than by tidying the parameter. MySQL's
+        // unique index compares case-insensitively, so a plain equality there reaches a row written before the
+        // User::$email mutator existed; SQLite and PostgreSQL compare exactly, and would report such a row as no
+        // account at all — a person whose stored address carries a capital could neither sign in nor recover one.
+        // Trimming matches the mutator, so one spelling of an address is one account on every engine.
+        // `2026_12_24_190000_index_canonical_account_email` indexes this exact expression, so the walk is a seek.
+        $column = User::query()->getQuery()->getGrammar()->wrap('email');
+
+        return User::query()->whereRaw('lower(trim('.$column.')) = ?', [User::canonicalEmail($email)]);
     }
 }

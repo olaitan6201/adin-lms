@@ -8,17 +8,18 @@ use App\Models\AuditLog;
 use App\Models\GuardianAccess;
 use App\Models\Student;
 use App\Models\User;
+use App\Services\Identity\AccountLookup;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 final class GuardianPermissions
 {
-    public function __construct(private readonly ScopedAuthority $authority) {}
+    public function __construct(private readonly ScopedAuthority $authority, private readonly AccountLookup $lookup) {}
 
     public function approve(User $actor, string $email, string $reference): void
     {
         DB::transaction(function () use ($actor, $email, $reference): void {
-            $guardian = User::where('email', User::canonicalEmail($email))->where('status', 'active')->lockForUpdate()->first();
+            $guardian = $this->lookup->emailQuery($email)->where('status', 'active')->lockForUpdate()->first();
             if (! $guardian || $guardian->is($actor) || ! $this->authority->institutionAllows($guardian, PermissionCode::ProgressReadApproved)) {
                 throw ValidationException::withMessages(['guardian_email' => 'Enter another active account with the guardian role.']);
             }

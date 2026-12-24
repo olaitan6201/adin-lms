@@ -54,7 +54,7 @@ class CourseDeskTest extends AssessmentCase
                 ->where('course.offerings.0.label', $this->offering->external_offering_id)
                 ->where('course.offerings.0.listing', 'Financial Accounting III')
                 ->where('course.offerings.0.mode', 'blended')
-                ->where('course.offerings.0.state', 'draft')
+                ->where('course.offerings.0.state', 'published')
                 ->where('course.offerings.0.learners', 1)
                 ->where('course.offerings.0.lecturers.0', $this->marker->full_name)
                 ->has('structure', 2)

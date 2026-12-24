@@ -13,8 +13,8 @@ abstract class StudentCoursePlayerCase extends StudentOverviewCase
 
     protected const DESK_ONLY = ['staff', 'preview', 'canTeach', 'startOverview', 'quizzes', 'lessonKinds'];
 
-    protected const PLAYER = ['header', 'meters', 'questionHref', 'resources', 'activities', 'outcomes', 'currentId',
-        'previous', 'next', 'updatedLabel', 'offlineHref'];
+    protected const PLAYER = ['header', 'meters', 'questionHref', 'integrationHref', 'resources', 'activities',
+        'outcomes', 'currentId', 'previous', 'next', 'updatedLabel', 'offlineHref'];
 
     protected const HEADER = ['code', 'mode', 'lecturer', 'progress'];
 

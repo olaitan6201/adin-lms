@@ -164,12 +164,14 @@ final class DeliveryChecks
     /** @return Collection<string, string> offering id => first allocated lecturer account */
     private function firstLecturerUsers(): Collection
     {
-        return DB::table('teaching_allocations as allocation')
+        $ranked = DB::table('teaching_allocations as allocation')
             ->join('lecturers as l', 'l.id', '=', 'allocation.lecturer_id')
-            ->orderBy('allocation.lecturer_id')
-            ->get(['allocation.offering_id', 'l.user_id'])
-            ->unique('offering_id')
-            ->pluck('user_id', 'offering_id');
+            ->select('allocation.offering_id', 'l.user_id')
+            ->selectRaw('row_number() over (partition by allocation.offering_id order by allocation.lecturer_id) as newest');
+
+        return DB::query()->fromSub($ranked, 'crown')
+            ->where('crown.newest', 1)
+            ->pluck('crown.user_id', 'crown.offering_id');
     }
 
     /** @return list<object{offering_id: string, code: string, approved_by: string|null}> */

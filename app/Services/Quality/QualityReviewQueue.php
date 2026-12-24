@@ -37,7 +37,7 @@ final class QualityReviewQueue
             ->where('c.status', CurriculumStatus::Reviewed)
             ->select(['c.id', 'c.academic_pathway_id', 'p.name as legacy_programme', 'programme.name as academic_programme',
                 'specialization.name as specialization', 'c.version', 'c.framework_revision', 'c.updated_at']);
-        $versions = $this->latest($query, 'curricula', 'c', PathwayCurriculumAuditAction::Reviewed->value);
+        $versions = $this->latest($query, 'curricula', PathwayCurriculumAuditAction::Reviewed->value);
         $rows = [];
         foreach ($versions as $version) {
             $programme = $version->academic_pathway_id === null ? $version->legacy_programme
@@ -66,7 +66,7 @@ final class QualityReviewQueue
         $query = DB::table('course_revisions as r')->join('courses as c', 'c.id', '=', 'r.course_id')
             ->where('r.status', CurriculumStatus::Reviewed)
             ->select(['r.id', 'r.course_id', 'c.code', 'r.revision_number', 'r.updated_at']);
-        $revisions = $this->latest($query, 'course_revisions', 'r', CourseCatalogueEvent::RevisionReviewed->value);
+        $revisions = $this->latest($query, 'course_revisions', CourseCatalogueEvent::RevisionReviewed->value);
         $rows = [];
         foreach ($revisions as $revision) {
             $rows[] = [
@@ -117,19 +117,35 @@ final class QualityReviewQueue
         return $rows;
     }
 
-    private function latest(Builder $query, string $table, string $alias, string $action): iterable
+    /**
+     * Each candidate beside the newest audit that reviewed it.
+     *
+     * The review used to be asked for one subject at a time, so the queue paid an audit walk per candidate row and
+     * the read grew with the catalogue rather than with the ten rows it shows. Ranking the trail once inside a
+     * filtered subquery settles the same contest in one read; the identifier still breaks a tie inside one second.
+     *
+     * The subject's own id is what the join carries. Casting a uuid to `char(36)` was the MySQL spelling of that and
+     * silently padded it elsewhere, so the suffix is compared as text on every engine.
+     */
+    private function latest(Builder $query, string $table, string $action): iterable
     {
-        $audit = DB::table('audit_logs as log')->select('log.id')->where('log.action', $action)
-            ->where('log.subject_key', 'like', $table.':%')
-            ->whereRaw("SUBSTR(log.subject_key, ?) = CAST({$alias}.id AS CHAR(36))", [strlen($table) + 2])
-            ->orderByDesc('log.occurred_at')->orderByDesc('log.id')->limit(1);
-        $query->selectSub($audit, 'review_id');
+        $offset = strlen($table) + 2;
+
+        $ranked = DB::table('audit_logs')
+            ->selectRaw('substr(subject_key, ?) as subject_id', [$offset])
+            ->selectRaw('actor_id, occurred_at')
+            ->selectRaw('row_number() over (partition by subject_key order by occurred_at desc, id desc) as newest')
+            ->where('action', $action)
+            ->where('subject_key', 'like', $table.':%');
 
         return DB::query()->fromSub($query, 'subjects')
-            ->leftJoin('audit_logs as review', 'review.id', '=', 'subjects.review_id')
-            ->leftJoin('users as reviewer', 'reviewer.id', '=', 'review.actor_id')
+            ->leftJoinSub($ranked, 'reviewed', function ($join): void {
+                $join->on('reviewed.subject_id', '=', 'subjects.id')
+                    ->where('reviewed.newest', 1);
+            })
+            ->leftJoin('users as reviewer', 'reviewer.id', '=', 'reviewed.actor_id')
             ->select(['subjects.*', 'reviewer.full_name as reviewer'])
-            ->selectRaw('COALESCE(review.occurred_at, subjects.updated_at) as sort')
+            ->selectRaw('COALESCE(reviewed.occurred_at, subjects.updated_at) as sort')
             ->orderByDesc('sort')->orderBy('subjects.id')->limit(self::LIMIT)->get();
     }
 

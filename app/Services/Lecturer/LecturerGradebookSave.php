@@ -32,22 +32,36 @@ final class LecturerGradebookSave
             ->where('status', EnrolmentStatus::Registered->value)
             ->get(['id', 'student_id']);
 
-        return DB::transaction(function () use ($book, $items, $learners, $actor): int {
-            $saved = 0;
+        return $this->eachLearner($book, $items, $learners, $actor);
+    }
 
-            foreach ($learners as $learner) {
-                Enrolment::query()->whereKey($learner->id)->lockForUpdate()->first();
+    /**
+     * One transaction per learner. GradeCalculation::compute() asks for three deadlock attempts, but Laravel
+     * throws DeadlockException instead of retrying once it is a nested transaction, so a batch-wide transaction
+     * turned transient InnoDB contention into a lost run; it also held every enrolment lock in the offering
+     * until the last grade was written. {@see graded()} skips what an earlier pass already recorded, which makes
+     * a stopped run resumable rather than half-applied.
+     *
+     * @param  Collection<int, string>  $items
+     * @param  Collection<int, Enrolment>  $learners
+     */
+    private function eachLearner(Gradebook $book, Collection $items, Collection $learners, User $actor): int
+    {
+        $saved = 0;
 
-                if ($this->graded($book, (string) $learner->id) || ! $this->complete($items, (string) $learner->id)) {
-                    continue;
-                }
-
-                $this->calculator->compute($book, $learner, $actor);
-                $saved++;
+        foreach ($learners->sortBy('id') as $learner) {
+            if ($this->graded($book, (string) $learner->id) || ! $this->complete($items, (string) $learner->id)) {
+                continue;
             }
 
-            return $saved;
-        });
+            DB::transaction(function () use ($book, $learner, $actor): void {
+                Enrolment::query()->whereKey($learner->id)->lockForUpdate()->first();
+                $this->calculator->compute($book, $learner, $actor);
+            }, 3);
+            $saved++;
+        }
+
+        return $saved;
     }
 
     private function graded(Gradebook $book, string $enrolment): bool

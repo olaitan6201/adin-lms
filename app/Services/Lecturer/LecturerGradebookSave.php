@@ -30,7 +30,7 @@ final class LecturerGradebookSave
         $learners = Enrolment::query()
             ->where('offering_id', $offering->id)
             ->where('status', EnrolmentStatus::Registered->value)
-            ->get(['id']);
+            ->get(['id', 'student_id']);
 
         return DB::transaction(function () use ($book, $items, $learners, $actor): int {
             $saved = 0;

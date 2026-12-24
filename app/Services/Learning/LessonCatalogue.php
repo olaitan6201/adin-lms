@@ -63,8 +63,8 @@ final class LessonCatalogue
                     'body' => $unlocked->has($lesson->id) ? $lesson->body : null,
                     'locked' => ! $unlocked->has($lesson->id),
                     'prerequisite_id' => $titles->has($lesson->prerequisite_id) ? $lesson->prerequisite_id : null,
-                    'published' => ! str_starts_with($lesson->kind, LessonKind::DRAFT_PREFIX),
-                    'kind' => str($lesson->kind)->after(LessonKind::DRAFT_PREFIX)->toString(),
+                    'published' => ! LessonKind::isDraft($lesson->kind),
+                    'kind' => LessonKind::authored($lesson->kind),
                     'completed_at' => $progress->get($lesson->id),
                     'materials' => $items->values(),
                 ];

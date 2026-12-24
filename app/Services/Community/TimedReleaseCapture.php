@@ -32,7 +32,7 @@ final class TimedReleaseCapture
         $resource = $version->material;
         $module = $resource->module;
         $opens = max($module->opens_at, $resource->opens_at, $version->created_at);
-        if ($opens->isFuture() && ! $resource->restrictions && ! str_starts_with($module->kind, LessonKind::DRAFT_PREFIX)) {
+        if ($opens->isFuture() && ! $resource->restrictions && ! LessonKind::isDraft($module->kind)) {
             $this->schedule($module->offering, TimedNotice::Material, $version->id, $opens);
         }
     }
@@ -104,7 +104,7 @@ final class TimedReleaseCapture
         if ($event->kind === TimedNotice::Material) {
             $resource = MaterialVersion::find($event->source)?->material;
             $module = $resource?->module;
-            if ($module?->offering_id !== $course->id || $resource->restrictions || str_starts_with($module->kind, LessonKind::DRAFT_PREFIX)) {
+            if ($module?->offering_id !== $course->id || $resource->restrictions || LessonKind::isDraft($module->kind)) {
                 return;
             }
 

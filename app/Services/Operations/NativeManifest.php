@@ -34,7 +34,7 @@ final class NativeManifest
             $this->fields($lesson, ['title', 'kind', 'body', 'materials']);
             $this->title($lesson['title']);
             $this->text($lesson['body']);
-            if (! is_string($lesson['kind']) || ! LessonKind::tryFrom(preg_replace('/^draft:/', '', $lesson['kind']))) {
+            if (! is_string($lesson['kind']) || ! LessonKind::tryFrom(LessonKind::authored($lesson['kind']))) {
                 TextAssetArchive::reject('Unsupported lesson kind.');
             }
 

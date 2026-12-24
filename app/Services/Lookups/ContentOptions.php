@@ -33,8 +33,8 @@ final class ContentOptions
 
     private function describe(Module $lesson): string
     {
-        $draft = str_starts_with((string) $lesson->kind, LessonKind::DRAFT_PREFIX);
-        $kind = str((string) $lesson->kind)->after(LessonKind::DRAFT_PREFIX)->toString();
+        $draft = LessonKind::isDraft($lesson->kind);
+        $kind = LessonKind::authored($lesson->kind);
 
         return trim("Order {$lesson->position} · {$kind}".($draft ? ' · draft' : ''), ' ·');
     }

@@ -3,7 +3,6 @@
 namespace App\Policies;
 
 use App\Enums\EnrolmentStatus;
-use App\Enums\Learning\LessonKind;
 use App\Enums\OfferingStatus;
 use App\Models\Enrolment;
 use App\Models\LearningMaterial;
@@ -11,6 +10,7 @@ use App\Models\Module;
 use App\Models\Offering;
 use App\Models\TeachingAllocation;
 use App\Models\User;
+use App\Services\Learning\TimedRelease;
 
 final class LearningPolicy
 {
@@ -45,11 +45,12 @@ final class LearningPolicy
         return $offering->status === OfferingStatus::Published;
     }
 
+    /**
+     * The release rule, asked of a record the caller already holds. The same rule is applied inside the
+     * reads that list material, so a screen cannot show a door this test would later refuse.
+     */
     public function released(Module|LearningMaterial $item): bool
     {
-        return ! ($item instanceof Module && str_starts_with($item->kind, LessonKind::DRAFT_PREFIX)) &&
-            ! ($item instanceof LearningMaterial && $item->restrictions) &&
-            (! $item->opens_at || $item->opens_at->lte(now())) &&
-            (! $item->closes_at || $item->closes_at->gt(now()));
+        return TimedRelease::holds($item);
     }
 }

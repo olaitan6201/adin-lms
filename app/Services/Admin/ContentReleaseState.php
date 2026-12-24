@@ -31,12 +31,12 @@ final class ContentReleaseState
 
     public function draft(Module $lesson): bool
     {
-        return str_starts_with((string) $lesson->kind, LessonKind::DRAFT_PREFIX);
+        return LessonKind::isDraft($lesson->kind);
     }
 
     /** The authored kind without the draft prefix used only for storage. */
     public function kind(Module $lesson): string
     {
-        return str((string) $lesson->kind)->after(LessonKind::DRAFT_PREFIX)->toString();
+        return LessonKind::authored($lesson->kind);
     }
 }

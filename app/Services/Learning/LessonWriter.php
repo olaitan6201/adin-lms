@@ -43,7 +43,7 @@ final class LessonWriter
 
     private function kindOf(Module $record): LessonKind
     {
-        $base = str((string) $record->kind)->after(LessonKind::DRAFT_PREFIX)->toString();
+        $base = LessonKind::authored($record->kind);
 
         return LessonKind::tryFrom($base) ?? LessonKind::Chapter;
     }

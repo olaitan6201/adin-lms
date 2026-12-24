@@ -103,7 +103,11 @@ class IndividualSubmissionTest extends AssessmentCase
             'script' => UploadedFile::fake()->createWithContent('private.txt', 'Marker comments'),
         ])->assertRedirect();
         $marked = AssessmentScore::firstOrFail()->marked_file_id;
-        $this->as($this->member->student->user)->get("$url/files/$marked")->assertNotFound();
+        // A returned script belongs to the recipient it was marked against: a classmate registered on the same
+        // offering never sees it, and the recipient does once it is released.
+        $classmate = Enrolment::factory()->create(['offering_id' => $this->offering->id]);
+        $this->as($classmate->student->user)->get("$url/files/$marked")->assertNotFound();
+        $this->as($this->member->student->user)->get("$url/files/$marked")->assertDownload('private.txt');
         $this->as($this->marker)->get("$url/files/$marked")->assertDownload('private.txt');
         $this->as($this->marker)->post($mark, ['points' => '9', 'reason' => 'Correction'])
             ->assertConflict();

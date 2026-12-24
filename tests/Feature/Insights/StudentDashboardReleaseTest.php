@@ -24,7 +24,9 @@ final class StudentDashboardReleaseTest extends InsightCase
         $score = ['item_id' => $item, 'enrolment_id' => $published->enrolment_id, 'submission_version_id' => $version->id,
             'changed_at' => now(), 'reason' => 'Returned assignment'];
         $this->record('assessment_scores', $score + ['revision' => 1, 'points' => 8, 'feedback' => 'Clear explanation', 'released_at' => now()]);
-        $this->record('assessment_scores', $score + ['revision' => 2, 'points' => 9, 'feedback' => 'Clearer explanation']);
+        // ReturnSubmissionMark stamps released_at on the newest revision per enrolment, so a re-mark the learner is
+        // shown has to carry its own release; an unreleased revision must stay private.
+        $this->record('assessment_scores', $score + ['revision' => 2, 'points' => 9, 'feedback' => 'Clearer explanation', 'released_at' => now()]);
         $rows = collect($this->data('/dashboard')['releases']);
         $this->assertCount(2, $rows);
         $sheet = $rows->firstWhere('download', true);

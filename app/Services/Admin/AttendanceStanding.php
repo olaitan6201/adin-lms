@@ -80,13 +80,16 @@ final class AttendanceStanding
     private function bands(CarbonImmutable $since): array
     {
         $percent = '(100.0 * counted / (counted + absent))';
+        $band = "case when counted + absent = 0 then 'skipped'".
+            " when {$percent} >= 90 then 'high' when {$percent} >= 70 then 'good'".
+            " when {$percent} >= 50 then 'watch' else 'low' end";
         $counts = DB::query()
             ->fromSub($this->perStudent($since, withNames: false), 'learner')
             ->selectRaw('count(*) as learners')
-            ->selectRaw("case when counted + absent = 0 then 'skipped'".
-                " when {$percent} >= 90 then 'high' when {$percent} >= 70 then 'good'".
-                " when {$percent} >= 50 then 'watch' else 'low' end as band")
-            ->groupBy('band')
+            // The expression is named twice on purpose: MySQL and SQLite let you group by the select alias,
+            // PostgreSQL reports "column \"band\" does not exist".
+            ->selectRaw("{$band} as band")
+            ->groupBy(DB::raw($band))
             ->pluck('learners', 'band');
 
         return collect(self::BANDS)

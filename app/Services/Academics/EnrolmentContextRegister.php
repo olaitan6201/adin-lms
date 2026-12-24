@@ -128,6 +128,8 @@ final class EnrolmentContextRegister
         return PlacementUpdate::query()
             ->join('official_registrations', 'official_registrations.id', '=', 'placement_updates.official_registration_id')
             ->where('official_registrations.student_id', $student->id)
+            // By day, not as a timestamp: the column is cast to a date, so the stored text can carry a midnight time
+            // that puts a placement effective on the start day outside a bare `<=` against a plain date.
             ->whereDate('placement_updates.effective_on', '<=', $start->toDateString());
     }
 

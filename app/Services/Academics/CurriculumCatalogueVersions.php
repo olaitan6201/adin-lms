@@ -23,7 +23,8 @@ final class CurriculumCatalogueVersions
             ->leftJoin('academic_pathways as pathway', 'pathway.id', '=', 'curricula.academic_pathway_id')
             ->leftJoin('academic_programmes as shared_programme', 'shared_programme.id', '=', 'pathway.academic_programme_id')
             ->leftJoin('specializations as specialization', 'specialization.id', '=', 'pathway.specialization_id');
-        $pathwayName = $query->getConnection()->getDriverName() === 'mysql'
+        $driver = $query->getConnection()->getDriverName();
+        $pathwayName = in_array($driver, ['mysql', 'mariadb'], true)
             ? "concat(specialization.name, ' · ', shared_programme.name)"
             : "specialization.name || ' · ' || shared_programme.name";
 

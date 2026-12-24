@@ -11,7 +11,8 @@ use App\Services\Admin\PeopleDeskReadModel;
 use App\Services\Lookups\OfferingLabels;
 use Generator;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Collection;
+use Illuminate\Support\LazyCollection;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -23,23 +24,24 @@ final class AccountDirectoryExport
 {
     private const COLUMNS = ['Person', 'Email', 'Identifier', 'Roles', 'Unit', 'MFA', 'Last active', 'Status'];
 
+    /** The page the export walks by, and so the largest set of accounts a single lookup is asked about. */
+    private const CHUNK = 500;
+
+    private const LOADS = [
+        'roleGrants.role',
+        'roleGrants.accessScope.faculty:id,name',
+        'roleGrants.accessScope.department:id,name',
+        'roleGrants.accessScope.offering.curriculumCourse:id,course_id,title',
+        'roleGrants.accessScope.offering.curriculumCourse.course:id,code',
+        'roleGrants.accessScope.offering.semester:id,position,session_id',
+        'roleGrants.accessScope.offering.semester.session:id,label',
+    ];
+
     public function __construct(private readonly PeopleDeskReadModel $reads) {}
 
     /** @param Builder<User> $accounts */
     public function stream(User $actor, Builder $accounts, string $term, ?AccountStatus $status, ?RoleCode $role): StreamedResponse
     {
-        $matched = $accounts->orderBy('email')
-            ->with([
-                'roleGrants.role',
-                'roleGrants.accessScope.faculty:id,name',
-                'roleGrants.accessScope.department:id,name',
-                'roleGrants.accessScope.offering.curriculumCourse:id,course_id,title',
-                'roleGrants.accessScope.offering.curriculumCourse.course:id,code',
-                'roleGrants.accessScope.offering.semester:id,position,session_id',
-                'roleGrants.accessScope.offering.semester.session:id,label',
-            ])
-            ->get();
-        $elapsed = $this->reads->lastActive($matched->pluck('id')->all());
         AuditLog::forceCreate([
             'subject_key' => AuditLog::subject($actor),
             'occurred_at' => now(),
@@ -49,12 +51,18 @@ final class AccountDirectoryExport
                 'q' => $term,
                 'status' => $status?->value,
                 'role' => $role?->value,
-                'rows' => $matched->count(),
+                'rows' => $accounts->count(),
                 'source' => 'web',
             ],
         ]);
 
-        return response()->streamDownload(function () use ($matched, $elapsed): void {
+        // Keyed on the email the sheet is ordered by, so a page is a range scan and the rows already written are never held.
+        $held = $accounts->with(self::LOADS)
+            ->lazyById(self::CHUNK, 'email')
+            ->chunk(self::CHUNK)
+            ->map(fn (LazyCollection $page): Collection => $page->collect());
+
+        return response()->streamDownload(function () use ($held): void {
             $output = fopen('php://output', 'wb');
 
             if ($output === false) {
@@ -65,9 +73,11 @@ final class AccountDirectoryExport
                 if (fputcsv($output, self::COLUMNS, escape: '') === false) {
                     throw new RuntimeException('Could not write the directory export.');
                 }
-                foreach ($this->rows($matched, $elapsed) as $row) {
-                    if (fputcsv($output, $row, escape: '') === false) {
-                        throw new RuntimeException('Could not write the directory export.');
+                foreach ($held as $chunk) {
+                    foreach ($this->rows($chunk, $this->reads->lastActive($chunk->pluck('id')->all())) as $row) {
+                        if (fputcsv($output, $row, escape: '') === false) {
+                            throw new RuntimeException('Could not write the directory export.');
+                        }
                     }
                 }
             } finally {

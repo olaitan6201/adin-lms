@@ -141,7 +141,18 @@ final class ImportRosterFile
         if ($current) {
             $query->update($values + ['updated_at' => $receivedAt]);
         } else {
-            DB::table('enrolments')->insert(['id' => $id] + $key + $values + $timestamps);
+            // A FOR UPDATE over no matching row locks nothing under read committed, so two imports of the same
+            // pair both read absent and the loser of the unique index used to abort the whole file. Insert
+            // tolerantly, then keep whichever row the pair now resolves to. $current stays null either way: an
+            // enrolment this import never held is first registration whoever wrote it.
+            DB::table('enrolments')->insertOrIgnore(['id' => $id] + $key + $values + $timestamps);
+            $settled = $query->lockForUpdate()->firstOrFail();
+            if ($settled->id !== $id) {
+                $id = $settled->id;
+                if ((int) $settled->source_revision < $revision) {
+                    $query->update($values + ['updated_at' => $receivedAt]);
+                }
+            }
         }
 
         if ($status === EnrolmentStatus::Registered) {

@@ -13,7 +13,6 @@ use App\Models\AuditLog;
 use App\Models\ClassSession;
 use App\Models\Enrolment;
 use App\Models\Offering;
-use App\Models\TeachingAllocation;
 use App\Models\User;
 use App\Services\Learning\Conferencing\ClassroomMeeting;
 use App\Services\Lookups\OfferingLabels;
@@ -25,6 +24,7 @@ final class ClassroomDeskPage
     public function __construct(
         private ClassroomArchive $archive,
         private ClassroomMeeting $meeting,
+        private DeliveryTeachingTeams $teams,
     ) {}
 
     /** @return array<string, mixed> */
@@ -101,11 +101,7 @@ final class ClassroomDeskPage
     /** @return array<string, mixed> */
     public function room(ClassSession $session, CarbonImmutable $now): array
     {
-        $presenter = TeachingAllocation::query()
-            ->where('offering_id', $session->offering_id)
-            ->join('lecturers', 'lecturers.id', '=', 'teaching_allocations.lecturer_id')
-            ->join('users', 'users.id', '=', 'lecturers.user_id')
-            ->orderBy('users.full_name')->value('users.full_name');
+        $presenter = $this->teams->name($session->offering_id);
 
         return [
             'id' => $session->id,

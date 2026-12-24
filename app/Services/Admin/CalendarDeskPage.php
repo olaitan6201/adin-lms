@@ -8,7 +8,6 @@ use App\Models\Assignment;
 use App\Models\CalendarEvent;
 use App\Models\ClassSession;
 use App\Models\Examination;
-use App\Models\TeachingAllocation;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
@@ -21,6 +20,8 @@ final class CalendarDeskPage
 
     /** @var int Days ahead the desk publishes. */
     public const LOOKAHEAD_DAYS = 120;
+
+    public function __construct(private DeliveryTeachingTeams $teams) {}
 
     /**
      * @return array{
@@ -92,27 +93,20 @@ final class CalendarDeskPage
             ->all();
     }
 
-    /** @return array<string, string> */
     /**
-     * One presenter name per offering the window actually shows. Scoped to those offerings: read institution-wide
-     * this joined every allocation in the register on every calendar view.
+     * One presenter name per offering the window actually shows: the first allocated lecturer by name,
+     * which is the person the classroom desk would name for that offering. Scoped to those offerings —
+     * read institution-wide this joined every allocation in the register on every calendar view.
      *
      * @param  Collection<int, string>  $offeringIds
-     * @return array<string, string>
+     * @return array<string, string|null>
      */
     private function presenters(Collection $offeringIds): array
     {
-        if ($offeringIds->isEmpty()) {
-            return [];
-        }
-
-        return TeachingAllocation::query()
-            ->join('lecturers', 'lecturers.id', '=', 'teaching_allocations.lecturer_id')
-            ->join('users', 'users.id', '=', 'lecturers.user_id')
-            ->whereIn('teaching_allocations.offering_id', $offeringIds)
-            ->orderBy('users.full_name')
-            ->pluck('users.full_name', 'teaching_allocations.offering_id')
-            ->all();
+        return array_map(
+            static fn (array $team): ?string => $team[0] ?? null,
+            $this->teams->names($offeringIds),
+        );
     }
 
     /** @return list<array<string, string>> */

@@ -30,7 +30,7 @@ Route::middleware('auth')
                 Route::post('/forums', [BoardController::class, 'forum'])->name('forums.create');
                 Route::post('/announcements', [BoardController::class, 'announce'])->name('course.announce');
                 Route::post('/messages', [BoardController::class, 'message'])
-                    ->middleware('throttle:30,1')
+                    ->middleware('throttle:30,1,community')
                     ->name('message');
             });
         Route::prefix('forums/{forum}')

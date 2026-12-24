@@ -20,13 +20,13 @@ Route::prefix('admin/delivery')->name('admin.delivery')
     ->controller(DeliveryIntakeController::class)
     ->group(function (): void {
         Route::middleware('can:manage-delivery-links')->group(function (): void {
-            Route::get('intake/courses', 'courses')->middleware('throttle:60,1')->name('.intake.courses');
-            Route::post('intake', 'store')->middleware('throttle:20,1')->name('.intake');
-            Route::post('roster', 'roster')->middleware('throttle:10,1')->name('.roster');
+            Route::get('intake/courses', 'courses')->middleware('throttle:60,1,admin-delivery')->name('.intake.courses');
+            Route::post('intake', 'store')->middleware('throttle:20,1,admin-delivery')->name('.intake');
+            Route::post('roster', 'roster')->middleware('throttle:10,1,admin-delivery.roster-import')->name('.roster');
             Route::get('{offering}/copy-sources', 'copySources')->whereUuid('offering')
-                ->middleware('throttle:60,1')->name('.copy.sources');
+                ->middleware('throttle:60,1,admin-delivery')->name('.copy.sources');
             Route::post('{offering}/copy-structure', 'copyStructure')->whereUuid('offering')
-                ->middleware('throttle:20,1')->name('.copy');
+                ->middleware('throttle:20,1,admin-delivery')->name('.copy');
         });
     });
 
@@ -37,8 +37,8 @@ Route::prefix('admin/delivery')->name('admin.delivery')
         // Naming who teaches an offering is a staffing duty, so the form request asks for staff
         // management on top of the desk gate that every delivery write already carries.
         Route::middleware('can:manage-delivery-links')->group(function (): void {
-            Route::get('lecturers', 'options')->middleware('throttle:60,1')->name('.lecturers');
+            Route::get('lecturers', 'options')->middleware('throttle:60,1,admin-delivery')->name('.lecturers');
             Route::post('{offering}/allocations', 'store')->whereUuid('offering')
-                ->middleware('throttle:20,1')->name('.allocations');
+                ->middleware('throttle:20,1,admin-delivery')->name('.allocations');
         });
     });

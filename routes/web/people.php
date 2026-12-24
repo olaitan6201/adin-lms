@@ -23,13 +23,13 @@ Route::middleware('auth')->group(function (): void {
 
         Route::post('allocations', TeachingAllocationController::class)->name('allocations');
         Route::get('offerings', StaffOfferingOptionsController::class)
-            ->middleware('throttle:60,1')
+            ->middleware('throttle:60,1,people')
             ->name('offerings');
         Route::get('departments', StaffDepartmentOptionsController::class)
-            ->middleware('throttle:60,1')
+            ->middleware('throttle:60,1,people')
             ->name('departments');
         Route::get('lecturers', StaffLecturerOptionsController::class)
-            ->middleware('throttle:60,1')
+            ->middleware('throttle:60,1,people')
             ->name('lecturers');
         Route::get('{lecturer}/activity', LecturerActivityController::class)->whereUuid('lecturer')->name('activity');
     });
@@ -38,7 +38,7 @@ Route::middleware('auth')->group(function (): void {
         Route::controller(StudentDirectoryController::class)->group(function (): void {
             Route::get('/', 'index')->name('index');
             Route::post('feeds/{kind}', 'import')
-                ->whereIn('kind', ['registrations', 'profiles'])->middleware('throttle:10,1')->name('feeds.import');
+                ->whereIn('kind', ['registrations', 'profiles'])->middleware('throttle:10,1,people.feed-import')->name('feeds.import');
         });
 
         Route::prefix('{student}')->whereUuid('student')->middleware('can:viewHistory,student')->group(function (): void {
@@ -48,7 +48,7 @@ Route::middleware('auth')->group(function (): void {
 
         Route::post('link', StudentAccountLinkController::class)->name('link');
         Route::get('link/options', StudentAccountOptionsController::class)
-            ->middleware('throttle:60,1')
+            ->middleware('throttle:60,1,people')
             ->name('link.options');
     });
 });

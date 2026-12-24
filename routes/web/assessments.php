@@ -36,7 +36,7 @@ Route::middleware('auth')->group(function (): void {
             Route::get('/', 'show')->name('assignments.show');
             Route::get('instructions', AssignmentInstructionsController::class)->name('assignments.instructions');
             Route::post('/', 'submit')->name('assignments.submit');
-            Route::get('files/{file}', 'download')->whereUuid('file')->name('assignments.download');
+            Route::get('files/{file}', 'download')->whereUuid('file')->middleware('throttle:files')->name('assignments.download');
         });
 
     Route::prefix('submission-versions/{version}')->whereUuid('version')->group(function (): void {
@@ -56,7 +56,7 @@ Route::middleware('auth')->group(function (): void {
         // The candidate door is throttled because it is the address a page offers as a launch link, and the
         // staff door rides the permission that already reads the conditions.
         Route::prefix('seb')->controller(SebConfigController::class)->group(function (): void {
-            Route::get('config', 'config')->middleware('throttle:20,1')->name('assessment.seb.config');
+            Route::get('config', 'config')->middleware('throttle:20,1,assessments')->name('assessment.seb.config');
             Route::get('desk', 'desk')->name('assessment.integrity.seb.config');
         });
 
@@ -81,11 +81,11 @@ Route::middleware('auth')->group(function (): void {
         // refused copy. The budget has to clear the burst a strict hall can produce, because a signal the
         // route turns away is a breach the tally never sees.
         Route::post('visibility-signal', [ExamIntegrityController::class, 'signal'])
-            ->middleware(['seb', 'throttle:60,1'])->name('assessment.integrity.signal');
+            ->middleware(['seb', 'throttle:60,1,assessments'])->name('assessment.integrity.signal');
         // One webcam frame per tick while the sitting has armed the camera. The budget matches the signal
         // route's: the page posts a frame on the same heartbeat, and a refused upload is a gap on the desk.
         Route::post('observations', [ProctoringController::class, 'store'])
-            ->middleware(['seb', 'throttle:60,1'])->name('assessment.proctoring.store');
+            ->middleware(['seb', 'throttle:60,1,assessments'])->name('assessment.proctoring.store');
     });
 
     // The read door for one stored frame, listed by the integrity desk. No cache may hold a candidate's
@@ -99,6 +99,6 @@ Route::middleware('auth')->group(function (): void {
         Route::get('grades/{grade}/evidence', ModerationEvidenceController::class)->name('assessment.evidence');
         Route::post('gradebooks/{book}/compute/{enrolment}', 'compute')->name('assessment.compute');
         Route::post('grades/{grade}/review', 'review')->name('assessment.moderate');
-        Route::get('grades/{grade}/sheet', 'sheet')->name('assessment.sheet');
+        Route::get('grades/{grade}/sheet', 'sheet')->middleware('throttle:exports')->name('assessment.sheet');
     });
 });

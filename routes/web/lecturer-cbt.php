@@ -21,7 +21,7 @@ Route::middleware(['auth', 'lecturer'])->prefix('lecturer')->name('lecturer.')->
         ->name('cbt');
 
     Route::prefix('cbt')->name('cbt.')->controller(CbtDeskController::class)->group(function (): void {
-        Route::get('courses', 'courses')->middleware('throttle:60,1')->name('courses');
+        Route::get('courses', 'courses')->middleware('throttle:60,1,lecturer-cbt')->name('courses');
         Route::get('banks/{bank}', 'bank')
             ->whereUuid('bank')
             ->middleware('cache.headers:private;no_store')
@@ -30,24 +30,24 @@ Route::middleware(['auth', 'lecturer'])->prefix('lecturer')->name('lecturer.')->
             ->whereUuid('examination')
             ->middleware('cache.headers:private;no_store')
             ->name('examinations.show');
-        Route::post('questions', 'storeQuestion')->middleware('throttle:30,1')->name('questions.store');
+        Route::post('questions', 'storeQuestion')->middleware('throttle:30,1,lecturer-cbt')->name('questions.store');
         Route::put('questions/{question}', 'updateQuestion')
             ->whereUuid('question')
-            ->middleware('throttle:30,1')
+            ->middleware('throttle:30,1,lecturer-cbt')
             ->name('questions.update');
-        Route::post('figures', 'storeFigure')->middleware('throttle:30,1')->name('figures');
+        Route::post('figures', 'storeFigure')->middleware('throttle:30,1,lecturer-cbt')->name('figures');
     });
 
     Route::prefix('cbt')->name('cbt.')->controller(CbtLookupController::class)->group(function (): void {
-        Route::get('offerings', 'offerings')->middleware('throttle:60,1')->name('offerings');
-        Route::get('items', 'items')->middleware('throttle:60,1')->name('items');
-        Route::get('banks', 'banks')->middleware('throttle:60,1')->name('banks');
-        Route::get('paper', 'paper')->middleware('throttle:60,1')->name('paper');
+        Route::get('offerings', 'offerings')->middleware('throttle:60,1,lecturer-cbt')->name('offerings');
+        Route::get('items', 'items')->middleware('throttle:60,1,lecturer-cbt')->name('items');
+        Route::get('banks', 'banks')->middleware('throttle:60,1,lecturer-cbt')->name('banks');
+        Route::get('paper', 'paper')->middleware('throttle:60,1,lecturer-cbt')->name('paper');
     });
 
     Route::prefix('cbt')->name('cbt.')->controller(CbtSchedulingController::class)->group(function (): void {
-        Route::get('blueprint', 'blueprint')->middleware('throttle:60,1')->name('blueprint');
-        Route::post('banks/copy', 'copyBank')->middleware('throttle:10,1')->name('banks.copy');
-        Route::post('examinations', 'storeExamination')->middleware('throttle:30,1')->name('examinations.store');
+        Route::get('blueprint', 'blueprint')->middleware('throttle:60,1,lecturer-cbt')->name('blueprint');
+        Route::post('banks/copy', 'copyBank')->middleware('throttle:10,1,lecturer-cbt.bank-copy')->name('banks.copy');
+        Route::post('examinations', 'storeExamination')->middleware('throttle:30,1,lecturer-cbt')->name('examinations.store');
     });
 });

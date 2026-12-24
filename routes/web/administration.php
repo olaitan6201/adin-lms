@@ -13,6 +13,6 @@ use Illuminate\Support\Facades\Route;
 Route::middleware(['auth', 'admin'])->prefix('admin/administration')->name('admin.administration.')->group(function (): void {
     Route::middleware([OperationsPermission::requiring(PermissionCode::OperationsManage), 'cache.headers:private;no_store'])->group(function (): void {
         Route::get('/', [AdministrationDeskController::class, 'index'])->name('index');
-        Route::get('audit/export', [AdministrationDeskController::class, 'exportAudit'])->middleware('throttle:20,1')->name('audit.export');
+        Route::get('audit/export', [AdministrationDeskController::class, 'exportAudit'])->middleware('throttle:20,1,administration')->name('audit.export');
     });
 });

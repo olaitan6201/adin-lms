@@ -22,11 +22,11 @@ Route::middleware('auth')->group(function (): void {
                 ->name('index');
             Route::post('/', [PeerReviewDeskController::class, 'configure'])
                 ->whereUuid('assignment')
-                ->middleware('throttle:20,1')
+                ->middleware('throttle:20,1,peer-review')
                 ->name('configure');
             Route::post('assign', [PeerReviewDeskController::class, 'assign'])
                 ->whereUuid('assignment')
-                ->middleware('throttle:10,1')
+                ->middleware('throttle:10,1,peer-review.assign')
                 ->name('assign');
         },
     );
@@ -43,11 +43,11 @@ Route::middleware('auth')->group(function (): void {
                 ->name('files');
             Route::post('{review}', 'submit')
                 ->whereUuid('review')
-                ->middleware(['can:reviews,review', 'throttle:20,1'])
+                ->middleware(['can:reviews,review', 'throttle:20,1,peer-review'])
                 ->name('submit');
             Route::post('{review}/decline', 'decline')
                 ->whereUuid('review')
-                ->middleware(['can:reviews,review', 'throttle:20,1'])
+                ->middleware(['can:reviews,review', 'throttle:20,1,peer-review'])
                 ->name('decline');
         },
     );

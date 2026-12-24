@@ -23,18 +23,18 @@ Route::middleware(['auth', 'lecturer'])
             ->middleware('cache.headers:private;no_store')
             ->name('index');
         Route::post('/', [AvailabilityDeskController::class, 'store'])
-            ->middleware('throttle:20,1')
+            ->middleware('throttle:20,1,bookings')
             ->name('store');
         Route::get('courses', AvailabilityLookupController::class)
-            ->middleware('throttle:60,1')
+            ->middleware('throttle:60,1,bookings')
             ->name('courses');
         Route::post('slots/{slot}/withdraw', [AvailabilityDeskController::class, 'withdraw'])
             ->whereUuid('slot')
-            ->middleware('throttle:30,1')
+            ->middleware('throttle:30,1,bookings')
             ->name('withdraw');
         Route::post('bookings/{booking}/decide', [AvailabilityDeskController::class, 'decide'])
             ->whereUuid('booking')
-            ->middleware('throttle:30,1')
+            ->middleware('throttle:30,1,bookings')
             ->name('decide');
     });
 
@@ -46,13 +46,13 @@ Route::middleware(['auth', 'student'])
             ->middleware('cache.headers:private;no_store')
             ->name('index');
         Route::get('lecturers', BookingLookupController::class)
-            ->middleware('throttle:60,1')
+            ->middleware('throttle:60,1,bookings')
             ->name('lecturers');
         Route::post('/', [BookingBoardController::class, 'store'])
-            ->middleware('throttle:20,1')
+            ->middleware('throttle:20,1,bookings')
             ->name('store');
         Route::post('{booking}/cancel', [BookingBoardController::class, 'cancel'])
             ->whereUuid('booking')
-            ->middleware('throttle:30,1')
+            ->middleware('throttle:30,1,bookings')
             ->name('cancel');
     });

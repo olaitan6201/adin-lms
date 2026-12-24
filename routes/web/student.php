@@ -26,7 +26,7 @@ Route::middleware(['auth', 'student'])->prefix('student')->name('student.')->gro
         ->name('courses');
     // The checklist switcher's lookup: a learner picks a reference, and the register revalidates it on build.
     Route::get('courses/options', CourseOptionsController::class)
-        ->middleware('throttle:60,1')
+        ->middleware('throttle:60,1,student')
         ->name('courses.options');
     Route::get('courses/{offering}', CoursePlayerController::class)
         ->whereUuid('offering')
@@ -47,10 +47,10 @@ Route::middleware(['auth', 'student'])->prefix('student')->name('student.')->gro
         ->name('results');
     // The header's Download result sheet control: the learner's own aggregate sheet, released rows only.
     Route::get('results/sheet', ResultSheetController::class)
-        ->middleware('cache.headers:private;no_store')
+        ->middleware(['cache.headers:private;no_store', 'throttle:exports'])
         ->name('results.sheet');
     Route::get('downloads', DownloadsController::class)
-        ->middleware('cache.headers:private;no_store')
+        ->middleware(['cache.headers:private;no_store', 'throttle:exports'])
         ->name('downloads');
     // One screen for the three things a learner is communicated through: course forums, their own study
     // groups and private messages. Writing still happens on the board and discussion pages this page links to.

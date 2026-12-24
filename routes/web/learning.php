@@ -36,27 +36,27 @@ Route::middleware('auth')->prefix('courses/{offering}/learning')->name('learning
         // The two ways a stored file leaves the private disk. `download` is a file to keep and is throttled
         // like every other file door; `stream` is the player's own source, signed so it expires with the visit.
         Route::get('files/{version}', [RevisionController::class, 'download'])
-            ->middleware('throttle:60,1')
+            ->middleware('throttle:60,1,learning')
             ->name('download');
         Route::get('files/{version}/stream', [RevisionController::class, 'stream'])
-            ->middleware(['signed', 'throttle:60,1'])
+            ->middleware(['signed', 'throttle:60,1,learning'])
             ->name('stream');
         Route::get('classes', [ClassroomController::class, 'index'])->name('classes');
         Route::post('classes/{session?}', [ClassroomController::class, 'save'])->name('classes.save');
         Route::post('classes/{session}/marks', [RegisterController::class, 'store'])->name('marks');
-        Route::get('classes/{session}/register', [RegisterController::class, 'export'])->name('export');
+        Route::get('classes/{session}/register', [RegisterController::class, 'export'])->middleware('throttle:exports')->name('export');
         Route::prefix('classes/{session}/questions')->name('questions.')->controller(ClassQuestionController::class)
             ->whereUuid(['offering', 'session'])->middleware('cache.headers:private;no_store')->group(function (): void {
-                Route::get('/', 'index')->middleware('throttle:60,1')->name('index');
-                Route::post('/', 'store')->middleware('throttle:20,1')->name('store');
-                Route::patch('{question}', 'update')->whereUuid('question')->middleware('throttle:30,1')->name('update');
+                Route::get('/', 'index')->middleware('throttle:60,1,learning')->name('index');
+                Route::post('/', 'store')->middleware('throttle:20,1,learning')->name('store');
+                Route::patch('{question}', 'update')->whereUuid('question')->middleware('throttle:30,1,learning')->name('update');
             });
     });
 
-Route::middleware(['auth', 'throttle:60,1'])->prefix('courses/{offering}/scorm')
+Route::middleware(['auth', 'throttle:60,1,learning'])->prefix('courses/{offering}/scorm')
     ->whereUuid('offering')->name('scorm.')->controller(ReadingController::class)->group(function (): void {
         Route::get('/', 'index')->name('index');
-        Route::post('/', 'store')->middleware('throttle:10,1')->name('store');
+        Route::post('/', 'store')->middleware('throttle:10,1,learning.scorm-package')->name('store');
         Route::post('{package}/launch', 'launch')->whereUuid('package')->name('launch');
         Route::post('{package}/progress', 'save')->whereUuid('package')->name('save');
     });
@@ -64,4 +64,4 @@ Route::middleware(['auth', 'throttle:60,1'])->prefix('courses/{offering}/scorm')
 Route::post('learning-bridge/offerings/{offering}/classes/{session}/check-ins', [RegisterController::class, 'provider'])
     ->whereUuid(['offering', 'session'])
     ->withoutMiddleware(PreventRequestForgery::class)
-    ->middleware('throttle:120,1')->name('learning.provider');
+    ->middleware('throttle:120,1,learning')->name('learning.provider');

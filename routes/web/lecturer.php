@@ -49,54 +49,54 @@ Route::middleware(['auth', 'lecturer'])->prefix('lecturer')->name('lecturer.')->
                 ->name('index');
             Route::get('items', 'items')
                 ->whereUuid('offering')
-                ->middleware('throttle:60,1')
+                ->middleware('throttle:60,1,lecturer')
                 ->name('items');
             Route::post('items', 'storeItem')
                 ->whereUuid('offering')
-                ->middleware('throttle:30,1')
+                ->middleware('throttle:30,1,lecturer')
                 ->name('items.store');
             Route::get('options', 'options')
                 ->whereUuid('offering')
-                ->middleware('throttle:60,1')
+                ->middleware('throttle:60,1,lecturer')
                 ->name('options');
             Route::post('/', 'store')
                 ->whereUuid('offering')
-                ->middleware('throttle:30,1')
+                ->middleware('throttle:30,1,lecturer')
                 ->name('store');
             Route::match(['put', 'patch'], '{assignment}', 'update')
                 ->whereUuid(['offering', 'assignment'])
-                ->middleware('throttle:30,1')
+                ->middleware('throttle:30,1,lecturer')
                 ->name('update');
             Route::post('marks/{version}', 'mark')
                 ->whereUuid(['offering', 'version'])
-                ->middleware('throttle:30,1')
+                ->middleware('throttle:30,1,lecturer')
                 ->name('mark');
         });
 
     Route::prefix('courses/{offering}')->name('courses.')->controller(CourseContentController::class)->group(function (): void {
         Route::get('lessons/{lesson}', 'lesson')
             ->whereUuid(['offering', 'lesson'])
-            ->middleware('throttle:60,1')
+            ->middleware('throttle:60,1,lecturer')
             ->name('lessons.show');
         Route::post('lessons/{lesson?}', 'saveLesson')
             ->whereUuid(['offering', 'lesson'])
-            ->middleware('throttle:30,1')
+            ->middleware('throttle:30,1,lecturer')
             ->name('lessons.save');
         Route::post('{lesson}/materials/{material?}', 'storeMaterial')
             ->whereUuid(['offering', 'lesson', 'material'])
-            ->middleware('throttle:30,1')
+            ->middleware('throttle:30,1,lecturer')
             ->name('materials.store');
         Route::post('{lesson}/materials/{material}/versions/{version}/restore', 'restoreMaterial')
             ->whereUuid(['offering', 'lesson', 'material', 'version'])
-            ->middleware('throttle:30,1')
+            ->middleware('throttle:30,1,lecturer')
             ->name('materials.restore');
         Route::patch('materials/{material}/access', 'updateAccess')
             ->whereUuid(['offering', 'material'])
-            ->middleware('throttle:30,1')
+            ->middleware('throttle:30,1,lecturer')
             ->name('materials.access');
         Route::get('resources/{material}', 'resource')
             ->whereUuid(['offering', 'material'])
-            ->middleware('throttle:60,1')
+            ->middleware('throttle:60,1,lecturer')
             ->name('resources.show');
     });
     Route::get('classroom/{offering}', [ClassroomController::class, 'index'])
@@ -106,23 +106,23 @@ Route::middleware(['auth', 'lecturer'])->prefix('lecturer')->name('lecturer.')->
 
     Route::prefix('classroom')->name('classroom.')->group(function (): void {
         Route::get('offerings', [ClassroomLookupController::class, 'offerings'])
-            ->middleware('throttle:60,1')
+            ->middleware('throttle:60,1,lecturer')
             ->name('offerings');
         Route::get('offerings/{offering}/recordings', [ClassroomLookupController::class, 'recordings'])
             ->whereUuid('offering')
-            ->middleware('throttle:60,1')
+            ->middleware('throttle:60,1,lecturer')
             ->name('recordings');
         Route::get('sessions/{session}/register-data', [ClassroomAttendanceController::class, 'data'])
             ->whereUuid('session')
-            ->middleware('throttle:60,1')
+            ->middleware('throttle:60,1,lecturer')
             ->name('register.data');
         Route::post('sessions/{session}/register', [ClassroomAttendanceController::class, 'store'])
             ->whereUuid('session')
-            ->middleware('throttle:30,1')
+            ->middleware('throttle:30,1,lecturer')
             ->name('register.store');
         Route::post('{offering}/{session?}', [ClassroomController::class, 'store'])
             ->whereUuid(['offering', 'session'])
-            ->middleware('throttle:30,1')
+            ->middleware('throttle:30,1,lecturer')
             ->name('store');
     });
 
@@ -132,7 +132,7 @@ Route::middleware(['auth', 'lecturer'])->prefix('lecturer')->name('lecturer.')->
             ->middleware('cache.headers:private;no_store')
             ->name('index');
         Route::get('offerings', AttendanceLookupController::class)
-            ->middleware('throttle:60,1')
+            ->middleware('throttle:60,1,lecturer')
             ->name('offerings');
         Route::get('{offering}', [AttendanceController::class, 'show'])
             ->whereUuid('offering')
@@ -140,16 +140,16 @@ Route::middleware(['auth', 'lecturer'])->prefix('lecturer')->name('lecturer.')->
             ->name('show');
         Route::get('{offering}/report', AttendanceReportController::class)
             ->whereUuid('offering')
-            ->middleware('throttle:10,1')
+            ->middleware('throttle:10,1,lecturer.workload-report')
             ->name('report');
         Route::prefix('sessions/{session}')->name('register.')->controller(AttendanceRegisterController::class)->group(function (): void {
             Route::get('data', 'data')
                 ->whereUuid('session')
-                ->middleware('throttle:60,1')
+                ->middleware('throttle:60,1,lecturer')
                 ->name('data');
             Route::post('/', 'store')
                 ->whereUuid('session')
-                ->middleware('throttle:30,1')
+                ->middleware('throttle:30,1,lecturer')
                 ->name('store');
         });
     });
@@ -160,7 +160,7 @@ Route::middleware(['auth', 'lecturer'])->prefix('lecturer')->name('lecturer.')->
             ->middleware('cache.headers:private;no_store')
             ->name('index');
         Route::get('offerings', [GradebookLookupController::class, 'offerings'])
-            ->middleware('throttle:60,1')
+            ->middleware('throttle:60,1,lecturer')
             ->name('offerings');
         Route::get('{offering}', [GradebookController::class, 'show'])
             ->whereUuid('offering')
@@ -169,32 +169,32 @@ Route::middleware(['auth', 'lecturer'])->prefix('lecturer')->name('lecturer.')->
         // The component percentages are set once, here, before the gradebook exists.
         Route::post('{offering}/setup', [AssessmentSetupController::class, 'book'])
             ->whereUuid('offering')
-            ->middleware('throttle:10,1')
+            ->middleware('throttle:10,1,lecturer.gradebook-setup')
             ->name('setup');
         Route::post('{offering}/items/{item}/score', [GradebookController::class, 'score'])
             ->whereUuid(['offering', 'item'])
-            ->middleware('throttle:60,1')
+            ->middleware('throttle:60,1,lecturer')
             ->name('score');
         Route::post('{offering}/save', [GradebookController::class, 'save'])
             ->whereUuid('offering')
-            ->middleware('throttle:10,1')
+            ->middleware('throttle:10,1,lecturer.gradebook-save')
             ->name('save');
         Route::post('{offering}/publish', [GradebookController::class, 'publish'])
             ->whereUuid('offering')
-            ->middleware('throttle:10,1')
+            ->middleware('throttle:10,1,lecturer.gradebook-publish')
             ->name('publish');
         Route::post('{offering}/import', [GradebookController::class, 'import'])
             ->whereUuid('offering')
-            ->middleware('throttle:10,1')
+            ->middleware('throttle:10,1,lecturer.gradebook-import')
             ->name('import');
     });
 
     Route::prefix('allocations')->name('allocations.')->group(function (): void {
         Route::get('offerings', [AllocationRequestController::class, 'options'])
-            ->middleware('throttle:60,1')
+            ->middleware('throttle:60,1,lecturer')
             ->name('offerings');
         Route::post('requests', [AllocationRequestController::class, 'store'])
-            ->middleware('throttle:10,1')
+            ->middleware('throttle:10,1,lecturer.allocation-request')
             ->name('store');
     });
 });

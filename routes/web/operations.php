@@ -38,7 +38,7 @@ Route::middleware(['auth', 'throttle:60,1,operations'])->prefix('operations')->n
     Route::prefix('courses')->controller(PortabilityController::class)->middleware(OperationsPermission::requiring(PermissionCode::PortabilityManage))->group(function (): void {
         Route::get('/', 'desk')->name('courses');
         Route::get('offerings', CourseOfferingOptionsController::class)->name('courses.offerings');
-        Route::post('{offering}/import', 'import')->whereUuid('offering')->name('import');
+        Route::post('{offering}/import', 'import')->whereUuid('offering')->middleware('throttle:6,1,operations.import')->name('import');
         Route::get('{offering}/export/{format}', 'export')->whereUuid('offering')->name('export');
     });
 });

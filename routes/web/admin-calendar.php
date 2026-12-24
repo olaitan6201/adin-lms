@@ -22,11 +22,11 @@ Route::middleware(['auth', 'admin', 'can:view-admin-calendar', 'cache.headers:pr
     ->group(function (): void {
         Route::post('events', [CalendarDeskController::class, 'store'])
             ->can('create', CalendarEvent::class)
-            ->middleware('throttle:20,1')
+            ->middleware('throttle:20,1,admin-calendar')
             ->name('events.store');
 
         Route::get('event-references', CalendarEventReferenceController::class)
             ->can('create', CalendarEvent::class)
-            ->middleware('throttle:60,1')
+            ->middleware('throttle:60,1,admin-calendar')
             ->name('events.references');
     });

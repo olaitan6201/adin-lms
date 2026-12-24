@@ -9,6 +9,7 @@ use App\Models\Module;
 use App\Models\Offering;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Page;
 
@@ -164,6 +165,22 @@ class StudentDownloadsTest extends LearningTestCase
         $this->assertEmptyLibrary();
     }
 
+    public function test_the_release_rule_rides_in_the_listing_read_rather_than_a_check_per_file(): void
+    {
+        $this->upload();
+        $alone = $this->reads();
+        foreach (['Beta', 'Gamma', 'Delta'] as $title) {
+            $this->upload(title: $title, filename: strtolower($title).'.py');
+        }
+
+        $crowded = $this->reads();
+        $this->assertSame($alone['listingQueries'], $crowded['listingQueries'], 'More files must not mean more reads.');
+        $this->assertSame(1, $crowded['listingQueries']);
+        foreach (['"learning_materials"."restrictions" is null', '"lesson"."kind" not like', '"files"."object_key" like'] as $predicate) {
+            $this->assertStringContainsString($predicate, $crowded['listing'], "The listing read no longer carries {$predicate}.");
+        }
+    }
+
     /** Posts a downloadable file to the sole lesson of an offering. */
     private function upload(?Offering $offering = null, string $title = 'Lab notes', string $filename = 'lab.py'): MaterialVersion
     {
@@ -175,6 +192,24 @@ class StudentDownloadsTest extends LearningTestCase
         ])->assertSessionHasNoErrors()->assertRedirect();
 
         return MaterialVersion::whereMaterialId(LearningMaterial::whereTitle($title)->sole()->id)->sole();
+    }
+
+    /**
+     * The library page read once, with the SQL that listed the versions.
+     *
+     * @return array{reads: int, listing: string}
+     */
+    private function reads(): array
+    {
+        $this->actingAs($this->learner);
+        DB::enableQueryLog();
+        DB::flushQueryLog();
+        $this->get('/student/downloads')->assertOk();
+        $log = DB::getQueryLog();
+        DB::disableQueryLog();
+        $entry = collect($log)->first(fn (array $line): bool => str_contains($line['query'], 'from "material_versions"'));
+
+        return ['reads' => count($log), 'listingQueries' => count(collect($log)->filter(fn (array $line): bool => str_contains($line['query'], 'from "material_versions"'))), 'listing' => $entry['query'] ?? ''];
     }
 
     /** @return array<string, mixed> */

@@ -125,11 +125,10 @@ final class GradebookRows
             return collect();
         }
 
-        return AssessmentScore::whereIn('item_id', $itemIds)
-            ->whereIn('enrolment_id', $rosterIds)
-            ->orderByDesc('revision')
+        return AssessmentScore::newestRevision(['item_id', 'enrolment_id'], function ($ledger) use ($itemIds, $rosterIds): void {
+            $ledger->whereIn('item_id', $itemIds)->whereIn('enrolment_id', $rosterIds);
+        })
             ->get(['item_id', 'enrolment_id', 'points'])
-            ->unique(fn (AssessmentScore $score): string => $score->item_id.'-'.$score->enrolment_id)
             ->groupBy('enrolment_id')
             ->map(fn (Collection $scores): Collection => $scores->pluck('points', 'item_id'));
     }
@@ -141,11 +140,10 @@ final class GradebookRows
             return collect();
         }
 
-        return Grade::where('policy_id', $book->policy_id)
-            ->whereIn('enrolment_id', $rosterIds)
-            ->orderByDesc('revision')
+        return Grade::newestRevision(['enrolment_id'], function ($ledger) use ($book, $rosterIds): void {
+            $ledger->where('policy_id', $book->policy_id)->whereIn('enrolment_id', $rosterIds);
+        })
             ->get(['id', 'enrolment_id', 'grade', 'total_percent', 'moderation_status', 'published_at'])
-            ->unique('enrolment_id')
             ->keyBy('enrolment_id');
     }
 

@@ -3,11 +3,14 @@
 namespace App\Models;
 
 use App\Enums\Assessment\ModerationStatus;
+use App\Models\Concerns\RevisionLedger;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Grade extends DomainModel
 {
+    use RevisionLedger;
+
     protected $table = 'grades';
 
     protected function casts(): array

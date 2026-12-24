@@ -2,10 +2,13 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\RevisionLedger;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class AssessmentScore extends DomainModel
 {
+    use RevisionLedger;
+
     protected $table = 'assessment_scores';
 
     protected function casts(): array

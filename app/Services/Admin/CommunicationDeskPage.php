@@ -9,6 +9,7 @@ use App\Models\Post;
 use App\Models\StudyGroup;
 use App\Models\User;
 use App\Services\Authority\ScopedAuthority;
+use App\Services\Community\CommunityAudience;
 use Carbon\CarbonImmutable;
 
 final class CommunicationDeskPage
@@ -30,6 +31,7 @@ final class CommunicationDeskPage
     public function __construct(
         private CommunicationThreads $threads,
         private ScopedAuthority $authority,
+        private CommunityAudience $audience,
     ) {}
 
     /**
@@ -59,7 +61,7 @@ final class CommunicationDeskPage
     /** @return list<array<string, mixed>> */
     private function forums(User $actor): array
     {
-        return Forum::query()
+        $rows = Forum::query()
             ->with('offering.curriculumCourse.course:id,code')
             ->withCount('posts')
             ->withMax('posts', 'posted_at')
@@ -67,19 +69,42 @@ final class CommunicationDeskPage
                 ->whereColumn('posts.forum_id', 'forums.id')->whereNull('posts.parent_id')])
             ->latest('id')
             ->limit(20)
-            ->get()
-            ->map(fn (Forum $forum): array => [
-                'id' => $forum->id,
-                'title' => $forum->title,
-                'course' => $forum->offering?->curriculumCourse?->course?->code
-                    ?? (string) $forum->offering?->external_offering_id,
-                'threads' => (int) $forum->threads,
-                'posts' => (int) $forum->posts_count,
-                'last_post' => $this->moment($forum->posts_max_posted_at),
-                'moderate' => $actor->can('view', $forum)
-                    ? route('community.discussion', $forum->id, absolute: false)
-                    : null,
-            ])
+            ->get();
+        $opened = $this->opened($actor, $rows->modelKeys());
+
+        return $rows
+            ->map(function (Forum $forum) use ($opened): array {
+                $moderates = in_array($forum->id, $opened, true);
+
+                return [
+                    'id' => $forum->id,
+                    'title' => $forum->title,
+                    'course' => $forum->offering?->curriculumCourse?->course?->code
+                        ?? (string) $forum->offering?->external_offering_id,
+                    'threads' => (int) $forum->threads,
+                    'posts' => (int) $forum->posts_count,
+                    'last_post' => $this->moment($forum->posts_max_posted_at),
+                    'moderate' => $moderates ? route('community.discussion', $forum->id, absolute: false) : null,
+                ];
+            })
+            ->all();
+    }
+
+    /**
+     * Which of the forums this page lists the actor may open, asked of the database once for the twenty
+     * rows instead of through the policy for each row.
+     *
+     * @param  list<string>  $ids
+     * @return list<string>
+     */
+    private function opened(User $actor, array $ids): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+
+        return $this->audience->visibleForums(Forum::query()->whereIn('id', $ids), $actor->id)
+            ->pluck('id')
             ->all();
     }
 

@@ -10,10 +10,13 @@ class ForumPolicy
 {
     public function __construct(private CommunityAudience $audience) {}
 
+    /**
+     * One existence test against the same rule the forum lists apply, so a board cannot show a door the
+     * route behind it refuses, and a single check no longer costs a query per audience branch.
+     */
     public function view(User $user, Forum $forum): bool
     {
-        return $this->moderate($user, $forum) ||
-            $this->audience->learners($forum->offering_id, $forum->group_id)->whereKey($user->id)->exists();
+        return $this->audience->visibleForums(Forum::whereKey($forum->id), $user->id)->exists();
     }
 
     public function moderate(User $user, Forum $forum): bool

@@ -40,14 +40,15 @@ class BoardController
             ->get()
             ->groupBy('subject_key') : collect();
 
+        $forums = $this->audience->visibleForums(
+            Forum::where('offering_id', $offering->id)->orderBy('title')->orderBy('id'),
+            $request->user()->id,
+        )->get(['id', 'title']);
+
         return Inertia::render('Community/Board', [
             'offering' => $offering->only('id', 'external_offering_id'),
             'canManage' => $teacher,
-            'forums' => Forum::where('offering_id', $offering->id)
-                ->get()
-                ->filter(fn (Forum $f) => $request->user()->can('view', $f))
-                ->values()
-                ->map->only(['id', 'title']),
+            'forums' => $forums->map->only(['id', 'title']),
             'groups' => $groups->map(fn (StudyGroup $team): array => [
                 'id' => $team->id,
                 'name' => $team->name,

@@ -5,6 +5,7 @@ namespace App\Services\Student;
 use App\Enums\PostModerationState;
 use App\Models\Forum;
 use App\Models\User;
+use App\Services\Community\CommunityAudience;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -17,6 +18,8 @@ use Illuminate\Support\Facades\Route;
  */
 final class StudentCommunicationSpaces
 {
+    public function __construct(private readonly CommunityAudience $audience) {}
+
     /**
      * @param  array{ids: list<string>, codes: array<string, string>, enrolmentIds: list<string>}  $scope
      * @return array{forums: list<array<string, mixed>>, groups: list<array<string, mixed>>}
@@ -27,12 +30,10 @@ final class StudentCommunicationSpaces
             return ['forums' => [], 'groups' => []];
         }
 
-        $forums = Forum::whereIn('offering_id', $scope['ids'])
-            ->orderBy('title')
-            ->orderBy('id')
-            ->get(['id', 'title', 'group_id', 'offering_id'])
-            ->filter(fn (Forum $forum): bool => $user->can('view', $forum))
-            ->values();
+        $forums = $this->audience->visibleForums(
+            Forum::whereIn('offering_id', $scope['ids'])->orderBy('title')->orderBy('id'),
+            $user->id,
+        )->get(['id', 'title', 'group_id', 'offering_id']);
         $counts = $this->counts($forums->pluck('id')->all());
 
         return [

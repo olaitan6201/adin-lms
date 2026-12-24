@@ -20,7 +20,8 @@ use Tests\TestCase;
  * accepted leaves the register alone, and a row that contradicts the accepted payload at the very same revision is
  * reported for a person to reconcile rather than guessed into a write. A counter that is not a number is refused
  * outright, because the walk cannot resume from it and reading it as zero would place it ahead of every revision
- * the register holds.
+ * the register holds — while a counter that is one whole second wearing a fraction is that second, since the
+ * publisher derives it from a timestamp.
  */
 final class PortalRowStandingTest extends TestCase
 {
@@ -117,6 +118,44 @@ final class PortalRowStandingTest extends TestCase
         $this->assertSame(PortalFeedOutcome::Failed, $failed->outcome);
         $this->assertSame(0, $failed->rows_read);
         $this->assertSame([$thrown->getMessage()], $failed->gaps);
+    }
+
+    #[Test]
+    public function a_counter_that_carries_only_a_zero_fraction_is_the_second_the_view_meant(): void
+    {
+        // The institutional students view derives its counter from a greatest() over a datetime and a bare string, so
+        // the server hands the whole second back wearing a fraction. Refusing it would leave that view — the largest
+        // the feed carries — forever unsealed, which is the bug this case pins.
+        PortalFeed::boot();
+        PortalFeed::insert('faculties', [
+            ['faculty_code' => 'FOC', 'name' => 'Faculty of Computing', 'status' => 'active', 'source_revision' => '95634476.000000'],
+        ]);
+
+        $this->hydrate();
+
+        $taken = $this->facultyLine('FOC');
+        $this->assertSame(95634476, $taken->source_revision);
+        $this->assertSame(PortalFeedOutcome::Completed, $this->runs('faculties')->sole()->outcome);
+    }
+
+    #[Test]
+    public function a_counter_that_changes_inside_the_second_the_feed_accepted_is_named_not_rounded(): void
+    {
+        PortalFeed::boot();
+        PortalFeed::insert('faculties', [
+            ['faculty_code' => 'FOC', 'name' => 'Faculty of Computing', 'status' => 'active', 'source_revision' => '95634476.5'],
+        ]);
+
+        try {
+            $this->hydrate();
+            $this->fail('A counter that moved inside its own second was read as the second it landed in.');
+        } catch (DomainException $thrown) {
+            // Rounding a real fraction would make newer news look current: the receipt would carry the same second
+            // the row already held, and a later load at that second would take the changed payload as a contradiction.
+            $this->assertSame('Portal faculties row faculties FOC publishes 95634476.5 where a replay counter belongs.', $thrown->getMessage());
+        }
+
+        $this->assertSame(0, PortalFeedRecord::where('view', 'faculties')->count());
     }
 
     private function acceptRevision(string $code, int $revision): void

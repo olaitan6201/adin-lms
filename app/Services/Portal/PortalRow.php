@@ -110,11 +110,16 @@ final class PortalRow
      * A counter that is not a number cannot be ordered, resumed past, or compared against the row the LMS
      * already accepted, so it is named rather than read as zero: coercion would place the row at the front of the
      * walk and let it overwrite every later revision the register holds.
+     *
+     * The counter is a timestamp read as whole seconds, so an engine that derived it from a mix of datetime and text
+     * hands the same instant wearing a zero fraction, and that fraction is taken. A *non-zero* fraction is a newer
+     * instant inside a second the register already holds: rounding it would make the change look current and leave
+     * the row unrevised, so it is named too.
      */
     public function revision(): int
     {
         $value = $this->required(PortalViewContract::TAIL[0]);
-        if (! ctype_digit($value)) {
+        if (! preg_match('/^\d+(\.0+)?$/', $value)) {
             throw new DomainException("Portal {$this->view} row ".$this->label().' publishes '.$value.' where a replay counter belongs.');
         }
 

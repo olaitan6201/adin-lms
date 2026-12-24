@@ -35,16 +35,26 @@ final class PortalRowTest extends TestCase
     /**
      * The replay counter the whole walk is ordered and resumed on (handoff item P2).
      *
-     * One published view types it as decimal(18,6), so a row arrives as "4.000000" and the same row can arrive as
-     * "4.5" once the publisher's clock moves. Rounding either would order the record against a revision the portal
-     * never sent, and a walk that resumed past a rounded counter could skip the records that tie inside it. Naming
-     * the value is the answer: the load stops with the batch that met it, and the row is readable again the moment
-     * the export publishes a whole number.
+     * The institutional students view derives its counter with `greatest()` over a datetime and a bare string, so the
+     * server types the result as a decimal and the one whole second it means arrives as "95634476.000000". That is
+     * the same instant, so it is taken: refusing it left the largest view in the feed permanently unsealable, which
+     * was this reader's bug rather than the export's. A *non-zero* fraction is a different instant inside a second
+     * the register already holds, and rounding that would make newer news look current — the row keeps the revision
+     * it was stored under, so the change is lost until the publisher moves a whole second. It is named instead, and
+     * the load stops with the batch that met it.
      */
     #[Test]
-    public function a_counter_the_export_writes_with_a_fractional_part_is_named_rather_than_rounded(): void
+    public function a_counter_that_holds_a_whole_second_in_text_is_that_second(): void
     {
-        foreach (['4.000000', '4.5', '-4', 'later'] as $value) {
+        $this->assertSame(95634476, $this->counter('95634476.000000'));
+        $this->assertSame(4, $this->counter('4.0'));
+        $this->assertSame(4, $this->counter('4.000000'));
+    }
+
+    #[Test]
+    public function a_counter_that_is_not_a_whole_second_is_named_rather_than_rounded(): void
+    {
+        foreach (['4.5', '4.000001', '-4', 'later', '1e3'] as $value) {
             try {
                 $this->counter($value);
                 $this->fail($value.' is not a counter this walk can order rows by.');

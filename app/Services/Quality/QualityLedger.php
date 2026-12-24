@@ -7,6 +7,7 @@ use App\Enums\QualityFindingState;
 use App\Models\QualityFinding;
 use App\Models\QualityRun;
 use App\Models\User;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -21,20 +22,22 @@ final class QualityLedger
     {
         $moment = now();
 
-        foreach ($rows as $row) {
-            DB::table('quality_check_results')->insert([
-                'id' => (string) str()->uuid(),
-                'run_id' => $run->id,
-                'check_code' => $row->code->value,
-                'state' => $row->state->value,
-                'subject_key' => $row->subjectKey,
-                'course_label' => $row->courseLabel,
-                'area' => $row->code->area(),
-                'rule' => $row->code->rule(),
-                'evidence' => $row->evidence,
-                'created_at' => $moment,
-                'updated_at' => $moment,
-            ]);
+        $evidence = array_map(fn (CheckRow $row): array => [
+            'id' => (string) str()->uuid(),
+            'run_id' => $run->id,
+            'check_code' => $row->code->value,
+            'state' => $row->state->value,
+            'subject_key' => $row->subjectKey,
+            'course_label' => $row->courseLabel,
+            'area' => $row->code->area(),
+            'rule' => $row->code->rule(),
+            'evidence' => $row->evidence,
+            'created_at' => $moment,
+            'updated_at' => $moment,
+        ], $rows);
+
+        foreach (array_chunk($evidence, 500) as $page) {
+            DB::table('quality_check_results')->insert($page);
         }
     }
 
@@ -46,10 +49,11 @@ final class QualityLedger
     {
         $raised = [];
         $reopened = [];
+        $failures = $this->failed($rows);
+        $held = $this->held($failures);
 
-        foreach ($this->failed($rows) as $row) {
-            $existing = QualityFinding::query()->where('check_code', $row->code->value)
-                ->where('subject_key', $row->subjectKey)->first();
+        foreach ($failures as $row) {
+            $existing = $held->get($this->identity($row->code->value, $row->subjectKey));
 
             if ($existing === null) {
                 $raised[] = $this->raise($run, $row, $actor);
@@ -63,6 +67,34 @@ final class QualityLedger
         }
 
         return [$raised, $reopened];
+    }
+
+    /**
+     * The findings these failures could belong to, read once and held.
+     *
+     * Asking per failure meant one read inside the write transaction for every check that failed, so a run widened
+     * its lock window as the estate grew. Locked together in subject order, a second run cannot raise the same
+     * finding beside the first: it waits, then reads the row the first committed.
+     *
+     * @param  list<CheckRow>  $rows  @return Collection<string, QualityFinding>
+     */
+    private function held(array $rows): Collection
+    {
+        if ($rows === []) {
+            return collect();
+        }
+
+        return QualityFinding::query()
+            ->whereIn('subject_key', array_values(array_unique(array_column($rows, 'subjectKey'))))
+            ->orderBy('subject_key')
+            ->lockForUpdate()
+            ->get()
+            ->keyBy(fn (QualityFinding $finding): string => $this->identity($finding->check_code->value, $finding->subject_key));
+    }
+
+    private function identity(string $code, string $subjectKey): string
+    {
+        return $code.':'.$subjectKey;
     }
 
     /** @param list<CheckRow> $rows @return list<CheckRow> */

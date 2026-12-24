@@ -54,13 +54,22 @@ final class PortalRowTest extends TestCase
     #[Test]
     public function a_counter_that_is_not_a_whole_second_is_named_rather_than_rounded(): void
     {
-        foreach (['4.5', '4.000001', '-4', 'later', '1e3'] as $value) {
+        foreach (['4.5', '4.000001', '-4', 'soon', '1e3'] as $value) {
             try {
                 $this->counter($value);
                 $this->fail($value.' is not a counter this walk can order rows by.');
             } catch (DomainException $named) {
                 $this->assertStringContainsString('publishes '.$value.' where a replay counter belongs', $named->getMessage());
             }
+        }
+
+        // A cell the publisher left empty is refused one level earlier, by the accessor every required column goes
+        // through — which is still a refusal naming the row, and not the counter message the shapes above get.
+        try {
+            $this->counter('');
+            $this->fail('A row that published no counter was walked as if it carried one.');
+        } catch (DomainException $named) {
+            $this->assertStringContainsString('has no source_revision', $named->getMessage());
         }
     }
 

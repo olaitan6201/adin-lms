@@ -135,8 +135,8 @@ class OfferingLifecycle
     }
 
     /**
-     * Publishing and withdrawing decide whether students can reach an offering, so the ledger records
-     * who moved it and between which states. Preparation and structure copy stay unaudited here:
+     * Publishing, withdrawing and archiving decide whether students can reach an offering, so the ledger
+     * records who moved it and between which states. Preparation and structure copy stay unaudited here:
      * their owners already write the richer row, including the copied source.
      */
     private function audit(Offering $offering, OfferingLifecycleAction $operation, OfferingStatus $from, User $actor): void
@@ -144,6 +144,7 @@ class OfferingLifecycle
         $action = match ($operation) {
             OfferingLifecycleAction::Publish => OfferingAuditAction::OfferingPublished,
             OfferingLifecycleAction::Unpublish => OfferingAuditAction::OfferingUnpublished,
+            OfferingLifecycleAction::Archive => OfferingAuditAction::OfferingArchived,
             default => null,
         };
 

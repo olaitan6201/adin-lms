@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\OfferingAuditAction;
 use App\Enums\OfferingStatus;
 use App\Models\AuditLog;
 use App\Models\Offering;
@@ -18,11 +19,13 @@ use Tests\TestCase;
 /**
  * Track B / LMS-06-01 — what each desk still reads once a course stops being published.
  *
- * Publication is the learners' door rather than the staff's: withdrawing a course takes it out of every learner
- * surface while the lecturer who taught it keeps the workspace, the roster, the classroom, the register and the
- * gradebook. The course is the one `BuildsLinkedDelivery` assembles — feed rows, approved plan, hired and
- * allocated lecturer, `roster:link`-bound learner — because a status predicate that only some surfaces carry is
- * invisible to a fixture that hand-placed the rows.
+ * Publication is the learners' door rather than the staff's: withdrawing a course takes it out of every
+ * learner surface while the lecturer who taught it keeps the workspace, the roster, the classroom, the
+ * register and the gradebook. The course is the one `BuildsLinkedDelivery` assembles — feed rows, approved
+ * plan, hired and allocated lecturer, `roster:link`-bound learner — because a status predicate that only
+ * some surfaces carry is invisible to a fixture that hand-placed the rows. Each withdrawal is audited with
+ * the same actor, from and to as the publication decisions, since the ledger is what makes the door
+ * attributable.
  */
 final class OfferingStateReadbackTest extends TestCase
 {
@@ -54,7 +57,7 @@ final class OfferingStateReadbackTest extends TestCase
         $this->assertSame('Unpublished', $this->stateLabel($teacher, $offering));
         $this->teachingDesks($teacher, $offering);
 
-        $audit = AuditLog::where('action', 'delivery.offering.unpublished')->sole();
+        $audit = AuditLog::where('action', OfferingAuditAction::OfferingUnpublished->value)->sole();
         $this->assertSame($actor->id, $audit->actor_id);
         $this->assertSame(['from' => 'published', 'to' => 'unpublished'], $audit->details);
     }
@@ -62,7 +65,7 @@ final class OfferingStateReadbackTest extends TestCase
     #[Test]
     public function an_archived_offering_leaves_the_learner_and_keeps_the_teaching_record_readable(): void
     {
-        $this->academicUser('super_admin');
+        $actor = $this->academicUser('super_admin');
         [$offering, $learner, $teacher] = $this->linkedDelivery();
         $this->post("/academics/delivery/$offering->id/archive")->assertSessionHasNoErrors();
 
@@ -73,6 +76,10 @@ final class OfferingStateReadbackTest extends TestCase
         $registered = DB::table('enrolments')->where('offering_id', $offering->id)
             ->where('status', 'registered')->count();
         $this->assertSame(2, $registered);
+
+        $audit = AuditLog::where('action', OfferingAuditAction::OfferingArchived->value)->sole();
+        $this->assertSame($actor->id, $audit->actor_id);
+        $this->assertSame(['from' => 'published', 'to' => 'archived'], $audit->details);
     }
 
     /** @return list<string> The course codes the learner's own register lists. */

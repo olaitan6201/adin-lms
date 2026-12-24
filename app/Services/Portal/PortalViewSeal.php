@@ -27,7 +27,7 @@ final class PortalViewSeal
     {
         $seal = $view->selectRaw(implode(', ', [
             'count(*) as published',
-            'count(case when '.PortalKeyset::resumeTest($name).' then 1 end) as orderable',
+            'count(case when '.PortalKeyset::resumeTest($view, $name).' then 1 end) as orderable',
             'max('.PortalViewContract::TAIL[0].') as revision',
         ]))->first();
 

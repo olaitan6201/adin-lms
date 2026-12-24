@@ -16,9 +16,24 @@ use Illuminate\Database\Query\Builder;
  * follows, and inside one revision the identifying columns decide in turn, each one preceded by the equality
  * of the columns above it. A view keyed on two columns needs both halves, which is why the order comes from
  * {@see PortalViewContract::keyColumns()} rather than the leading exported column.
+ *
+ * Every text column the walk weighs is weighed in one named collation, because the published views are not the
+ * only thing that decides the comparison and a mixed export otherwise refuses the walk outright. See {@see self::PIN}.
  */
 final class PortalKeyset
 {
+    /**
+     * The collation every published text column is weighed in, on the engines that have text collations.
+     *
+     * A View DB is free to derive its columns under more than one collation — the institutional export holds
+     * `utf8mb4_unicode_ci` and `utf8mb4_0900_ai_ci` side by side — and a server refuses any comparison of such a
+     * column against a bound value whenever the connection names a third. Naming the collation on our own side of
+     * the comparison settles it without asking the publisher to repair the export or the operator to align a
+     * connection variable, and binary order is the one collation both families can be read in. The walk's order
+     * comes from {@see self::order()}, so the pages and the filter that continues them always agree.
+     */
+    public const PIN = 'utf8mb4_bin';
+
     /**
      * The published rows in walk order, oldest replay first, ties broken on the whole identifier.
      *
@@ -38,7 +53,7 @@ final class PortalKeyset
      */
     public static function resumable(Builder $query, string $view): Builder
     {
-        return $query->whereRaw(self::resumeTest($view));
+        return $query->whereRaw(self::resumeTest($query, $view));
     }
 
     /**
@@ -50,11 +65,11 @@ final class PortalKeyset
      * rather than leave it for a person. It is weighed as a presence and not as a non-empty string because the
      * publisher projects a number, and an engine that types its comparisons refuses to weigh one against text.
      */
-    public static function resumeTest(string $view): string
+    public static function resumeTest(Builder $query, string $view): string
     {
         $complete = [];
         foreach (PortalViewContract::keyColumns($view) as $column) {
-            $complete[] = $column." <> ''";
+            $complete[] = self::text($query, $column)." <> ''";
         }
 
         $complete[] = PortalViewContract::TAIL[0].' is not null';
@@ -67,7 +82,7 @@ final class PortalKeyset
     {
         $query->orderBy(PortalViewContract::TAIL[0]);
         foreach (PortalViewContract::keyColumns($view) as $column) {
-            $query->orderBy($column);
+            $query->orderByRaw(self::text($query, $column));
         }
 
         return $query;
@@ -90,14 +105,27 @@ final class PortalKeyset
                 $ahead->orWhere(function (Builder $tie) use ($revision, $held, $column, $value): void {
                     $tie->where(PortalViewContract::TAIL[0], '=', $revision);
                     foreach ($held as $before => $same) {
-                        $tie->where($before, '=', $same);
+                        $tie->whereRaw(self::text($tie, $before).' = ?', [$same]);
                     }
 
-                    $tie->where($column, '>', $value);
+                    $tie->whereRaw(self::text($tie, $column).' > ?', [$value]);
                 });
 
                 $held[$column] = $value;
             }
         });
+    }
+
+    /**
+     * The column as the walk weighs it: pinned to one collation where the engine distinguishes them, and plain
+     * where it does not, so the same sentence stays speakable on every host the feed is read from.
+     */
+    private static function text(Builder $query, string $column): string
+    {
+        if (! in_array($query->getConnection()->getDriverName(), ['mysql', 'mariadb'], true)) {
+            return $column;
+        }
+
+        return $column.' collate '.self::PIN;
     }
 }

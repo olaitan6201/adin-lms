@@ -13,19 +13,19 @@ use Tests\TestCase;
 /**
  * What the feed calls a server that refuses the walk's own reads.
  *
- * Until handoff item P1 lands, the published views hold their text columns under more than one collation, and a
- * connection told to use a third is refused every comparison the walk sends — while the same column still reads,
- * orders and null-tests happily. That failure is news about this installation's settings rather than about a row the
- * portal sent badly, so it arrives naming the knob to turn or the export to ask about. A walk that could not tell the
- * two apart would blame the registers for a misconfigured connection, and a person reading the receipt would go and
- * re-check the publisher.
+ * The walk weighs every text column it compares in one named collation, so a mixed export no longer stops the load at
+ * this installation's settings — {@see PortalKeysetQueryTest} pins that wording. What is left is a view that mixes
+ * collations inside its own definition, which the reader can name but not repair. That failure is news about the
+ * export rather than about a row the portal sent badly, so it arrives naming the handoff item behind it. A walk that
+ * could not tell the two apart would blame the registers for a view the publisher wrote badly, and a person reading
+ * the receipt would go and re-check the data.
  *
  * {@see PortalSnapshotSealTest} covers a refusal raised at the transaction's open.
  */
 final class PortalCollationRefusalTest extends TestCase
 {
     #[Test]
-    public function a_read_the_server_refuses_over_text_collations_names_the_setting_that_broke_it(): void
+    public function a_read_the_server_refuses_over_text_collations_names_the_export_that_broke_it(): void
     {
         $feed = PortalEngineStandIn::readingAs('mysql');
         $feed->refusesRead = 'faculties';
@@ -35,7 +35,7 @@ final class PortalCollationRefusalTest extends TestCase
             $this->fail('A connection that refused its own comparisons reported a feed that answered.');
         } catch (PortalFeedUnreadable $refused) {
             $this->assertSame(PortalEngineStandIn::CONNECTION, $refused->connection);
-            $this->assertStringContainsString('PORTAL_DB_COLLATION', $refused->getMessage());
+            $this->assertStringContainsString('named collation', $refused->getMessage());
             $this->assertStringContainsString('P1', $refused->getMessage());
             $this->assertInstanceOf(QueryException::class, $refused->getPrevious());
         }

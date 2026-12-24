@@ -23,8 +23,11 @@ use Throwable;
  */
 final class PortalReadTransaction
 {
-    /** What to tell an operator when the server refuses the walk's comparisons: the setting, and the export item behind it. */
-    private const string COLLATIONS = 'the View DB publishes its text columns under more than one collation and this connection was told to use another, so the server refuses the walk\'s comparisons; set PORTAL_DB_COLLATION to the collation the published views share, or have the publisher export one (handoff item P1).';
+    /**
+     * What to tell an operator when the server refuses a comparison anyway: the walk named its own collation, so
+     * the mix it cannot have caused is in the definition it is reading, and that is the publisher's to repair.
+     */
+    private const string COLLATIONS = 'the View DB refused a comparison the walk already weighed in one named collation, so the columns it mixes are collated inside the view definition rather than against this connection; only the publisher can export them under one collation (handoff item P1).';
 
     /**
      * Run $read inside one pinned snapshot of the feed, with the transaction closed afterwards either way.
@@ -65,13 +68,13 @@ final class PortalReadTransaction
     }
 
     /**
-     * The walk's own read, with a collation the connection cannot serve raised as the feed being unreadable.
+     * The walk's own read, with a collation the server cannot serve raised as the feed being unreadable.
      *
-     * The published views hold their text columns under more than one collation until handoff item P1 lands, and a
-     * server refuses any comparison of such a column against a literal under a third — while the same column orders,
-     * null-tests and reads happily. Every one of the feed's comparisons is a walk's own sentence, so the failure is
-     * the shape of the connection rather than a row the portal sent badly, and it names the setting to change or the
-     * export to ask about instead of leaving a driver's code for a person to interpret.
+     * Every comparison the walk makes is weighed in one named collation (see {@see PortalKeyset::PIN}), so a mixed
+     * export no longer stops the load at the connection's setting. What is left is a view that mixes collations
+     * inside its own definition — the union branches the handoff lists under item P1 — which the reader can name but
+     * not repair. Leaving a driver's code for a person to interpret would read as a bad row rather than a bad
+     * export, so the refusal is translated here.
      *
      * @template TResponse
      *

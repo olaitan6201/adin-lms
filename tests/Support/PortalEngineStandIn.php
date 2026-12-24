@@ -2,6 +2,7 @@
 
 namespace Tests\Support;
 
+use App\Services\Portal\PortalKeyset;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\SQLiteConnection;
 use Illuminate\Support\Facades\DB;
@@ -102,7 +103,21 @@ final class PortalEngineStandIn extends SQLiteConnection
             throw new QueryException(self::CONNECTION, $query, $bindings, new PDOException($this->readRefusal));
         }
 
-        return parent::select($query, $bindings, $useReadPdo, $fetchUsing);
+        return parent::select($this->speakable($query), $bindings, $useReadPdo, $fetchUsing);
+    }
+
+    /**
+     * The walk's server wording as a file can hear it.
+     *
+     * Reporting the MySQL family is how a test says "spell this as a server engine would", and the collation the
+     * walk then names on each text column has no meaning to the SQLite file holding the views — the same concession
+     * this stand-in already makes to an isolation-level sentence. What a real server does with the clause is proven
+     * by `php artisan portal:hydrate` against the View DB rebuilt from the institutional export, which is where the
+     * mixed collations actually were.
+     */
+    private function speakable(string $query): string
+    {
+        return str_replace(' collate '.PortalKeyset::PIN, '', $query);
     }
 
     /**

@@ -34,7 +34,7 @@ final class ResultSheetController extends Controller
         $learner = $request->user();
         $student = $learner->student;
         abort_unless($student !== null, 403);
-        $scope = $courses->build($learner);
+        $scope = $courses->record($learner);
         $rows = $grades->rows($scope);
         abort_if($rows === [], 404, 'No published result has been released to you yet.');
 

@@ -33,7 +33,7 @@ final class StudentResults
     /** @return array<string, mixed> The props, in the order resources/js/types/student/results.ts declares. */
     public function build(User $user): array
     {
-        $scope = $this->courses->build($user);
+        $scope = $this->courses->record($user);
         $rows = $this->grades->rows($scope);
         $gradeIds = array_column($rows, 'id');
         $records = $this->records->forGrades($gradeIds);

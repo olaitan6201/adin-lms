@@ -14,31 +14,53 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The learner's registered, published offerings and the lesson counts every other card reads.
+ * The learner's registered offerings and the lesson counts every other card reads.
+ *
+ * @phpstan-type Scope array{
+ *     ids: list<string>,
+ *     codes: array<string, string>,
+ *     enrolments: array<string, string>,
+ *     enrolmentIds: list<string>,
+ *     units: string,
+ *     completed: int,
+ *     lessonsTotal: int,
+ *     thisWeek: int,
+ *     titles: array<string, string>,
+ *     rows: list<array<string, mixed>>
+ * }
  */
 final class StudentOverviewCourses
 {
     public function __construct(private readonly InsightScope $scope) {}
 
     /**
-     * @return array{
-     *     ids: list<string>,
-     *     codes: array<string, string>,
-     *     enrolments: array<string, string>,
-     *     enrolmentIds: list<string>,
-     *     units: string,
-     *     completed: int,
-     *     lessonsTotal: int,
-     *     thisWeek: int,
-     *     titles: array<string, string>,
-     *     rows: list<array<string, mixed>>
-     * }
+     * The live register: the published courses this learner is on, which is what every learner desk lists.
+     *
+     * @phpstan-return Scope
      */
     public function build(User $user): array
     {
-        $offerings = $this->scope->offerings($user, ReportAudience::Student)
-            ->addSelect('cc.credits', 'c.code as course_code')
-            ->get();
+        return $this->shape($user, $this->scope->offerings($user, ReportAudience::Student));
+    }
+
+    /**
+     * The academic record: every course this learner was registered for, including one the institution has
+     * since withdrawn. Released results are read from here, because a withdrawn course cannot un-earn a
+     * result that was published while it was open.
+     *
+     * @phpstan-return Scope
+     */
+    public function record(User $user): array
+    {
+        return $this->shape($user, $this->scope->enrolledRecord($user));
+    }
+
+    /**
+     * @phpstan-return Scope
+     */
+    private function shape(User $user, Builder $query): array
+    {
+        $offerings = $query->addSelect('cc.credits', 'c.code as course_code')->get();
         $ids = $offerings->pluck('id')->all();
         $enrolments = $this->enrolments($user, $ids);
         $enrolmentIds = array_values($enrolments);

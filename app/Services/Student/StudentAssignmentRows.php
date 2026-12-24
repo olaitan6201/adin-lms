@@ -7,6 +7,7 @@ use App\Services\Assessment\DeskFiles;
 use App\Services\Assessment\DeskPoints;
 use App\Services\Insights\ReportRelease;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -38,9 +39,9 @@ final class StudentAssignmentRows
     public function build(array $scope): array
     {
         $found = $this->assignments($scope);
-        $versions = $this->newest($this->uploads($scope, $found), 'assignment_id');
+        $versions = $this->uploads($scope, $found);
         $files = $this->files($versions);
-        $scores = $this->newest($this->released($scope, $found), 'item_id');
+        $scores = $this->released($scope, $found);
         $rows = [];
         $uploads = [];
         $returned = [];
@@ -76,27 +77,50 @@ final class StudentAssignmentRows
             ->get(self::COLUMNS);
     }
 
-    /** This learner's own uploads for these assignments, newest submitted first. */
-    private function uploads(array $scope, Collection $found): Collection
+    /** This learner's own upload per assignment, ranked in the database so the winner never depends on result order. */
+    private function uploads(array $scope, Collection $found): array
     {
-        return DB::table('submission_versions as v')
+        $versions = DB::table('submission_versions as v')
             ->join('submissions as sub', 'sub.id', '=', 'v.submission_id')
             ->join('submission_recipients as r', 'r.version_id', '=', 'v.id')
             ->whereIn('r.enrolment_id', $scope['enrolmentIds'])
             ->whereIn('sub.assignment_id', $found->pluck('id')->all())
-            ->orderByDesc('v.submitted_at')
-            ->orderByDesc('v.revision')
-            ->get(['v.id', 'v.receipt', 'v.submitted_at', 'sub.assignment_id']);
+            ->select('v.id', 'v.receipt', 'v.submitted_at', 'sub.assignment_id')
+            ->selectRaw('row_number() over (partition by sub.assignment_id order by v.submitted_at desc, v.revision desc, v.id desc) as newest');
+
+        return $this->firstRanked($versions, 'hand', 'assignment_id');
     }
 
     /** The newest released mark per item — the only source of a score or a feedback sentence. */
-    private function released(array $scope, Collection $found): Collection
+    private function released(array $scope, Collection $found): array
     {
-        return ReportRelease::score(DB::table('assessment_scores as sc'))
+        $scores = ReportRelease::score(DB::table('assessment_scores as sc'))
             ->whereIn('sc.enrolment_id', $scope['enrolmentIds'])
             ->whereIn('sc.item_id', $found->pluck('item_id')->all())
-            ->orderByDesc('sc.revision')
-            ->get(['sc.item_id', 'sc.points', 'sc.feedback']);
+            ->select('sc.item_id', 'sc.points', 'sc.feedback')
+            ->selectRaw('row_number() over (partition by sc.item_id order by sc.revision desc, sc.id desc) as newest');
+
+        return $this->firstRanked($scores, 'mark', 'item_id');
+    }
+
+    /**
+     * Rank one of each partition, read back from the database. Every superseded revision used to travel to PHP so
+     * the newest could be picked out of the result order, which shipped rows the register discards and let an
+     * unspecified tie decide which mark a learner sees.
+     *
+     * @param  Builder  $ranked  a select carrying a `newest` row_number column
+     * @return array<string, object>
+     */
+    private function firstRanked(Builder $ranked, string $alias, string $key): array
+    {
+        $rows = DB::query()->fromSub($ranked, $alias)->where("{$alias}.newest", 1)->get();
+        $kept = [];
+
+        foreach ($rows as $record) {
+            $kept[(string) $record->{$key}] = $record;
+        }
+
+        return $kept;
     }
 
     /** @return array<string, list<array{name: string, size: string, bytes: int}>> Never the object key. */
@@ -118,18 +142,6 @@ final class StudentAssignmentRows
         }
 
         return $grouped;
-    }
-
-    /** The newest row wins each key, because both reads above order newest first. */
-    private function newest(Collection $found, string $key): array
-    {
-        $kept = [];
-
-        foreach ($found as $record) {
-            $kept[$record->{$key}] ??= $record;
-        }
-
-        return $kept;
     }
 
     /** The nine keys of StudentAssignmentRow in resources/js/types/student/assignments.ts. @return array<string, mixed> */

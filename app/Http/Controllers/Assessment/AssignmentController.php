@@ -10,10 +10,10 @@ use App\Models\AssignmentReference;
 use App\Models\Enrolment;
 use App\Models\File;
 use App\Models\GroupMember;
-use App\Models\SubmissionFile;
 use App\Models\SubmissionRecipient;
 use App\Models\SubmissionVersion;
 use App\Policies\AssessmentItemPolicy;
+use App\Services\Assessment\AssignmentScriptRows;
 use App\Services\Assessment\PrivateScripts;
 use App\Services\Assessment\RecordSubmissionMark;
 use App\Services\Assessment\SubmissionIntake;
@@ -31,6 +31,7 @@ class AssignmentController
     public function __construct(
         private SubmissionVisibility $visibility,
         private OriginalityNotice $originality,
+        private AssignmentScriptRows $rows,
     ) {}
 
     public function show(Request $request, Assignment $assignment, AssessmentItemPolicy $access): Response
@@ -41,56 +42,14 @@ class AssignmentController
         abort_unless($marker || ($learner && now()->gte($assignment->opens_at)), 404);
         $versions = $this->visibility->versions($assignment, $marker, $learner?->id);
         $received = SubmissionRecipient::whereIn('version_id', (clone $versions)->select('id'))->select('enrolment_id');
-        $pending = $marker ? Enrolment::where('offering_id', $item->gradebook->offering_id)
-            ->where('status', EnrolmentStatus::Registered)
-            ->whereNotIn('id', $received)
-            ->with('student:id,matric_number')
-            ->get()
-            ->pluck('student.matric_number') : [];
-
-        $rows = $versions->latest('submitted_at')->get()->map(function ($version) use ($assignment, $learner, $marker) {
-            $row = $version->only('id', 'revision', 'receipt', 'body', 'note') + [
-                'late' => $version->submitted_at->gt($assignment->due_at),
-                'feedback' => $marker ? null : $this->feedback($version, $learner?->id),
-                'markedFiles' => ! $marker && $assignment->return_marked_script
-                    ? $this->visibility->scores(false, $learner?->id)
-                        ->where('submission_version_id', $version->id)
-                        ->whereNotNull('marked_file_id')->pluck('marked_file_id')->unique()->values()
-                    : [],
-                'scores' => [],
-                'recipients' => $marker ? SubmissionRecipient::where('version_id', $version->id)
-                    ->with('enrolment.student:id,matric_number')
-                    ->get()
-                    ->pluck('enrolment.student.matric_number') : [],
-                'files' => SubmissionFile::where('version_id', $version->id)->pluck('file_id'),
-            ];
-
-            if ($marker) {
-                $scores = $this->visibility->scores(true, $learner?->id)
-                    ->where('submission_version_id', $version->id)
-                    ->latest('revision')
-                    ->get([
-                        'id',
-                        'points',
-                        'feedback',
-                        'marked_file_id',
-                        'revision',
-                        'released_at',
-                    ]);
-                $this->visibility->criterionFeedback($scores);
-                $row['scores'] = $scores;
-            }
-
-            return $row;
-        });
-
-        $rubricVisible = $marker || $assignment->show_rubric_before_submission || $rows->isNotEmpty();
+        $pending = $marker ? $this->pending($item->gradebook->offering_id, $received) : [];
+        $rows = $this->rows->read($assignment, $marker, $learner?->id);
 
         return Inertia::render('Assessments/Assignment', [
             'assignment' => $assignment->only('id', 'instructions', 'group_work', 'opens_at', 'due_at', 'closes_at',
                 'accepted_formats', 'max_bytes', 'editable', 'late_policy', 'return_marked_script'),
             'title' => $item->title,
-            'rubric' => $rubricVisible ? $item->rubric : null,
+            'rubric' => $marker || $assignment->show_rubric_before_submission || $rows->isNotEmpty() ? $item->rubric : null,
             'marker' => $marker,
             'originality' => $this->originality->forLearner(),
             'pending' => $pending,
@@ -103,16 +62,16 @@ class AssignmentController
         ]);
     }
 
-    private function feedback(SubmissionVersion $version, ?string $learner): ?string
+    /** The registered learners who have no script in this assignment yet. */
+    private function pending(string $offeringId, object $received): array
     {
-        if ($learner === null) {
-            return null;
-        }
-
-        return $this->visibility->scores(false, $learner)
-            ->where('submission_version_id', $version->id)
-            ->latest('revision')
-            ->value('feedback');
+        return Enrolment::where('offering_id', $offeringId)
+            ->where('status', EnrolmentStatus::Registered)
+            ->whereNotIn('id', $received)
+            ->with('student:id,matric_number')
+            ->get()
+            ->pluck('student.matric_number')
+            ->all();
     }
 
     public function submit(

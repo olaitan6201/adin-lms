@@ -2,9 +2,9 @@
 
 namespace App\Services\Assessment;
 
-use App\Models\Question;
 use App\Models\QuestionBank;
 use App\Models\QuestionVersion;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Collection;
 
 /**
@@ -60,11 +60,11 @@ final class PaperQuestions
      */
     private function latest(Collection $banks): Collection
     {
-        $questions = Question::whereIn('bank_id', $banks->keys()->all())->orderBy('id')->pluck('id');
-
         return QuestionVersion::query()
-            ->whereIn('question_id', $questions)
-            ->where('revision', fn ($query) => $query->from('question_versions as latest')
+            ->whereIn('question_id', fn (QueryBuilder $held): mixed => $held->select('id')
+                ->from('questions')
+                ->whereIn('bank_id', $banks->keys()->all()))
+            ->where('revision', fn (QueryBuilder $query) => $query->from('question_versions as latest')
                 ->selectRaw('max(latest.revision)')
                 ->whereColumn('latest.question_id', 'question_versions.question_id'))
             ->with('question:id,bank_id')

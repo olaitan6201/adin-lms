@@ -4,6 +4,7 @@ namespace Tests\Support;
 
 use App\Enums\Assessment\ItemKind;
 use App\Enums\Assessment\RoundingRule;
+use App\Enums\OfferingStatus;
 use App\Models\AssessmentItem;
 use App\Models\Assignment;
 use App\Models\CurriculumCourse;
@@ -11,6 +12,7 @@ use App\Models\Enrolment;
 use App\Models\Gradebook;
 use App\Models\GradingPolicy;
 use App\Models\Offering;
+use App\Models\Semester;
 use App\Models\SubmissionVersion;
 
 /**
@@ -52,7 +54,15 @@ trait BuildsAssignmentDesk
      */
     protected function foreignOffering(): object
     {
-        $offering = Offering::factory()->create(['curriculum_course_id' => CurriculumCourse::factory()]);
+        $offering = Offering::factory()->create([
+            'curriculum_course_id' => CurriculumCourse::factory(),
+            'semester_id' => Semester::factory()->create()->id,
+            'section' => 'B',
+            'delivery_mode' => 'online',
+            'status' => OfferingStatus::Published,
+            'approved_by' => $this->officer->id,
+            'approved_at' => now(),
+        ]);
         $policy = GradingPolicy::forceCreate([
             'name' => 'Field visits',
             'version' => 1,

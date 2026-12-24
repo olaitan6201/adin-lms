@@ -19,6 +19,10 @@ use Illuminate\Support\Collection;
  *
  * A peer figure never joins a mark here. The desk reports the mean of the reviews written and states whether the
  * plan offers it to the marker, and the mark itself still comes from RecordSubmissionMark.
+ *
+ * Every script on the desk is read in one pass: the newest revision is ranked in SQL and the authors, files and
+ * bookings arrive keyed by version, so a cohort of three hundred scripts costs a fixed number of queries instead of
+ * seven per script.
  */
 final class PeerReviewDesk
 {
@@ -38,55 +42,75 @@ final class PeerReviewDesk
     /** @return list<array<string, mixed>> */
     private function rows(Assignment $assignment, bool $closed): array
     {
-        $versions = SubmissionVersion::whereHas('submission', fn ($q) => $q->where('assignment_id', $assignment->id))
-            ->with('submission.group')
-            ->orderByDesc('revision')
-            ->get()
-            ->unique('submission_id')
-            ->sortBy(fn (SubmissionVersion $version): string => (string) $version->submission_id)
-            ->values();
+        $versions = $this->versions($assignment);
 
-        return $versions->map(fn (SubmissionVersion $version): array => [
-            'version' => $version->id,
-            'revision' => $version->revision,
-            'submitted' => $version->submitted_at->toIso8601String(),
-            'late' => $version->submitted_at->gt($assignment->due_at),
-            'authors' => $this->authors($version),
-            'team' => $version->submission->group?->name,
-            'files' => $this->files($version),
-            'reviews' => $this->reviews($version, $closed),
-            'aggregate' => $this->aggregate($version),
-        ])->values()->all();
-    }
+        if ($versions->isEmpty()) {
+            return [];
+        }
 
-    /** @return list<string> */
-    private function authors(SubmissionVersion $version): array
-    {
-        return SubmissionRecipient::where('version_id', $version->id)
-            ->with('enrolment.student:id,matric_number')
-            ->get()
-            ->pluck('enrolment.student.matric_number')
-            ->filter()
+        $held = $versions->pluck('id');
+        $authors = $this->authors($held);
+        $files = $this->files($held);
+        $bookings = $this->bookings($held);
+
+        return $versions
+            ->map(function (SubmissionVersion $version) use ($assignment, $closed, $authors, $files, $bookings): array {
+                $reviews = $bookings[$version->id] ?? collect();
+
+                return [
+                    'version' => $version->id,
+                    'revision' => $version->revision,
+                    'submitted' => $version->submitted_at->toIso8601String(),
+                    'late' => $version->submitted_at->gt($assignment->due_at),
+                    'authors' => $authors[$version->id] ?? [],
+                    'team' => $version->submission->group?->name,
+                    'files' => $files[$version->id] ?? [],
+                    'reviews' => $reviews->map(fn (SubmissionReview $review): array => $this->review($review, $closed))->values()->all(),
+                    'aggregate' => $this->aggregate($reviews),
+                ];
+            })
             ->values()
             ->all();
     }
 
-    /** @return list<string> */
-    private function files(SubmissionVersion $version): array
+    /** One script, one row: the newest revision per submission, ranked by the database instead of by result order. */
+    private function versions(Assignment $assignment): Collection
     {
-        return SubmissionFile::where('version_id', $version->id)->pluck('file_id')->all();
+        return SubmissionVersion::newestPerSubmission($assignment->id)
+            ->with('submission.group')
+            ->get();
     }
 
-    /**
-     * Every booking for this script, in the order the reviewer is read: the pseudonym, its state, and the roster
-     * row behind it. `reviewer` is null only where a booking was never made, and a team booking names the team and
-     * the members who may write it.
-     *
-     * @return list<array<string, mixed>>
-     */
-    private function reviews(SubmissionVersion $version, bool $closed): array
+    /** @param  Collection<int, string>  $versions  @return array<string, list<string>> */
+    private function authors(Collection $versions): array
     {
-        return SubmissionReview::where('submission_version_id', $version->id)
+        return SubmissionRecipient::query()
+            ->whereIn('version_id', $versions)
+            ->with('enrolment.student:id,matric_number')
+            ->orderBy('enrolment_id')
+            ->get()
+            ->groupBy('version_id')
+            ->map(fn (Collection $held): array => $held->pluck('enrolment.student.matric_number')->filter()->values()->all())
+            ->all();
+    }
+
+    /** @param  Collection<int, string>  $versions  @return array<string, list<string>> */
+    private function files(Collection $versions): array
+    {
+        return SubmissionFile::query()
+            ->whereIn('version_id', $versions)
+            ->orderBy('file_id')
+            ->get(['version_id', 'file_id'])
+            ->groupBy('version_id')
+            ->map(fn (Collection $held): array => $held->pluck('file_id')->all())
+            ->all();
+    }
+
+    /** Every booking for the scripts on show, in the order a reviewer is read. @return Collection<string, Collection<int, SubmissionReview>> */
+    private function bookings(Collection $versions): Collection
+    {
+        return SubmissionReview::query()
+            ->whereIn('submission_version_id', $versions)
             ->with([
                 'reviewer:id,student_id',
                 'reviewer.student:id,matric_number',
@@ -94,18 +118,24 @@ final class PeerReviewDesk
             ])
             ->orderBy('alias')
             ->get()
-            ->map(fn (SubmissionReview $review): array => [
-                'id' => $review->id,
-                'alias' => $review->aliasLabel(),
-                'state' => $review->shownState($closed)->value,
-                'stateLabel' => $review->shownState($closed)->label(),
-                'points' => $review->points === null ? null : DeskPoints::show((string) $review->points),
-                'written' => $review->submitted_at?->toIso8601String(),
-                'comment' => $review->comment,
-                'reviewer' => $this->reviewer($review),
-            ])
-            ->values()
-            ->all();
+            ->groupBy('submission_version_id');
+    }
+
+    /** @return array<string, mixed> */
+    private function review(SubmissionReview $review, bool $closed): array
+    {
+        $state = $review->shownState($closed);
+
+        return [
+            'id' => $review->id,
+            'alias' => $review->aliasLabel(),
+            'state' => $state->value,
+            'stateLabel' => $state->label(),
+            'points' => $review->points === null ? null : DeskPoints::show((string) $review->points),
+            'written' => $review->submitted_at?->toIso8601String(),
+            'comment' => $review->comment,
+            'reviewer' => $this->reviewer($review),
+        ];
     }
 
     /** @return array{matric: string, team: string|null}|null */
@@ -124,15 +154,14 @@ final class PeerReviewDesk
      * The mean of the reviews actually written, to two places, and how many contributed it. An empty mean is null
      * rather than zero: a script nobody has reviewed yet has no peer figure, and printing 0 would read as one.
      *
+     * @param  Collection<int, SubmissionReview>  $reviews
      * @return array{reviews: int, mean: string|null}
      */
-    private function aggregate(SubmissionVersion $version): array
+    private function aggregate(Collection $reviews): array
     {
-        $marks = SubmissionReview::where('submission_version_id', $version->id)
-            ->where('state', PeerReviewState::Submitted->value)
-            ->whereNotNull('points')
-            ->pluck('points')
-            ->map(fn ($points): BigDecimal => BigDecimal::of((string) $points));
+        $marks = $reviews
+            ->filter(fn (SubmissionReview $review): bool => $review->state === PeerReviewState::Submitted && $review->points !== null)
+            ->map(fn (SubmissionReview $review): BigDecimal => BigDecimal::of((string) $review->points));
 
         if ($marks->isEmpty()) {
             return ['reviews' => 0, 'mean' => null];

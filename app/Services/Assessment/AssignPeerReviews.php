@@ -131,13 +131,9 @@ final class AssignPeerReviews
      */
     private function work(Assignment $assignment): array
     {
-        return SubmissionVersion::whereHas('submission', fn ($q) => $q->where('assignment_id', $assignment->id))
+        return SubmissionVersion::newestPerSubmission($assignment->id)
             ->with('submission')
-            ->orderByDesc('revision')
             ->get()
-            ->unique('submission_id')
-            ->sortBy(fn (SubmissionVersion $version): string => (string) $version->submission_id)
-            ->values()
             ->all();
     }
 

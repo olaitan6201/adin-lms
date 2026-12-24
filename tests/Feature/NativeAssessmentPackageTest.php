@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\OfferingStatus;
 use App\Models\AssessmentItem;
 use App\Models\Assignment;
 use App\Models\AssignmentReference;
@@ -21,6 +22,7 @@ use App\Models\Module;
 use App\Models\Offering;
 use App\Models\Question;
 use App\Models\QuestionBank;
+use App\Models\Semester;
 use App\Models\TeachingAllocation;
 use App\Services\Assessment\DeskPoints;
 use App\Services\Learning\PrivateUpload;
@@ -147,6 +149,16 @@ class NativeAssessmentPackageTest extends AssessmentCase
             $this->assertDatabaseCount($table, 1);
         }
 
+        // The package may only land on an empty draft, and a paper may only be sat from a published course, so
+        // the target has to cross that line before the fixture enrols anyone into it.
+        $target->forceFill([
+            'status' => OfferingStatus::Published,
+            'semester_id' => Semester::factory()->create()->id,
+            'section' => 'A',
+            'delivery_mode' => 'online',
+            'approved_by' => $this->officer->id,
+            'approved_at' => now(),
+        ])->save();
         $newMember = Enrolment::factory()->create(['offering_id' => $target->id]);
         $this->as($newMember->student->user)->get("/assignments/$assignment->id/files/$file->id")->assertDownload('Brief.pdf');
         $this->as($newMember->student->user)->post("/examinations/$exam->id/start")->assertRedirect();

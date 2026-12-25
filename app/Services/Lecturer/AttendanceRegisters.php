@@ -27,6 +27,7 @@ final class AttendanceRegisters
             ->orderBy('starts_at')
             ->get(['id', 'title', 'status', 'starts_at', 'ends_at']);
         $marks = Attendance::query()
+            ->learners()
             ->whereIn('class_id', $sessions->modelKeys())
             ->get(['class_id', 'status', 'method'])
             ->groupBy('class_id');

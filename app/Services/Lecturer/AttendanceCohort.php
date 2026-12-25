@@ -35,6 +35,7 @@ final class AttendanceCohort
             ->where('status', '!=', ClassStatus::Cancelled->value)
             ->select('id');
         $marks = Attendance::query()
+            ->learners()
             ->whereIn('class_id', $sessions)
             ->whereIn('status', [AttendanceStatus::Present->value, AttendanceStatus::Absent->value])
             ->get(['class_id', 'user_id', 'status'])

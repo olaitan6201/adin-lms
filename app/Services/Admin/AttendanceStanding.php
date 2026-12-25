@@ -57,6 +57,7 @@ final class AttendanceStanding
     private function perStudent(CarbonImmutable $since, bool $withNames): Builder
     {
         $query = Attendance::query()
+            ->learners()
             ->join('classes', 'classes.id', '=', 'attendance.class_id')
             ->where('classes.starts_at', '>=', $since)
             ->where('classes.status', ClassStatus::Held->value)

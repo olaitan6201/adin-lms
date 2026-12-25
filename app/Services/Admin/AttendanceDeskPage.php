@@ -112,7 +112,7 @@ final class AttendanceDeskPage
      */
     private function tally(ClassSession $session): array
     {
-        $marks = Attendance::query()->where('class_id', $session->id)->get(['status', 'method']);
+        $marks = Attendance::query()->learners()->where('class_id', $session->id)->get(['status', 'method']);
 
         return [
             'present' => $marks->where('status', AttendanceStatus::Present)->count(),

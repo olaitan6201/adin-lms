@@ -22,6 +22,7 @@ final class WorkspaceAttendance
             ->get(['id', 'title', 'status', 'starts_at']);
 
         $marks = Attendance::query()
+            ->learners()
             ->whereIn('class_id', $sessions->modelKeys())
             ->whereIn('status', [AttendanceStatus::Present->value, AttendanceStatus::Absent->value])
             ->get(['class_id', 'status'])
@@ -63,6 +64,7 @@ final class WorkspaceAttendance
             ->select('id');
 
         return Attendance::query()
+            ->learners()
             ->whereIn('class_id', $held)
             ->whereIn('status', [AttendanceStatus::Present->value, AttendanceStatus::Absent->value])
             ->get(['user_id', 'status'])

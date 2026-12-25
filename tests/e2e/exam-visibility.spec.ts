@@ -1,7 +1,6 @@
 import { expect, test } from '@playwright/test';
-import { hide, loginWithPassword, observed, openPaper, paper } from './exam-fixture';
-import { execFileSync } from 'node:child_process';
-import { resolve } from 'node:path';
+import { hide, observed, openPaper, paper } from './exam-fixture';
+import { signInTo } from './officer-login';
 
 test.use({ serviceWorkers: 'block' });
 
@@ -57,6 +56,7 @@ test('bounds transient retries and reports an unconfirmed delivery', async ({ pa
 });
 
 test('keeps an offline observation scoped to its attempt and shows receipt time after recovery', async ({ page, context, browser }, info) => {
+    test.setTimeout(150_000);
     const learner = `exam-learner-${info.project.name}`;
     const reviewer = `exam-reviewer-${info.project.name}`;
     const staff = await browser.newPage({ baseURL: info.project.use.baseURL, viewport: info.project.use.viewport });
@@ -64,14 +64,9 @@ test('keeps an offline observation scoped to its attempt and shows receipt time 
     const second = paper(learner);
     const key = `exam-visibility:${first.attempt}`;
     try {
-        await loginWithPassword(staff, reviewer);
-        const otp = execFileSync('php', ['-r',
-            'require "vendor/autoload.php"; echo (new PragmaRX\\Google2FA\\Google2FA)->getCurrentOtp(file_get_contents($argv[1]));',
-            resolve(process.env.PORTAL_E2E_RUN!, `${reviewer}.factor`)], { encoding: 'utf8' });
-        await staff.getByLabel('Authenticator code').fill(otp);
-        await staff.getByRole('button', { name: /verify code/i }).click();
-        // The reviewer account carries a lecturer profile, so its sign-in lands on the staff overview.
-        await expect(staff).toHaveURL(/\/lecturer\/overview$/);
+        // The reviewer account carries a lecturer profile, so its sign-in lands on the staff overview. The code
+        // comes from a step no other spec has spent, because the hall's frames spec signs the same account in.
+        await signInTo(staff, reviewer, /\/lecturer\/overview$/);
         await openPaper(page, learner, first.attempt);
         await context.setOffline(true);
         await hide(page);

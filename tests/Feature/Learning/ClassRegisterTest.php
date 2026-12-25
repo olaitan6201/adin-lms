@@ -81,11 +81,13 @@ class ClassRegisterTest extends LearningTestCase
             'user_id' => User::factory()->create()->id,
             'status' => 'present',
         ])->assertSessionHasErrors('user_id');
-        $export = $this->get($url.'/register')->assertDownload();
+        $export = $this->get($url.'/register')->assertDownload()->streamedContent();
         $this->assertStringContainsString(
-            $this->learner->id.',absent,manual',
-            $export->streamedContent(),
+            'user_id,status,method,participant,recorded_by,recorded_at',
+            $export,
         );
+        $this->assertStringContainsString($this->learner->id.',absent,manual,learner', $export);
+        $this->assertStringContainsString($this->teacher->id.',present,manual,staff', $export);
         $this->actingAs($this->learner)
             ->get($url.'/register')
             ->assertForbidden();

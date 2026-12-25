@@ -9,6 +9,7 @@ use App\Http\Requests\Learning\ProviderAttendanceRequest;
 use App\Models\Attendance;
 use App\Models\ClassSession;
 use App\Models\Offering;
+use App\Models\Student;
 use App\Policies\LearningPolicy;
 use App\Services\Learning\ClassRegister;
 use Illuminate\Http\RedirectResponse;
@@ -70,18 +71,17 @@ final class RegisterController
                 $stream = fopen('php://output', 'wb');
                 fputcsv(
                     $stream,
-                    ['user_id', 'status', 'method', 'recorded_by', 'recorded_at'],
+                    ['user_id', 'status', 'method', 'participant', 'recorded_by', 'recorded_at'],
                     escape: '',
                 );
-                foreach (
-                    Attendance::where('class_id', $session->id)->orderBy('user_id')->cursor() as $mark
-                ) {
+                foreach ($this->rows($session) as $mark) {
                     fputcsv(
                         $stream,
                         [
                             $mark->user_id,
                             $mark->status->value,
                             $mark->method->value,
+                            $mark->is_learner ? 'learner' : 'staff',
                             $mark->recorded_by,
                             $mark->recorded_at->toIso8601String(),
                         ],
@@ -94,5 +94,23 @@ final class RegisterController
             'register-'.$session->id.'.csv',
             ['Content-Type' => 'text/csv', 'Cache-Control' => 'private, no-store'],
         );
+    }
+
+    /**
+     * Every row held for the class. The register also carries the allocated lecturer's own presence, so a
+     * reader needs the participant kind beside the mark: without it a staff row reads as a student who never
+     * attended.
+     */
+    private function rows(ClassSession $session): iterable
+    {
+        return Attendance::query()
+            ->where('class_id', $session->id)
+            ->addSelect([
+                'is_learner' => Student::query()
+                    ->selectRaw('1')
+                    ->whereColumn('students.user_id', 'attendance.user_id'),
+            ])
+            ->orderBy('user_id')
+            ->cursor();
     }
 }

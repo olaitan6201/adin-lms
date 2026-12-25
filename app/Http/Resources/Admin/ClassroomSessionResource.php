@@ -36,6 +36,10 @@ class ClassroomSessionResource extends JsonResource
             'title' => $this->title,
             'course' => $this->offering->curriculumCourse?->course?->code ?? $this->offering->external_offering_id,
             'starts' => $this->startsLabel($starts),
+            // The label above is the institution's own clock. This is the moment itself, offset-bearing, so a
+            // reader in another zone — or one whose session straddles a DST change — is shown their own time
+            // for the same class rather than somebody else's.
+            'startsAt' => $this->starts_at->toIso8601String(),
             'duration' => $this->starts_at->diffInMinutes($this->ends_at).' min',
             'mode' => match (true) {
                 $this->meeting_provider !== null => $this->meeting_provider->label(),

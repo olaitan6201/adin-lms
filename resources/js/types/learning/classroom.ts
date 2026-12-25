@@ -81,6 +81,7 @@ export type ClassSession = {
     title: string;
     course: string;
     starts: string;
+    startsAt: string;
     duration: string;
     mode: string;
     attendees: number;

@@ -3,6 +3,7 @@ import type { ClassSession } from '@/types/learning/study';
 import { Badge } from '@/components/ui/data-display/Badge';
 import { Card } from '@/components/ui/layout/Card';
 import { Action } from '@/components/ui/controls/Action';
+import { LearnerTime } from '@/components/calendar/LearnerTime';
 import { Table } from '@/components/ui/data-display/Table';
 
 function actionCell(session: ClassSession, openDetails: (sessionId: string) => void) {
@@ -53,7 +54,11 @@ export function SessionTable({ liveClasses, openDetails, openSchedule }: {
             <p className="truncate font-medium text-ink-800">{session.title}</p>
             <p className="truncate font-mono text-[11px] text-ink-400">{session.course}</p>
         </div>,
-        <span key="starts" className="text-[13px] text-ink-600">{session.starts}</span>,
+        <LearnerTime
+            key="starts"
+            instant={session.startsAt}
+            className="text-[13px] text-ink-600"
+        />,
         <span key="duration" className="text-[13px] text-ink-500">{session.duration}</span>,
         <Badge key="mode" tone={session.mode === 'Recording available' ? 'slate' : 'sky'}>{session.mode}</Badge>,
         <span key="attendance" className="text-[13px] tnum">

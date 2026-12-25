@@ -32,6 +32,18 @@ trait CampusHandles
         return (string) DB::table('students')->where('external_student_id', $external)->value('id');
     }
 
+    /** The account a learner signs in as, which is what the attendance marks are recorded against. */
+    private function learnerUser(string $learner): string
+    {
+        return (string) DB::table('students')->where('id', $this->campus($learner))->value('user_id');
+    }
+
+    /** The name a desk prints for that learner, taken from the row rather than hard-coded. */
+    private function learnerName(string $learner): string
+    {
+        return (string) DB::table('users')->where('id', $this->learnerUser($learner))->value('full_name');
+    }
+
     /** The account that teaches this offering, which the lecturer report counts its marks and uploads against. */
     private function lecturerFor(string $handle): string
     {

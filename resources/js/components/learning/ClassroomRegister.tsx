@@ -5,6 +5,7 @@ import { RegisterEditor } from '@/components/assessments/attendance/RegisterEdit
 import {
     initialMarks,
     markChanges,
+    registerRoster,
     type Marks,
     type Reasons,
 } from '@/components/assessments/attendance/registerMarks';
@@ -54,7 +55,7 @@ export function ClassroomRegister({ session, close }: { session: ClassSession; c
             return;
         }
 
-        const changes = markChanges(initialMarks(data.session, data.participants), marks, reasons);
+        const changes = markChanges(initialMarks(data.session, registerRoster(data)), marks, reasons);
         router.post(
             data.store,
             { marks: markPayload(changes) },
@@ -103,8 +104,9 @@ export function ClassroomRegister({ session, close }: { session: ClassSession; c
         <RegisterEditor
             key={`${data.session.id}-${attempt}`}
             session={data.session}
-            roster={data.participants}
-            initial={initialMarks(data.session, data.participants)}
+            learners={data.participants}
+            staff={data.staff}
+            initial={initialMarks(data.session, registerRoster(data))}
             busy={busy}
             errors={errors}
             close={close}

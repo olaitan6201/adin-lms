@@ -5,11 +5,12 @@ import { Card } from '@/components/ui/layout/Card';
 import type { RegisterStatus, RosterLearner, Session } from '@/types/assessments/attendance';
 import { Drawer } from '../Drawer';
 import { RegisterRoster } from './RegisterRoster';
-import type { Marks, Reasons } from './registerMarks';
+import { presentLearners, type Marks, type Reasons } from './registerMarks';
 
 interface RegisterProps {
     session: Session;
-    roster: RosterLearner[];
+    learners: RosterLearner[];
+    staff: RosterLearner[];
     initial: Marks;
     busy?: boolean;
     errors?: Record<string, string>;
@@ -19,7 +20,8 @@ interface RegisterProps {
 
 export function RegisterEditor({
     session,
-    roster,
+    learners,
+    staff,
     initial,
     busy = false,
     errors = {},
@@ -30,9 +32,9 @@ export function RegisterEditor({
     const [reasons, setReasons] = useState<Reasons>({});
 
     function markAllPresent() {
-        setMarks((previous) =>
-            Object.fromEntries(Object.keys(previous).map((learner) => [learner, 'present'])),
-        );
+        const keys = learners.map((learner) => learner.value);
+
+        setMarks((previous) => presentLearners(previous, keys));
     }
 
     function saveRegister() {
@@ -55,7 +57,7 @@ export function RegisterEditor({
         >
             <Card
                 title="Register"
-                subtitle={`${roster.length} editable learners`}
+                subtitle={`${learners.length} editable learners`}
                 actions={
                     <>
                         <Action size="sm" variant="ghost" onClick={markAllPresent}>
@@ -73,7 +75,7 @@ export function RegisterEditor({
                 }
             >
                 <RegisterRoster
-                    roster={roster}
+                    roster={learners}
                     initial={initial}
                     marks={marks}
                     reasons={reasons}
@@ -82,6 +84,22 @@ export function RegisterEditor({
                     explain={explainMark}
                 />
             </Card>
+            {staff.length > 0 && (
+                <Card
+                    title="Teaching staff"
+                    subtitle={`${staff.length} allocated to this offering`}
+                >
+                    <RegisterRoster
+                        roster={staff}
+                        initial={initial}
+                        marks={marks}
+                        reasons={reasons}
+                        errors={errors}
+                        change={changeMark}
+                        explain={explainMark}
+                    />
+                </Card>
+            )}
             <Note tone="sky">
                 Saving records each change against this class with your name and the time, and correcting a
                 marked learner requires a reason.

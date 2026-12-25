@@ -3,6 +3,8 @@ import { useEffect, useState } from 'react';
 import {
     initialMarks,
     markChanges,
+    presentLearners,
+    registerRoster,
     type Marks,
     type Reasons,
 } from '@/components/assessments/attendance/registerMarks';
@@ -30,7 +32,7 @@ export function useAttendanceRegister(row: AttendanceRegisterRow) {
         const controller = new AbortController();
         loadRegister(row.registerUrl, controller.signal)
             .then((next) => {
-                const start = initialMarks(next.session, next.participants);
+                const start = initialMarks(next.session, registerRoster(next));
                 setData(next);
                 setInitial(start);
                 setMarks(start);
@@ -52,7 +54,8 @@ export function useAttendanceRegister(row: AttendanceRegisterRow) {
     }
 
     function markAllPresent() {
-        setMarks((previous) => Object.fromEntries(Object.keys(previous).map((learner) => [learner, 'present'])));
+        const learners = (data?.participants ?? []).map((learner) => learner.value);
+        setMarks((previous) => presentLearners(previous, learners));
     }
 
     function changeMark(learner: string, status: RegisterStatus) {

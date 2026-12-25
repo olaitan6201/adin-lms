@@ -1,4 +1,5 @@
 import type {
+    Register,
     RegisterMark,
     RegisterStatus,
     RosterLearner,
@@ -7,6 +8,21 @@ import type {
 
 export type Marks = Record<string, RegisterMark>;
 export type Reasons = Record<string, string>;
+
+/** Everyone the register can hold a mark for: the cohort, then the lecturers allocated to teach it. */
+export function registerRoster(register: Register): RosterLearner[] {
+    return [...register.participants, ...register.staff];
+}
+
+/** 'All present' is a cohort action: it must not write presence for staff who never recorded it. */
+export function presentLearners(marks: Marks, learnerKeys: string[]): Marks {
+    return Object.fromEntries(
+        Object.entries(marks).map(([key, status]) => [
+            key,
+            learnerKeys.includes(key) ? 'present' : status,
+        ]),
+    );
+}
 
 export function initialMarks(session: Session, roster: RosterLearner[]): Marks {
     return Object.fromEntries(

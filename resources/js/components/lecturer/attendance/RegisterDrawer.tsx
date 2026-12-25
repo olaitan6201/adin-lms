@@ -58,7 +58,7 @@ export function RegisterDrawer({ row, close }: { row: AttendanceRegisterRow; clo
                             {data.participants.map((learner) => (
                                 <MarkRow
                                     key={learner.value}
-                                    learner={learner}
+                                    person={learner}
                                     value={marks[learner.value] ?? ''}
                                     correction={needsReason(initial, marks, learner.value)}
                                     reason={reasons[learner.value] ?? ''}
@@ -69,6 +69,27 @@ export function RegisterDrawer({ row, close }: { row: AttendanceRegisterRow; clo
                             ))}
                         </div>
                     </Card>
+                    {data.staff.length > 0 && (
+                        <Card
+                            title="Teaching staff"
+                            subtitle={`${data.staff.length} allocated to this offering`}
+                        >
+                            <div className="divide-y divide-ink-100">
+                                {data.staff.map((person) => (
+                                    <MarkRow
+                                        key={person.value}
+                                        person={person}
+                                        value={marks[person.value] ?? ''}
+                                        correction={needsReason(initial, marks, person.value)}
+                                        reason={reasons[person.value] ?? ''}
+                                        error={errors[`marks.${person.value}.reason`]}
+                                        change={register.changeMark}
+                                        explain={register.explainMark}
+                                    />
+                                ))}
+                            </div>
+                        </Card>
+                    )}
                     <Note tone="sky">
                         A student marked excused keeps the session in their history but it does not count
                         against their percentage. Late is not recorded by this attendance source.

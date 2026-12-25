@@ -65,6 +65,19 @@ export function demoLearners(limit = 3): Learner[] {
     ) as Learner[];
 }
 
+/** The allocated lecturer the desk signs in as, found through the join ClassRoster::staff makes. */
+export function demoLecturer(): Learner {
+    const [mentor] = dbAll(
+        `select u.id as id, u.full_name as name from lecturers l
+         join users u on u.id = l.user_id
+         join teaching_allocations t on t.lecturer_id = l.id
+         where l.staff_number = 'DEMO-L1' and t.offering_id = ? limit 1`,
+        demoOfferingId(),
+    ) as Learner[];
+
+    return mentor;
+}
+
 /**
  * The catalogue course behind the demo offering. DemoCampusSeeder seeds DEMO-CSC101 with a
  * CurriculumCourse titled "Introduction to Computing", so a missing row here is a fixture regression.

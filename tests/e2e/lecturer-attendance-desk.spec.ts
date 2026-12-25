@@ -1,4 +1,4 @@
-import { attendanceRows, demoLearners, demoOfferingId, dropClass, newClass } from './write-flow-db';
+import { attendanceRows, demoLearners, demoLecturer, demoOfferingId, dropClass, newClass } from './write-flow-db';
 import { loginAs } from './officer-login';
 import { expect, test, type Page } from '@playwright/test';
 
@@ -77,6 +77,44 @@ test('the lecturer must explain a corrected mark before the drawer accepts it', 
         await reason.fill('Left before the second half');
         await save(page);
         await expect.poll(() => markOf(session, learner.id), { timeout: 20_000 }).toBe('absent');
+    } finally {
+        dropClass(session);
+    }
+});
+
+/**
+ * The lecturer teaches the cohort they mark, so the drawer lists them under teaching staff: the cohort
+ * sweep must leave them untouched, and their own presence must save through the same door.
+ */
+test('the drawer keeps teaching staff out of the cohort sweep and saves their own mark', async ({ page }) => {
+    const offering = demoOfferingId();
+    const session = newClass('held', -3);
+    const title = `E2E held ${session.slice(0, 8)}`;
+    const roster = demoLearners(50);
+    const mentor = demoLecturer();
+    try {
+        await loginAs(page, 'lecturer');
+        await page.goto(`/lecturer/attendance/${offering}`);
+        await openDrawer(page, title, roster.length);
+        await expect(page.getByRole('heading', { level: 2, name: 'Teaching staff', exact: true })).toBeVisible();
+        await expect(page.getByText(/allocated to this offering/)).toBeVisible();
+
+        const own = page.getByRole('group', { name: mentor.name, exact: true });
+        await expect(own.getByRole('button', { name: 'present', exact: true })).toHaveAttribute('aria-pressed', 'false');
+
+        await page.getByRole('button', { name: 'All present' }).click();
+        await save(page);
+        await expect(page.getByRole('status').filter({ hasText: 'Register saved and attendance updated.' }))
+            .toBeVisible({ timeout: 20_000 });
+
+        const swept = attendanceRows(session);
+        expect(swept).toHaveLength(roster.length);
+        expect(swept.some((row) => String(row.user_id) === mentor.id)).toBe(false);
+
+        await own.getByRole('button', { name: 'present', exact: true }).click();
+        await save(page);
+        await expect.poll(() => markOf(session, mentor.id), { timeout: 20_000 }).toBe('present');
+        expect(attendanceRows(session)).toHaveLength(roster.length + 1);
     } finally {
         dropClass(session);
     }

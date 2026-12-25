@@ -25,26 +25,26 @@ function toneFor(status: RowStatus, selected: boolean): string {
 }
 
 interface MarkRowProps {
-    learner: RosterLearner;
+    person: RosterLearner;
     value: RegisterMark;
     correction: boolean;
     reason: string;
     error?: string;
-    change: (learner: string, status: RegisterStatus) => void;
-    explain: (learner: string, reason: string) => void;
+    change: (person: string, status: RegisterStatus) => void;
+    explain: (person: string, reason: string) => void;
 }
 
-export function MarkRow({ learner, value, correction, reason, error, change, explain }: MarkRowProps) {
+export function MarkRow({ person, value, correction, reason, error, change, explain }: MarkRowProps) {
     return (
         <div className="py-2">
             <div
                 role="group"
-                aria-label={learner.name}
+                aria-label={person.name}
                 className="flex items-center gap-3"
             >
                 <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[13px] text-ink-700">{learner.name}</span>
-                    <span className="block truncate text-[11px] text-ink-500">{learner.matric}</span>
+                    <span className="block truncate text-[13px] text-ink-700">{person.name}</span>
+                    <span className="block truncate text-[11px] text-ink-500">{person.matric}</span>
                 </span>
                 <div className="flex items-center gap-1">
                     {statuses.map((status) => {
@@ -61,7 +61,7 @@ export function MarkRow({ learner, value, correction, reason, error, change, exp
                                 className={`rounded-md px-2 py-1 text-[11px] font-semibold capitalize transition-colors focus-visible:ring-2 focus-visible:ring-brand-500 ${toneFor(status, selected)}`}
                                 onClick={() => {
                                     if (status !== 'late') {
-                                        change(learner.value, status);
+                                        change(person.value, status);
                                     }
                                 }}
                             >
@@ -74,13 +74,13 @@ export function MarkRow({ learner, value, correction, reason, error, change, exp
             {correction && (
                 <label className="mt-2 block">
                     <span className="text-[11px] font-semibold text-amber-800">
-                        Reason for correcting {learner.name.split(' ')[0]}&rsquo;s mark
+                        Reason for correcting {person.name.split(' ')[0]}&rsquo;s mark
                     </span>
                     <input
                         className="mt-1 w-full rounded-lg border border-amber-300 bg-amber-50/60 px-2.5 py-1.5 text-[13px]"
-                        aria-label={`Reason for correcting ${learner.name}`}
+                        aria-label={`Reason for correcting ${person.name}`}
                         value={reason}
-                        onChange={(event) => explain(learner.value, event.target.value)}
+                        onChange={(event) => explain(person.value, event.target.value)}
                     />
                 </label>
             )}

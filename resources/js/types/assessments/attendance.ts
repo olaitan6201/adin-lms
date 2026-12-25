@@ -40,8 +40,13 @@ export type AttendanceBand = {
     upperExclusive: number | null;
 };
 
+/**
+ * One class register. `participants` is the cohort and `staff` the lecturers allocated to teach it; both can
+ * hold a mark on the class, so the sections stay apart and the learner measures count `participants` only.
+ */
 export type Register = {
     session: Session;
     participants: RosterLearner[];
+    staff: RosterLearner[];
     store: string;
 };

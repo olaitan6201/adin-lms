@@ -3,6 +3,7 @@
 namespace App\Services\Student;
 
 use App\Enums\Learning\AttendanceStatus;
+use App\Enums\Learning\ClassStatus;
 use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -10,7 +11,10 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
- * The learner's own attendance register, read from the marks recorded against their classes.
+ * The learner's own attendance register, read from the marks recorded against their classes. A class the
+ * institution called off never happened, so the marks saved against it are not sessions the learner attended
+ * or missed — the same rule the lecturer register applies to the sessions it lists and the cohort it counts
+ * beside them.
  */
 final class StudentOverviewAttendance
 {
@@ -52,6 +56,7 @@ final class StudentOverviewAttendance
             ->leftJoin('semesters as t', 't.id', '=', 'o.semester_id')
             ->where('a.user_id', $user->id)
             ->whereIn('cl.offering_id', $offeringIds)
+            ->where('cl.status', '!=', ClassStatus::Cancelled->value)
             ->get(['a.status', 't.id as term', 't.starts_on', 't.ends_on']);
     }
 

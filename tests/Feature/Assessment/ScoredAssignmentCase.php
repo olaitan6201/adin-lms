@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Assessment;
 
+use App\Enums\Assessment\RoundingRule;
 use App\Models\AssessmentItem;
 use App\Models\Assignment;
 use App\Models\GroupMember;
@@ -11,10 +12,13 @@ use App\Models\SubmissionVersion;
 abstract class ScoredAssignmentCase extends AssessmentCase
 {
     /** @return array{item:AssessmentItem,assignment:Assignment,version:SubmissionVersion,rubric:array} */
-    protected function scoredAssignment(bool $groupWork = false, ?StudyGroup $group = null): array
-    {
+    protected function scoredAssignment(
+        bool $groupWork = false,
+        ?StudyGroup $group = null,
+        RoundingRule $rounding = RoundingRule::HalfUp,
+    ): array {
         $row = $this->scoredItem();
-        $this->makeBook([$row]);
+        $this->makeBook([$row], $rounding);
         $item = AssessmentItem::firstOrFail();
         $this->as($this->marker)->post("/assessment-items/$item->id/assignment", [
             'instructions' => 'Explain the evidence for your argument.',

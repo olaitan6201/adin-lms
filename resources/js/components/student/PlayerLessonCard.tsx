@@ -6,6 +6,7 @@ import { manuscriptBlocks, resourceId } from '@/components/learning/manuscriptBl
 import { PlayerActivities, PlayerExternal, PlayerResources, playerExternalReading } from './PlayerLessonSections';
 import { Action } from '@/components/ui/controls/Action';
 import { Card } from '@/components/ui/layout/Card';
+import { useWorkspaceOverlays } from '@/layouts/workspace/WorkspaceOverlays';
 import type { Lesson } from '@/components/learning/contracts';
 import type { StudentPlayerActivity, StudentPlayerNeighbour, StudentPlayerResource } from '@/types/student/course-player';
 
@@ -21,8 +22,15 @@ type PlayerLessonCardProps = {
     offlineHref: string | null;
 };
 
-/** A finished lesson states what happened instead of offering a control that can no longer act. */
+/**
+ * A finished lesson states what happened instead of offering a control that can no longer act.
+ *
+ * The form's own confirmation is unmounted by the very visit that records the completion, so the announcement
+ * comes from the shell's live region, which outlives the card's own change of state.
+ */
 function CompletionRow({ base, lesson }: { base: string; lesson: Lesson }) {
+    const { notify } = useWorkspaceOverlays();
+
     if (lesson.locked) {
         return null;
     }
@@ -35,7 +43,13 @@ function CompletionRow({ base, lesson }: { base: string; lesson: Lesson }) {
         );
     }
 
-    return <EntryForm action={`${base}/lessons/${lesson.id}/complete`} label="Mark complete" />;
+    return (
+        <EntryForm
+            action={`${base}/lessons/${lesson.id}/complete`}
+            label="Mark complete"
+            onSaved={() => notify(`Lesson ${lesson.position} marked complete.`)}
+        />
+    );
 }
 
 /** The ends of the course have one neighbour each and no lesson has none, so a missing side is absent. */

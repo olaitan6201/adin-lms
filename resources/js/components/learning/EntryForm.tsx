@@ -7,15 +7,17 @@ type EntryFormProps = {
     action: string;
     label: string;
     originalTimes?: Partial<Record<'starts_at' | 'ends_at' | 'opens_at' | 'closes_at', string | null>>;
+    onSaved?: () => void;
     children?: ReactNode;
 };
 
-export function EntryForm({ action, label, children, originalTimes }: EntryFormProps) {
+export function EntryForm({ action, label, children, originalTimes, onSaved }: EntryFormProps) {
     return (
         <Form
             action={action}
             method="post"
             className="my-4 grid max-w-xl gap-3"
+            onSuccess={onSaved}
             transform={(data) => {
                 const result = { ...data };
                 for (const field of ['starts_at', 'ends_at', 'opens_at', 'closes_at'] as const) {

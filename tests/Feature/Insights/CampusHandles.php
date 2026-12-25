@@ -1,0 +1,46 @@
+<?php
+
+namespace Tests\Feature\Insights;
+
+use App\Enums\EnrolmentStatus;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * The handles and reads the departmental fixture and its reconciliation share, so a test names a row by the
+ * code the campus seeder gave it instead of carrying identifiers around.
+ */
+trait CampusHandles
+{
+    /** @return array<string, string> */
+    private function campus(string $handle): string
+    {
+        return $this->departmentalCampus()[$handle];
+    }
+
+    private function demoUser(string $login): string
+    {
+        return (string) DB::table('users')->where('email', "$login@demo.example.test")->value('id');
+    }
+
+    private function offeringId(string $external): string
+    {
+        return (string) DB::table('offerings')->where('external_offering_id', $external)->value('id');
+    }
+
+    private function learnerId(string $external): string
+    {
+        return (string) DB::table('students')->where('external_student_id', $external)->value('id');
+    }
+
+    /** @return list<array{id: string, user: string, registered: bool}> every seat of the offering, learner code first */
+    private function seats(string $offering): array
+    {
+        return DB::table('enrolments as e')->join('students as s', 's.id', '=', 'e.student_id')
+            ->where('e.offering_id', $offering)->whereNotNull('s.user_id')->orderBy('s.external_student_id')
+            ->get(['e.id', 's.user_id', 'e.status'])->map(fn ($row): array => [
+                'id' => (string) $row->id,
+                'user' => (string) $row->user_id,
+                'registered' => (string) $row->status === EnrolmentStatus::Registered->value,
+            ])->all();
+    }
+}

@@ -19,11 +19,11 @@ trait DepartmentalAssessments
         $policy = $this->record('grading_policies', ['name' => 'DEMO departmental', 'version' => 1, 'rounding_rule' => 'half_up']);
 
         foreach (['live', 'draft', 'archive'] as $handle) {
-            $this->assessOffering($this->campus($handle), $policy);
+            $this->assessOffering($this->campus($handle), $policy, $this->lecturerFor($handle));
         }
     }
 
-    private function assessOffering(string $offering, string $policy): void
+    private function assessOffering(string $offering, string $policy, string $marker): void
     {
         $book = $this->record('gradebooks', ['offering_id' => $offering, 'policy_id' => $policy]);
         $item = $this->record('assessment_items', [
@@ -34,18 +34,18 @@ trait DepartmentalAssessments
             'item_id' => $item, 'opens_at' => now()->subDay(), 'closes_at' => now()->addDay(),
             'duration_seconds' => 3600, 'max_attempts' => 2, 'shuffle_options' => false,
         ]);
-        $marked = $this->gradeSeat($offering, $policy, $item, $exam);
-        $this->fileCoursework($offering, $book, $marked);
+        $marked = $this->gradeSeat($offering, $policy, $item, $exam, $marker);
+        $this->fileCoursework($offering, $book, $marked, $marker);
     }
 
     /** Releases one learner's score and result while the other learner's stay withheld, and returns the released pair. */
-    private function gradeSeat(string $offering, string $policy, string $item, string $exam): array
+    private function gradeSeat(string $offering, string $policy, string $item, string $exam, string $marker): array
     {
         [$holder, $second] = $this->registeredSeats($offering);
         $this->attempt($exam, $holder);
-        $this->score($item, $holder, 40, released: true);
-        $this->score($item, $holder, 78, released: false, revision: 2);
-        $this->score($item, $second, 60, released: true);
+        $this->score($item, $holder, 40, $marker, released: true);
+        $this->score($item, $holder, 78, $marker, released: false, revision: 2);
+        $this->score($item, $second, 60, $marker, released: true);
         $this->publishResult($policy, $holder, 71, 'A', released: true);
         $this->publishResult($policy, $second, 44, 'DRAFT', released: false);
 
@@ -66,11 +66,12 @@ trait DepartmentalAssessments
         ]);
     }
 
-    private function score(string $item, array $seat, int $points, bool $released, int $revision = 1, ?string $version = null): void
+    private function score(string $item, array $seat, int $points, string $marker, bool $released, int $revision = 1, ?string $version = null): void
     {
         $this->record('assessment_scores', [
             'item_id' => $item, 'enrolment_id' => $seat['id'], 'revision' => $revision, 'points' => $points,
-            'submission_version_id' => $version, 'reason' => 'Departmental fixture', 'changed_at' => now(),
+            'submission_version_id' => $version, 'reason' => 'Departmental fixture', 'changed_by' => $marker,
+            'changed_at' => now(),
             'released_at' => $released ? now()->subDay() : null,
         ]);
     }
@@ -87,7 +88,7 @@ trait DepartmentalAssessments
     }
 
     /** Two assignments: the learner filed on one, and only that filing has a mark against the version. */
-    private function fileCoursework(string $offering, string $book, array $seat): void
+    private function fileCoursework(string $offering, string $book, array $seat, string $marker): void
     {
         foreach (['Open task, nothing filed', 'Filed task, awaiting a mark'] as $index => $title) {
             $item = $this->record('assessment_items', [
@@ -104,11 +105,11 @@ trait DepartmentalAssessments
                 continue;
             }
 
-            $this->filedWork($assignment, $seat, $item);
+            $this->filedWork($assignment, $seat, $item, $marker);
         }
     }
 
-    private function filedWork(string $assignment, array $seat, string $item): void
+    private function filedWork(string $assignment, array $seat, string $item, string $marker): void
     {
         $submission = $this->record('submissions', ['assignment_id' => $assignment, 'enrolment_id' => $seat['id']]);
         $version = $this->record('submission_versions', [
@@ -118,7 +119,8 @@ trait DepartmentalAssessments
         $this->record('submission_recipients', ['version_id' => $version, 'enrolment_id' => $seat['id']]);
         $this->record('assessment_scores', [
             'item_id' => $item, 'enrolment_id' => $seat['id'], 'revision' => 1, 'points' => 35,
-            'submission_version_id' => $version, 'reason' => 'Marked workbook', 'changed_at' => now(),
+            'submission_version_id' => $version, 'reason' => 'Marked workbook', 'changed_by' => $marker,
+            'changed_at' => now(),
             'released_at' => now()->subHour(),
         ]);
     }

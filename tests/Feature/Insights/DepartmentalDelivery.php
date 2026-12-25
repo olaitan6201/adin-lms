@@ -10,8 +10,9 @@ use Illuminate\Support\Str;
 
 /**
  * Content, class registers and lesson visits for every offering of the departmental campus. Each offering
- * carries two lessons of unequal progress, a held register in every mark state plus one learner left unmarked,
- * a class still on the calendar, and a notice beside a notice nobody may read yet.
+ * carries two lessons of unequal progress, two held registers marking every seat in every attendance state, one
+ * register saved on a class that was called off, a class still on the calendar, and a published notice beside a
+ * draft one.
  *
  * @requires the caller to use DepartmentalCampus first (it does, through departmentalCampus()).
  */
@@ -25,14 +26,17 @@ trait DepartmentalDelivery
         foreach (['live', 'draft', 'archive', 'cs101'] as $handle) {
             $this->teachOffering($this->campus($handle), $this->lecturerFor($handle));
         }
+
+        $this->formGroups();
     }
 
-    /** The account that authored this offering's material, which the lecturer report counts per author. */
-    private function lecturerFor(string $handle): string
+    /** One study pod on the live offering, so the class drill-down counts members beside their lessons. */
+    private function formGroups(): void
     {
-        return in_array($handle, ['live', 'draft', 'archive'], true)
-            ? $this->campus('user-eelect')
-            : $this->campus('lecturer');
+        $group = $this->record('study_groups', ['offering_id' => $this->campus('live'), 'name' => 'Practicals pod']);
+        foreach (array_slice($this->pod($this->campus('live')), 0, 2) as $seat) {
+            $this->record('group_members', ['group_id' => $group, 'enrolment_id' => $seat['id']]);
+        }
     }
 
     private function teachOffering(string $offering, string $author): void
@@ -41,12 +45,37 @@ trait DepartmentalDelivery
         $second = $this->lesson($offering, 'Week two practicum');
         $this->resource($opening, $author, 'Slides for week one', file: true);
         $this->resource($second, $author, 'Reading for week two', file: false);
-        $held = $this->classRoom($offering, 'Held seminar', 'held', -3);
+        $this->markRegisters($offering, $author);
         $this->classRoom($offering, 'Scheduled clinic', 'scheduled', 2);
-        $this->markRegister($held, $offering);
         $this->visitLessons($offering, $opening, $second);
         $this->notice($offering, $author, 'Practicals move to the annex.', published: true);
         $this->notice($offering, $author, 'Draft notice no learner may read.', published: false);
+    }
+
+    /**
+     * Four held registers the pod is marked in, arranged so one learner ends below the threshold and the other
+     * exactly on the standing boundary, beside an excused mark the report must leave out of both counts. The
+     * fifth register carries marks a class that was called off must not let reach the report.
+     */
+    private function markRegisters(string $offering, string $author): void
+    {
+        $registers = [
+            ['Held seminar', 'held', ['excused', 'absent', 'present']],
+            ['Held practicum', 'held', ['absent', 'present', 'absent']],
+            ['Held workshop', 'held', ['present', 'present', 'absent']],
+            ['Held clinic', 'held', ['absent', 'present', 'absent']],
+            ['Called-off clinic', 'cancelled', ['present', 'present', 'present']],
+        ];
+        $pod = $this->pod($offering);
+        $days = -5;
+
+        foreach ($registers as [$title, $status, $marks]) {
+            $class = $this->classRoom($offering, $title, $status, $days++);
+
+            foreach ($pod as $index => $seat) {
+                $this->saveMark($class, $seat, $author, $marks[$index % count($marks)]);
+            }
+        }
     }
 
     /** A lesson appended after whatever the demo seeder already placed on the offering. */
@@ -93,22 +122,18 @@ trait DepartmentalDelivery
         ]);
     }
 
-    /** Marks the held class in every state the attendance report tallies, leaving the last learner unmarked. */
-    private function markRegister(string $class, string $offering): void
+    private function saveMark(string $class, array $seat, string $author, string $status): void
     {
-        $marks = ['present', 'absent', 'excused'];
-        $cohort = array_values(array_filter($this->seats($offering), fn (array $seat): bool => $seat['registered']));
+        $this->record('attendance', [
+            'class_id' => $class, 'user_id' => $seat['user'], 'status' => $status,
+            'method' => 'manual', 'recorded_by' => $author, 'recorded_at' => now(),
+        ]);
+    }
 
-        foreach ($cohort as $index => $seat) {
-            if ($index === count($cohort) - 1) {
-                continue;
-            }
-
-            $this->record('attendance', [
-                'class_id' => $class, 'user_id' => $seat['user'], 'status' => $marks[$index % 3],
-                'method' => 'manual', 'recorded_at' => now()->subDays(3),
-            ]);
-        }
+    /** @return list<array{id: string, user: string, registered: bool}> the seats a register may mark */
+    private function pod(string $offering): array
+    {
+        return array_values(array_filter($this->seats($offering), fn (array $seat): bool => $seat['registered']));
     }
 
     /** Every seat visits the opening lesson, a withdrawn seat included so the register filter has to bite. */

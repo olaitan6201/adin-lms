@@ -70,6 +70,9 @@ final class DepartmentalReportReconciliationTest extends InsightCase
         $this->assertSame($this->sorted($this->figures(null)), $this->sorted($this->activity()));
 
         $seat = DB::table('enrolments')->where('student_id', $campus['femi'])->where('offering_id', $campus['archive'])->value('id');
+        $learner = DB::table('students')->where('id', $campus['femi'])->value('user_id');
+        $marks = DB::table('attendance as a')->join('classes as c', 'c.id', '=', 'a.class_id')
+            ->where('c.offering_id', $campus['archive'])->where('a.user_id', $learner)->count();
         DB::table('enrolments')->where('id', $seat)->update(['status' => EnrolmentStatus::Withdrawn->value]);
         $withdrawn = $this->activity();
 
@@ -79,7 +82,8 @@ final class DepartmentalReportReconciliationTest extends InsightCase
         $this->assertSame($before['Lessons visited'] - 2, $withdrawn['Lessons visited']);
         $this->assertSame($before['Registered students'], $withdrawn['Registered students'], 'A learner still seated elsewhere left the roll.');
         $this->assertSame($before['Completed lessons'], $withdrawn['Completed lessons']);
-        $this->assertSame($before['Attendance records'], $withdrawn['Attendance records']);
+        $this->assertGreaterThan(0, $marks, 'The withdrawn seat held no mark, so the register figure proves nothing.');
+        $this->assertSame($before['Attendance records'] - $marks, $withdrawn['Attendance records'], 'A withdrawn seat left its register rows on the roll.');
         $this->assertSame($before['Published results'], $withdrawn['Published results']);
         $this->assertSame($before['Participating departments'], $withdrawn['Participating departments']);
         $this->assertSame($this->sorted($this->figures(null)), $this->sorted($withdrawn));

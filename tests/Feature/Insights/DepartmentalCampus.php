@@ -134,14 +134,16 @@ trait DepartmentalCampus
     {
         $held = $this->hire('eelect', 'Dr Emeka Engineering', 'DEMO-L2', $this->campus['ee']);
         $offroll = $this->hire('offroll', 'Dr Rita Retired', 'DEMO-L3', $this->campus['ee'], 'suspended');
+        $this->campus['eelect'] = $held;
+        $this->campus['offroll'] = $offroll;
+        $this->campus['l1'] = (string) DB::table('lecturers')->where('staff_number', 'DEMO-L1')->value('id');
         foreach (['live', 'draft', 'archive'] as $handle) {
             TeachingAllocation::factory()->create(['lecturer_id' => $held, 'offering_id' => $this->campus[$handle]]);
         }
 
         TeachingAllocation::factory()->create(['lecturer_id' => $offroll, 'offering_id' => $this->campus['live']]);
         TeachingAllocation::factory()->create([
-            'lecturer_id' => (string) DB::table('lecturers')->where('staff_number', 'DEMO-L1')->value('id'),
-            'offering_id' => $this->campus['archive'],
+            'lecturer_id' => $this->campus['l1'], 'offering_id' => $this->campus['archive'],
         ]);
     }
 

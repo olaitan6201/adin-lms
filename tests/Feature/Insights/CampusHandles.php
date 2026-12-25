@@ -32,6 +32,14 @@ trait CampusHandles
         return (string) DB::table('students')->where('external_student_id', $external)->value('id');
     }
 
+    /** The account that teaches this offering, which the lecturer report counts its marks and uploads against. */
+    private function lecturerFor(string $handle): string
+    {
+        return in_array($handle, ['live', 'draft', 'archive'], true)
+            ? $this->campus('user-eelect')
+            : $this->campus('lecturer');
+    }
+
     /** @return list<array{id: string, user: string, registered: bool}> every seat of the offering, learner code first */
     private function seats(string $offering): array
     {

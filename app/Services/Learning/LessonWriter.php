@@ -33,7 +33,7 @@ final class LessonWriter
                 'offering_id' => $offering->id,
                 'opens_at' => $request->date('opens_at')?->utc(),
                 'closes_at' => $request->date('closes_at')?->utc(),
-                'kind' => $this->kindOf($record)->stored($request->boolean('published')),
+                'kind' => $this->kindOf($request, $record)->stored($request->boolean('published')),
                 'revision' => ConcurrentEditGuard::nextRevision($record),
                 'updated_by' => $request->user()->id,
             ])->save();
@@ -41,10 +41,14 @@ final class LessonWriter
         }, 3);
     }
 
-    private function kindOf(Module $record): LessonKind
+    /**
+     * The kind this save leaves the lesson as: the desk's choice when it made one, otherwise what the lesson
+     * already was. The stored draft prefix is never an input, so publication is the only new answer here.
+     */
+    private function kindOf(LessonRequest $request, Module $record): LessonKind
     {
-        $base = LessonKind::authored($record->kind);
-
-        return LessonKind::tryFrom($base) ?? LessonKind::Chapter;
+        return $request->kind()
+            ?? LessonKind::tryFrom(LessonKind::authored($record->kind))
+            ?? LessonKind::Chapter;
     }
 }

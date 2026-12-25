@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Learning;
 
 use App\Enums\Learning\LessonActivityType;
+use App\Enums\Learning\LessonKind;
 use App\Policies\LearningPolicy;
 use App\Services\Learning\ConcurrentEditGuard;
 use Illuminate\Foundation\Http\FormRequest;
@@ -20,6 +21,7 @@ class LessonRequest extends FormRequest
         return [
             'title' => 'required|string|max:191',
             'published' => 'required|boolean',
+            'kind' => ['nullable', Rule::enum(LessonKind::class)],
             'body' => 'nullable|string|max:250000',
             'activity_type' => ['nullable', Rule::enum(LessonActivityType::class)],
             'duration_minutes' => 'nullable|integer|min:1|max:1440',
@@ -37,6 +39,15 @@ class LessonRequest extends FormRequest
             'closes_at' => ['nullable', 'date', Rule::when($this->filled('opens_at'), 'after:opens_at')],
             'expected_revision' => 'nullable|integer|min:1',
         ];
+    }
+
+    /**
+     * The kind the desk chose for this lesson, or null when the save carries no choice. Publication has its own
+     * field, so the storage spelling of a draft kind is never accepted as input.
+     */
+    public function kind(): ?LessonKind
+    {
+        return LessonKind::tryFrom((string) $this->validated('kind'));
     }
 
     /**

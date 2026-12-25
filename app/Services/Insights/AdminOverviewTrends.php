@@ -129,7 +129,7 @@ final class AdminOverviewTrends
                 continue;
             }
             $index = $this->index(Carbon::parse($module->first_at, 'UTC'), $base);
-            if ($index >= 0 && $index <= self::MONTHS_BACK) {
+            if ($index <= self::MONTHS_BACK) {
                 $counts[$index]++;
             }
         }
@@ -152,7 +152,7 @@ final class AdminOverviewTrends
         $counts = array_fill(0, $monthsBack + 1, 0);
         foreach ($moments as $moment) {
             $index = $this->index($moment, $base);
-            if ($index >= 0 && $index <= $monthsBack) {
+            if ($index <= $monthsBack) {
                 $counts[$index]++;
             }
         }
@@ -166,8 +166,12 @@ final class AdminOverviewTrends
         }, $counts);
     }
 
+    /**
+     * The month this record first belonged to, clamped into the window: a record older than the oldest month
+     * end printed was already counted at that month end, so the last point always reaches the headline card.
+     */
     private function index(Carbon $moment, Carbon $base): int
     {
-        return ($moment->year - $base->year) * 12 + ($moment->month - $base->month);
+        return max(0, ($moment->year - $base->year) * 12 + ($moment->month - $base->month));
     }
 }

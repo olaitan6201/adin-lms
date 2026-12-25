@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Enums\Learning\AttendanceStatus;
+use App\Models\Enrolment;
+use App\Models\Student;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia;
 use Tests\Support\AcademicAccess;
@@ -71,7 +73,27 @@ final class AdminAttendanceDeskTest extends TestCase
             ->assertJsonPath('participants.0.value', $this->ada->id)
             ->assertJsonPath('participants.0.name', 'Ada Demo')
             ->assertJsonPath('participants.0.matric', 'DEMO/26/ADA')
-            ->assertJsonPath('participants.0.mark', 'excused');
+            ->assertJsonPath('participants.0.mark', 'excused')
+            ->assertJsonCount(1, 'staff')
+            ->assertJsonPath('staff.0.value', $this->mentor()->id)
+            ->assertJsonPath('staff.0.name', 'Demo Lecturer')
+            ->assertJsonPath('staff.0.matric', 'DEMO-L1')
+            ->assertJsonPath('staff.0.mark', '');
+    }
+
+    public function test_a_person_enrolled_and_allocated_is_offered_only_once(): void
+    {
+        $this->officer();
+        $class = $this->lesson($this->labOffering, 'Programming lab');
+        Enrolment::factory()->create([
+            'offering_id' => $this->labOffering->id,
+            'student_id' => Student::factory()->create(['user_id' => $this->mentor()->id])->id,
+        ]);
+
+        $this->getJson("/admin/attendance/{$class->id}/register-data")
+            ->assertJsonCount(2, 'participants')
+            ->assertJsonPath('participants.1.name', 'Demo Lecturer')
+            ->assertJsonCount(0, 'staff');
     }
 
     public function test_a_bare_attendance_url_and_an_unknown_class_are_not_found(): void

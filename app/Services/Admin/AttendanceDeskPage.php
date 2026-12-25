@@ -37,24 +37,30 @@ final class AttendanceDeskPage
     /** @return array<string, mixed> */
     public function registerData(ClassSession $session, ?string $store = null): array
     {
+        $marks = $this->roster->marks($session);
+        $offering = $session->offering()->firstOrFail();
+
         return [
             'session' => $this->row($this->withCourse($session), $this->tally($session)),
-            'participants' => $this->participants($session),
+            'participants' => $this->withMarks($this->roster->participants($offering), $marks),
+            'staff' => $this->withMarks($this->roster->staff($offering), $marks),
             'store' => $store ?? route('admin.attendance.store', ['session' => $session->id], absolute: false),
         ];
     }
 
-    /** @return list<array<string, mixed>> */
-    private function participants(ClassSession $session): array
+    /**
+     * @param  list<array{value: string, name: string, matric: string}>  $people
+     * @param  array<string, string>  $marks
+     * @return list<array<string, mixed>>
+     */
+    private function withMarks(array $people, array $marks): array
     {
-        $marks = $this->roster->marks($session);
-
-        return collect($this->roster->participants($session->offering))
-            ->map(fn (array $learner): array => [
-                'value' => $learner['value'],
-                'name' => $learner['name'],
-                'matric' => $learner['matric'],
-                'mark' => $marks[$learner['value']] ?? '',
+        return collect($people)
+            ->map(fn (array $person): array => [
+                'value' => $person['value'],
+                'name' => $person['name'],
+                'matric' => $person['matric'],
+                'mark' => $marks[$person['value']] ?? '',
             ])
             ->all();
     }

@@ -41,6 +41,32 @@ final class LecturerAttendanceRegisterTest extends TestCase
         $this->assertSame(1, Attendance::query()->where('user_id', $learner['value'])->where('status', 'absent')->count());
     }
 
+    public function test_the_lecturer_records_their_own_presence_from_their_own_desk(): void
+    {
+        $fixture = $this->classroomFixture();
+        $this->signIn($fixture);
+        $live = $fixture['live'];
+        $data = $this->getJson('/lecturer/attendance/sessions/'.$live->id.'/data')->assertOk()->json();
+
+        $this->assertCount(1, $data['staff']);
+        $this->assertSame($fixture['user']->id, $data['staff'][0]['value']);
+        $this->assertNotContains($fixture['user']->id, array_column($data['participants'], 'value'));
+
+        $this->post('/lecturer/attendance/sessions/'.$live->id, [
+            'marks' => [$fixture['user']->id => ['status' => 'present']],
+        ])->assertRedirect('/lecturer/attendance/'.$fixture['offering']->id);
+
+        $this->assertDatabaseHas('attendance', [
+            'class_id' => $live->id,
+            'user_id' => $fixture['user']->id,
+            'status' => 'present',
+            'recorded_by' => $fixture['user']->id,
+        ]);
+        $this->getJson('/lecturer/attendance/sessions/'.$live->id.'/data')
+            ->assertJsonPath('staff.0.mark', 'present')
+            ->assertJsonPath('session.present', 2, 'The lecturer moved the learner tally of the class.');
+    }
+
     public function test_a_corrected_mark_needs_a_reason_and_a_cancelled_class_refuses_marks(): void
     {
         $fixture = $this->classroomFixture();

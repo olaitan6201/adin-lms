@@ -7,13 +7,14 @@ use App\Enums\Learning\AttendanceStatus;
 use App\Enums\Learning\ClassStatus;
 use App\Models\Attendance;
 use App\Models\ClassSession;
+use App\Models\Lecturer;
 use App\Models\Offering;
 use App\Models\Student;
 use App\Models\User;
 use Database\Seeders\DemoCampusSeeder;
 
 /**
- * The demo campus learners plus the class, mark and register-url pieces the admin
+ * The demo campus learners and allocated lecturer plus the class, mark and register-url pieces the admin
  * attendance desk reads and writes. Use inside a class that also uses
  * Tests\Support\AcademicAccess, which supplies academicUser().
  */
@@ -29,6 +30,8 @@ trait BuildsAttendanceDesk
 
     private ?User $officer = null;
 
+    private ?User $mentor = null;
+
     protected function seedAttendanceDesk(): void
     {
         $this->seed(DemoCampusSeeder::class);
@@ -41,6 +44,12 @@ trait BuildsAttendanceDesk
     private function officer(): User
     {
         return $this->officer ??= $this->academicUser('examination_officer');
+    }
+
+    /** The lecturer allocated to teach the demo offering, found by the staff number the register lists. */
+    private function mentor(): User
+    {
+        return $this->mentor ??= Lecturer::whereStaffNumber('DEMO-L1')->firstOrFail()->user;
     }
 
     private function lesson(
@@ -60,11 +69,11 @@ trait BuildsAttendanceDesk
         ]);
     }
 
-    private function mark(ClassSession $class, User $learner, AttendanceStatus $status): void
+    private function mark(ClassSession $class, User $person, AttendanceStatus $status): void
     {
         Attendance::forceCreate([
             'class_id' => $class->id,
-            'user_id' => $learner->id,
+            'user_id' => $person->id,
             'status' => $status,
             'method' => AttendanceMethod::Manual,
             'recorded_by' => $this->officer()->id,

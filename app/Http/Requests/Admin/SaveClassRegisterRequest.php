@@ -64,7 +64,7 @@ class SaveClassRegisterRequest extends FormRequest
     private function check(ClassRoster $roster, Validator $validator, ?string $reason, string $status, string $userId): void
     {
         if (! in_array($userId, $this->markable($roster), true)) {
-            $validator->errors()->add("marks.{$userId}.user_id", 'Select a learner registered on this offering.');
+            $validator->errors()->add("marks.{$userId}.user_id", 'Select a learner registered or a lecturer allocated on this offering.');
 
             return;
         }
@@ -92,10 +92,13 @@ class SaveClassRegisterRequest extends FormRequest
     /** @return list<string> */
     private function markable(ClassRoster $roster): array
     {
-        $this->markable ??= array_column(
-            $roster->participants($this->classSession()->offering()->firstOrFail()),
-            'value',
-        );
+        if ($this->markable === null) {
+            $offering = $this->classSession()->offering()->firstOrFail();
+            $this->markable = array_values(array_unique([
+                ...array_column($roster->participants($offering), 'value'),
+                ...array_column($roster->staff($offering), 'value'),
+            ], SORT_REGULAR));
+        }
 
         return $this->markable;
     }

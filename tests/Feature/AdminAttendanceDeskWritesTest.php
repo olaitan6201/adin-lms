@@ -104,6 +104,37 @@ final class AdminAttendanceDeskWritesTest extends TestCase
         $this->assertDatabaseCount('attendance', 0);
     }
 
+    public function test_an_officer_records_the_allocated_lecturers_own_presence(): void
+    {
+        $this->officer();
+        $class = $this->lesson($this->offering, 'Week 5 seminar');
+        $mentor = $this->mentor();
+
+        $this->post($this->registerUrl($class), [
+            'marks' => [
+                $this->ada->id => ['status' => 'present', 'reason' => null],
+                $mentor->id => ['status' => 'excused', 'reason' => 'Representing the department'],
+            ],
+        ])->assertRedirect($this->registerUrl($class))->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('attendance', [
+            'class_id' => $class->id,
+            'user_id' => $mentor->id,
+            'status' => 'excused',
+            'method' => 'manual',
+            'recorded_by' => $this->officer->id,
+        ]);
+        $this->getJson("/admin/attendance/{$class->id}/register-data")
+            ->assertJsonPath('staff.0.mark', 'excused');
+        $this->get($this->registerUrl($class))->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('session.present', 1)
+            ->where('session.excused', 0));
+
+        $this->post($this->registerUrl($class), [
+            'marks' => [$mentor->id => ['status' => 'absent', 'reason' => null]],
+        ])->assertSessionHasErrors("marks.{$mentor->id}.reason");
+    }
+
     public function test_a_cancelled_class_keeps_its_register_closed(): void
     {
         $this->officer();

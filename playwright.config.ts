@@ -27,6 +27,18 @@ export default defineConfig({
     },
     projects: [
         { name: 'desktop', use: { viewport: { width: 1366, height: 850 } } },
+        {
+            // Sprint 17 asks for the journeys at phone, tablet and desktop widths. An unrestricted third
+            // project would run all forty record specs again, and those prove a figure rather than a width,
+            // so the tablet project is scoped to the specs that are about reaching a screen at all.
+            name: 'tablet',
+            use: { viewport: { width: 834, height: 1112 }, hasTouch: true },
+            testMatch: [
+                'screen-reader-journey.spec.ts',
+                'lowbandwidth-journey.spec.ts',
+                'lowbandwidth-launch.spec.ts',
+            ],
+        },
         { name: 'phone', use: { viewport: { width: 390, height: 844 }, hasTouch: true } },
     ],
 });

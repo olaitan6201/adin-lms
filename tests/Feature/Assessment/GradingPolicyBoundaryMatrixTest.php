@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Assessment;
 
+use App\Enums\Assessment\RoundingRule;
 use App\Models\AcademicSession;
 use App\Models\AssessmentItem;
 use App\Models\AssessmentScore;
@@ -149,6 +150,19 @@ final class GradingPolicyBoundaryMatrixTest extends AssessmentCase
             ->assertStatus(422)
             ->assertSee('No matching grade boundary.', false);
         $this->assertDatabaseCount('grades', 0);
+    }
+
+    public function test_a_policy_written_without_set_groups_labels_from_its_own_single_scale(): void
+    {
+        $this->saveScale($this->session->id, self::CLASSIFICATION);
+        $this->makeBook(
+            [['title' => 'Legacy walk', 'kind' => 'manual', 'maximum' => '100']],
+            RoundingRule::HalfUp,
+            ['boundaries' => ComponentPresets::boundaries(), 'grade_scale_version' => 1],
+        );
+
+        $this->assertNull(Gradebook::sole()->policy->scale_versions);
+        $this->markAndLabel('70.00', 'A');
     }
 
     /** Records one mark on the book's only component and reads the label the boundary rows gave it. */

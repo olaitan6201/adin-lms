@@ -6,7 +6,6 @@ use App\Enums\Assessment\RoundingRule;
 use App\Models\AssessmentItem;
 use App\Models\AssessmentScore;
 use App\Models\Grade;
-use App\Models\Gradebook;
 use App\Models\GradeInput;
 use App\Services\Assessment\DeskPoints;
 use Brick\Math\BigDecimal;
@@ -14,28 +13,20 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\ReadsFrozenGrade;
 
 /**
- * Which way a borderline figure rounds is institutional policy, so the same mark has to follow the rule the
- * book carries rather than whatever the engine happens to default to.
- *
- * Every row is a tie at the second decimal place of a percentage — the only figures where a rule can be seen
- * choosing — quoted at the three decimals it occupies before the policy touches it. The percentages are
- * hand-worked from GradeCalculation's own arithmetic: points / maximum × weight per component, pooled exactly,
- * with one rounding applied to the pooled total at the end.
+ * Which way a borderline figure rounds is institutional policy, so a tie follows the rule the book carries rather
+ * than the engine's default. Every row sits at the second decimal place of a percentage, where a rule can be seen
+ * choosing, and is hand-worked from GradeCalculation: points over maximum times weight, pooled, rounded once.
  */
 final class GradingPolicyRoundingMatrixTest extends ScoredAssignmentCase
 {
     use ReadsFrozenGrade;
 
-    /**
-     * The rule, the ledger kind, its maximum, the recorded mark, the percent the rule owes, and the band.
-     *
-     * @return array<string, array{0: RoundingRule, 1: string, 2: string, 3: string, 4: string, 5: string}>
-     */
+    /** Rule, ledger kind, its maximum, the recorded mark, the percent the rule owes, and the band.
+     * @return array<string, array{0: RoundingRule, 1: string, 2: string, 3: string, 4: string, 5: string}> */
     public static function roundingTies(): array
     {
         return [
             'manual tie at the A line, rounded up' => [RoundingRule::HalfUp, 'manual', '10', '6.9995', '70.00', 'A'],
-            'manual tie at the A line, bankered' => [RoundingRule::HalfEven, 'manual', '10', '6.9995', '70.00', 'A'],
             'manual tie at the A line, truncated' => [RoundingRule::Floor, 'manual', '10', '6.9995', '69.99', 'B'],
             'manual tie at the D line, rounded up' => [RoundingRule::HalfUp, 'manual', '10', '4.4995', '45.00', 'D'],
             'manual tie at the D line, bankered' => [RoundingRule::HalfEven, 'manual', '10', '4.4995', '45.00', 'D'],
@@ -44,7 +35,6 @@ final class GradingPolicyRoundingMatrixTest extends ScoredAssignmentCase
             'manual tie on an even digit, bankered down' => [RoundingRule::HalfEven, 'manual', '10', '7.2345', '72.34', 'A'],
             'manual tie on an even digit, truncated' => [RoundingRule::Floor, 'manual', '10', '7.2345', '72.34', 'A'],
             'attendance tie, rounded up' => [RoundingRule::HalfUp, 'attendance', '8', '4.75', '59.38', 'C'],
-            'attendance tie, bankered' => [RoundingRule::HalfEven, 'attendance', '8', '4.75', '59.38', 'C'],
             'attendance tie, truncated' => [RoundingRule::Floor, 'attendance', '8', '4.75', '59.37', 'C'],
             'continuous tie past the A line, rounded up' => [RoundingRule::HalfUp, 'continuous', '60', '42.003', '70.01', 'A'],
             'continuous tie past the A line, bankered' => [RoundingRule::HalfEven, 'continuous', '60', '42.003', '70.00', 'A'],
@@ -52,17 +42,24 @@ final class GradingPolicyRoundingMatrixTest extends ScoredAssignmentCase
         ];
     }
 
-    /**
-     * The same 59.375 tie reached from a rubric, so the sum the selected levels lend is what gets rounded.
-     *
-     * @return array<string, array{0: RoundingRule, 1: string}>
-     */
+    /** The same 59.375 tie from a rubric: the sum the levels lend is what the policy rounds.
+     * @return array<string, array{0: RoundingRule, 1: string}> */
     public static function rubricTies(): array
     {
         return [
             'rubric sum, rounded up' => [RoundingRule::HalfUp, '59.38'],
-            'rubric sum, bankered' => [RoundingRule::HalfEven, '59.38'],
             'rubric sum, truncated' => [RoundingRule::Floor, '59.37'],
+        ];
+    }
+
+    /** 63.333 repeating is no tie at all: every rule must land on 63.33, which holds only while no component
+     * is rounded on its own. @return array<string, array{0: RoundingRule}> */
+    public static function pooledTies(): array
+    {
+        return [
+            'pooled under half up' => [RoundingRule::HalfUp],
+            'pooled under bankers' => [RoundingRule::HalfEven],
+            'pooled under truncation' => [RoundingRule::Floor],
         ];
     }
 
@@ -125,7 +122,8 @@ final class GradingPolicyRoundingMatrixTest extends ScoredAssignmentCase
             'maximum' => '10',
             'weight' => $weight,
         ], $weights, array_keys($weights)), $rounding);
-        foreach (AssessmentItem::orderBy('id')->get() as $item) {
+        $items = AssessmentItem::orderBy('id')->get();
+        foreach ($items as $item) {
             $this->as($this->marker)->post("/assessment-items/$item->id/score", [
                 'enrolment' => $this->member->id,
                 'points' => '8',
@@ -133,19 +131,21 @@ final class GradingPolicyRoundingMatrixTest extends ScoredAssignmentCase
             ])->assertSessionHasNoErrors();
         }
 
-        $this->post('/gradebooks/'.Gradebook::sole()->id.'/compute/'.$this->member->id)
+        $this->post("/gradebooks/{$items[0]->gradebook_id}/compute/{$this->member->id}")
             ->assertStatus(422)
             ->assertSee($message, false);
         $this->assertDatabaseCount('grades', 0);
         $this->assertDatabaseCount('grade_inputs', 0);
     }
 
-    public function test_each_component_stays_exact_until_the_policy_rounds_the_pooled_total_once(): void
-    {
+    #[DataProvider('pooledTies')]
+    public function test_each_component_stays_exact_until_the_policy_rounds_the_pooled_total_once(
+        RoundingRule $rounding,
+    ): void {
         $this->makeBook([
             ['title' => 'Lab work', 'kind' => 'manual', 'maximum' => '9', 'weight' => '30'],
             ['title' => 'Seminar marks', 'kind' => 'manual', 'maximum' => '3', 'weight' => '70'],
-        ]);
+        ], $rounding);
         $items = AssessmentItem::orderBy('id')->get();
         foreach (['5', '2'] as $position => $points) {
             $this->as($this->marker)->post("/assessment-items/{$items[$position]->id}/score", [

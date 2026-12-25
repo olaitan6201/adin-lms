@@ -143,3 +143,31 @@ export function attendanceAuditRows(session: string) {
 export function auditRows(subjectKey: string) {
     return dbAll('select action, subject_key from audit_logs where subject_key = ?', subjectKey);
 }
+
+/**
+ * Takes back a completion the demo learner earned, so a journey can be measured earning it.
+ *
+ * One database serves every project in a shard, and a completion is permanent: `LessonCompletion::complete`
+ * returns without writing once the row carries a date (app/Services/Learning/LessonCompletion.php:33), and the
+ * player then shows "Completed" in place of the control
+ * (resources/js/components/student/PlayerLessonCard.tsx:38). A visit that starts after another width's visit would
+ * be asserting a state the app refuses to write twice, so each journey that measures the mark clears its own first.
+ */
+export function clearDemoLessonProgress(email = 'ada@demo.example.test'): void {
+    const lesson = one(
+        `select m.id from modules m join offerings o on o.id = m.offering_id
+         where o.external_offering_id = ? order by m.position limit 1`,
+        DEMO_OFFERING,
+    );
+    if (lesson === null) {
+        throw new Error(`Fixture gap: the demo offering ${DEMO_OFFERING} has no lesson to clear a mark against.`);
+    }
+    dbDo(
+        `delete from lesson_progress where module_id = ? and enrolment_id = (
+           select e.id from enrolments e
+             join students s on s.id = e.student_id
+             join users u on u.id = s.user_id
+           where e.offering_id = ? and u.email = ?)`,
+        lesson, demoOfferingId(), email,
+    );
+}

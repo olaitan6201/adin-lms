@@ -98,16 +98,24 @@ abstract class AssessmentCase extends TestCase
 
     /**
      * The course's grading policy and its assessment records written straight to the tables. Each door
-     * validates the shape it owns, so a fixture states the record instead of replaying a form. The
+     * validates the shape it owns, so a fixture states the record instead of replaying a form. By default the
      * boundaries are the ones an activation pins, never a scale invented for the fixture.
      *
+     * A grading policy is versioned configuration, so a caller studying the policy itself rather than the doors
+     * around it passes the rounding rule the version carries and the boundary payload it pins — the same two
+     * inputs GradebookPolicyWriter receives from ActivateGradebook.
+     *
      * @param  list<array{title: string, kind: string, weight?: string, maximum?: string, guide?: string, criteria?: list<array<string, mixed>>}>  $items
+     * @param  array<string, mixed>|null  $scales
      */
-    protected function makeBook(array $items): void
-    {
+    protected function makeBook(
+        array $items,
+        RoundingRule $rounding = RoundingRule::HalfUp,
+        ?array $scales = null,
+    ): void {
         $policy = app(GradebookPolicyWriter::class)->write(
             $this->offering,
-            ['rounding' => RoundingRule::HalfUp] + $this->pinnedScales(),
+            ['rounding' => $rounding] + ($scales ?? $this->pinnedScales()),
             $this->officer,
             "Offering {$this->offering->id}",
         );

@@ -8,6 +8,8 @@ use App\Http\Middleware\EnsureSebSession;
 use App\Http\Middleware\EnsureSessionSecurity;
 use App\Http\Middleware\EnsureStudentAccess;
 use App\Http\Responses\PortalAccessError;
+use App\Services\Portal\PortalSyncSchedule;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -42,6 +44,12 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
+    // The portal feed is opt-in: an installation with no credentials has no feed to dial, and one with
+    // credentials but no named window is a feed an operator reads by hand. Only that window registers a
+    // schedule, so the nightly load never starts on its own. The unconditional tasks stay in routes/console.php.
+    ->withSchedule(function (Schedule $schedule): void {
+        PortalSyncSchedule::register($schedule);
+    })
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
             'admin' => EnsureAdminAccess::class,

@@ -111,6 +111,6 @@ class ConfigureAssignment
         }
 
         $item->forceFill(['component_id' => $component->id])->save();
-        ComponentWeights::split($component->gradebook, $component);
+        ComponentAllocation::split($component->gradebook, $component);
     }
 }

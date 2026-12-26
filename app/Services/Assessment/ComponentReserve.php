@@ -14,7 +14,7 @@ use Illuminate\Support\Collection;
  * A component's members are the records the course owns, so enabling the assignments component before
  * the first assignment is set leaves its percentage with nothing to share it between. The desks report
  * the reserve beside the weighted items so the approved policy still reads as one hundred percent; the
- * row disappears once ComponentWeights::split() gives a real record its share.
+ * row disappears once ComponentAllocation::split() gives a real record its share.
  */
 final class ComponentReserve
 {

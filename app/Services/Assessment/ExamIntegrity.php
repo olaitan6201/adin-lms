@@ -15,22 +15,13 @@ use Illuminate\Support\Facades\DB;
  * What the examination hall allows, what it recorded, and what a breach costs.
  *
  * The sitting's conditions are fixed the moment a candidate starts, so the ledger of what happened against
- * them is the only account that matters. Both halves of that account are therefore written here, inside one
- * locked row: the recorded event and the server's own tally of it. A candidate's browser reports what it
- * observed and nothing else — it never chooses the count, the threshold or the consequence, because a client
- * that can be opened in a devtools panel can be edited.
+ * them is the only account that matters. Both halves of that account are written under one lock: the conditions
+ * and their acceptance here, and the observation a candidate's page reported in IntegritySignals — which is
+ * where the count, the threshold and the consequence are settled, because a client that can be opened in a
+ * devtools panel can be edited.
  */
 final class ExamIntegrity
 {
-    /** One kind of breach is recorded once per window: a tab flicked back and forth is one offence, not nine. */
-    private const COALESCE_SECONDS = 10;
-
-    /** Distinct receipts one attempt may hold, so a stuck client cannot grow its own row without bound. */
-    private const RECEIPT_LIMIT = 1000;
-
-    /** Recorded events per attempt and kind, bounding the ledger a hostile page can write. */
-    private const EVENT_LIMIT = 100;
-
     /**
      * Set the conditions for a sitting that no candidate has started.
      *
@@ -132,43 +123,6 @@ final class ExamIntegrity
     }
 
     /**
-     * Take one observation from a candidate's paper: record it, count it, and end the attempt if it ran out.
-     *
-     * @param  IntegrityEvent  $event  What the page observed; the platform's own kinds only.
-     */
-    public function signal(
-        ExaminationAttempt $attempt,
-        User $actor,
-        ExamSession $sessions,
-        ?string $observation,
-        IntegrityEvent $event = IntegrityEvent::PageHidden,
-    ): void {
-        DB::transaction(function () use ($attempt, $actor, $sessions, $observation, $event) {
-            $attempt = ExaminationAttempt::lockForUpdate()->findOrFail($attempt->id);
-            $sessions->authorize($actor, $attempt);
-            $policy = $attempt->exam->lockdown();
-            abort_unless($this->reported($event, $policy), 403);
-            abort_if($attempt->submitted_at || now()->gte($attempt->expires_at), 409);
-
-            if ($observation !== null && ! $this->unseen($attempt, $observation)) {
-                return;
-            }
-
-            $recorded = AuditLog::where('attempt_id', $attempt->id)->where('action', $event);
-
-            if ((clone $recorded)->where('occurred_at', '>', now()->subSeconds(self::COALESCE_SECONDS))->exists() || $recorded->count() >= self::EVENT_LIMIT) {
-                return;
-            }
-
-            $this->event($event, $actor, $attempt->exam, $attempt->id);
-
-            if ($this->violates($event, $policy)) {
-                $this->strike($attempt, $actor, $sessions, $policy, $event);
-            }
-        }, 3);
-    }
-
-    /**
      * Note what an invigilator made of one recorded observation.
      *
      * Any kind the hall reports can be annotated, not only the visibility note it started with, and a review
@@ -182,66 +136,6 @@ final class ExamIntegrity
             abort_if(AuditLog::where('subject_key', AuditLog::entry($signal->id))->where('action', IntegrityEvent::Reviewed)->exists(), 409);
             $this->event(IntegrityEvent::Reviewed, $actor, $signal, $signal->attempt_id, ['note' => $note]);
         });
-    }
-
-    /**
-     * Charge the attempt one breach and close it if the accepted rules said the hall would.
-     *
-     * The tally moves in the same locked transaction as the event it comes from: nothing counts twice, and no
-     * window leaves a recorded offence the count has not seen.
-     *
-     * @param  array<string, mixed>  $policy
-     */
-    private function strike(ExaminationAttempt $attempt, User $actor, ExamSession $sessions, array $policy, IntegrityEvent $event): void
-    {
-        $attempt->forceFill(['violation_count' => $attempt->violation_count + 1])->save();
-        $limit = $policy['max_violations'];
-
-        if ($limit < 1 || ! $policy['auto_submit_on_breach'] || $attempt->violation_count < $limit) {
-            return;
-        }
-
-        $attempt->forceFill(['flagged_at' => now()])->save();
-        $sessions->finish($attempt, $actor);
-        $this->event(IntegrityEvent::AutoSubmitted, $actor, $attempt->exam, $attempt->id, [
-            'violations' => $attempt->violation_count,
-            'limit' => $limit,
-            'through' => $event->value,
-        ]);
-    }
-
-    /**
-     * Keep a receipt only the first time it arrives, so a retry of a lost response cannot count twice.
-     *
-     * Coalesced observations are remembered too: their 204 must not invite a later resend.
-     */
-    private function unseen(ExaminationAttempt $attempt, string $observation): bool
-    {
-        $receipts = $attempt->visibility_receipts ?? [];
-
-        if (in_array(strtolower($observation), $receipts, true)) {
-            return false;
-        }
-
-        abort_if(count($receipts) >= self::RECEIPT_LIMIT, 409, 'Visibility receipt limit reached.');
-        $receipts[] = strtolower($observation);
-        $attempt->forceFill(['visibility_receipts' => $receipts])->save();
-
-        return true;
-    }
-
-    /** Whether these conditions let a page report this event at all: an unmonitored kind is refused. */
-    private function reported(IntegrityEvent $event, array $policy): bool
-    {
-        return match ($event) {
-            IntegrityEvent::PageHidden => $policy['observe_visibility'] || $policy['block_tab_switching'],
-            IntegrityEvent::FullscreenExit => $policy['require_fullscreen'],
-            IntegrityEvent::WindowBlur => $policy['block_tab_switching'],
-            IntegrityEvent::CopyAttempt => $policy['prevent_copy'],
-            IntegrityEvent::PrintAttempt => $policy['prevent_print'],
-            IntegrityEvent::DevToolsOpen => $policy['block_devtools'],
-            default => false,
-        };
     }
 
     /**

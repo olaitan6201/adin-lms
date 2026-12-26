@@ -10,6 +10,7 @@ use App\Models\ExaminationAttempt;
 use App\Services\Assessment\ExamIntegrity;
 use App\Services\Assessment\ExamIntegrityDesk;
 use App\Services\Assessment\ExamSession;
+use App\Services\Assessment\IntegritySignals;
 use App\Services\Assessment\StartAttempt;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -56,9 +57,9 @@ class ExamIntegrityController
         return response()->noContent();
     }
 
-    public function signal(VisibilitySignalRequest $request, ExaminationAttempt $attempt, ExamIntegrity $integrity, ExamSession $sessions): HttpResponse
+    public function signal(VisibilitySignalRequest $request, ExaminationAttempt $attempt, IntegritySignals $signals, ExamSession $sessions): HttpResponse
     {
-        $integrity->signal($attempt, $request->user(), $sessions, $request->validated('observation_id'), $request->event());
+        $signals->receive($attempt, $request->user(), $sessions, $request->validated('observation_id'), $request->event());
 
         return response()->noContent();
     }

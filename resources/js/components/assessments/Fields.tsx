@@ -37,7 +37,7 @@ interface CheckProps {
 
 export function Check({ name, label }: CheckProps) {
     return (
-        <Label className="flex items-center gap-3 leading-normal">
+        <Label className="flex min-h-8 items-center gap-3 leading-normal">
             <Checkbox name={name} value="1" />
             {label}
         </Label>

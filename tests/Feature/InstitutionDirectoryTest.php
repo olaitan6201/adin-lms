@@ -38,7 +38,10 @@ class InstitutionDirectoryTest extends TestCase
             ->where('index_href', route('students.index', absolute: false))
             ->where('link', true));
         $this->get(route('students.history', $student))->assertInertia(fn (AssertableInertia $p) => $p
-            ->where('records.0.status', 'registered')->where('records.1.status', 'withdrawn'));
+            ->where('records.0.status', 'registered')->where('records.1.status', 'withdrawn')
+            // The ledger is read-only, so its one door is the register it was reached from.
+            ->where('return', ['href' => route('students.index', absolute: false), 'label' => 'Back to the student register']));
+        $this->get(route('students.index'))->assertOk();
 
         $this->academicUser('ict_admin');
         $this->get('/students')->assertForbidden();

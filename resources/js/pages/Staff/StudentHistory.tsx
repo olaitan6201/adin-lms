@@ -1,4 +1,4 @@
-import { Head } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import { DeskHeading } from '@/components/academics/DeskHeading';
 import { RegistryPanel, RegistryTable } from '@/components/academics/RegistryPanel';
 
@@ -10,6 +10,8 @@ type Session = {
     faculty: string;
     level: string;
 };
+
+type Door = { href: string; label: string };
 
 type Entry = {
     id: string;
@@ -45,14 +47,18 @@ function RegistrationHistory({ records }: { records: Entry[] }) {
     );
 }
 
-export default function StudentHistory({ student, sessions, records }: {
+export default function StudentHistory({ student, sessions, records, return: back }: {
     student: Profile;
     sessions: Session[];
-    records: Entry[]
+    records: Entry[];
+    return: Door;
 }) {
     return (
         <main className="w-full min-w-0 space-y-5">
             <Head title="Academic history" />
+            <Link className="text-primary underline underline-offset-4" href={back.href}>
+                {back.label}
+            </Link>
             <DeskHeading area="Student record" title="Academic history">
                 {student.photo && <img src={student.photo} className="h-24 w-24 rounded object-cover" alt="Student profile photograph" />}
                 <p className="break-words">

@@ -63,6 +63,10 @@ final class GraduatedHistoryTest extends StudentOverviewCase
         $history = $this->get(route('students.history', $ada->student))->assertOk();
         $records = collect($history->inertiaProps('records'));
 
+        // A learner reading their own record is not offered a register they would be refused at.
+        $this->assertSame(route('student.overview', absolute: false), $history->inertiaProps('return')['href']);
+        $this->get($history->inertiaProps('return')['href'])->assertOk();
+
         $this->assertSame('graduated', $history->inertiaProps('student')['status']);
         $this->assertSame(
             ['DEMO-CSC101-2026-1', 'DEMO-CSC102-2026-1', 'DEMO-PAST-2024-1'],

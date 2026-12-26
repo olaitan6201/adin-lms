@@ -7,6 +7,7 @@ use App\Enums\CurriculumStatus;
 use App\Enums\PathwayCurriculumAuditAction;
 use App\Models\User;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -124,23 +125,26 @@ final class QualityReviewQueue
      * the read grew with the catalogue rather than with the ten rows it shows. Ranking the trail once inside a
      * filtered subquery settles the same contest in one read; the identifier still breaks a tie inside one second.
      *
-     * The subject's own id is what the join carries. Casting a uuid to `char(36)` was the MySQL spelling of that and
-     * silently padded it elsewhere, so the suffix is compared as text on every engine.
+     * The join is carried in the trail's own space, which is text: the audit stores `table:id`, so the candidate
+     * side rebuilds that key with `concat` rather than the trail cutting a uuid out of it. Comparing a cut suffix to
+     * the identifier column asked PostgreSQL to match text against uuid, and casting the identifier to `char(36)`
+     * was MySQL's spelling of the same thing and silently padded it elsewhere. `concat` is the one function all three
+     * supported engines read, and it renders a uuid the way the model hands it to the trail.
      */
     private function latest(Builder $query, string $table, string $action): iterable
     {
-        $offset = strlen($table) + 2;
+        $prefix = DB::connection()->getQueryGrammar()->escape($table);
 
         $ranked = DB::table('audit_logs')
-            ->selectRaw('substr(subject_key, ?) as subject_id', [$offset])
+            ->select('subject_key')
             ->selectRaw('actor_id, occurred_at')
             ->selectRaw('row_number() over (partition by subject_key order by occurred_at desc, id desc) as newest')
             ->where('action', $action)
             ->where('subject_key', 'like', $table.':%');
 
         return DB::query()->fromSub($query, 'subjects')
-            ->leftJoinSub($ranked, 'reviewed', function ($join): void {
-                $join->on('reviewed.subject_id', '=', 'subjects.id')
+            ->leftJoinSub($ranked, 'reviewed', function (JoinClause $join) use ($prefix): void {
+                $join->on(DB::raw("concat($prefix, ':', subjects.id)"), '=', 'reviewed.subject_key')
                     ->where('reviewed.newest', 1);
             })
             ->leftJoin('users as reviewer', 'reviewer.id', '=', 'reviewed.actor_id')

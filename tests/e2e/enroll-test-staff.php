@@ -95,6 +95,10 @@ foreach (['desktop', 'phone'] as $project) {
     $projectOfficer = User::factory()->create(['email' => "exam-office-{$project}@demo.example.test"]);
     app(ChangeRoleGrant::class)->apply($projectOfficer->id, RoleCode::ExaminationOfficer, 'institution', false);
     file_put_contents($run."/exam-office-{$project}.factor", enrollFixtureAuthenticator($projectOfficer), LOCK_EX);
+    // The people desk writes a role change through its drawer. The account it writes must not be one
+    // another spec signs in as, because a lecturer cannot open the examination desk again that session.
+    $directorySubject = User::factory()->create(['email' => "directory-subject-{$project}@demo.example.test"]);
+    app(ChangeRoleGrant::class)->apply($directorySubject->id, RoleCode::ExaminationOfficer, 'institution', false);
 
     $candidate = User::factory()->create(['email' => "exam-learner-{$project}@demo.example.test"]);
     $student = Student::factory()->create(['user_id' => $candidate->id, 'matric_number' => "EXAM/{$project}"]);

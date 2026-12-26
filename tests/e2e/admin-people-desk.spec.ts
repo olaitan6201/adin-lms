@@ -12,9 +12,23 @@ type Account = { full_name: string; email: string; id: string; status: string };
 
 /** Reads the account the directory is asked to find, so no assertion types an institutional reference from memory. */
 function officer(project: string): Account {
+    return accountByEmail(project, 'exam-office');
+}
+
+/**
+ * The account the drawer writes against.
+ *
+ * Saving a role change replaces the account's grant, so the officer the other desks sign in as cannot be the
+ * subject here: a re-rolled officer answers the assignment desk with an access error for the rest of the shard.
+ */
+function subject(project: string): Account {
+    return accountByEmail(project, 'directory-subject');
+}
+
+function accountByEmail(project: string, prefix: string): Account {
     const db = examDatabase();
     const account = db.prepare(`SELECT id, full_name, email, status FROM users
-        WHERE email=?`).get(`exam-office-${project}@demo.example.test`) as Account;
+        WHERE email=?`).get(`${prefix}-${project}@demo.example.test`) as Account;
     db.close();
 
     return account;
@@ -99,7 +113,7 @@ test('the directory searches read recorded accounts and its facets come from the
 });
 
 test('the drawer saves role, idle and reference changes through its live controls', async ({ page }, info) => {
-    const account = officer(info.project.name);
+    const account = subject(info.project.name);
     await signIn(page, info.project.name);
     await openDirectory(page, account);
     await page.getByRole('link', { name: `Details for ${account.full_name}` }).click();

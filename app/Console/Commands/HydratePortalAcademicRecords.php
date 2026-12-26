@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Models\User;
 use App\Services\Portal\PortalFeedBoundary;
 use App\Services\Portal\PortalFeedUnreadable;
 use App\Services\Portal\PortalHydration;
@@ -15,7 +16,7 @@ use Illuminate\Console\Command;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Validator;
 
-#[Signature('portal:hydrate {--view= : Stop after the pass that publishes this portal view, keeping the passes it depends on} {--limit= : Read at most this many rows from each view} {--dry-run : Report what the load would do without writing a row} {--with-lecturers : Report the department the roster infers for a lecturer the register already holds} {--strict : Leave a non-zero exit when a view came up short, which the plain run reports as success}')]
+#[Signature('portal:hydrate {--view= : Stop after the pass that publishes this portal view, keeping the passes it depends on} {--limit= : Read at most this many rows from each view} {--actor= : File the trail this load writes under a named account, which is who authorised the run rather than what it may write} {--dry-run : Report what the load would do without writing a row} {--with-lecturers : Report the department the roster infers for a lecturer the register already holds} {--strict : Leave a non-zero exit when a view came up short, which the plain run reports as success}')]
 #[Description('Move the institutional portal feed into the academic registers')]
 class HydratePortalAcademicRecords extends Command
 {
@@ -42,6 +43,7 @@ class HydratePortalAcademicRecords extends Command
         try {
             $ledger = $hydration->run(
                 writes: ! $preview,
+                actorId: $this->actorId(),
                 withLecturers: $lecturers,
                 through: $through,
                 limit: $cap,
@@ -133,13 +135,54 @@ class HydratePortalAcademicRecords extends Command
             'limit.min' => 'Read at least one row per view, or drop --limit to read the whole view.',
         ]);
 
-        if (! $validator->fails()) {
+        if ($validator->fails()) {
+            $this->error($validator->errors()->first());
+
+            return true;
+        }
+
+        return $this->unknownActor();
+    }
+
+    /**
+     * The account the operator named, checked before a row is read.
+     *
+     * A load filed under nobody is a load nobody authorised, and a mistyped identifier would silently write a
+     * trail with an empty actor column. The name carries no permission: hydration writes what the feed holds
+     * whoever asked, which is the difference between this and the placement handover's registrar.
+     */
+    private function unknownActor(): bool
+    {
+        $named = $this->option('actor');
+
+        if ($named === null) {
             return false;
         }
 
-        $this->error($validator->errors()->first());
+        $validator = Validator::make(['actor' => $named], ['actor' => ['uuid']], [
+            'actor.uuid' => 'Name the account with its identifier: --actor=<account uuid>.',
+        ]);
 
-        return true;
+        if ($validator->fails()) {
+            $this->error($validator->errors()->first());
+
+            return true;
+        }
+
+        if (User::query()->find($named) === null) {
+            $this->error('No account holds that identifier.');
+
+            return true;
+        }
+
+        return false;
+    }
+
+    private function actorId(): ?string
+    {
+        $named = $this->option('actor');
+
+        return $named === null ? null : (string) $named;
     }
 
     private function viewHasNoPass(): bool

@@ -8,7 +8,11 @@ start_engine() {
         pg=$(pg_config --bindir)
         export PGHOST="$QA_ROOT/socket" PGPORT=5432 PGUSER="$(id -un)"
         export DB_HOST="$PGHOST" DB_PORT=5432 DB_USERNAME="$PGUSER"
-        "$pg/initdb" -D "$QA_ROOT/db" --auth-local=trust --auth-host=reject >/dev/null
+        # The runner re-execs under a bare environment, where no locale is exported and initdb falls back to
+        # SQL_ASCII. A cluster in that encoding cannot hold a non-ASCII character a JSON column carries as an
+        # escape, which is how every institutional answer, prompt and note arrives, so the gate is built in the
+        # encoding the deployment uses instead of one only this harness would ever see.
+        "$pg/initdb" -D "$QA_ROOT/db" --auth-local=trust --auth-host=reject --encoding=UTF8 --locale=C.UTF-8 >/dev/null
         "$pg/pg_ctl" -D "$QA_ROOT/db" -o "-k '$PGHOST' -c listen_addresses=''" -l "$QA_ROOT/pg.log" -w start >/dev/null
         for db in qa_source qa_restored; do "$pg/createdb" "$db"; done
         # The row-lock proofs wipe their own database, so the cluster offers one and names it for them.

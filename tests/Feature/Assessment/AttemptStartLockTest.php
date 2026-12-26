@@ -230,23 +230,31 @@ final class AttemptStartLockTest extends TestCase
     }
 
     /**
-     * The write has to be the thing that gives up on the row, rather than answering from a stale snapshot.
-     *
-     * A page response is named apart from a finished write: a refused officer or an invalid payload never reaches
-     * the lock, and reading that as a race lost would send the fix to the wrong file.
+     * The write has to be the thing that gives up on the row, rather than answering from a snapshot taken before the
+     * holder committed. The exception handler is lifted for the duration so a write made over HTTP is read by the
+     * same words as one called straight on the service: the driver's lock-timeout error reaching the test, instead
+     * of a page the assertions would have to guess the meaning of.
      */
     private function assertWaitsForTheSittingRow(callable $write, string $finished = 'The start allocated an attempt while another connection held the sitting row.'): void
     {
+        $this->withoutExceptionHandling();
+
         try {
             $result = $write();
         } catch (DeadlockException|QueryException $refused) {
             $this->assertStringContainsString($this->lockWaitMessage(), $refused->getMessage());
 
             return;
+        } finally {
+            $this->withExceptionHandling();
         }
 
         if ($result instanceof TestResponse) {
-            $this->assertSame(302, $result->getStatusCode(), 'The override was answered with a '.$result->getStatusCode().' page, so the write never reached the held row.');
+            $this->assertStringNotContainsString(
+                'security/challenge',
+                (string) $result->headers->get('Location'),
+                'The override was turned away at the security challenge, so it never asked for the held row.',
+            );
         }
 
         $this->fail($finished);

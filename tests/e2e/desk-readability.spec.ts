@@ -89,4 +89,7 @@ test('the learner course list keeps its titles readable at phone width', async (
     await page.goto('/student/courses');
     await page.getByRole('heading', { level: 1 }).first().waitFor({ timeout: 20_000 });
     await verifyReadableDesks(page, '/student/courses');
+    await page.goto(`/student/courses/${record().offering}`);
+    await page.getByRole('heading', { level: 1 }).first().waitFor({ timeout: 20_000 });
+    await verifyReadableDesks(page, '/student/courses/:offering');
 });

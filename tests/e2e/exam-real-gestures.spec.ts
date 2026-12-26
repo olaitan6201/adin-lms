@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { observed, openHall, openPaper, paper, sitting, sitThePaper, hallControl } from './exam-fixture';
+import { observed, openHall, openPaper, paper, sitting, sitThePaper, hallControl, acceptConditions } from './exam-fixture';
 
 /**
  * The invigilation conditions met by hand, not by a dispatched event.
@@ -56,7 +56,7 @@ test('the full-screen press is spent before an attempt is charged, and a refused
         await page.evaluate(() => {
             Element.prototype.requestFullscreen = () => Promise.reject(new TypeError('refused'));
         });
-        await hallControl(page, `Accept the conditions — ${refused.title}`).click();
+        await acceptConditions(page, refused.title);
         await hallControl(page, `Sit now — ${refused.title}`).click();
         // A browser that will not grant full screen is answered in the hall, with no attempt written anywhere.
         await expect(page.getByText('would not grant it')).toBeVisible();

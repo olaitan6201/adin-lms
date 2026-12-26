@@ -110,6 +110,20 @@ export async function openHall(page: Page, login: string) {
 }
 
 /**
+ * Read the conditions the way a candidate does, and wait for the acknowledgement to land.
+ *
+ * The accept press is a request, and the hall it returns remounts each row. Pressing `Sit now` while that visit
+ * is still in flight therefore writes a refusal the incoming render immediately clears, which reads as a paper
+ * that never answered.
+ */
+export async function acceptConditions(page: Page, title: string): Promise<void> {
+    const acknowledged = page.waitForResponse(response => response.url().endsWith('/acknowledge') && response.status() === 204);
+    await hallControl(page, `Accept the conditions — ${title}`).click();
+    await acknowledged;
+    await expect(hallControl(page, `Conditions accepted — ${title}`)).toBeVisible();
+}
+
+/**
  * Sit a paper through the doors a candidate uses: read the conditions, press `Sit now`, follow the redirect.
  *
  * `sitting` leaves the attempt unstarted precisely so these two presses are the server's own — the reading is
@@ -117,10 +131,7 @@ export async function openHall(page: Page, login: string) {
  * press created rather than one a fixture chose.
  */
 export async function sitThePaper(page: Page, title: string): Promise<string> {
-    const read = page.waitForResponse(response => response.url().endsWith('/acknowledge') && response.status() === 204);
-    await hallControl(page, `Accept the conditions — ${title}`).click();
-    await read;
-    await expect(hallControl(page, `Conditions accepted — ${title}`)).toBeVisible();
+    await acceptConditions(page, title);
     await hallControl(page, `Sit now — ${title}`).click();
     // A refused start never navigates: the hall keeps its row and prints the sentence the server sent.
     const refused = page.locator('[role=group]').filter({ hasText: 'Check your entries' }).first();

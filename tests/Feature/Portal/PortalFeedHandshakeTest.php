@@ -3,6 +3,7 @@
 namespace Tests\Feature\Portal;
 
 use App\Enums\PortalFeedOutcome;
+use App\Models\PortalFeedRecord;
 use App\Models\PortalFeedRun;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Events\QueryExecuted;
@@ -161,6 +162,9 @@ final class PortalFeedHandshakeTest extends TestCase
             'file_objects is read on behalf of a students record naming a portal file, and none named one',
         ], $report['not_applicable']);
 
+        // The receipt lines are filed against the walk that read them, so an engine that holds that link wants the
+        // lines gone before the runs they name: the hold lifts with the receipts, which is the state being asked about.
+        PortalFeedRecord::query()->delete();
         PortalFeedRun::query()->delete();
 
         $this->assertContains('file_objects', $this->handshake()->report()['unread'], 'The hold lifts once its supplier is unread.');

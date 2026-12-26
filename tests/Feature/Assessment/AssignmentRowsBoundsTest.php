@@ -9,6 +9,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Tests\Support\BuildsAssignmentDesk;
+use Tests\Support\QueryLog;
 
 /**
  * What the assignment desk costs to read, and which mark revision it puts first.
@@ -80,7 +81,7 @@ final class AssignmentRowsBoundsTest extends AssessmentCase
         DB::enableQueryLog();
         DB::flushQueryLog();
         $rows = $this->rows($assignment, true);
-        $queries = collect(DB::getQueryLog())->pluck('query');
+        $queries = collect(QueryLog::reads());
         DB::disableQueryLog();
 
         return [

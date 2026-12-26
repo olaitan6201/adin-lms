@@ -12,6 +12,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Page;
+use Tests\Support\QueryLog;
 
 class StudentDownloadsTest extends LearningTestCase
 {
@@ -205,7 +206,7 @@ class StudentDownloadsTest extends LearningTestCase
         DB::enableQueryLog();
         DB::flushQueryLog();
         $this->get('/student/downloads')->assertOk();
-        $log = DB::getQueryLog();
+        $log = QueryLog::lines();
         DB::disableQueryLog();
         $entry = collect($log)->first(fn (array $line): bool => str_contains($line['query'], 'from "material_versions"'));
 

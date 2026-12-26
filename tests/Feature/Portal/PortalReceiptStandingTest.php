@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Support\BuildsPortalReceipts;
 use Tests\Support\PortalFeed;
+use Tests\Support\QueryLog;
 use Tests\TestCase;
 
 /**
@@ -100,7 +101,7 @@ final class PortalReceiptStandingTest extends TestCase
         DB::enableQueryLog();
         $replay = new PortalHydrationRun(true);
         $feed->walk($replay, 'faculties', $this->writer());
-        $reads = collect(DB::getQueryLog())
+        $reads = collect(QueryLog::lines())
             ->filter(fn (array $query): bool => str_starts_with($query['query'], 'select * from "portal_feed_records"'))
             ->values();
         DB::disableQueryLog();

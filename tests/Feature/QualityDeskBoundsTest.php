@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\Quality\QualityDeskPage;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\QueryLog;
 use Tests\TestCase;
 
 class QualityDeskBoundsTest extends TestCase
@@ -35,7 +36,7 @@ class QualityDeskBoundsTest extends TestCase
         }
         DB::enableQueryLog();
         $desk = app(QualityDeskPage::class)->read($run, $actor);
-        $queries = DB::getQueryLog();
+        $queries = QueryLog::lines();
         DB::disableQueryLog();
         $this->assertCount(10, $desk['checks']);
         $this->assertSame(['fail'], array_values(array_unique(array_column($desk['checks'], 'state'))));

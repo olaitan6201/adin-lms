@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\Feature\Assessment\AssessmentCase;
 use Tests\Support\BuildsAssignmentDesk;
+use Tests\Support\QueryLog;
 
 /**
  * What the marking queue costs to read.
@@ -61,7 +62,7 @@ final class AssignmentQueueBoundsTest extends AssessmentCase
 
         DB::enableQueryLog();
         $this->as($this->officer)->get('/admin/assignments')->assertOk();
-        $queries = collect(DB::getQueryLog())->pluck('query');
+        $queries = collect(QueryLog::reads());
         DB::disableQueryLog();
 
         // A read that groups the version and score ledgers and joins back to the maximum revision hands the desk

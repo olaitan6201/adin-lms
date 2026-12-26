@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\AcademicAccess;
+use Tests\Support\QueryLog;
 use Tests\TestCase;
 
 /**
@@ -28,7 +29,7 @@ final class PeopleDeskExportBoundsTest extends TestCase
         DB::enableQueryLog();
         DB::flushQueryLog();
         $content = $this->get('/admin/people/export?q=bounded-export')->assertOk()->streamedContent();
-        $reads = collect(DB::getQueryLog())->pluck('query');
+        $reads = collect(QueryLog::reads());
         DB::disableQueryLog();
 
         $pages = (int) ceil($cohort / 500);
@@ -52,7 +53,7 @@ final class PeopleDeskExportBoundsTest extends TestCase
         DB::enableQueryLog();
         DB::flushQueryLog();
         $this->get('/admin/people/export?q=bounded-export')->assertOk()->streamedContent();
-        $elapsed = collect(DB::getQueryLog())->pluck('query')
+        $elapsed = collect(QueryLog::reads())
             ->filter(fn (string $q): bool => str_contains($q, 'max(last_seen)'));
         DB::disableQueryLog();
 

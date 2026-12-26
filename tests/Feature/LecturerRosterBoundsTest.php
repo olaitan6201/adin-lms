@@ -10,6 +10,7 @@ use App\Services\Lecturer\WorkspaceRoster;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\QueryLog;
 use Tests\TestCase;
 
 final class LecturerRosterBoundsTest extends TestCase
@@ -21,7 +22,7 @@ final class LecturerRosterBoundsTest extends TestCase
         $offering = $this->offeringWithLearners();
         DB::enableQueryLog();
         $preview = app(WorkspaceRoster::class)->students($offering, 0);
-        $queries = collect(DB::getQueryLog())->pluck('query');
+        $queries = collect(QueryLog::reads());
         DB::disableQueryLog();
 
         $this->assertSame(12, $preview['total']);
@@ -41,7 +42,7 @@ final class LecturerRosterBoundsTest extends TestCase
         $names = collect(range(1, 12))->map(fn (int $number): string => sprintf('Learner %02d', $number))->all();
         DB::enableQueryLog();
         $full = app(WorkspaceRoster::class)->roster($offering, 0);
-        $queries = collect(DB::getQueryLog())->pluck('query');
+        $queries = collect(QueryLog::reads());
         DB::disableQueryLog();
 
         $this->assertSame($names, array_column($full['rows'], 'name'));

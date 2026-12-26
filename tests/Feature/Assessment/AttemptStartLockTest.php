@@ -112,8 +112,9 @@ final class AttemptStartLockTest extends TestCase
     {
         $officer = User::factory()->create();
         // The gate database is migrated, not seeded, so the role the operator hands over has no row to grant
-        // until the catalogue that defines it is written.
-        app(AuthoritySeeder::class)->run();
+        // until the catalogue that defines it is written. `seed()` is the path that catalogue needs: it runs the
+        // seeder unguarded, the way `db:seed` always has.
+        $this->seed(AuthoritySeeder::class);
         $this->artisan('authority:grant', [
             'user' => $officer->id,
             'role' => 'examination_officer',

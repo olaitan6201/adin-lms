@@ -68,8 +68,8 @@ function seedMark(db: ReturnType<typeof examDatabase>, project: string): SheetFi
     db.prepare('DELETE FROM assessment_scores WHERE item_id IN (SELECT id FROM assessment_items WHERE gradebook_id = ? AND title = ?)')
         .run(book.id, title);
     db.prepare('DELETE FROM assessment_items WHERE gradebook_id = ? AND title = ?').run(book.id, title);
-    db.prepare(`INSERT INTO assessment_items (id, gradebook_id, title, kind, weight_percent, maximum_score)
-        VALUES (?, ?, ?, 'manual', 100, 10)`).run(item, book.id, title);
+    db.prepare(`INSERT INTO assessment_items (id, gradebook_id, title, kind, weight_percent, maximum_score, created_at, updated_at)
+        VALUES (?, ?, ?, 'manual', 100, 10, datetime('now'), datetime('now'))`).run(item, book.id, title);
     db.prepare(`INSERT INTO assessment_scores (id, item_id, enrolment_id, revision, points, changed_by, changed_at, reason)
         VALUES (?, ?, ?, 1, 8, ?, datetime('now'), 'Marked against the guide')`).run(score, item, learner.id, officer.id);
 

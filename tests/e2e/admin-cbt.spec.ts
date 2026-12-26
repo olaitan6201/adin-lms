@@ -149,8 +149,8 @@ test('the officer schedules a sitting once the blueprint balances', async ({ pag
     questions(db, bankTopic);
     const item = randomUUID();
     const title = `Officer mid-term ${info.project.name}`;
-    db.prepare(`INSERT INTO assessment_items (id,gradebook_id,title,kind,weight_percent,maximum_score)
-        SELECT ?,g.id,?,'exam',0,2 FROM gradebooks g
+    db.prepare(`INSERT INTO assessment_items (id,gradebook_id,title,kind,weight_percent,maximum_score,created_at,updated_at)
+        SELECT ?,g.id,?,'exam',0,2,datetime('now'),datetime('now') FROM gradebooks g
         JOIN offerings o ON o.id=g.offering_id WHERE o.external_offering_id='DEMO-CSC101-2026-1'`).run(item, title);
     try {
         await loginOffice(page);

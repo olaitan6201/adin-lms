@@ -40,8 +40,8 @@ test('the officer edits an assignment and it persists', async ({ page }, info) =
     const title = `Officer draft ${info.project.name}`;
     try {
         // A record this test owns keeps the seeded assignment title available to the other assessment specs.
-        db.prepare(`INSERT INTO assessment_items (id,gradebook_id,title,kind,weight_percent,maximum_score)
-            SELECT ?,g.id,?,'assignment',0,20 FROM gradebooks g
+        db.prepare(`INSERT INTO assessment_items (id,gradebook_id,title,kind,weight_percent,maximum_score,created_at,updated_at)
+            SELECT ?,g.id,?,'assignment',0,20,datetime('now'),datetime('now') FROM gradebooks g
             JOIN offerings o ON o.id=g.offering_id WHERE o.external_offering_id='DEMO-CSC101-2026-1'`).run(item, title);
         db.prepare(`INSERT INTO assignments (id,item_id,instructions,opens_at,due_at,closes_at,accepted_formats,max_bytes,late_policy,editable,group_work)
             VALUES (?,?,?,datetime('now','-1 hour'),datetime('now','+3 day'),datetime('now','+4 day'),'["pdf","docx"]',5242880,'{"allow":false}',0,0)`)

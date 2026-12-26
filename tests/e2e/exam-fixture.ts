@@ -20,8 +20,10 @@ export function examDatabase() {
 export function examItem(db: DatabaseSync, title: string, maximumScore: string): string {
     const id = randomUUID();
     // The offering code is stable; seeded item titles are renamed by other specs, so lookups join through the gradebook.
-    db.prepare(`INSERT INTO assessment_items (id,gradebook_id,title,kind,weight_percent,maximum_score)
-        SELECT ?,g.id,?,'exam',0,? FROM gradebooks g JOIN offerings o ON o.id=g.offering_id
+    // A hand-inserted item carries the stamps the model would write: an untimestamped row sorts ahead of every
+    // seeded one in SQLite, so a lookup by "the oldest item in the book" silently finds this fixture instead.
+    db.prepare(`INSERT INTO assessment_items (id,gradebook_id,title,kind,weight_percent,maximum_score,created_at,updated_at)
+        SELECT ?,g.id,?,'exam',0,?,datetime('now'),datetime('now') FROM gradebooks g JOIN offerings o ON o.id=g.offering_id
         WHERE o.external_offering_id='DEMO-CSC101-2026-1'`).run(id, title, maximumScore);
     return id;
 }

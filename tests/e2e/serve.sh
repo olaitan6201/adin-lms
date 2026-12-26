@@ -3,7 +3,12 @@ set -euo pipefail
 
 # Always use a unique, empty SQLite database. Never reset the developer's DB.
 run=${PORTAL_E2E_RUN:?run via Playwright}
-[[ "$run" == "$PWD"/.agent-work/browser-tests/run-* && ! -e "$run/portal.sqlite" ]]
+# A shard server must own a directory nobody else has seeded. Refusing silently here reads as
+# "Process from config.webServer was not able to start", which names neither the directory nor the reason.
+if [[ "$run" != "$PWD"/.agent-work/browser-tests/run-* || -e "$run/portal.sqlite" ]]; then
+    echo "serve.sh: $run is not an unused shard directory under $PWD/.agent-work/browser-tests" >&2
+    exit 1
+fi
 umask 077
 export DB_CONNECTION=sqlite DB_DATABASE="$run/portal.sqlite" DB_URL=''
 export APP_ENV=testing APP_DEBUG=false

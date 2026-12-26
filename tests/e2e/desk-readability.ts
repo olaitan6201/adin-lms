@@ -138,9 +138,47 @@ export async function measureOffscreen(page: Page): Promise<{ label: string; sid
  *
  * A small control is allowed when a 24×24 square centred on it holds no other target, because then a pointer can
  * still be aimed at it. Two cramped controls are not two acceptable ones, so the squares are compared pairwise.
+ *
+ * The square measured is the region a pointer is actually handed, not the glyph's own box — see `aimArea`.
  */
 export async function measureTargets(page: Page): Promise<{ label: string; width: number; height: number }[]> {
     const boxes = await page.evaluate((selector: string) => {
+        /**
+         * A checkbox is drawn at 16px inside a row the browser toggles on click, so the labelled line is the target
+         * region and the square alone would blame a desk for a control a person can aim at with room to spare.
+         */
+        const aimArea = (el: HTMLElement, own: DOMRect) => {
+            const row = rowOf(el);
+
+            if (row === null) {
+                return own;
+            }
+
+            const line = row.getBoundingClientRect();
+
+            return {
+                left: Math.min(own.left, line.left),
+                top: Math.min(own.top, line.top),
+                right: Math.max(own.right, line.right),
+                bottom: Math.max(own.bottom, line.bottom),
+            };
+        };
+
+        /** The line whose text names this control, whether it wraps it or points at it by id. */
+        const rowOf = (el: HTMLElement) => {
+            const wrapped = el.closest('label');
+
+            if (wrapped !== null) {
+                return wrapped as HTMLElement;
+            }
+
+            if (el.id === '') {
+                return null;
+            }
+
+            return document.querySelector<HTMLElement>(`label[for="${CSS.escape(el.id)}"]`);
+        };
+
         const content = document.querySelector('#portal-content') ?? document.body;
         const nodes = Array.from(content.querySelectorAll<HTMLElement>(selector));
 
@@ -150,10 +188,13 @@ export async function measureTargets(page: Page): Promise<{ label: string; width
 
             return style.display !== 'none' && style.visibility !== 'hidden' && box.width > 0 && box.height > 0;
         }).map((el) => {
-            const box = el.getBoundingClientRect();
+            const box = aimArea(el, el.getBoundingClientRect());
+            const named = [el.getAttribute('aria-label'), el.textContent, rowOf(el)?.textContent, el.tagName]
+                .map((part) => (part ?? '').replace(/\s+/g, ' ').trim())
+                .find((part) => part !== '') ?? el.tagName;
 
             return {
-                label: (el.getAttribute('aria-label') ?? el.textContent ?? el.tagName).replace(/\s+/g, ' ').trim().slice(0, 40),
+                label: named.slice(0, 40),
                 left: box.left,
                 top: box.top,
                 right: box.right,

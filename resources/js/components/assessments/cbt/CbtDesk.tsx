@@ -11,7 +11,8 @@ import { ExaminationDrawer } from './ExaminationDrawer';
 import { ExamTable } from './ExamTable';
 import { NewBankDrawer } from './NewBankDrawer';
 import { ScheduleDrawer } from './ScheduleDrawer';
-import type { CbtBank, CbtDeskProps, CbtExam } from '@/types/assessments/cbtDesk';
+import type { CbtDeskProps, CbtExam } from '@/types/assessments/cbtDesk';
+import type { CbtBank } from '@/types/assessments/cbtBank';
 
 export function CbtDesk({
     banks,

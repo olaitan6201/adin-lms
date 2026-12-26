@@ -5,10 +5,10 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { SearchIcon } from '@/components/icons/SearchIcon';
 import { MountedDialog } from '@/components/ui/overlays/MountedDialog';
-import { questionKindLabels } from '@/types/assessments/cbtDesk';
+import { questionKindLabels } from '@/types/assessments/cbtBank';
 import { promptPreview, plainPrompt } from './promptPreview';
 import { bankMarks, rowsOfBank, unmarkedRows } from './usePaperRows';
-import type { CbtPaperQuestion } from '@/types/assessments/cbtDesk';
+import type { CbtPaperQuestion } from '@/types/assessments/cbtBank';
 import type { PaperRow } from './usePaperRows';
 
 type Props = {

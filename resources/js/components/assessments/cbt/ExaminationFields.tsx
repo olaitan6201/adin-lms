@@ -2,7 +2,7 @@ import { PortalField } from '@/components/forms/PortalForm';
 import { ExamWindowControls, type SittingSettings } from '@/components/assessments/exams/ExamWindowControls';
 import type { ExamWindowBounds } from '@/components/assessments/exams/localClock';
 import type { ReferenceOption } from '@/components/forms/referenceOptions';
-import type { CbtBlueprint, CbtPaperQuestion } from '@/types/assessments/cbtDesk';
+import type { CbtBlueprint, CbtPaperQuestion } from '@/types/assessments/cbtBank';
 import { BankSelection } from './BankSelection';
 import { PaperBuilder } from './PaperBuilder';
 import type { PaperRow } from './usePaperRows';

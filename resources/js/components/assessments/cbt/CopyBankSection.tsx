@@ -6,7 +6,7 @@ import { PortalField } from '@/components/forms/PortalForm';
 import { DrawerSection } from '../admin/DrawerSection';
 import { useCbtAction } from './useCbtAction';
 import { useCbtChoices } from './useCbtChoices';
-import type { CbtBlueprintBank, CbtCopiedBank } from '@/types/assessments/cbtDesk';
+import type { CbtBlueprintBank, CbtCopiedBank } from '@/types/assessments/cbtBank';
 
 type Props = {
     /** POST /lecturer/cbt/banks/copy — body `from_bank`, `course`, `title`; answers `{ bank }`. */

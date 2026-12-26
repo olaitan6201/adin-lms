@@ -19,7 +19,8 @@ import {
 import { paperQuestionsHref, usePaperQuestions } from './usePaperQuestions';
 import { useCbtChoices } from './useCbtChoices';
 import { useCbtRecord } from './useCbtRecord';
-import type { CbtBlueprint, CbtDeskData } from '@/types/assessments/cbtDesk';
+import type { CbtDeskData } from '@/types/assessments/cbtDesk';
+import type { CbtBlueprint } from '@/types/assessments/cbtBank';
 
 type Props = {
     routes: CbtDeskData['routes'];

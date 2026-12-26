@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { CbtPaper, CbtPaperQuestion } from '@/types/assessments/cbtDesk';
+import type { CbtPaper, CbtPaperQuestion } from '@/types/assessments/cbtBank';
 
 export type PaperStatus = 'idle' | 'loading' | 'ready' | 'failed';
 

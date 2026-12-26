@@ -5,7 +5,8 @@ import type { ReferenceOption } from '@/components/forms/referenceOptions';
 import { Drawer } from '../Drawer';
 import { CopyBankSection } from './CopyBankSection';
 import { QuestionForm } from '../questions/QuestionForm';
-import type { CbtBlueprintBank, CbtDeskData } from '@/types/assessments/cbtDesk';
+import type { CbtDeskData } from '@/types/assessments/cbtDesk';
+import type { CbtBlueprintBank } from '@/types/assessments/cbtBank';
 
 type Props = {
     routes: CbtDeskData['routes'];

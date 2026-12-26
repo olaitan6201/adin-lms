@@ -7,7 +7,7 @@ import { PaperTotals } from './PaperTotals';
 import { bankMarks, rowsOfBank, unmarkedRows } from './usePaperRows';
 import type { PaperRow } from './usePaperRows';
 import type { PaperStatus } from './usePaperQuestions';
-import type { CbtBlueprintBank, CbtPaperQuestion } from '@/types/assessments/cbtDesk';
+import type { CbtBlueprintBank, CbtPaperQuestion } from '@/types/assessments/cbtBank';
 import type { ReferenceOption } from '@/components/forms/referenceOptions';
 
 type Props = {

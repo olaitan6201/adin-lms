@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import type { CbtPaperQuestion } from '@/types/assessments/cbtDesk';
+import type { CbtPaperQuestion } from '@/types/assessments/cbtBank';
 
 /** One question the lecturer put on the paper, with the mark they set for it. */
 export type PaperRow = {

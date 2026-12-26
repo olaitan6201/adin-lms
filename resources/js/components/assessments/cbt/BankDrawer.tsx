@@ -7,13 +7,9 @@ import { Drawer } from '../Drawer';
 import { PromptText } from '../questions/PromptText';
 import { BankEditor } from './BankEditor';
 import { useCbtRecord } from './useCbtRecord';
-import type {
-    CbtBank,
-    CbtBankDetail,
-    CbtDeskData,
-    CbtEditableQuestion,
-} from '@/types/assessments/cbtDesk';
-import { editableQuestion, questionKindLabels } from '@/types/assessments/cbtDesk';
+import type { CbtDeskData } from '@/types/assessments/cbtDesk';
+import type { CbtBank, CbtBankDetail, CbtEditableQuestion } from '@/types/assessments/cbtBank';
+import { editableQuestion, questionKindLabels } from '@/types/assessments/cbtBank';
 
 type Props = {
     bank: CbtBank;

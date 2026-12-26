@@ -1,7 +1,8 @@
 import { Action } from '@/components/ui/controls/Action';
 import { Drawer } from '../Drawer';
 import { QuestionForm } from '../questions/QuestionForm';
-import type { CbtBank, CbtDeskData, CbtEditableQuestion } from '@/types/assessments/cbtDesk';
+import type { CbtDeskData } from '@/types/assessments/cbtDesk';
+import type { CbtBank, CbtEditableQuestion } from '@/types/assessments/cbtBank';
 
 type Props = {
     bank: CbtBank;

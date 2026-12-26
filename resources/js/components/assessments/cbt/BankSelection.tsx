@@ -1,10 +1,10 @@
 import { Button } from '@/components/ui/button';
 import { Note } from '@/components/ui/feedback/Note';
 import { SearchableMultiSelect } from '@/components/forms/SearchableMultiSelect';
-import { questionKindLabels } from '@/types/assessments/cbtDesk';
+import { questionKindLabels } from '@/types/assessments/cbtBank';
 import { DrawerSection } from '../admin/DrawerSection';
 import type { ReferenceOption } from '@/components/forms/referenceOptions';
-import type { CbtBlueprintBank } from '@/types/assessments/cbtDesk';
+import type { CbtBlueprintBank } from '@/types/assessments/cbtBank';
 import type { ChoiceStatus } from './useCbtChoices';
 
 type Props = {

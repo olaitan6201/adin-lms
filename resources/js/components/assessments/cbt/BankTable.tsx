@@ -3,8 +3,8 @@ import { Badge } from '@/components/ui/data-display/Badge';
 import { Table } from '@/components/ui/data-display/Table';
 import { Card } from '@/components/ui/layout/Card';
 import { RecordName } from '@/components/assessments/RecordDetails';
-import type { CbtBank } from '@/types/assessments/cbtDesk';
-import { questionKindLabels } from '@/types/assessments/cbtDesk';
+import type { CbtBank } from '@/types/assessments/cbtBank';
+import { questionKindLabels } from '@/types/assessments/cbtBank';
 
 type Props = {
     rows: CbtBank[];

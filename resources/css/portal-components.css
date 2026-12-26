@@ -151,6 +151,12 @@
     @apply w-full border-collapse text-sm;
   }
 
+  /* A register column keeps at least the width of a readable value. When the columns no longer fit the
+     screen the overflow wrapper scrolls, instead of crushing every cell into a narrow strip. */
+  .tbl :is(th, td) {
+    min-inline-size: 7rem;
+  }
+
   .tbl thead th {
     @apply whitespace-nowrap px-4 py-2.5 text-left text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-500;
   }

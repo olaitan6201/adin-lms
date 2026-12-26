@@ -39,6 +39,7 @@
 .course-offering footer { margin-top: auto; display: flex; align-items: center; justify-content: space-between; border-top: 1px solid var(--border); padding-top: .75rem; gap: .75rem; }
 .course-table-scroll { overflow-x: auto; }
 .course-table { width: 100%; text-align: left; font-size: .8125rem; }
+.course-table :is(th, td) { min-inline-size: 7rem; }
 .course-table th { background: var(--muted); font-size: .6875rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted-foreground); }
 .course-table :is(td, th) { padding: .65rem 1rem; border-bottom: 1px solid var(--border); }
 .course-table tbody tr:last-child td { border-bottom: none; }

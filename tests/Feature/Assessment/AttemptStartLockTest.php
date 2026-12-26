@@ -20,6 +20,7 @@ use App\Models\QuestionVersion;
 use App\Models\Semester;
 use App\Models\User;
 use App\Services\Assessment\StartAttempt;
+use Database\Seeders\AuthoritySeeder;
 use Illuminate\Database\DeadlockException;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -110,6 +111,9 @@ final class AttemptStartLockTest extends TestCase
     public function an_individual_override_waits_for_the_sitting_row_whose_rules_it_changes(): void
     {
         $officer = User::factory()->create();
+        // The gate database is migrated, not seeded, so the role the operator hands over has no row to grant
+        // until the catalogue that defines it is written.
+        app(AuthoritySeeder::class)->run();
         $this->artisan('authority:grant', [
             'user' => $officer->id,
             'role' => 'examination_officer',

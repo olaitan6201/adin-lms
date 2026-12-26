@@ -75,7 +75,7 @@ trait GatePortal
         $publisher->statement($this->drop('table', self::BASE));
         $publisher->statement('create table '.$this->named(self::BASE).' ('.implode(', ', $columns).')');
         $publisher->statement('create view '.$this->named(self::VIEW).' as select * from '.$this->named(self::BASE));
-        $publisher->statement('grant select on '.$this->published(self::VIEW).' to '.$this->grantee($account));
+        $publisher->statement('grant select on '.$this->grantable(self::VIEW).' to '.$this->grantee($account));
     }
 
     /** An identifier as the engine under the gate quotes one. */
@@ -91,14 +91,26 @@ trait GatePortal
     }
 
     /**
-     * The relation the grant names. MySQL scopes a grant to its database because the account holds nothing else,
-     * while PostgreSQL resolves the view through the schema the connection already search_pathed to.
+     * The relation a grant names. MySQL scopes a grant to its database because the account holds nothing else,
+     * while PostgreSQL resolves the relation through the schema the connection already search_pathed to.
      */
-    private function published(string $view): string
+    private function grantable(string $object): string
     {
         return $this->feedEngine === 'mysql'
-            ? $this->named((string) env('PORTAL_GATE_DATABASE')).'.'.$this->named($view)
-            : $this->named($view);
+            ? $this->named((string) env('PORTAL_GATE_DATABASE')).'.'.$this->named($object)
+            : $this->named($object);
+    }
+
+    /** The published view, quoted the way this engine wants a relation named in a sentence. */
+    private function feedView(): string
+    {
+        return $this->named(self::VIEW);
+    }
+
+    /** The table the portal owns beneath the view, which the feed account is never granted. */
+    private function feedTable(): string
+    {
+        return $this->named(self::BASE);
     }
 
     /** The account as this engine names a grantee: MySQL records one per host it may dial from. */
@@ -111,6 +123,20 @@ trait GatePortal
     private function refusalMessage(): string
     {
         return $this->feedEngine === 'mysql' ? 'command denied to user' : 'permission denied for table';
+    }
+
+    /**
+     * The words this engine uses to refuse the feed account an object it holds nothing on. An account that does
+     * not own a relation is turned away two different ways: MySQL names the missing privilege on the statement,
+     * PostgreSQL says the account is not the owner. Neither is a syntax error, which is what the phrase is for.
+     *
+     * @return list<string>
+     */
+    private function privilegeRefusal(): array
+    {
+        return $this->feedEngine === 'mysql'
+            ? ['command denied to user', 'access denied for user']
+            : ['permission denied', 'must be owner'];
     }
 
     private function portalColumn(string $name): string

@@ -100,6 +100,8 @@ class ExamScriptReleaseMatrixTest extends AssessmentCase
         $this->assertCount(1, $marked['history']);
         $this->assertSame(1, $marked['history'][0]['revision']);
         $this->assertSame('Marked against the guides', $marked['history'][0]['reason']);
+        $this->assertSame(['5', '5', '5', '5', '2', '2', '2', '2'], array_column($marked['history'][0]['awards'], 'points'),
+            'The trail shows the award, not the padding a server database keeps on its decimal column.');
         $this->assertSame([5.0, 5.0, 5.0, 5.0, 2.0, 2.0, 2.0, 2.0], array_map(
             fn (array $row): float => (float) $row['awarded'],
             $marked['questions'],

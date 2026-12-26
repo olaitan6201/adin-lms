@@ -85,7 +85,7 @@ class ExamAuthorController
             'questions' => $questions,
             'revision' => (int) AssessmentScore::where('attempt_id', $attempt->id)->max('revision'),
             'history' => AuditLog::where('attempt_id', $attempt->id)->where('action', AssessmentEvent::QuestionAwards)
-                ->latest('id')->get(['details'])->pluck('details'),
+                ->latest('id')->get(['details'])->pluck('details')->map(DeskPoints::showTrail(...)),
         ]);
     }
 

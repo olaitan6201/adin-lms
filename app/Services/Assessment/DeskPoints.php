@@ -30,4 +30,34 @@ final class DeskPoints
 
         return self::show(sprintf('%.6F', $sum));
     }
+
+    /**
+     * A recorded marking trail, with its awards shown the way the desk shows every other mark.
+     *
+     * The snapshot stores the value the ledger held at that revision, and MySQL answers a decimal column with the
+     * padding its scale keeps: the same award arrives as `3` on one server and `3.00000000` on another, printed
+     * side by side with the marks above it that were shown. The stored trail is left exact — this reads it.
+     *
+     * @param  array<string, mixed>  $details
+     * @return array<string, mixed>
+     */
+    public static function showTrail(array $details): array
+    {
+        return $details + ['awards' => array_map(self::showAward(...), $details['awards'] ?? [])];
+    }
+
+    /**
+     * @param  array<string, mixed>  $award
+     * @return array<string, mixed>
+     */
+    private static function showAward(array $award): array
+    {
+        foreach (['maximum', 'previous', 'points'] as $column) {
+            if (isset($award[$column])) {
+                $award[$column] = self::show((string) $award[$column]);
+            }
+        }
+
+        return $award;
+    }
 }

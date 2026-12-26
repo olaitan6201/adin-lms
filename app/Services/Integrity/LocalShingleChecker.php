@@ -164,12 +164,8 @@ final class LocalShingleChecker implements OriginalityChecker
             return new OriginalityPair($comparator->versionId, 0, OriginalityPair::TEXT);
         }
 
-        [$phrases, $shared] = $this->signature->phrases(
-            $agreed,
-            (array) ($subject->payload['origins'] ?? []),
-            $words,
-            $this->phraseLimit,
-        );
+        $origins = (array) ($subject->payload['origins'] ?? []);
+        [$phrases, $shared] = ShinglePhrases::cut($agreed, $origins, $words, $this->phraseLimit, $this->length);
 
         return new OriginalityPair($comparator->versionId, $score, OriginalityPair::TEXT, $phrases, $shared);
     }

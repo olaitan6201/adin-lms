@@ -28,7 +28,7 @@ export function ReportScopes({ base, filters, scope, scopes, withheld, family }:
     return (
         <Card bodyClassName="p-0">
             <nav aria-label="Reporting scopes" className="overflow-x-auto border-b border-ink-100 px-2" data-scroll>
-                <ul className="flex min-w-max gap-1">
+                <ul className="flex flex-wrap gap-1 sm:flex-nowrap sm:min-w-max">
                     {scopes.map((item) => (
                         <li key={item.id}>
                             <Link

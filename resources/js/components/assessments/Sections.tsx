@@ -11,7 +11,7 @@ export function Sections({ labels, counts = [], active, change }: SectionsProps)
     return (
         <Card bodyClassName="p-0">
             <div className="overflow-x-auto border-b border-ink-100" data-scroll>
-                <nav aria-label="Page sections" className="flex min-w-max gap-1">
+                <nav aria-label="Page sections" className="flex flex-wrap gap-1 sm:flex-nowrap sm:min-w-max">
                     {labels.map((label, index) => {
                         const selected = active === index;
                         const tone = selected

@@ -32,7 +32,7 @@ export function Tabs({ label, items, active, defaultActive, onChange, notice }: 
         <TabPrimitive.Root value={active} defaultValue={defaultActive ?? items[0]?.id} onValueChange={change}>
             <Card bodyClassName="p-0">
                 <div ref={strip} className="overflow-x-auto border-b border-ink-100" data-scroll>
-                    <TabPrimitive.List aria-label={label} className="flex min-w-max gap-1">
+                    <TabPrimitive.List aria-label={label} className="flex flex-wrap gap-1 sm:flex-nowrap sm:min-w-max">
                         {items.map(({ id, label: tabLabel, count }) => (
                             <TabPrimitive.Trigger
                                 key={id}

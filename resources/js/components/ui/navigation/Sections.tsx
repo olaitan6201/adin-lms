@@ -29,7 +29,7 @@ export function Sections<Id extends string>({
         <Tabs.Root value={active} onValueChange={select} className="space-y-5">
             <Card bodyClassName="p-0">
                 <div className="overflow-x-auto border-b border-ink-100" data-scroll>
-                    <Tabs.List aria-label="Sections" className="flex min-w-max gap-1">
+                    <Tabs.List aria-label="Sections" className="flex flex-wrap gap-1 sm:flex-nowrap sm:min-w-max">
                         {items.map(({ id, label, count }) => (
                             <Tabs.Trigger
                                 key={id}

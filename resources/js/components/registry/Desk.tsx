@@ -28,7 +28,7 @@ function RegisterTabs({ tabs, title }: RegisterTabsProps) {
     return (
         <Card bodyClassName="p-0">
             <div data-scroll className="overflow-x-auto border-b border-ink-100">
-                <Tabs.List aria-label={`${title} sections`} className="flex min-w-max gap-1">
+                <Tabs.List aria-label={`${title} sections`} className="flex flex-wrap gap-1 sm:flex-nowrap sm:min-w-max">
                     {tabs.map(([label, count], index) => (
                         <Tabs.Trigger
                             key={label}

@@ -6,6 +6,7 @@ use App\Http\Controllers\Academics\CurriculumDecisionController;
 use App\Http\Controllers\Academics\CurriculumEditorController;
 use App\Http\Controllers\Academics\OfferingDeliveryController;
 use App\Http\Controllers\Academics\OutcomeMappingController;
+use App\Http\Controllers\Academics\OutcomeStatementController;
 use App\Services\Academics\HierarchyChanges;
 use Illuminate\Support\Facades\Route;
 
@@ -39,6 +40,18 @@ Route::middleware('auth')->prefix('academics')->name('academics.')->group(functi
             Route::post('/{version}/entries/{entry}/prerequisites', 'prerequisite')
                 ->whereUuid(['version', 'entry'])->name('entries.prerequisites.store');
             Route::post('/{version}/fork', 'fork')->whereUuid('version')->name('fork');
+        });
+
+    Route::controller(OutcomeStatementController::class)->prefix('curriculum')->name('curriculum.')
+        ->middleware('can:edit-academic-core')->group(function (): void {
+            Route::post('/{version}/programme-outcomes', 'storeProgramme')
+                ->whereUuid('version')->name('outcomes.programme.store');
+            Route::patch('/{version}/programme-outcomes/{outcome}', 'updateProgramme')
+                ->whereUuid(['version', 'outcome'])->name('outcomes.programme.update');
+            Route::post('/{version}/entries/{entry}/course-outcomes', 'storeCourse')
+                ->whereUuid(['version', 'entry'])->name('outcomes.course.store');
+            Route::patch('/{version}/course-outcomes/{outcome}', 'updateCourse')
+                ->whereUuid(['version', 'outcome'])->name('outcomes.course.update');
         });
 
     Route::controller(OutcomeMappingController::class)->prefix('curriculum')->name('curriculum.')

@@ -130,6 +130,12 @@ final class AcademicAuthorityMatrixTest extends TestCase
             self::door('PATCH', '/academics/curriculum/{version}/entries/{entry}', $edit, open: 302, payload: ['title' => 'Matrix'], workspace: false),
             self::door('POST', '/academics/curriculum/{version}/entries/{entry}/prerequisites', $edit, open: 302, workspace: false),
             self::door('POST', '/academics/curriculum/{version}/fork', $edit, open: 302, workspace: false),
+            // The statement doors answer behind the same gate as the entry doors and are refused by the same
+            // version rule; `{target}` is this version's programme outcome and `{learned}` its course outcome.
+            self::door('POST', '/academics/curriculum/{version}/programme-outcomes', $edit, open: 302, payload: ['statement' => 'Matrix promise.'], workspace: false),
+            self::door('PATCH', '/academics/curriculum/{version}/programme-outcomes/{target}', $edit, open: 302, payload: ['statement' => 'Matrix promise.'], workspace: false),
+            self::door('POST', '/academics/curriculum/{version}/entries/{entry}/course-outcomes', $edit, open: 302, payload: ['statement' => 'Matrix outcome.'], workspace: false),
+            self::door('PATCH', '/academics/curriculum/{version}/course-outcomes/{learned}', $edit, open: 302, payload: ['statement' => 'Matrix outcome.'], workspace: false),
             // Likewise for the coverage map: `OutcomeMappingGuardTest` and `OutcomeMappingWritesTest` pin what
             // these doors write, so the cell records only which roles clear `can:map-outcomes`.
             self::door('POST', '/academics/curriculum/{version}/outcome-mappings', $map, open: 302, payload: ['course_outcome_id' => '{learned}', 'programme_outcome_id' => '{target}'], workspace: false),

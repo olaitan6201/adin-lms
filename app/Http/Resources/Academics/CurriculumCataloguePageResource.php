@@ -18,28 +18,23 @@ final class CurriculumCataloguePageResource extends JsonResource
     {
         $page = $this->resource;
         $version = $page['version'];
+        $id = $version?->id;
+        $editor = $request->user()?->can('edit-academic-core') === true;
+        $mapper = $request->user()?->can('map-outcomes') === true;
 
         return [
-            'entries' => $page['entries']->map($this->entry(...))->all(),
-            'courseOutcomes' => $page['courseOutcomes']->map(fn (CourseOutcome $outcome): array => [
-                'id' => $outcome->id,
-                'curriculum_course_id' => $outcome->curriculum_course_id,
-                'statement' => $outcome->statement,
-            ])->all(),
-            'programmeOutcomes' => $page['programmeOutcomes']->map(fn (ProgrammeOutcome $outcome): array => [
-                'id' => $outcome->id,
-                'curriculum_id' => $outcome->curriculum_id,
-                'statement' => $outcome->statement,
-            ])->all(),
+            'entries' => $page['entries']
+                ->map(fn (CurriculumCourse $entry): array => $this->entry($entry, $editor, $id))->all(),
+            'courseOutcomes' => $page['courseOutcomes']
+                ->map(fn (CourseOutcome $o): array => $this->courseOutcome($o, $editor, $id))->all(),
+            'programmeOutcomes' => $page['programmeOutcomes']
+                ->map(fn (ProgrammeOutcome $o): array => $this->programmeOutcome($o, $editor, $id))->all(),
             'version' => $version === null
                 ? null
                 : CurriculumCatalogueSelectionResource::make($version)->resolve($request),
             'approverName' => $page['approverName'],
-            'mappings' => $page['mappings']->map(fn (OutcomeMapping $mapping): array => [
-                'id' => $mapping->id,
-                'course_outcome_id' => $mapping->course_outcome_id,
-                'programme_outcome_id' => $mapping->programme_outcome_id,
-            ])->all(),
+            'mappings' => $page['mappings']
+                ->map(fn (OutcomeMapping $m): array => $this->mapping($m, $mapper, $id))->all(),
             'prerequisites' => $page['prerequisites']->map(fn (Prerequisite $prerequisite): array => [
                 'id' => $prerequisite->id,
                 'curriculum_course_id' => $prerequisite->curriculum_course_id,
@@ -54,13 +49,38 @@ final class CurriculumCataloguePageResource extends JsonResource
     }
 
     /**
+     * One guarded write the desk may attempt against a record of the selected version.
+     *
+     * The gate decides whether the door is published; whether the version still admits the write is the service's
+     * answer, so a door published for a version that has left Draft is refused with the message the desk shows.
+     */
+    private function door(bool $admitted, ?string $version, string $route, string $key, ?string $record): ?string
+    {
+        if (! $admitted || $version === null) {
+            return null;
+        }
+
+        $path = ['version' => $version];
+
+        if ($record !== null) {
+            $path[$key] = $record;
+        }
+
+        return route("academics.curriculum.$route", $path, false);
+    }
+
+    /**
      * Keep the legacy database-native wire values for credits and compulsory.
      *
      * @return array<string, mixed>
      */
-    private function entry(CurriculumCourse $entry): array
+    private function entry(CurriculumCourse $entry, bool $editor, ?string $version): array
     {
         return [
+            'doors' => [
+                'update' => $this->door($editor, $version, 'entries.update', 'entry', $entry->id),
+                'courseOutcomes' => $this->door($editor, $version, 'outcomes.course.store', 'entry', $entry->id),
+            ],
             'id' => $entry->id,
             'curriculum_id' => $entry->curriculum_id,
             'course_id' => $entry->course_id,
@@ -77,6 +97,45 @@ final class CurriculumCataloguePageResource extends JsonResource
             'category' => $entry->category,
             'requirement_mode' => $entry->requirement_mode,
             'code' => $entry->code,
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function courseOutcome(CourseOutcome $outcome, bool $editor, ?string $version): array
+    {
+        return [
+            'id' => $outcome->id,
+            'curriculum_course_id' => $outcome->curriculum_course_id,
+            'statement' => $outcome->statement,
+            'doors' => [
+                'update' => $this->door($editor, $version, 'outcomes.course.update', 'outcome', $outcome->id),
+            ],
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function programmeOutcome(ProgrammeOutcome $outcome, bool $editor, ?string $version): array
+    {
+        return [
+            'id' => $outcome->id,
+            'curriculum_id' => $outcome->curriculum_id,
+            'statement' => $outcome->statement,
+            'doors' => [
+                'update' => $this->door($editor, $version, 'outcomes.programme.update', 'outcome', $outcome->id),
+            ],
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    private function mapping(OutcomeMapping $mapping, bool $mapper, ?string $version): array
+    {
+        return [
+            'id' => $mapping->id,
+            'course_outcome_id' => $mapping->course_outcome_id,
+            'programme_outcome_id' => $mapping->programme_outcome_id,
+            'doors' => [
+                'destroy' => $this->door($mapper, $version, 'outcome-mappings.destroy', 'mapping', $mapping->id),
+            ],
         ];
     }
 }

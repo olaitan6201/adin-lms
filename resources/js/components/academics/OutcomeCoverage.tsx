@@ -1,4 +1,7 @@
-import type { CatalogueProps } from './catalogueTypes';
+import { MappingWithdraw } from './MappingWithdraw';
+import { OutcomeMappingForm } from './OutcomeMappingForm';
+import { ProgrammePromises } from './ProgrammePromises';
+import type { Authoring, CatalogueProps } from './catalogueTypes';
 import { RegistryTable } from './RegistryPanel';
 
 export function OutcomeCoverage({
@@ -6,8 +9,14 @@ export function OutcomeCoverage({
     courseOutcomes,
     programmeOutcomes,
     mappings,
-}: Pick<CatalogueProps, 'entries' | 'courseOutcomes' | 'programmeOutcomes' | 'mappings'>) {
-    const coverage = new Set(mappings.map((m) => `${m.course_outcome_id}:${m.programme_outcome_id}`));
+    authoring,
+}: Pick<CatalogueProps, 'entries' | 'courseOutcomes' | 'programmeOutcomes' | 'mappings'> & {
+    authoring: Authoring;
+}) {
+    const links = new Map(
+        mappings.map((mapping) => [`${mapping.course_outcome_id}:${mapping.programme_outcome_id}`, mapping]),
+    );
+
     return (
         <>
             <h3 className="card-title">Outcome coverage</h3>
@@ -17,36 +26,69 @@ export function OutcomeCoverage({
                     title="Outcome mapping matrix"
                     columns={['Course outcome', ...programmeOutcomes.map((_, i) => `PO${i + 1}`)]}
                 >
-                    {courseOutcomes.map((o) => (
-                        <tr key={o.id}>
-                            <th scope="row" className="border-t border-ink-100 px-4 py-3 text-left text-sm">
-                                <span className="block font-mono text-xs text-ink-500">
-                                    {entries.find((e) => e.id === o.curriculum_course_id)?.code}
-                                </span>
-                                {o.statement}
-                                {!programmeOutcomes.length && <span className="block font-normal">Unmapped</span>}
-                            </th>
-                            {programmeOutcomes.map((p) => (
-                                <td key={p.id}>
-                                    {coverage.has(`${o.id}:${p.id}`) ? (
-                                        <span className="badge bg-brand-50 text-brand-700">Mapped</span>
-                                    ) : (
-                                        <span className="text-ink-500">Unmapped</span>
-                                    )}
-                                </td>
-                            ))}
-                        </tr>
+                    {courseOutcomes.map((outcome) => (
+                        <MatrixRow
+                            key={outcome.id}
+                            outcome={outcome}
+                            links={links}
+                            entries={entries}
+                            programmeOutcomes={programmeOutcomes}
+                        />
                     ))}
                 </RegistryTable>
             )}
-            <ul className="divide-y divide-ink-100">
-                {programmeOutcomes.map((o, i) => (
-                    <li key={o.id} className="py-2 text-sm">
-                        <strong>PO{i + 1}</strong> · {o.statement} —{' '}
-                        {mappings.some((m) => m.programme_outcome_id === o.id) ? 'Mapped' : 'Unmapped'}
-                    </li>
-                ))}
-            </ul>
+            <h3 className="card-title">Programme promises</h3>
+            <ProgrammePromises outcomes={programmeOutcomes} authoring={authoring} />
+            <h3 className="card-title">Record a mapping</h3>
+            <OutcomeMappingForm
+                authoring={authoring}
+                entries={entries}
+                courseOutcomes={courseOutcomes}
+                programmeOutcomes={programmeOutcomes}
+            />
+        </>
+    );
+}
+
+function MatrixRow({ outcome, links, entries, programmeOutcomes }: {
+    outcome: CatalogueProps['courseOutcomes'][number];
+    links: Map<string, CatalogueProps['mappings'][number]>;
+    entries: CatalogueProps['entries'];
+    programmeOutcomes: CatalogueProps['programmeOutcomes'];
+}) {
+    const code = entries.find((entry) => entry.id === outcome.curriculum_course_id)?.code;
+
+    return (
+        <tr>
+            <th scope="row" className="border-t border-ink-100 px-4 py-3 text-left text-sm">
+                <span className="block font-mono text-xs text-ink-500">{code}</span>
+                {outcome.statement}
+                {!programmeOutcomes.length && <span className="block font-normal">Unmapped</span>}
+            </th>
+            {programmeOutcomes.map((promise, index) => (
+                <td key={promise.id}>
+                    <MatrixCell
+                        link={links.get(`${outcome.id}:${promise.id}`)}
+                        label={`Withdraw ${code} outcome from PO${index + 1}`}
+                    />
+                </td>
+            ))}
+        </tr>
+    );
+}
+
+function MatrixCell({ link, label }: {
+    link: CatalogueProps['mappings'][number] | undefined;
+    label: string;
+}) {
+    return (
+        <>
+            {link ? (
+                <span className="badge bg-brand-50 text-brand-700">Mapped</span>
+            ) : (
+                <span className="text-ink-500">Unmapped</span>
+            )}
+            {link?.doors.destroy && <MappingWithdraw action={link.doors.destroy} label={label} />}
         </>
     );
 }

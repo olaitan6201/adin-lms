@@ -13,6 +13,7 @@ use App\Models\Prerequisite;
 use App\Models\Programme;
 use App\Models\ProgrammeOutcome;
 use App\Models\User;
+use App\Services\Academics\CurriculumDraftEditing;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia;
@@ -85,17 +86,27 @@ class CurriculumCatalogueLegacyPayloadTest extends TestCase
                     'id' => $courseOutcome->id,
                     'curriculum_course_id' => $earlier->id,
                     'statement' => 'Classify specimens',
+                    'doors' => ['update' => null],
                 ]])
                 ->where('programmeOutcomes', [[
                     'id' => $programmeOutcome->id,
                     'curriculum_id' => $version->id,
                     'statement' => 'Apply taxonomy',
+                    'doors' => ['update' => null],
                 ]])
                 ->where('mappings', [[
                     'id' => $mapping->id,
                     'course_outcome_id' => $courseOutcome->id,
                     'programme_outcome_id' => $programmeOutcome->id,
+                    'doors' => ['destroy' => $this->mappingDoor($version, $mapping)],
                 ]])
+                ->where('version.authoring', [
+                    'entries' => null,
+                    'programmeOutcomes' => null,
+                    'courseOptions' => null,
+                    'fork' => null,
+                    'mappings' => $this->mappingDoor($version),
+                ])
                 ->where('prerequisites', [[
                     'id' => $prerequisite->id,
                     'curriculum_course_id' => $earlier->id,
@@ -106,6 +117,49 @@ class CurriculumCatalogueLegacyPayloadTest extends TestCase
                     ['id' => $advanced->id, 'name' => 'Second Year'],
                 ])
                 ->etc());
+    }
+
+    /**
+     * The desk is wired by these doors rather than by a status the resource would have to repeat, so an editor is
+     * published every authoring route even for a version that has left Draft — where each write is refused by the
+     * service, under the `status` key. See {@see CurriculumDraftEditing::authorable()}.
+     */
+    public function test_an_editor_is_published_the_authoring_doors_of_an_approved_version(): void
+    {
+        $this->academicUser('institutional_admin');
+        $version = Curriculum::factory()->create(['status' => CurriculumStatus::Approved]);
+        $course = Course::factory()->create(['code' => 'ZOO300']);
+        $entry = $this->entry($version, $course, AcademicLevel::factory()->create());
+        $outcome = CourseOutcome::forceCreate([
+            'curriculum_course_id' => $entry->id,
+            'statement' => 'Describe phyla',
+        ]);
+
+        $this->get(route('academics.curriculum.show', $version))
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('version.authoring', [
+                    'entries' => "/academics/curriculum/$version->id/entries",
+                    'programmeOutcomes' => "/academics/curriculum/$version->id/programme-outcomes",
+                    'courseOptions' => '/admin/course/options',
+                    'fork' => "/academics/curriculum/$version->id/fork",
+                    'mappings' => null,
+                ])
+                ->where('entries.0.doors', [
+                    'update' => "/academics/curriculum/$version->id/entries/$entry->id",
+                    'courseOutcomes' => "/academics/curriculum/$version->id/entries/$entry->id/course-outcomes",
+                ])
+                ->where('courseOutcomes.0.doors', [
+                    'update' => "/academics/curriculum/$version->id/course-outcomes/$outcome->id",
+                ])
+                ->etc());
+    }
+
+    private function mappingDoor(Curriculum $version, ?OutcomeMapping $mapping = null): string
+    {
+        return $mapping === null
+            ? "/academics/curriculum/$version->id/outcome-mappings"
+            : "/academics/curriculum/$version->id/outcome-mappings/$mapping->id";
     }
 
     private function entry(Curriculum $version, Course $course, AcademicLevel $level): CurriculumCourse
@@ -139,6 +193,7 @@ class CurriculumCatalogueLegacyPayloadTest extends TestCase
             'category' => null,
             'requirement_mode' => null,
             'code' => $code,
+            'doors' => ['update' => null, 'courseOutcomes' => null],
         ];
     }
 }

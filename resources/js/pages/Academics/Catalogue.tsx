@@ -1,4 +1,5 @@
 import { CurriculumDecisionForm } from '@/components/academics/CurriculumDecisionForm';
+import { CurriculumForkForm } from '@/components/academics/CurriculumForkForm';
 import { Head, Link } from '@inertiajs/react';
 import type { CatalogueProps } from '../../components/academics/catalogueTypes';
 import { CatalogueCourses } from '../../components/academics/CatalogueCourses';
@@ -75,11 +76,26 @@ export default function Catalogue({
                                 Approved {new Date(version.approved_at).toLocaleString()} by {approverName}
                             </p>
                         )}
-                        <CatalogueCourses {...{ entries, levels, prerequisites }} />
+                        <CatalogueCourses
+                            entries={entries}
+                            levels={levels}
+                            prerequisites={prerequisites}
+                            courseOutcomes={courseOutcomes}
+                            authoring={version.authoring}
+                        />
                         <CurriculumDecisionForm status={version.status} actions={version.actions} />
+                        {version.authoring.fork && version.status === 'approved' && (
+                            <CurriculumForkForm action={version.authoring.fork} version={version.version} />
+                        )}
                     </RegistryPanel>
                     <RegistryPanel title="Outcome mapping" subtitle="Course outcomes and programme coverage">
-                        <OutcomeCoverage {...{ entries, courseOutcomes, programmeOutcomes, mappings }} />
+                        <OutcomeCoverage
+                            entries={entries}
+                            courseOutcomes={courseOutcomes}
+                            programmeOutcomes={programmeOutcomes}
+                            mappings={mappings}
+                            authoring={version.authoring}
+                        />
                     </RegistryPanel>
                 </>
             )}

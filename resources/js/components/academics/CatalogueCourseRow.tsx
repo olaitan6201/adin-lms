@@ -1,12 +1,14 @@
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Button } from '@/components/ui/button';
-import type { Entry, CatalogueProps } from './catalogueTypes';
+import { EntryAuthoring } from './EntryAuthoring';
+import type { Entry, CatalogueProps, Outcome } from './catalogueTypes';
 
 type Props = Pick<CatalogueProps, 'entries' | 'levels' | 'prerequisites'> & {
     entry: Entry;
+    outcomes: Outcome[];
 };
 
-export function CatalogueCourseRow({ entry, levels, entries, prerequisites }: Props) {
+export function CatalogueCourseRow({ entry, levels, entries, prerequisites, outcomes }: Props) {
     const requiredCodes = prerequisites
         .filter((p) => p.curriculum_course_id === entry.id)
         .map((p) => entries.find((course) => course.course_id === p.required_course_id)?.code)
@@ -50,6 +52,7 @@ export function CatalogueCourseRow({ entry, levels, entries, prerequisites }: Pr
                                 {entry.compulsory ? 'Compulsory' : 'Elective'}
                             </p>
                             <p>Prerequisites: {requiredCodes || 'None'}</p>
+                            <EntryAuthoring entry={entry} levels={levels} outcomes={outcomes} />
                         </td>
                     </tr>
                 </CollapsibleContent>

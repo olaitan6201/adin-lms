@@ -3,6 +3,7 @@
 namespace Tests\Feature\Assessment;
 
 use App\Enums\OfferingStatus;
+use App\Models\Accommodation;
 use App\Models\AssessmentItem;
 use App\Models\AttemptQuestion;
 use App\Models\CurriculumCourse;
@@ -22,6 +23,7 @@ use App\Services\Assessment\StartAttempt;
 use Illuminate\Database\DeadlockException;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Support\GateBank;
@@ -49,6 +51,8 @@ final class AttemptStartLockTest extends TestCase
 
     private User $learner;
 
+    private Enrolment $seat;
+
     private Examination $exam;
 
     protected function setUp(): void
@@ -57,8 +61,8 @@ final class AttemptStartLockTest extends TestCase
         $this->openGateDatabase();
         $entry = CurriculumCourse::factory()->create();
         $this->offering = Offering::factory()->create(['curriculum_course_id' => $entry->id]);
-        $member = Enrolment::factory()->create(['offering_id' => $this->offering->id]);
-        $this->learner = $member->student->user;
+        $this->seat = Enrolment::factory()->create(['offering_id' => $this->offering->id]);
+        $this->learner = $this->seat->student->user;
         $this->publishOffering();
         $this->exam = $this->singleAttemptPaper($entry);
     }
@@ -96,6 +100,29 @@ final class AttemptStartLockTest extends TestCase
         $this->assertSame($first->id, $again->id);
         $this->assertSame(1, ExaminationAttempt::count());
         $this->assertSame(1, AttemptQuestion::count());
+    }
+
+    /**
+     * The override that raises one learner's limits is written under the same sitting lock a start takes, so an
+     * officer cannot slip a third attempt between two starts that already counted against the old limit.
+     */
+    #[Test]
+    public function an_individual_override_waits_for_the_sitting_row_whose_rules_it_changes(): void
+    {
+        $officer = User::factory()->create();
+        $this->artisan('authority:grant', [
+            'user' => $officer->id,
+            'role' => 'examination_officer',
+            'scope' => 'institution',
+        ])->assertSuccessful();
+
+        $this->holdExamRow();
+        $this->assertWaitsForTheSittingRow(fn () => $this->postOverride($officer));
+        $this->assertSame(0, Accommodation::count(), 'An override that gave up on the held row wrote no rule.');
+
+        $this->releaseExamRow();
+        $this->postOverride($officer)->assertRedirect();
+        $this->assertSame(3, Accommodation::sole()->overrides['max_attempts']);
     }
 
     private function publishOffering(): void
@@ -155,6 +182,18 @@ final class AttemptStartLockTest extends TestCase
         ]);
 
         return $exam;
+    }
+
+    /** The officer's door that raises one learner's limits, posted as that officer. */
+    private function postOverride(User $officer): TestResponse
+    {
+        return $this->actingAs($officer)->post(route('assessment.accommodate', $this->exam), [
+            'enrolment' => $this->seat->id,
+            'duration_seconds' => 900,
+            'max_attempts' => 3,
+            'opens_at' => now()->subHour()->toIso8601String(),
+            'closes_at' => now()->addHour()->toIso8601String(),
+        ]);
     }
 
     /**

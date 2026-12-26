@@ -7,8 +7,8 @@ use App\Models\AssessmentComponent;
 use App\Models\AssessmentItem;
 use App\Models\Assignment;
 use App\Models\Gradebook;
+use App\Services\Assessment\ComponentAllocation;
 use App\Services\Assessment\ComponentPresets;
-use App\Services\Assessment\ComponentWeights;
 
 /**
  * The gradebook behind a demo course as its lecturer would set it: the five components at the
@@ -52,6 +52,6 @@ final class DemoGradebookComponents
             ]);
 
         $item->forceFill(['component_id' => $component->id])->save();
-        ComponentWeights::split($book, $component);
+        ComponentAllocation::split($book, $component);
     }
 }

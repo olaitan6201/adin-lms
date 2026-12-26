@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { measureCrush, verifyReadableDesks } from './desk-readability';
+import { measureCrush, measureOffscreen, measureTargets, verifyReadableDesks } from './desk-readability';
 import { loginWithPassword } from './exam-fixture';
 import { loginAs } from './officer-login';
 import { DEMO_COURSE_CODE, demoOfferingId, one } from './write-flow-db';
@@ -46,6 +46,7 @@ test('the office desks keep their titles readable at phone width', async ({ page
         '/admin/communication',
         `/admin/course/${course}`,
         '/admin/uploads',
+        '/admin/people',
         '/staff',
         `/students/${student}/history`,
     ]) {
@@ -90,6 +91,33 @@ test('the measure reports a title a control squeezes beside it', async ({ page }
     const crushed = await measureCrush(page);
     expect(crushed).toHaveLength(1);
     expect(crushed[0].text).toContain('Course delivery plan');
+});
+
+test('the measure reports a control no shelf can bring back', async ({ page }, info) => {
+    test.skip(info.project.name !== 'phone', 'one width proves the measure bites');
+    await page.setContent(`<div id="portal-content" style="width:390px;position:relative">
+        <button type="button" style="position:absolute;left:-200px;top:20px;width:120px">Withdraw access</button>
+        <button type="button" style="position:absolute;left:700px;top:20px;width:120px">Lost control</button>
+        <div style="position:absolute;left:0;top:120px;width:180px;overflow-x:auto">
+            <div style="width:700px"><button type="button" style="width:120px;float:right">Shelf control</button></div>
+        </div>
+    </div>`);
+    const stray = await measureOffscreen(page);
+    expect(stray.map((row) => row.label)).toEqual(['Withdraw access', 'Lost control']);
+});
+
+test('the measure reports a small target only when nothing clears its aim', async ({ page }, info) => {
+    test.skip(info.project.name !== 'phone', 'one width proves the measure bites');
+    await page.setContent(`<div id="portal-content" style="width:390px">
+        <a href="/one" style="display:block;width:90px;height:16px">Refuse</a>
+        <a href="/two" style="display:block;width:90px;height:16px;margin-top:2px">Restore</a>
+    </div>`);
+    expect((await measureTargets(page)).map((row) => row.label)).toEqual(['Refuse', 'Restore']);
+    await page.setContent(`<div id="portal-content" style="width:390px">
+        <a href="/one" style="display:block;width:90px;height:16px">Refuse</a>
+        <a href="/two" style="display:block;width:90px;height:16px;margin-top:14px">Restore</a>
+    </div>`);
+    expect(await measureTargets(page)).toHaveLength(0);
 });
 
 test('the learner course list keeps its titles readable at phone width', async ({ page }, info) => {

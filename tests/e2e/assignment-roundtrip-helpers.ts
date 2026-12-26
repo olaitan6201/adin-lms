@@ -62,6 +62,10 @@ export async function submitRevision(learner: Page, url: string, run: string, pr
 
 export async function returnDeskMark(page: Page, learner: Page, desk: string, title: string, returnScript: boolean): Promise<void> {
     await page.goto(desk);
+    // The sections strip is the first thing only this desk's identity is served, so asking for it bounds the wait
+    // and names the door. Without it a page left on another person's session sits out a 403 and then waits the
+    // whole test timeout for a control an error page never has.
+    await expect(page.getByRole('navigation', { name: 'Page sections' })).toBeVisible({ timeout: 10_000 });
     const section = desk === '/admin/assignments' ? /Submission queue/ : /Marking queue/;
     await page.getByRole('navigation', { name: 'Page sections' }).getByRole('button', { name: section }).click();
     await expect(page.getByText('1 awaiting')).toBeVisible();

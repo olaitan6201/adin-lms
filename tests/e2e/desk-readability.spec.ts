@@ -65,10 +65,20 @@ test('the lecturer desks keep their titles readable at phone width', async ({ pa
         `/lecturer/classroom/${offering}`,
         `/lecturer/courses/${offering}/assignments`,
         `/courses/${offering}/learning/classes`,
+        `/courses/${offering}/integrations`,
     ]) {
         await openDesk(page, path);
         await verifyReadableDesks(page, path);
     }
+});
+
+test('the sign-in history desk stays readable at phone width', async ({ page }, info) => {
+    test.skip(info.project.name !== 'phone', 'measured through the phone project');
+    await loginAs(page, `privacy-${info.project.name}`);
+    await expect(page).not.toHaveURL(/\/login|\/security\/challenge$/);
+
+    await openDesk(page, '/security/login-events');
+    await verifyReadableDesks(page, '/security/login-events');
 });
 
 test('the measure reports a title a control squeezes beside it', async ({ page }, info) => {

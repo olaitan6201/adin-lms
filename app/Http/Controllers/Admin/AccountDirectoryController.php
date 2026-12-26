@@ -3,8 +3,6 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Enums\AccountStatus;
-use App\Enums\PermissionCode;
-use App\Enums\ReferenceKind;
 use App\Enums\RoleCode;
 use App\Enums\ScopeType;
 use App\Http\Controllers\Controller;
@@ -14,10 +12,7 @@ use App\Http\Requests\Admin\UpdateAccountRecordRequest;
 use App\Http\Requests\Admin\UpdateAccountStatusRequest;
 use App\Models\RoleGrant;
 use App\Models\User;
-use App\Services\Admin\AccountDirectoryPayloads;
-use App\Services\Admin\PeopleDeskReadModel;
-use App\Services\Authority\RoleMatrix;
-use App\Services\Authority\ScopedAuthority;
+use App\Services\Admin\PeopleDeskPage;
 use App\Services\Identity\AccountAccess;
 use App\Services\Identity\AccountAdministration;
 use App\Services\Identity\AccountDirectory;
@@ -33,67 +28,9 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AccountDirectoryController extends Controller
 {
-    public function index(
-        AccountSearchRequest $request,
-        AccountDirectory $directory,
-        ScopedAuthority $authority,
-        PeopleDeskReadModel $reads,
-        AccountDirectoryPayloads $payloads,
-    ): Response {
-        $search = $request->validated('q') ?? '';
-        $facets = $request->facets();
-        $accounts = $directory->search($search, $facets['status'], $facets['role'], $request->user());
-        $actor = $request->user();
-        $inspectRoles = $actor->can('viewAccess', User::class);
-        $students = $authority->institutionAllows($actor, PermissionCode::RosterRead);
-        $monitor = $authority->institutionAllows($actor, PermissionCode::OperationsManage);
-        $trail = array_filter([
-            'q' => $search,
-            'status' => $facets['status']?->value,
-            'role' => $facets['role']?->value,
-        ], static fn (mixed $value): bool => $value !== '' && $value !== null);
-        $page = fn (int $number): string => route('accounts.index', $trail + ['page' => $number], false);
-        $studentPage = fn (int $number): string => route('accounts.index', $trail + ['student_page' => $number], false);
-        $studentRecords = $students ? $reads->studentRecords() : ['rows' => [], 'page' => null];
-
-        return Inertia::render('Admin/People/Index', [
-            'accounts' => $payloads->accounts($accounts, $request, $inspectRoles),
-            'q' => $search,
-            'filters' => ['status' => $facets['status']?->value, 'role' => $facets['role']?->value],
-            'pagination' => $payloads->pager($accounts, $page),
-            'self' => $actor->id,
-            'permissions' => [
-                'provision' => $actor->can('create', User::class),
-                'inspect_roles' => $inspectRoles,
-                'change_status' => $actor->can('updateStatus', User::class),
-                'students' => $students,
-                'revoke_sessions' => $monitor,
-            ],
-            'counts' => $reads->tabCounts($students),
-            'student_records' => $studentRecords['rows'],
-            'student_pagination' => $payloads->pager($studentRecords['page'], $studentPage),
-            'student_stats' => $students ? $reads->studentStats()->summary() : null,
-            'role_matrix' => RoleMatrix::rows(),
-            'role_register' => $reads->roleRegister(),
-            'permission_codes' => array_map(
-                fn (PermissionCode $code): string => $code->value,
-                PermissionCode::cases(),
-            ),
-            'directory_href' => route('accounts.index', absolute: false),
-            'export_href' => route('accounts.export', $trail, false),
-            'invite_href' => route('accounts.invite', absolute: false),
-            'reference_hrefs' => [
-                'faculty' => route('accounts.references', ['kind' => ReferenceKind::Faculty->value], false),
-                'department' => route('accounts.references', ['kind' => ReferenceKind::Department->value], false),
-                'offering' => route('accounts.references', ['kind' => ReferenceKind::Offering->value], false),
-            ],
-            'students_href' => $students ? route('students.index', absolute: false) : null,
-            'idle_minutes' => (int) config('session.lifetime'),
-            'access' => $payloads->person($request, $request->validated('account'), $inspectRoles),
-            'student_record' => $payloads->learner($request, $request->validated('student'), $students),
-            'flash' => $request->session()->get('status'),
-            'flash_focus' => $request->session()->get('focus'),
-        ]);
+    public function index(AccountSearchRequest $request, PeopleDeskPage $desk): Response
+    {
+        return Inertia::render('Admin/People/Index', $desk->read($request));
     }
 
     public function export(

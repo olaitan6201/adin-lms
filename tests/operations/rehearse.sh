@@ -9,8 +9,10 @@ fi
 shift
 export DB_CONNECTION=${1:-pgsql}
 mode=${2:-journey}
-[[ "$DB_CONNECTION" =~ ^(mysql|pgsql|sqlite)$ && "$mode" =~ ^(suite|journey|extended)$ ]]
-[[ $DB_CONNECTION != sqlite || $mode == suite ]]
+group=${3:-}
+[[ "$DB_CONNECTION" =~ ^(mysql|pgsql|sqlite)$ && "$mode" =~ ^(suite|journey|extended|group)$ ]]
+[[ $DB_CONNECTION != sqlite || $mode == suite || $mode == group ]]
+[[ $mode != group || -n "$group" ]]
 revision=$(git rev-parse HEAD)
 test -f vendor/autoload.php
 export QA_ROOT
@@ -50,6 +52,14 @@ if [[ $mode == suite ]]; then
         engine=(--exclude-group portal-engine)
     fi
     vendor/bin/phpunit --do-not-cache-result --fail-on-skipped --fail-on-empty-test-suite "${engine[@]}"
+    exit 0
+fi
+if [[ $mode == group ]]; then
+    # One group on its own, so a clause that needs a real engine is re-proved in a minute rather than in a whole
+    # suite. A skip or an empty result still fails the run: a group this engine cannot hold has to be said out
+    # loud, not quietly passed over.
+    export SESSION_DRIVER=array CACHE_STORE=array BCRYPT_ROUNDS=4
+    vendor/bin/phpunit --do-not-cache-result --fail-on-skipped --fail-on-empty-test-suite --group "$group"
     exit 0
 fi
 php artisan migrate --seed --no-interaction >/dev/null

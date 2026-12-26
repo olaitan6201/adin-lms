@@ -45,11 +45,10 @@ if [[ $mode == suite ]]; then
     # engine under test cannot hold: they are named on the command line rather than left to pass quietly, and the
     # cluster names the database and read-only account those groups read in the environment they export.
     engine=(--exclude-group row-lock,portal-engine)
-    if [[ $DB_CONNECTION == pgsql ]]; then
+    if [[ $DB_CONNECTION != sqlite ]]; then
+        # Both server engines hold a row against a second connection and publish a view to a grant-only account, so
+        # the cluster names their gate databases and nothing this suite can ask is left off either one.
         engine=()
-    elif [[ $DB_CONNECTION == mysql ]]; then
-        # InnoDB waits on a held row the same way, so only the published-view proofs stay off this engine.
-        engine=(--exclude-group portal-engine)
     fi
     vendor/bin/phpunit --do-not-cache-result --fail-on-skipped --fail-on-empty-test-suite "${engine[@]}"
     exit 0

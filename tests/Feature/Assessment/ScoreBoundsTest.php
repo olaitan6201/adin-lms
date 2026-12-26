@@ -7,6 +7,7 @@ use App\Models\AssessmentItem;
 use App\Models\AssessmentScore;
 use App\Models\Grade;
 use App\Models\Gradebook;
+use App\Services\Assessment\DeskPoints;
 use Illuminate\Database\QueryException;
 use Tests\Support\BuildsGradebookRecords;
 
@@ -28,7 +29,7 @@ class ScoreBoundsTest extends AssessmentCase
         $this->as($this->marker)->post($this->desk, $this->components())->assertSessionHasNoErrors();
         $item = AssessmentItem::firstOrFail();
         $this->gradebookMark($item, $this->member, '80', $this->marker, 'Marked from the submission');
-        $this->assertSame('80', (string) AssessmentScore::sole()->points);
+        $this->assertSame('80', DeskPoints::show((string) AssessmentScore::sole()->points));
 
         $this->expectException(QueryException::class);
         $this->gradebookMark($item, $this->member, '-0.5', $this->marker, 'Written past the service');
@@ -39,7 +40,7 @@ class ScoreBoundsTest extends AssessmentCase
         $this->as($this->marker)->post($this->desk, $this->components())->assertSessionHasNoErrors();
         $policy = Gradebook::firstOrFail()->policy;
         $this->gradebookResult($this->member, $policy, '95.25', 'A', ModerationStatus::Approved);
-        $this->assertSame('95.25', (string) Grade::sole()->total_percent);
+        $this->assertSame('95.25', DeskPoints::show((string) Grade::sole()->total_percent));
 
         $this->expectException(QueryException::class);
         $this->gradebookResult($this->member, $policy, '120', 'A', ModerationStatus::Approved);

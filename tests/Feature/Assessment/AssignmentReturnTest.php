@@ -9,6 +9,7 @@ use App\Models\GroupMember;
 use App\Models\StudyGroup;
 use App\Models\SubmissionVersion;
 use App\Models\User;
+use App\Services\Assessment\DeskPoints;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Page;
@@ -48,7 +49,7 @@ class AssignmentReturnTest extends AssessmentCase
         $this->assertNotNull($score->fresh()->released_at);
         $this->assertSame(1, AssessmentScore::count());
         $this->assertSame(1, $score->fresh()->revision);
-        $this->assertSame('8.5', (string) $score->fresh()->points);
+        $this->assertSame('8.5', DeskPoints::show((string) $score->fresh()->points));
         $this->as($this->member->student->user)->get($url)
             ->assertSee('Private feedback')
             ->assertInertia(fn (Page $page) => $page

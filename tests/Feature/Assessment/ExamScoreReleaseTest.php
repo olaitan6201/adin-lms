@@ -74,7 +74,7 @@ class ExamScoreReleaseTest extends AssessmentCase
             ->latest('id')->firstOrFail()->details;
         $this->assertSame(3, $newest['revision']);
         $moved = collect($newest['awards'])->firstWhere('question', $reduced);
-        $this->assertSame('3', $moved['previous']);
+        $this->assertSame('3', DeskPoints::show((string) $moved['previous']));
         $this->assertSame('0', $moved['points']);
     }
 

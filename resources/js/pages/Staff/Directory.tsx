@@ -32,7 +32,11 @@ export default function StaffDirectory({
             <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
                 <RegistryPanel title="Registered staff" subtitle="Lecturers, departments and allocations">
                     {staff.length ? (
-                        <RegistryTable title="Registered staff records" columns={['Lecturer', 'Department', 'Actions']}>
+                        <RegistryTable
+                            title="Registered staff records"
+                            grouped
+                            columns={['Lecturer', 'Department', 'Actions']}
+                        >
                             {staff.map((s) => (
                                 <LecturerRow
                                     key={s.staff_number}

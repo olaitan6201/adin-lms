@@ -108,7 +108,7 @@ export default function Dashboard({
 
     const desk = workspaceCopy[workspace];
     return (
-        <main className="w-full min-w-0 space-y-5 wrap-anywhere">
+        <main className="w-full min-w-0 space-y-5">
             <Head title={`${audience} dashboard`} />
             <DeskHeading area={`${audience} dashboard`} title={desk.title}>
                 {name} · {desk.lead}

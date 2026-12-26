@@ -19,7 +19,7 @@ export default function Delivery({
     pendingPlans,
 }: DeliveryProps & { pendingPlans: Pending[] }) {
     return (
-        <main className="w-full min-w-0 space-y-5 wrap-anywhere">
+        <main className="w-full min-w-0 space-y-5">
             <Head title="Offering delivery" />
             <DeskHeading area="Course delivery" title="Offering delivery">
                 Prepare a section, assign its lecturer in the staff directory, then publish.

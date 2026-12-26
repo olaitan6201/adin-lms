@@ -32,7 +32,7 @@ export default function AccessError({ status, returnTo, reason, helpUrl, configU
     const detail = reason ?? message.detail;
 
     return (
-        <main className="card card-pad mx-auto grid w-full max-w-2xl justify-items-start gap-5 wrap-anywhere">
+        <main className="card card-pad mx-auto grid w-full max-w-2xl justify-items-start gap-5">
             <Head title={message.title} />
             <span className="rounded-lg bg-amber-50 p-3 text-amber-800">
                 <Icon aria-hidden="true" size={24} />

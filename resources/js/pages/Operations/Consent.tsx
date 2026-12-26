@@ -11,7 +11,7 @@ type ConsentProps = {
 
 export default function OperationsConsent({ granted, notice }: ConsentProps) {
     return (
-        <main className="w-full min-w-0 space-y-5 wrap-anywhere">
+        <main className="w-full min-w-0 space-y-5">
             <Head title="Feedback consent" />
             <DeskHeading
                 area="Data protection"

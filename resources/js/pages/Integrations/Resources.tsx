@@ -45,7 +45,7 @@ function Partners({ links }: Pick<Props, 'links'>) {
 
 export default function Resources({ course, back, links, tools }: Props) {
     return (
-        <main className="w-full min-w-0 space-y-5 wrap-anywhere">
+        <main className="w-full min-w-0 space-y-5">
             <Head title={`Course partners · ${course}`} />
             <Link
                 href={back}

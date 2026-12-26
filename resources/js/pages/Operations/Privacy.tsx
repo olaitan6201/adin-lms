@@ -11,7 +11,7 @@ export default function PrivacyDesk({ csrf, operations, cases, routes }: {
     routes: PrivacyRoutes;
 }) {
     return (
-        <main className="w-full min-w-0 space-y-5 wrap-anywhere">
+        <main className="w-full min-w-0 space-y-5">
             <Head title="Privacy cases" />
             <DeskHeading area="Institution operations" title="Privacy cases">
                 Open a case, review its decisions and record the outcome.

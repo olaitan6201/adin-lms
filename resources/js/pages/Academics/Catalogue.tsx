@@ -20,7 +20,7 @@ export default function Catalogue({
     const base = '/academics/curriculum';
 
     return (
-        <main className="w-full min-w-0 space-y-5 wrap-anywhere">
+        <main className="w-full min-w-0 space-y-5">
             <Head title="Curriculum catalogue" />
             <DeskHeading area="Academic registry" title="Curriculum catalogue">
                 Select a curriculum version to inspect course requirements, academic levels and outcome coverage.

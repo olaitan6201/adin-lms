@@ -38,7 +38,7 @@ export default function StudentDirectory({
     receipt,
 }: Props) {
     return (
-        <main className="w-full min-w-0 space-y-5 wrap-anywhere">
+        <main className="w-full min-w-0 space-y-5">
             <Head title="Student records" />
             <DeskHeading area="Registrar" title="Student records">
                 Find a student to inspect their academic history, including withdrawn registrations and released results.

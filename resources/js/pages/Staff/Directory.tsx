@@ -24,7 +24,7 @@ export default function StaffDirectory({
     next,
 }: Props) {
     return (
-        <main className="w-full min-w-0 space-y-5 wrap-anywhere">
+        <main className="w-full min-w-0 space-y-5">
             <Head title="Lecturer directory" />
             <DeskHeading area="People and roles" title="Lecturer directory">
                 Review teaching records, update departments and manage class allocations.

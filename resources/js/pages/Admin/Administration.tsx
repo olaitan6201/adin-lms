@@ -23,7 +23,7 @@ export default function Administration({
     routes,
 }: DeskProps) {
     return (
-        <main className="w-full min-w-0 space-y-5 wrap-anywhere">
+        <main className="w-full min-w-0 space-y-5">
             <Head title="Administration" />
             <PageHeader
                 eyebrow="System"

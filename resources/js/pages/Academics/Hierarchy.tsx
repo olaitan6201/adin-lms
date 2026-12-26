@@ -65,7 +65,7 @@ function DeleteDepartment({ departmentId }: { departmentId: string }) {
 
 export default function Hierarchy({ manage, faculties, departments, programmes, levels, sessions, semesters }: Props) {
     return (
-        <main className="w-full min-w-0 space-y-5 wrap-anywhere">
+        <main className="w-full min-w-0 space-y-5">
             <Head title="Academic organisation" />
             <DeskHeading area="Academic registry" title="Academic organisation">
                 Browse faculties, departments and programmes alongside the institutional calendar.

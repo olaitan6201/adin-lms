@@ -22,7 +22,7 @@ export default function Operations({
     infrastructure,
 }: Status) {
     return (
-        <main className="w-full min-w-0 space-y-5 wrap-anywhere">
+        <main className="w-full min-w-0 space-y-5">
             <Head title="Institution operations" />
             <DeskHeading
                 area="System administration"

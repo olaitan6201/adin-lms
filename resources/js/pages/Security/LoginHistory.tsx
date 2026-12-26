@@ -29,7 +29,7 @@ type LoginHistoryProps = {
 
 export default function LoginHistory({ events, sessionsUrl, previous, next }: LoginHistoryProps) {
     return (
-        <main className="grid min-w-0 gap-5 wrap-anywhere">
+        <main className="grid min-w-0 gap-5">
             <Head title="Sign-in history" />
             <RecordHeading
                 area="Institutional security"

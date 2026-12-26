@@ -8,11 +8,11 @@ html:has(.assessment-workspace) { scroll-behavior: auto; }
     margin-inline: auto;
     width: 100%;
     min-width: 0;
-    overflow-wrap: anywhere;
     font-size: .875rem;
     line-height: 1.55;
 }
 .assessment-workspace > * + * { margin-block-start: 1.25rem; }
+.assessment-workspace :is(.font-mono, .badge, .chip, code) { overflow-wrap: anywhere; }
 .assessment-workspace > header { border: 0; padding: 0; margin-bottom: 1.5rem; }
 .assessment-workspace > header > * + * { margin-block-start: .375rem; }
 .assessment-workspace > header > p:first-child {

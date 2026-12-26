@@ -63,7 +63,7 @@ export default function Quality({
     }
 
     return (
-        <main className="w-full min-w-0 space-y-5 wrap-anywhere">
+        <main className="w-full min-w-0 space-y-5">
             <Head title="QA and compliance" />
             <PageHeader
                 eyebrow="Quality assurance"

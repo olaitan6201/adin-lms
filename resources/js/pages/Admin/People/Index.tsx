@@ -132,7 +132,7 @@ export default function People({
     ];
 
     return (
-        <main className="w-full min-w-0 space-y-5 wrap-anywhere">
+        <main className="w-full min-w-0 space-y-5">
             <Head title="People and roles" />
             <PageHeader
                 eyebrow="Identity and authority"

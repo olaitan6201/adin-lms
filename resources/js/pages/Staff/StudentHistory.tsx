@@ -51,7 +51,7 @@ export default function StudentHistory({ student, sessions, records }: {
     records: Entry[]
 }) {
     return (
-        <main className="w-full min-w-0 space-y-5 wrap-anywhere">
+        <main className="w-full min-w-0 space-y-5">
             <Head title="Academic history" />
             <DeskHeading area="Student record" title="Academic history">
                 {student.photo && <img src={student.photo} className="h-24 w-24 rounded object-cover" alt="Student profile photograph" />}

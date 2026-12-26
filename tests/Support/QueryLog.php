@@ -27,24 +27,33 @@ final class QueryLog
     /**
      * The logged reads with their bindings and timings, which is what a count bound has to compare against.
      *
+     * The normalised text replaces the captured one rather than standing beside it: an array union keeps the value
+     * already held for a key both sides carry, which would hand back the driver's own spelling untouched.
+     *
      * @return list<array{query: string, bindings: list<mixed>, time: float}>
      */
     public static function lines(): array
     {
         return array_map(
-            fn (array $line): array => $line + ['query' => self::plain($line['query'])],
+            fn (array $line): array => array_merge($line, ['query' => self::plain($line['query'])]),
             DB::getQueryLog(),
         );
     }
 
     /**
-     * One captured statement, with the driver's identifier quoting replaced by the form assertions name.
+     * One captured statement, with the driver's own spelling of a column name replaced by the form assertions name.
      *
      * Values arrive as bindings rather than as text inside the statement, so the only backticks a logged query can
-     * carry are the ones a MySQL identifier was wrapped in.
+     * carry are the ones a MySQL identifier was wrapped in. PostgreSQL adds a second idiom: a column that is not
+     * text is cast before it is compared, so a `like` over a kind or an object key reads as `"col"::text like`.
+     * Both belong to the grammar rather than to the read, and a bound that named the predicate it is checking for
+     * would otherwise be answered by which engine the suite happened to run on. Only a cast to text is taken back
+     * out: one that changes the arithmetic a comparison is weighed in is part of what an assertion should see.
      */
     public static function plain(string $query): string
     {
-        return str_replace('`', '"', $query);
+        $quoted = str_replace('`', '"', $query);
+
+        return preg_replace('/::(character varying|varchar|text)\b(\(\d+\))?/i', '', $quoted) ?? $quoted;
     }
 }

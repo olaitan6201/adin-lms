@@ -7,7 +7,7 @@ use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Stands the institutional feed up on a real PostgreSQL cluster for the tests that need one.
+ * Stands the institutional feed up on a real server cluster for the tests that need one.
  *
  * A published view is a view over tables the portal owns, read through an account that holds nothing else, and the
  * questions these tests ask — whether a walk holds one snapshot while a publisher commits beside it — cannot be
@@ -15,9 +15,12 @@ use Illuminate\Support\Facades\DB;
  * cluster is built the way the feed is found in service: this connection is the portal's owner and publishes, a
  * second connection reads the view as the grant-only account the reader is aimed at.
  *
- * `bash tests/operations/rehearse.sh pgsql suite` starts that cluster and names it. By hand, over any cluster this
- * shell may own: `createdb qa_portal && createuser qa_portal_ro`, then run the test with DB_CONNECTION=pgsql,
- * PORTAL_GATE_DATABASE=qa_portal and PORTAL_GATE_ROLE=qa_portal_ro in the environment.
+ * `bash tests/operations/rehearse.sh pgsql suite` and `... mysql suite` start that cluster and name it, because a
+ * grant the institution's DBA wrote on either engine has to be read the way that engine spells it — MySQL quotes
+ * identifiers differently, refuses a table with other words, and names an account by the host it dials from. By
+ * hand, over any cluster this shell may own: create the feed database and a read-only account holding nothing but
+ * `select` on the view, then run the test with DB_CONNECTION, PORTAL_GATE_DATABASE and PORTAL_GATE_ROLE in the
+ * environment.
  */
 trait GatePortal
 {
@@ -31,6 +34,8 @@ trait GatePortal
 
     private bool $gate = false;
 
+    private string $feedEngine = 'pgsql';
+
     /**
      * Aim the reader at the view under the read-only account and keep the owning connection for the publisher,
      * then skip when neither is named: an ordinary suite run has no cluster to ask.
@@ -39,11 +44,13 @@ trait GatePortal
     {
         $database = (string) env('PORTAL_GATE_DATABASE');
         $account = (string) env('PORTAL_GATE_ROLE');
-        if (config('database.default') !== 'pgsql' || $database === '' || $account === '') {
-            $this->markTestSkipped('A published view snapshot needs the PostgreSQL database named by PORTAL_GATE_DATABASE and the account named by PORTAL_GATE_ROLE.');
+        $driver = (string) config('database.default');
+        if (! in_array($driver, ['mysql', 'pgsql'], true) || $database === '' || $account === '') {
+            $this->markTestSkipped('A published view snapshot needs a server engine, the feed database named by PORTAL_GATE_DATABASE and the account named by PORTAL_GATE_ROLE.');
         }
 
-        $engine = array_merge((array) config('database.connections.pgsql'), ['database' => $database, 'password' => '']);
+        $this->feedEngine = $driver;
+        $engine = array_merge((array) config('database.connections.'.$driver), ['database' => $database, 'password' => '']);
         config([
             'database.connections.'.self::PUBLISHER => $engine,
             'database.connections.'.self::FEED => array_merge($engine, ['username' => $account]),
@@ -60,19 +67,62 @@ trait GatePortal
     {
         $columns = [];
         foreach (PortalViewContract::columns(self::VIEW) as $column) {
-            $columns[] = '"'.$column.'" '.$this->portalColumn($column);
+            $columns[] = $this->named($column).' '.$this->portalColumn($column);
         }
 
         $publisher = $this->publisher();
-        $publisher->statement('drop view if exists "'.self::VIEW.'" cascade');
-        $publisher->statement('drop table if exists "'.self::BASE.'" cascade');
-        $publisher->statement('create table "'.self::BASE.'" ('.implode(', ', $columns).')');
-        $publisher->statement('create view "'.self::VIEW.'" as select * from "'.self::BASE.'"');
-        $publisher->statement('grant select on "'.self::VIEW.'" to "'.$account.'"');
+        $publisher->statement($this->drop('view', self::VIEW));
+        $publisher->statement($this->drop('table', self::BASE));
+        $publisher->statement('create table '.$this->named(self::BASE).' ('.implode(', ', $columns).')');
+        $publisher->statement('create view '.$this->named(self::VIEW).' as select * from '.$this->named(self::BASE));
+        $publisher->statement('grant select on '.$this->published(self::VIEW).' to '.$this->grantee($account));
+    }
+
+    /** An identifier as the engine under the gate quotes one. */
+    private function named(string $identifier): string
+    {
+        return $this->feedEngine === 'mysql' ? '`'.$identifier.'`' : '"'.$identifier.'"';
+    }
+
+    /** MySQL has no cascade clause; PostgreSQL needs one to take the view before the table under it. */
+    private function drop(string $kind, string $object): string
+    {
+        return 'drop '.$kind.' if exists '.$this->named($object).($this->feedEngine === 'mysql' ? '' : ' cascade');
+    }
+
+    /**
+     * The relation the grant names. MySQL scopes a grant to its database because the account holds nothing else,
+     * while PostgreSQL resolves the view through the schema the connection already search_pathed to.
+     */
+    private function published(string $view): string
+    {
+        return $this->feedEngine === 'mysql'
+            ? $this->named((string) env('PORTAL_GATE_DATABASE')).'.'.$this->named($view)
+            : $this->named($view);
+    }
+
+    /** The account as this engine names a grantee: MySQL records one per host it may dial from. */
+    private function grantee(string $account): string
+    {
+        return $this->feedEngine === 'mysql' ? "'".$account."'@'localhost'" : '"'.$account.'"';
+    }
+
+    /** How this engine refuses the feed account a table the view stands on. */
+    private function refusalMessage(): string
+    {
+        return $this->feedEngine === 'mysql' ? 'command denied to user' : 'permission denied for table';
     }
 
     private function portalColumn(string $name): string
     {
+        if ($this->feedEngine === 'mysql') {
+            return match ($name) {
+                'source_revision' => 'bigint',
+                'last_seen_at' => 'datetime',
+                default => 'text',
+            };
+        }
+
         return match ($name) {
             'source_revision' => 'bigint',
             'last_seen_at' => 'timestamptz',
@@ -146,8 +196,8 @@ trait GatePortal
             return;
         }
 
-        $this->publisher()->statement('drop view if exists "'.self::VIEW.'" cascade');
-        $this->publisher()->statement('drop table if exists "'.self::BASE.'" cascade');
+        $this->publisher()->statement($this->drop('view', self::VIEW));
+        $this->publisher()->statement($this->drop('table', self::BASE));
         DB::purge(self::FEED);
         DB::purge(self::PUBLISHER);
         $this->gate = false;

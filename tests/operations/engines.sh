@@ -33,6 +33,10 @@ start_engine() {
         # The row-lock proofs wipe their own database here too: InnoDB holds a row against a second connection.
         "${my[@]}" -e 'CREATE DATABASE qa_gate;'
         export DB_GATE_DATABASE=qa_gate
+        # The published-view proofs read a view through an account holding nothing else. MySQL records an account
+        # per host it may dial from, and this cluster answers only on the socket its client is pointed at.
+        "${my[@]}" -e "CREATE DATABASE qa_portal; CREATE USER 'qa_portal_ro'@'localhost';"
+        export PORTAL_GATE_DATABASE=qa_portal PORTAL_GATE_ROLE=qa_portal_ro
     fi
 }
 

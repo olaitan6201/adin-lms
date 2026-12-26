@@ -83,7 +83,7 @@ final class PortalSnapshotReadTest extends TestCase
             $this->feedCount(self::BASE);
             $this->fail('The feed account read the portal table the published view stands on.');
         } catch (QueryException $e) {
-            $this->assertStringContainsString('permission denied for table', $e->getMessage());
+            $this->assertStringContainsString($this->refusalMessage(), $e->getMessage());
         }
     }
 

@@ -97,7 +97,7 @@ final class SubmitPeerReview
             ? []
             : GroupMember::where('group_id', $review->reviewer_group_id)->pluck('enrolment_id')->all();
 
-        if (array_intersect([...$own, ...$booked, ...$team], AssignPeerReviews::authors($review->version)) !== []) {
+        if (array_intersect([...$own, ...$booked, ...$team], PeerReviewPool::authors($review->version)) !== []) {
             throw ValidationException::withMessages(['review' => 'A reviewer cannot assess their own submission.']);
         }
     }

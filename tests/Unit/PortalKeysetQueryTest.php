@@ -44,8 +44,8 @@ final class PortalKeysetQueryTest extends TestCase
 
         // The counter is weighed as a presence because the pages resume from it, and an engine that types its
         // comparisons refuses to weigh a number against text.
-        $this->assertSame("faculty_code <> '' and source_revision is not null", PortalKeyset::resumeTest($faculties, 'faculties'));
-        $this->assertSame("programme_code <> '' and level_code <> '' and source_revision is not null", PortalKeyset::resumeTest($levels, 'programme_levels'));
+        $this->assertSame("faculty_code <> '' and source_revision is not null", self::plain(PortalKeyset::resumeTest($faculties, 'faculties')));
+        $this->assertSame("programme_code <> '' and level_code <> '' and source_revision is not null", self::plain(PortalKeyset::resumeTest($levels, 'programme_levels')));
 
         // The seal counts what the pages reach, so both are weighed from the same sentence rather than from one
         // that was edited and one that was not.
@@ -58,7 +58,7 @@ final class PortalKeysetQueryTest extends TestCase
     {
         $query = PortalKeyset::orderable(DB::table('programme_levels'), 'programme_levels');
 
-        $this->assertSame(['source_revision', 'programme_code', 'level_code'], self::orders($query));
+        $this->assertSame(['source_revision', 'programme_code', 'level_code'], array_map(self::plain(...), self::orders($query)));
     }
 
     #[Test]
@@ -92,6 +92,18 @@ final class PortalKeysetQueryTest extends TestCase
             $this->assertStringNotContainsString('collate', PortalKeyset::resumeTest($feed->table('faculties'), 'faculties'), $engine);
             $this->assertSame(['source_revision', 'faculty_code'], self::orders(PortalKeyset::order($feed->table('faculties'), 'faculties')), $engine);
         }
+    }
+
+    /**
+     * A sentence with the pinned collation taken back out of it.
+     *
+     * Which engines say that clause is the whole subject of the two collation cases below, so the cases above are
+     * read with it removed: they are about which columns a walk names and in what order, which the clause does not
+     * change but which a server engine would otherwise spell differently from the file the ordinary suite runs on.
+     */
+    private static function plain(string $sentence): string
+    {
+        return str_replace(' collate '.PortalKeyset::PIN, '', $sentence);
     }
 
     /**

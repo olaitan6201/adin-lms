@@ -1,43 +1,64 @@
+import { count, dbAll, demoCourse, demoOfferingId, one } from './write-flow-db';
 import { expect, test, type Page } from '@playwright/test';
 import { loginWithPassword } from './exam-fixture';
 import { loginAs } from './officer-login';
-import { dbAll, demoCourse, demoOfferingId, one } from './write-flow-db';
 
 test.describe.configure({ timeout: 240_000 });
 
 /**
- * The week the demo campus is seeded with, read back from the run's own database.
+ * The one teaching week the demo campus seeds for `DEMO-CSC101-2026-1`.
  *
- * Every expectation below is a record the seeder wrote, so the journey fails when a desk stops showing what
- * the week actually holds rather than when a hand-written string goes stale.
+ * The records are named rather than picked by sort order: a whole-suite run reaches an offering that also
+ * carries other specs' rows, and those can arrive with no `created_at`, so "the first item in the book" is
+ * another test's leftover. Each name is checked against the database first, so a seeder that stops writing
+ * the week fails here with the record it dropped rather than three browser steps later.
  */
-function seededWeek() {
-    const offering = demoOfferingId();
+const WEEK = {
+    assignment: 'Computing reflection',
+    seminar: 'Computing seminar',
+    classTitle: 'Algorithms in everyday life',
+};
 
-    return {
-        offering,
-        course: demoCourse(),
-        sessions: dbAll(
-            'select title from classes where offering_id = ? order by starts_at',
-            offering,
-        ).map((row) => String(row.title)),
-        assignment: one(
-            `select ai.title from assessment_items ai
-             join gradebooks g on g.id = ai.gradebook_id
-             where g.offering_id = ? order by ai.created_at limit 1`,
-            offering,
-        ),
-        seminarId: one('select id from forums where offering_id = ? limit 1', offering),
-        seminar: one('select title from forums where offering_id = ? limit 1', offering),
-        components: dbAll(
-            `select c.title from assessment_components c
-             join gradebooks g on g.id = c.gradebook_id
-             where g.offering_id = ? order by c.position`,
-            offering,
-        ).map((row) => String(row.title)),
-    };
+/** The heading a score sheet can print for an item, with the ceiling padded the way the server stores it. */
+function heading(title: string, maximum: number | string) {
+    const printed = title.length > 9 ? `${title.slice(0, 9)}...` : title;
+
+    return `${printed} /${ceiling(maximum)}`.toUpperCase();
 }
 
+function ceiling(value: number | string) {
+    const points = String(value);
+    if (!points.includes('.')) {
+        return points;
+    }
+
+    return points.replace(/0+$/, '').replace(/\.$/, '') || '0';
+}
+
+function seededWeek() {
+    const offering = demoOfferingId();
+    const course = demoCourse();
+
+    const [assignment] = dbAll(
+        `select ai.title, ai.maximum_score from assessment_items ai
+         join assignments a on a.item_id = ai.id
+         join gradebooks g on g.id = ai.gradebook_id
+         where g.offering_id = ? and ai.title = ?`,
+        offering,
+        WEEK.assignment,
+    ) as { title: string; maximum_score: number | string }[];
+    expect(assignment, 'the demo week must seed an open assignment').toBeDefined();
+
+    expect(
+        count('select count(*) from classes where offering_id = ? and title = ?', offering, WEEK.classTitle),
+        'the demo week must seed a scheduled class',
+    ).toBe(1);
+
+    const seminarId = one('select id from forums where offering_id = ? and title = ?', offering, WEEK.seminar);
+    expect(seminarId, 'the demo week must seed its seminar').toBeTruthy();
+
+    return { offering, course, seminarId: seminarId!, assignment };
+}
 
 /** Opens a desk and refuses to praise a page the server would not have shown its owner. */
 async function arrive(page: Page, path: string, desk: string) {
@@ -46,7 +67,10 @@ async function arrive(page: Page, path: string, desk: string) {
     await expect(page.getByRole('heading', { level: 1 }), `${desk} refused the signed-in role`).not.toHaveText('This action is restricted');
 }
 
-/** The desks keep a compact copy of a title for narrow widths, so only what a person can see is counted. */
+/**
+ * A desk keeps a compact copy of a title for a width the whole title will not fit in, and a plain text match
+ * resolves to that hidden twin. Only what a person can see counts as the desk holding the record.
+ */
 async function shows(page: Page, text: string, desk: string) {
     const seen = page.getByText(text, { exact: true }).locator('visible=true').first();
     await expect(seen, `${desk} has no visible record of ${text}`).toBeVisible();
@@ -54,21 +78,17 @@ async function shows(page: Page, text: string, desk: string) {
 
 test('the lecturer carries the week from the classroom desk to the marking queue', async ({ page }) => {
     const week = seededWeek();
-    expect(week.sessions.length, 'the seeded week must carry at least one class').toBeGreaterThan(0);
-    expect(week.assignment, 'the seeded week must carry an assignment').toBeTruthy();
     await loginAs(page, 'lecturer');
     await expect(page).not.toHaveURL(/\/login|\/security\/challenge$/);
 
     await arrive(page, `/lecturer/classroom/${week.offering}`, 'the classroom desk');
-    for (const title of week.sessions) {
-        await shows(page, title, 'the classroom desk');
-    }
+    await shows(page, WEEK.classTitle, 'the classroom desk');
 
     await arrive(page, `/lecturer/courses/${week.offering}/assignments`, 'the marking queue');
-    await shows(page, week.assignment!, 'the marking queue');
+    await shows(page, WEEK.assignment, 'the marking queue');
 
     await arrive(page, `/community/forums/${week.seminarId}`, 'the seminar');
-    await shows(page, week.seminar!, 'the seminar');
+    await shows(page, WEEK.seminar, 'the seminar');
 });
 
 test('the learner meets the same week from their own side', async ({ page }) => {
@@ -77,32 +97,28 @@ test('the learner meets the same week from their own side', async ({ page }) => 
     await expect(page).toHaveURL(/\/student\/overview$/);
 
     await arrive(page, '/student/assignments', 'the assignment list');
-    await shows(page, week.assignment!, 'the assignment list');
+    await shows(page, WEEK.assignment, 'the assignment list');
 
     await arrive(page, '/student/courses', 'the course list');
     await shows(page, week.course.title, 'the course list');
 
     await arrive(page, `/courses/${week.offering}/learning/classes`, 'the class list');
-    for (const title of week.sessions) {
-        await shows(page, title, 'the class list');
-    }
+    await shows(page, WEEK.classTitle, 'the class list');
 });
 
 test('the office grades the same week on the gradebook desk', async ({ page }, info) => {
     const week = seededWeek();
-    expect(week.components.length, 'the seeded gradebook must carry its components').toBeGreaterThan(0);
     await loginAs(page, `structure-${info.project.name}`);
     await expect(page).not.toHaveURL(/\/login|\/security\/challenge$/);
 
     await arrive(page, `/admin/gradebook?offering=${week.offering}`, 'the gradebook desk');
     await expect(page.locator('input[name=offering]'), 'the desk is scoped to another offering').toHaveValue(week.offering);
 
-    // The sheet abbreviates a column title that will not fit, so the count is checked against the seed and
-    // only the titles short enough to survive whole are matched by name.
-    await expect(page.getByRole('columnheader').filter({ hasText: /\/\d+$/ }), 'the score sheet lost a component column')
-        .toHaveCount(week.components.length);
-    for (const component of week.components.filter((title) => title.length <= 9)) {
-        const header = page.getByRole('columnheader', { name: new RegExp(`^${component} /\\d+$`) });
-        await expect(header.first(), `the score sheet has no column for ${component}`).toBeVisible();
-    }
+    // The sheet marks against assessment items, so the week's assignment is a column under whatever part of
+    // its title fits the header, with the ceiling the item carries.
+    const headers = (await page.getByRole('columnheader').allInnerTexts())
+        .map((header) => header.replace(/\s+/g, ' ').trim().toUpperCase());
+    const column = heading(week.assignment.title, week.assignment.maximum_score);
+    expect(headers, `the score sheet has no column for ${week.assignment.title} beside ${headers.join(' | ')}`)
+        .toContain(column);
 });

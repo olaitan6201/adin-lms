@@ -119,7 +119,7 @@ export default function Classroom({
                     ) : s.meeting?.joinUrl ? (
                         <p>
                             <a
-                                className="underline"
+                                className="inline-flex min-h-9 items-center underline"
                                 href={s.meeting.joinUrl}
                                 rel="noreferrer"
                                 target="_blank"
@@ -129,7 +129,7 @@ export default function Classroom({
                         </p>
                     ) : null}
                     {s.recording_material_id && (
-                        <Link className="underline" href={`${base}#resource-${s.recording_material_id}`}>
+                        <Link className="inline-flex min-h-9 items-center underline" href={`${base}#resource-${s.recording_material_id}`}>
                             Recording or alternative
                         </Link>
                     )}
@@ -149,7 +149,7 @@ export default function Classroom({
                                     participants={participants}
                                 />
                             )}
-                            <a className="underline" href={`${base}/classes/${s.id}/register`}>
+                            <a className="inline-flex min-h-9 items-center underline" href={`${base}/classes/${s.id}/register`}>
                                 Export register (CSV)
                             </a>
                         </>

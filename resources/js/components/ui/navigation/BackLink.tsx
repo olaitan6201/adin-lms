@@ -13,7 +13,7 @@ export function BackLink({ href, children }: { href: string; children: ReactNode
             href={href}
             onNetworkError={loadDestination}
             onHttpException={loadDestination}
-            className="mb-2 inline-flex items-center gap-1 text-[13px] font-medium text-ink-500 transition-colors hover:text-ink-800"
+            className="mb-2 inline-flex min-h-9 items-center gap-1 text-[13px] font-medium text-ink-500 transition-colors hover:text-ink-800"
         >
             <Icon name="chevronLeft" className="size-4" />
             {children}

@@ -122,7 +122,10 @@ final class AttemptStartLockTest extends TestCase
         ])->assertSuccessful();
 
         $this->holdExamRow();
-        $this->assertWaitsForTheSittingRow(fn () => $this->postOverride($officer));
+        $this->assertWaitsForTheSittingRow(
+            fn () => $this->postOverride($officer),
+            'The override wrote a rule while another connection held the sitting row.',
+        );
         $this->assertSame(0, Accommodation::count(), 'An override that gave up on the held row wrote no rule.');
 
         $this->releaseExamRow();
@@ -189,16 +192,23 @@ final class AttemptStartLockTest extends TestCase
         return $exam;
     }
 
-    /** The officer's door that raises one learner's limits, posted as that officer. */
+    /**
+     * The officer's door that raises one learner's limits, posted as that officer.
+     *
+     * An institution-granted officer is served behind an authenticator step, and that step redirects a write away
+     * from its controller before it ever names a row. The session says the step was taken, because what this
+     * fixture studies is the lock the write holds and not the door that admits it.
+     */
     private function postOverride(User $officer): TestResponse
     {
-        return $this->actingAs($officer)->post(route('assessment.accommodate', $this->exam), [
-            'enrolment' => $this->seat->id,
-            'duration_seconds' => 900,
-            'max_attempts' => 3,
-            'opens_at' => now()->subHour()->toIso8601String(),
-            'closes_at' => now()->addHour()->toIso8601String(),
-        ]);
+        return $this->actingAs($officer)->withSession(['security.mfa_user' => $officer->id])
+            ->post(route('assessment.accommodate', $this->exam), [
+                'enrolment' => $this->seat->id,
+                'duration_seconds' => 900,
+                'max_attempts' => 3,
+                'opens_at' => now()->subHour()->toIso8601String(),
+                'closes_at' => now()->addHour()->toIso8601String(),
+            ]);
     }
 
     /**
@@ -219,14 +229,26 @@ final class AttemptStartLockTest extends TestCase
         $this->stopWaiting();
     }
 
-    /** The start has to be the thing that gives up on the row, rather than answering from a stale snapshot. */
-    private function assertWaitsForTheSittingRow(callable $start): void
+    /**
+     * The write has to be the thing that gives up on the row, rather than answering from a stale snapshot.
+     *
+     * A page response is named apart from a finished write: a refused officer or an invalid payload never reaches
+     * the lock, and reading that as a race lost would send the fix to the wrong file.
+     */
+    private function assertWaitsForTheSittingRow(callable $write, string $finished = 'The start allocated an attempt while another connection held the sitting row.'): void
     {
         try {
-            $start();
-            $this->fail('The start allocated an attempt while another connection held the sitting row.');
+            $result = $write();
         } catch (DeadlockException|QueryException $refused) {
             $this->assertStringContainsString($this->lockWaitMessage(), $refused->getMessage());
+
+            return;
         }
+
+        if ($result instanceof TestResponse) {
+            $this->assertSame(302, $result->getStatusCode(), 'The override was answered with a '.$result->getStatusCode().' page, so the write never reached the held row.');
+        }
+
+        $this->fail($finished);
     }
 }

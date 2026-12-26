@@ -76,11 +76,17 @@ test.describe('a learner on a classroom link', () => {
             await expect(page.locator('[download]')).toHaveCount(1);
 
             const meter = page.getByRole('meter', { name: 'Content completed' });
-            await expect(meter).toHaveAttribute('aria-valuenow', '0');
+            // One database serves every project in a shard, and `screen-reader-journey.spec.ts:120` marks a lesson
+            // complete for this same learner, so the figure the session opens on is not this spec's to know. It can
+            // still insist on what the thin link is supposed to carry: the write lands, and the meter moves.
+            const before = Number(await meter.getAttribute('aria-valuenow'));
+            expect(before, 'this lesson was already complete, so no leg here could move the meter').toBeLessThan(100);
             // The announcement is a toast that releases itself after a few seconds, so it is caught first.
             await page.getByRole('button', { name: 'Mark complete' }).press('Enter');
             await expect(page.getByText(/marked complete\./)).toBeVisible({ timeout: 90_000 });
-            await expect(meter).toHaveAttribute('aria-valuenow', '100', { timeout: 60_000 });
+            await expect
+                .poll(() => meter.getAttribute('aria-valuenow').then((value) => Number(value)), { timeout: 60_000 })
+                .toBeGreaterThan(before);
             await expect(page.getByText(/^Completed /)).toBeVisible();
 
             mark('assignment');

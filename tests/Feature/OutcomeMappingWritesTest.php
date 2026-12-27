@@ -12,6 +12,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Page;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Support\AcademicAccess;
+use Tests\Support\StoredJson;
 use Tests\TestCase;
 
 /**
@@ -78,9 +79,10 @@ final class OutcomeMappingWritesTest extends TestCase
         $this->assertSame(2, ProgrammeOutcome::count());
 
         $this->assertContains(
-            ['from' => ['course_outcome' => $learned->id, 'programme_outcome' => $first->id],
-                'to' => ['course_outcome' => $learned->id, 'programme_outcome' => $second->id]],
-            AuditLog::where('action', 'curriculum.pathway.outcome_mapped')->pluck('details')->all(),
+            StoredJson::ordered(['from' => ['course_outcome' => $learned->id, 'programme_outcome' => $first->id],
+                'to' => ['course_outcome' => $learned->id, 'programme_outcome' => $second->id]]),
+            array_map(StoredJson::ordered(...),
+                AuditLog::where('action', 'curriculum.pathway.outcome_mapped')->pluck('details')->all()),
         );
     }
 

@@ -13,6 +13,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Page;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Support\AcademicAccess;
+use Tests\Support\StoredJson;
 use Tests\TestCase;
 
 /**
@@ -119,8 +120,8 @@ final class OutcomeStatementWritesTest extends TestCase
         $trail = AuditLog::where('action', 'curriculum.pathway.programme_outcome_revised')->sole();
         $this->assertSame($actor->id, $trail->actor_id);
         $this->assertSame(
-            ['from' => self::PROGRAMME, 'to' => $revised],
-            $trail->details,
+            StoredJson::ordered(['from' => self::PROGRAMME, 'to' => $revised]),
+            StoredJson::ordered($trail->details),
             'the trail says which line was replaced, so a revision is readable without the old row');
         $this->assertDatabaseHas('audit_logs', [
             'subject_key' => AuditLog::key('course_outcomes', $learned->id),

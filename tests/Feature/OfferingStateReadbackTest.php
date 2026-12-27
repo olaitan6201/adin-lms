@@ -14,6 +14,7 @@ use Tests\Support\AcademicAccess;
 use Tests\Support\BuildsLinkedDelivery;
 use Tests\Support\BuildsPortalCatalogue;
 use Tests\Support\BuildsPortalDelivery;
+use Tests\Support\StoredJson;
 use Tests\TestCase;
 
 /**
@@ -59,7 +60,10 @@ final class OfferingStateReadbackTest extends TestCase
 
         $audit = AuditLog::where('action', OfferingAuditAction::OfferingUnpublished->value)->sole();
         $this->assertSame($actor->id, $audit->actor_id);
-        $this->assertSame(['from' => 'published', 'to' => 'unpublished'], $audit->details);
+        $this->assertSame(
+            StoredJson::ordered(['from' => 'published', 'to' => 'unpublished']),
+            StoredJson::ordered($audit->details),
+        );
     }
 
     #[Test]
@@ -79,7 +83,10 @@ final class OfferingStateReadbackTest extends TestCase
 
         $audit = AuditLog::where('action', OfferingAuditAction::OfferingArchived->value)->sole();
         $this->assertSame($actor->id, $audit->actor_id);
-        $this->assertSame(['from' => 'published', 'to' => 'archived'], $audit->details);
+        $this->assertSame(
+            StoredJson::ordered(['from' => 'published', 'to' => 'archived']),
+            StoredJson::ordered($audit->details),
+        );
     }
 
     /** @return list<string> The course codes the learner's own register lists. */

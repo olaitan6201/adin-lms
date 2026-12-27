@@ -146,9 +146,11 @@ final class GradingPolicyBoundaryMatrixTest extends AssessmentCase
         $transfer = $this->admissionSet('2024', '2024 readmission');
         $this->placeInSet($this->member, $transfer, $this->officer, 2, null, AcademicSession::factory()->create(['label' => '2024 readmission']));
 
-        $this->post('/gradebooks/'.Gradebook::sole()->id."/compute/{$this->member->id}")
+        // The reason is read where the boundary always carries it: an HTML error page prints the message only while
+        // the application is running in debug, and the desk an institution runs is not.
+        $this->postJson('/gradebooks/'.Gradebook::sole()->id."/compute/{$this->member->id}")
             ->assertStatus(422)
-            ->assertSee('No matching grade boundary.', false);
+            ->assertJson(['message' => 'No matching grade boundary.']);
         $this->assertDatabaseCount('grades', 0);
     }
 

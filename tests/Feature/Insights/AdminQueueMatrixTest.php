@@ -73,6 +73,11 @@ final class AdminQueueMatrixTest extends InsightCase
 
     public function test_the_approval_rows_name_who_asked_and_for_how_long(): void
     {
+        // The row's age is printed to the second from the live clock, so a draft created "now" reads as nothing
+        // waited while one second has not yet passed and as a second once it has. A desk that rendered slowly
+        // enough to cross that boundary — a server engine does — answered `0 seconds` against a row the
+        // expectation had already read as `1 second`. Both are read at one instant here.
+        $this->travelTo(now('UTC'));
         $this->departmentalCampus();
         $this->loginAs('officer');
         $pending = $this->pendingResults(null)->pluck('id')->values();

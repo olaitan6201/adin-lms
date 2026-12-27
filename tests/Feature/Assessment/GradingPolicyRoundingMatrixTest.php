@@ -131,9 +131,11 @@ final class GradingPolicyRoundingMatrixTest extends ScoredAssignmentCase
             ])->assertSessionHasNoErrors();
         }
 
-        $this->post("/gradebooks/{$items[0]->gradebook_id}/compute/{$this->member->id}")
+        // The reason is read where the boundary always carries it: an HTML error page prints the message only while
+        // the application is running in debug, and the desk an institution runs is not.
+        $this->postJson("/gradebooks/{$items[0]->gradebook_id}/compute/{$this->member->id}")
             ->assertStatus(422)
-            ->assertSee($message, false);
+            ->assertJson(['message' => $message]);
         $this->assertDatabaseCount('grades', 0);
         $this->assertDatabaseCount('grade_inputs', 0);
     }

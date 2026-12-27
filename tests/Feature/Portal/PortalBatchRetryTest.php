@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\DB;
 use PDOException;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\Support\BuildsPortalReceipts;
+use Tests\Support\GateSchema;
 use Tests\Support\PortalFeed;
 use Tests\TestCase;
 
@@ -28,6 +29,7 @@ use Tests\TestCase;
 final class PortalBatchRetryTest extends TestCase
 {
     use BuildsPortalReceipts;
+    use GateSchema;
 
     protected function setUp(): void
     {
@@ -36,7 +38,9 @@ final class PortalBatchRetryTest extends TestCase
         // The retry is the thing under test, and Laravel only retries a deadlock at the outermost transaction
         // level: the transaction {@see \Illuminate\Foundation\Testing\RefreshDatabase} opens around every test
         // sits above a batch, so the framework would hand back a DeadlockException and never run it again. The
-        // schema is built per test instead, on the in-memory database this connection is discarded with.
+        // schema is built per test instead, on a database this test is the only reader of — on a server engine
+        // the suite's own database is shared by the rest of the run, and a drop table answers with a commit.
+        $this->openGateSchema();
         $this->artisan('migrate:fresh');
     }
 

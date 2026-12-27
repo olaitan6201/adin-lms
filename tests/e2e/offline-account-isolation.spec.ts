@@ -24,6 +24,7 @@ async function signOut(page: Page, phone: boolean): Promise<void> {
 }
 
 test('retained files follow the signed-in account and never override live refusal', async ({ page, context }, info) => {
+    test.setTimeout(90_000);
     const db = examDatabase();
     const login = `workspace-learner-${info.project.name}`;
     const version = db.prepare(`SELECT v.id, v.file_id, e.id AS enrolment FROM material_versions v

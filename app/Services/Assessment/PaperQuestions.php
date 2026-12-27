@@ -69,9 +69,12 @@ final class PaperQuestions
                 ->whereColumn('latest.question_id', 'question_versions.question_id'))
             ->with('question:id,bank_id')
             ->get()
-            ->sortBy([
-                fn (QuestionVersion $version): string => $banks[$version->question->bank_id],
-                fn (QuestionVersion $version): string => strip_tags((string) $version->prompt),
+            ->sort(fn (QuestionVersion $first, QuestionVersion $second): int => [
+                $banks[$first->question->bank_id],
+                strip_tags((string) $first->prompt),
+            ] <=> [
+                $banks[$second->question->bank_id],
+                strip_tags((string) $second->prompt),
             ])
             ->values();
     }

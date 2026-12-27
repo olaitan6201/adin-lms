@@ -181,9 +181,9 @@ class LecturerCbtLookupsTest extends AssessmentCase
         $shelves = $this->as($this->marker)->getJson(
             "/lecturer/cbt/paper?offering=$offering&banks[]={$basics->id}&banks[]=$advanced"
         )->assertOk()->json('questions');
-        $this->assertSame(['Basics', 'Advanced'], array_column($shelves, 'bank'));
-        $this->assertSame([$basics->id, $advanced], array_column($shelves, 'bankId'));
-        $this->assertSame(['Revised for the picker', 'Asked from the second shelf'], array_column($shelves, 'prompt'));
+        $this->assertSame(['Advanced', 'Basics'], array_column($shelves, 'bank'));
+        $this->assertSame([$advanced, $basics->id], array_column($shelves, 'bankId'));
+        $this->assertSame(['Asked from the second shelf', 'Revised for the picker'], array_column($shelves, 'prompt'));
 
         $outside = $this->outsideTheDesk();
         $this->as($this->marker)->getJson("/lecturer/cbt/paper?offering=$offering&banks[]={$outside->bank->id}")

@@ -78,7 +78,13 @@ final class QualityReportCsv
     private function findings(): Generator
     {
         $findings = QualityFinding::with('owner')->get()
-            ->sortBy([fn (QualityFinding $finding): int => $finding->severity->weight(), fn (QualityFinding $finding): string => $finding->id])
+            ->sort(fn (QualityFinding $first, QualityFinding $second): int => [
+                $first->severity->weight(),
+                $first->id,
+            ] <=> [
+                $second->severity->weight(),
+                $second->id,
+            ])
             ->values();
         yield [];
         yield ['Findings', (string) $findings->count()];

@@ -114,7 +114,7 @@ export function navigationGroups(
                           .filter(link => !grouped.has(link.href))
                           .map(link => ({
                               ...link,
-                              Icon: ['/academics', '/admin/structure'].includes(link.href) ? Building2 : Layers,
+                              Icon: link.href === '/admin/structure' ? Building2 : Layers,
                           })),
                       ...deskLinks(academicLinks, 'Academic'),
                   ],

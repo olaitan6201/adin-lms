@@ -52,7 +52,7 @@ final class DashboardWorkspaceTest extends InsightCase
         $this->assertContains('Draft offering', array_column($queue, 'kind'));
         $this->assertNotContains('Curriculum approval', array_column($queue, 'kind'));
         app(ChangeRoleGrant::class)->apply($admin->id, 'super_admin', 'institution', false);
-        $this->assertContains(route('academics.curriculum.show', $version, false), array_column($this->data('/dashboard')['queue'], 'href'));
+        $this->assertContains(route('admin.academic-core', ['section' => 'versions'], false), array_column($this->data('/dashboard')['queue'], 'href'));
         $this->loginAs('ada');
         $this->assertNotContains('Draft offering', array_column($this->data('/dashboard')['queue'], 'kind'));
     }

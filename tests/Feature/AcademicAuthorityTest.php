@@ -23,8 +23,8 @@ class AcademicAuthorityTest extends TestCase
             // the row that separates the two administrator accounts.
             ['super_admin', ['Dashboard', 'Academic structure', 'People and roles', 'Curriculum catalogue', 'Course delivery', 'Course catalogue', 'Upload policy', 'Content library', 'Course overview', 'Live classroom', 'Assignments', 'CBT examinations', 'Gradebook', 'Grade boundaries', 'Attendance', 'Communication', 'Calendar', 'Reports and analytics', 'QA and compliance', 'Sign-in history', 'Administration', 'Notification settings'], true],
             ['quality_assurance_officer', ['Curriculum catalogue', 'Course catalogue', 'QA and compliance', 'Notification settings'], false],
-            ['dean', ['Organisation', 'Calendar', 'Notification settings'], false],
-            ['head_of_department', ['Organisation', 'Calendar', 'Notification settings'], false],
+            ['dean', ['Calendar', 'Notification settings'], false],
+            ['head_of_department', ['Calendar', 'Notification settings'], false],
             ['student', ['Calendar', 'Notification settings'], false],
             ['registrar', ['Student placements', 'Notification settings'], false],
         ];
@@ -56,14 +56,12 @@ class AcademicAuthorityTest extends TestCase
             ),
         );
         $this->get('/admin/structure')->assertStatus($manage ? 200 : 403);
-        $this->get('/academics')->assertStatus($manage || in_array('Organisation', $labels, true) ? 200 : 403);
         $core = in_array($role, ['institutional_admin', 'super_admin', 'quality_assurance_officer'], true);
         foreach (
             [
-                'Curriculum' => ['/academics/curriculum', $core],
                 'Curriculum catalogue' => ['/admin/curriculum', $core],
                 'Course catalogue' => ['/admin/courses', $core],
-                'Delivery' => ['/academics/delivery', $manage],
+                'Course delivery' => ['/admin/delivery', $manage],
                 'Delivery links' => ['/admin/delivery-links', $manage],
                 'People and roles' => ['/admin/people', $manage],
                 'Student placements' => ['/admin/placements', $role === 'registrar'],
@@ -77,26 +75,17 @@ class AcademicAuthorityTest extends TestCase
         $this->get('/security/login-events')
             ->assertStatus(in_array('Sign-in history', $labels, true) ? 200 : 403);
 
-        // The older URL still serves the same register for the roles the rail links, so existing
-        // desk-to-desk redirects keep working without becoming a navigation entry.
         $this->get('/admin/academic-core')->assertStatus($core ? 200 : 403);
 
         $version = Curriculum::factory()->create(['status' => 'reviewed']);
-        $this->post('/academics/organisation/levels', ['label' => '200'])->assertStatus($manage ? 302 : 403);
-
-        // Course content and curriculum versions belong to the platform that owns them, so the
-        // catalogue is read-only here and its former authoring door answers the method rather than a form.
-        $this->post('/academics/curriculum', [
-            'programme_id' => $version->programme_id,
-            'framework_revision' => '2026',
-        ])->assertMethodNotAllowed();
+        $this->post('/admin/structure/records/levels', ['label' => '200'])->assertStatus($manage ? 302 : 403);
 
         // Reviewing and approving a version became a real decision in a2909d5a, so the door answers instead of
         // being absent. LMS-01-03's denial here is deliberately 403 rather than 404: the register publishes the
         // action, it is simply not this actor's to perform, and a 404 would tell an operator approvals are missing
         // when they are only withheld. One role holds it (RoleCatalogue::permissions), and even that holder is
         // refused the decision on a version with nothing assigned — no role moves this record either way.
-        $approve = "/academics/curriculum/$version->id/approve";
+        $approve = "/admin/academic-core/curriculum/$version->id/approve";
         if ($role === 'super_admin') {
             $this->post($approve, ['status' => 'reviewed'])
                 ->assertRedirect()

@@ -41,7 +41,7 @@ final class StructureHierarchyWriteTest extends TestCase
     {
         $officer = $this->academicUser();
 
-        $this->post(route('academics.organisation.store', 'levels'), ['label' => '400'])->assertRedirect();
+        $this->post(route('admin.structure.store', 'levels'), ['label' => '400'])->assertRedirect();
 
         $entry = AuditLog::where('subject_key', 'academic_levels:'.AcademicLevel::whereLabel('400')->value('id'))->sole();
         $this->assertSame($officer->id, $entry->actor_id);

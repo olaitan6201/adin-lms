@@ -64,8 +64,9 @@ final class QualityDeskTest extends TestCase
         $this->assertSame(1, $props['reviewedCount']);
         $this->assertSame(2, $props['evidence'][0]['outcomes']);
         $this->assertSame(1, $props['evidence'][0]['mapped']);
-        $this->assertSame(["/academics/curriculum/$approved->id"], array_column($props['evidence'], 'href'));
-        $this->assertSame(["/academics/curriculum/$reviewed->id"], array_column($props['queue'], 'href'));
+        $versionsHref = route('admin.academic-core', ['section' => 'versions'], false);
+        $this->assertSame([$versionsHref], array_column($props['evidence'], 'href'));
+        $this->assertSame([$versionsHref], array_column($props['queue'], 'href'));
         foreach ([$props['catalogueHref'], $props['evidence'][0]['href'], $props['queue'][0]['href']] as $href) {
             $this->get($href)->assertOk();
         }

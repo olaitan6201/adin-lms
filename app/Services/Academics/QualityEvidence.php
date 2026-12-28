@@ -40,7 +40,7 @@ final class QualityEvidence
             ->get();
 
         return [
-            'catalogueHref' => route('academics.curriculum.show', [], false),
+            'catalogueHref' => route('admin.academic-core', ['section' => 'versions'], false),
             'approvedCount' => $approved->count(),
             'reviewedCount' => $reviewed->count(),
             'evidence' => $evidence,

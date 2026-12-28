@@ -41,8 +41,8 @@ class RegistrarHistoryContinuityTest extends TestCase
         $this->post('/students/feeds/profiles', $upload("student_id,matric_number,name,email,programme,level,session,status\nDEMO-ADA,ADA/001,Ada,ada@example.test,DEMO-BSC,100,2026/2027,graduated"))->assertSessionHasNoErrors();
         $programme = Programme::where('code', 'DEMO-BSC')->sole();
         $correction = ['name' => 'BSc Computing Sciences', 'department_id' => $programme->department_id, 'code' => $programme->code];
-        $this->patch("/academics/organisation/programmes/$programme->id", ['department_id' => Department::factory()->create()->id] + $correction)->assertSessionHasErrors('department_id');
-        $this->patch("/academics/organisation/programmes/$programme->id", $correction)->assertSessionHasNoErrors();
+        $this->patch("/admin/structure/records/programmes/$programme->id", ['department_id' => Department::factory()->create()->id] + $correction)->assertSessionHasErrors('department_id');
+        $this->patch("/admin/structure/records/programmes/$programme->id", $correction)->assertSessionHasNoErrors();
         foreach ([$admin, $student->user] as $reader) {
             $this->actingAs($reader)->get(route('students.history', $student))->assertInertia(fn (AssertableInertia $p) => $p
                 ->where('student.status', 'graduated')->where('sessions.0.department', 'Computing')->where('sessions.0.faculty', 'Science and Computing')->where('sessions.0.programme', $correction['name'])

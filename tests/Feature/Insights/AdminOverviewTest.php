@@ -101,7 +101,7 @@ final class AdminOverviewTest extends InsightCase
         $this->get($overview['approvals'][0]['href'])->assertOk();
         app(ChangeRoleGrant::class)->apply($admin->id, RoleCode::SuperAdmin, 'institution', false);
         $this->assertContains(
-            route('academics.curriculum.show', $approval, false),
+            route('admin.academic-core', ['section' => 'versions'], false),
             array_column($this->data(route('admin.overview'))['overview']['approvals'], 'href'),
         );
     }

@@ -54,7 +54,6 @@ class TeachingPlanTest extends LearningTestCase
         $this->lecturer();
         $this->post($decision, ['decision' => 'approved'])->assertForbidden();
         $this->reviewer();
-        $this->get(route('academics.delivery'))->assertInertia(fn (Page $p) => $p->where('pendingPlans.0.offering_id', $this->shell->id));
         $this->post($decision, ['decision' => 'rejected'])->assertSessionHasErrors('reason');
         $this->post($decision, ['decision' => 'rejected', 'reason' => 'Include fieldwork.'])->assertRedirect();
         $this->lecturer();
@@ -86,7 +85,7 @@ class TeachingPlanTest extends LearningTestCase
     {
         $this->post($this->base, $this->data)->assertRedirect();
         $this->reviewer();
-        $this->post(route('academics.delivery.change', [$this->shell, 'archive']))->assertSessionHasNoErrors();
+        $this->post(route('admin.delivery.archive', $this->shell))->assertSessionHasNoErrors();
         $this->post(route('learning.plan.review', [$this->shell, TeachingPlan::sole()]), ['decision' => 'approved'])->assertConflict();
         $this->assertFalse(Module::where('offering_id', $this->shell->id)->exists());
         $this->lecturer();

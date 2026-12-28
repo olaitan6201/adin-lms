@@ -84,7 +84,7 @@ trait AdminQueueQueries
             $trail = $this->trail('offerings', (string) $draft->id, OfferingAuditAction::OfferingCreated->value);
 
             $rows[] = $this->queueRow('Draft offering', (string) ($draft->title ?? $draft->external_offering_id),
-                route('academics.delivery', ['offering' => $draft->id], false).'#offering-'.$draft->id, $trail, $draft->created_at);
+                route('admin.delivery', ['offering' => $draft->id], false), $trail, $draft->created_at);
         }
 
         return array_slice($rows, 0, 12);

@@ -79,7 +79,7 @@ class AcademicActivityCopyTest extends TestCase
             'changed_at' => now(),
             'changed_by' => $actor->id,
         ]);
-        $this->post("/academics/delivery/$into->id/copy", [
+        $this->post("/admin/delivery/$into->id/copy-structure", [
             'source_id' => $from->id,
         ])->assertSessionHasNoErrors();
         $copiedClass = ClassSession::where('offering_id', $into->id)->sole();

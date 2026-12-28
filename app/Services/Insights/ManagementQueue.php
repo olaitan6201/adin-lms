@@ -69,7 +69,7 @@ final class ManagementQueue
                 // A legacy catalogue records neither the reviewer nor the review time, so both stay unknown.
                 $rows->push([
                     'kind' => 'Curriculum approval', 'title' => $v->name, 'context' => "Version {$v->version} · reviewed",
-                    'action' => 'Review curriculum', 'href' => route('academics.curriculum.show', $v->id, false),
+                    'action' => 'Review curriculum', 'href' => route('admin.academic-core', ['section' => 'versions'], false),
                     'requester' => null, 'at' => null,
                 ]);
             }
@@ -85,7 +85,7 @@ final class ManagementQueue
                 $entry = $trail->get(AuditLog::key('offerings', $o->id));
                 $rows->push([
                     'kind' => 'Draft offering', 'title' => $o->title ?? $o->external_offering_id, 'context' => $o->external_offering_id,
-                    'action' => 'Prepare offering', 'href' => route('academics.delivery', ['offering' => $o->id], false).'#offering-'.$o->id,
+                    'action' => 'Prepare offering', 'href' => route('admin.delivery', ['offering' => $o->id], false),
                     'requester' => $entry->actor ?? null, 'at' => $this->instant($entry->occurred_at ?? $o->created_at),
                 ]);
             }
@@ -113,7 +113,7 @@ final class ManagementQueue
             [PermissionCode::AccountsManage, 'Account directory', 'accounts.index'],
             [PermissionCode::StaffManage, 'Staff directory', 'staff.index'],
             [PermissionCode::ExaminationsManage, 'CBT examinations', 'admin.cbt'],
-            [PermissionCode::ComplianceRead, 'Curriculum catalogue', 'academics.curriculum.show'],
+            [PermissionCode::ComplianceRead, 'Curriculum catalogue', 'admin.academic-core'],
             [PermissionCode::OperationsManage, 'System operations', 'operations.index'],
             [PermissionCode::OperationsManage, 'Active sessions', 'profile.edit'],
             [PermissionCode::PrivacyManage, 'Privacy cases', 'operations.privacy'],

@@ -62,9 +62,6 @@ class AcademicNavigation
             'examinations.manage', 'curriculum.edit', 'curriculum.approve', 'compliance.read', 'operations.manage',
         ])->isNotEmpty() || $isLecturer;
 
-        $managesStructure = $institution->contains('academics.manage');
-        $readsCurriculum = $institution->intersect(['curriculum.edit', 'curriculum.approve', 'compliance.read'])->isNotEmpty();
-
         return array_values(
             array_filter([
                 $this->link('Dashboard', 'lecturer.overview', $isLecturer),
@@ -105,17 +102,7 @@ class AcademicNavigation
                     'lecturer.gradebook.offerings',
                     $isLecturer,
                 ),
-                $oversight || $managesStructure
-                    ? [
-                        'label' => $managesStructure ? 'Academic structure' : 'Organisation',
-                        'href' => route($managesStructure ? 'admin.structure' : 'academics.index', [], false),
-                    ]
-                    : null,
                 $this->link('Student placements', 'admin.placements.index', $user->can('review-placements')),
-                $this->link('Curriculum', 'academics.curriculum.show', $readsCurriculum),
-                $institution->contains('offerings.manage')
-                    ? ['label' => 'Delivery', 'href' => route('academics.delivery', [], false)]
-                    : null,
                 $this->link('Delivery links', 'admin.delivery-links.index', $user->can('manage-delivery-links')),
                 $this->link('Assignments', 'admin.assignments', $user->can('view-admin-assessments')),
                 $this->link('CBT examinations', 'admin.cbt', $user->can('view-admin-assessments')),

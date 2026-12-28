@@ -29,10 +29,10 @@ class AcademicCoreLegacyCompatibilityTest extends TestCase
         $offering = Offering::factory()->create();
         $term = Semester::factory()->create();
 
-        $entries = $this->get('/academics/delivery')->assertOk()->viewData('page')['props']['entries'];
-        $this->assertSame([$legacyEntry->id], array_column($entries, 'id'));
+        $entries = $this->getJson('/admin/delivery/intake/courses?q=CRS')->assertOk()->json('options');
+        $this->assertSame([$legacyEntry->id], array_column($entries, 'value'));
 
-        $path = "/academics/delivery/{$offering->id}/prepare";
+        $path = "/admin/delivery/{$offering->id}/prepare";
         $details = ['semester_id' => $term->id, 'section' => 'A', 'delivery_mode' => 'online'];
         foreach ([$draftEntry, $projectedEntry, $partialHistoryEntry, $pathwayEntry] as $ineligible) {
             $this->post($path, ['curriculum_course_id' => $ineligible->id] + $details)
@@ -57,16 +57,18 @@ class AcademicCoreLegacyCompatibilityTest extends TestCase
         $qa = $this->get('/admin/qa')->assertOk()->viewData('page')['props'];
         $this->assertSame(1, $qa['approvedCount']);
         $this->assertSame(1, $qa['reviewedCount']);
-        $this->assertSame([route('academics.curriculum.show', $approved, false)], array_column($qa['evidence'], 'href'));
+        $versionsHref = route('admin.academic-core', ['section' => 'versions'], false);
+        $linkedReviewedHref = route('admin.academic-core', ['section' => 'versions', 'version' => $linkedReviewed->id], false);
+        $this->assertSame([$versionsHref], array_column($qa['evidence'], 'href'));
         $this->assertEqualsCanonicalizing([
-            route('academics.curriculum.show', $reviewed, false),
-            route('admin.academic-core', ['section' => 'versions', 'version' => $linkedReviewed->id], false),
+            $versionsHref,
+            $linkedReviewedHref,
             route('admin.academic-core', ['section' => 'versions', 'version' => $standaloneReviewed->id], false),
         ], array_column($qa['queue'], 'href'));
 
         $this->academicUser('super_admin');
         $dashboard = $this->get('/dashboard')->assertOk()->viewData('page')['props'];
-        $this->assertContains(route('academics.curriculum.show', $reviewed, false), array_column($dashboard['queue'], 'href'));
-        $this->assertNotContains(route('academics.curriculum.show', $linkedReviewed, false), array_column($dashboard['queue'], 'href'));
+        $this->assertContains($versionsHref, array_column($dashboard['queue'], 'href'));
+        $this->assertNotContains($linkedReviewedHref, array_column($dashboard['queue'], 'href'));
     }
 }

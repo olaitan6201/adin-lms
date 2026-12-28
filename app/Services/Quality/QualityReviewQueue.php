@@ -47,7 +47,8 @@ final class QualityReviewQueue
                 'programme' => $programme,
                 'version' => (int) $version->version,
                 'framework' => $version->framework_revision,
-                'href' => $version->academic_pathway_id === null ? route('academics.curriculum.show', $version->id, false)
+                'href' => $version->academic_pathway_id === null
+                    ? route('admin.academic-core', ['section' => 'versions'], false)
                     : route('admin.academic-core', ['section' => 'versions', 'version' => $version->id], false),
                 'subject' => "Course structure change: {$programme} · v{$version->version}",
                 'area' => 'Curriculum',

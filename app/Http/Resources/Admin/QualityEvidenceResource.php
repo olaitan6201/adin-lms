@@ -40,7 +40,7 @@ final class QualityEvidenceResource extends JsonResource
             'programme' => $row->programme,
             'version' => (int) $row->version,
             'framework' => $row->framework_revision,
-            'href' => route('academics.curriculum.show', $row->id, false),
+            'href' => route('admin.academic-core', ['section' => 'versions'], false),
         ];
     }
 }

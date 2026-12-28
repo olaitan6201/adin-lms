@@ -22,6 +22,7 @@ use App\Http\Controllers\Admin\ContentUploadController;
 use App\Http\Controllers\Admin\CourseCatalogueController;
 use App\Http\Controllers\Admin\CourseDeskController;
 use App\Http\Controllers\Admin\CourseOptions;
+use App\Http\Controllers\Admin\CurriculumDecisionController;
 use App\Http\Controllers\Admin\CurriculumDeskController;
 use App\Http\Controllers\Admin\DeliveryDeskController;
 use App\Http\Controllers\Admin\DeliveryLinksController;
@@ -142,6 +143,12 @@ Route::middleware(['auth', 'admin'])->group(function (): void {
         Route::get('export', [AcademicCoreController::class, 'export'])->middleware('throttle:20,1,admin')->name('.export');
         Route::get('programmes', [AcademicCoreController::class, 'programmes'])->middleware('throttle:60,1,admin')->name('.programmes');
         Route::get('specialisations', [AcademicCoreController::class, 'specialisations'])->middleware('throttle:60,1,admin')->name('.specialisations');
+        Route::post('curriculum/{version}/{action}', [CurriculumDecisionController::class, 'curriculum'])
+            ->whereUuid('version')->whereIn('action', ['review', 'approve'])
+            ->middleware('throttle:30,1,admin')->name('.curriculum.decision');
+        Route::post('course-revisions/{revision}/{action}', [CurriculumDecisionController::class, 'revision'])
+            ->whereUuid('revision')->whereIn('action', ['review', 'approve'])
+            ->middleware('throttle:30,1,admin')->name('.revisions.decision');
     });
 
     Route::prefix('accounts')->name('accounts.')->middleware('throttle:20,1,admin.accounts')->group(function (): void {

@@ -21,7 +21,7 @@ class CurriculumApprovalReplayTest extends TestCase
         $this->describeUnits();
         $this->publish();
         $entry = CurriculumCourse::where('course_id', $this->course('CSC101'))->sole();
-        $url = "/academics/course-revisions/$entry->course_revision_id";
+        $url = "/admin/academic-core/course-revisions/$entry->course_revision_id";
         $this->post("$url/review", ['status' => 'draft'])->assertSessionHasNoErrors();
         $this->post("$url/approve", ['status' => 'reviewed'])->assertSessionHasNoErrors();
         PortalFeed::republish('courses', ['course_code' => 'CSC101'], ['title' => 'Unreviewed replacement']);
@@ -41,11 +41,11 @@ class CurriculumApprovalReplayTest extends TestCase
         $entry = CurriculumCourse::where('course_id', $this->course('CSC101'))->sole();
         $revision = CourseRevision::findOrFail($entry->course_revision_id);
         foreach (CurriculumCourse::where('curriculum_id', $entry->curriculum_id)->get() as $assigned) {
-            $url = "/academics/course-revisions/$assigned->course_revision_id";
+            $url = "/admin/academic-core/course-revisions/$assigned->course_revision_id";
             $this->post("$url/review", ['status' => 'draft'])->assertSessionHasNoErrors();
             $this->post("$url/approve", ['status' => 'reviewed'])->assertSessionHasNoErrors();
         }
-        $url = "/academics/curriculum/$entry->curriculum_id";
+        $url = "/admin/academic-core/curriculum/$entry->curriculum_id";
         $this->post("$url/review", ['status' => 'draft'])->assertSessionHasNoErrors();
         $attributes = $entry->getAttributes();
         PortalFeed::republish('courses', ['course_code' => 'CSC101'], ['title' => 'Unreviewed portal title']);

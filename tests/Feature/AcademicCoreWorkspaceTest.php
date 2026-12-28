@@ -38,7 +38,6 @@ final class AcademicCoreWorkspaceTest extends TestCase
                 ->where('course_filters.q', null)
                 ->where('course_filter_options.semesters', [])
                 ->where('links.export', route('admin.academic-core.export', absolute: false))
-                ->where('links.legacyCatalogue', route('academics.curriculum.show', absolute: false))
                 ->etc());
     }
 

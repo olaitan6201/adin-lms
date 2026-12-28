@@ -26,9 +26,9 @@ class CourseRevisionSelectionResource extends JsonResource
             'approved' => $revision->approved_at?->format('d M Y'),
             'actions' => [
                 'review' => $revision->status === CurriculumStatus::Draft && $request->user()->can('edit-academic-core')
-                    ? route('academics.revisions.decision', [$revision, 'review'], false) : null,
+                    ? route('admin.academic-core.revisions.decision', [$revision, 'review'], false) : null,
                 'approve' => $revision->status === CurriculumStatus::Reviewed && $request->user()->can('approve-academic-core')
-                    ? route('academics.revisions.decision', [$revision, 'approve'], false) : null,
+                    ? route('admin.academic-core.revisions.decision', [$revision, 'approve'], false) : null,
             ],
         ];
     }

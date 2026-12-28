@@ -97,7 +97,6 @@ export type AcademicCoreProps = {
         workspace: string;
         structure: string | null;
         export: string;
-        legacyCatalogue: string;
         programmeOptions: string;
         specialisationOptions: string;
     };

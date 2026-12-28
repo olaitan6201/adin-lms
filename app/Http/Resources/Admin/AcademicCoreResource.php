@@ -28,7 +28,6 @@ final class AcademicCoreResource extends JsonResource
                 'workspace' => route($request->route()->getName(), absolute: false),
                 'structure' => $data['structure'] ? route('admin.structure', absolute: false) : null,
                 'export' => route('admin.academic-core.export', $this->exportFilters($data['courseFilters'] ?? []), absolute: false),
-                'legacyCatalogue' => route('academics.curriculum.show', absolute: false),
                 'programmeOptions' => route('admin.academic-core.programmes', absolute: false),
                 'specialisationOptions' => route('admin.academic-core.specialisations', absolute: false),
             ],
@@ -146,9 +145,9 @@ final class AcademicCoreResource extends JsonResource
             'approved_by' => $version->approvedBy?->full_name,
             'actions' => [
                 'review' => $version->status === CurriculumStatus::Draft && $request->user()->can('edit-academic-core')
-                    ? route('academics.curriculum.decision', [$version, 'review'], false) : null,
+                    ? route('admin.academic-core.curriculum.decision', [$version, 'review'], false) : null,
                 'approve' => $version->status === CurriculumStatus::Reviewed && $request->user()->can('approve-academic-core')
-                    ? route('academics.curriculum.decision', [$version, 'approve'], false) : null,
+                    ? route('admin.academic-core.curriculum.decision', [$version, 'approve'], false) : null,
             ],
             'levels' => self::levelSpan($totals['levels']),
             'units' => $totals['units'],

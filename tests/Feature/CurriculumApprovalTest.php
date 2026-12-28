@@ -22,8 +22,8 @@ class CurriculumApprovalTest extends TestCase
         $plan = $this->pathwayVersion(CurriculumStatus::Draft);
         $entry = $this->fullAssignment($plan);
         $revision = CourseRevision::findOrFail($entry->course_revision_id);
-        $revisionUrl = "/academics/course-revisions/$revision->id";
-        $planUrl = "/academics/curriculum/$plan->id";
+        $revisionUrl = "/admin/academic-core/course-revisions/$revision->id";
+        $planUrl = "/admin/academic-core/curriculum/$plan->id";
         $this->post("$revisionUrl/approve", ['status' => 'draft'])->assertSessionHasErrors('status');
         $this->post("$revisionUrl/review", ['status' => 'draft', 'approved_by' => $actor->id])
             ->assertSessionHasNoErrors()->assertRedirect();
@@ -52,7 +52,7 @@ class CurriculumApprovalTest extends TestCase
     {
         $this->academicUser();
         $revision = CourseRevision::factory()->create();
-        $url = "/academics/course-revisions/$revision->id";
+        $url = "/admin/academic-core/course-revisions/$revision->id";
         $this->post("$url/review", ['status' => 'draft'])->assertSessionHasNoErrors();
         $this->post("$url/approve", ['status' => 'reviewed'])->assertForbidden();
         $this->assertSame(CurriculumStatus::Reviewed, $revision->fresh()->status);
@@ -68,8 +68,8 @@ class CurriculumApprovalTest extends TestCase
         $audits = AuditLog::count();
         $plan = Curriculum::factory()->create();
         $revision = CourseRevision::factory()->create(['title' => ' ', 'description' => '']);
-        $this->post("/academics/curriculum/$plan->id/review", ['status' => 'draft'])->assertSessionHasErrors('status');
-        $this->post("/academics/course-revisions/$revision->id/review", ['status' => 'draft'])->assertSessionHasErrors('status');
+        $this->post("/admin/academic-core/curriculum/$plan->id/review", ['status' => 'draft'])->assertSessionHasErrors('status');
+        $this->post("/admin/academic-core/course-revisions/$revision->id/review", ['status' => 'draft'])->assertSessionHasErrors('status');
         $this->assertSame(CurriculumStatus::Draft, $plan->fresh()->status);
         $this->assertSame(CurriculumStatus::Draft, $revision->fresh()->status);
         $this->assertDatabaseCount('audit_logs', $audits);
@@ -79,7 +79,7 @@ class CurriculumApprovalTest extends TestCase
     {
         $this->academicUser('super_admin');
         $revision = CourseRevision::factory()->create(['status' => 'approved', 'approved_by' => null, 'approved_at' => null]);
-        $this->post("/academics/course-revisions/$revision->id/approve", ['status' => 'reviewed'])
+        $this->post("/admin/academic-core/course-revisions/$revision->id/approve", ['status' => 'reviewed'])
             ->assertSessionHasErrors('status');
         $this->assertNull($revision->fresh()->approved_by);
         $this->assertSame(0, AuditLog::where('action', 'course_revision.approved')->count());
@@ -98,7 +98,7 @@ class CurriculumApprovalTest extends TestCase
             ->where('course.revision.number', 1)
             ->where('course.revision.units', '3.25')
             ->where('course.revision.learning_outcomes', ['First outcome', 'Second outcome'])
-            ->where('course.revision.actions.approve', "/academics/course-revisions/$old->id/approve"));
+            ->where('course.revision.actions.approve', "/admin/academic-core/course-revisions/$old->id/approve"));
         $other = CourseRevision::factory()->create();
         $this->get("/admin/academic-core?course=$old->course_id&revision=$other->id")->assertNotFound();
         $this->get("/admin/academic-core?revision=$old->id")->assertSessionHasErrors('course');

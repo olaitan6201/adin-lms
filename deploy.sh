@@ -14,24 +14,22 @@ for arg in "$@"; do
       cat <<'USAGE'
 Usage: ./deploy.sh [--yes]
 
-Builds a production release from the current working tree and uploads it to
-cPanel over FTP. Run from this checkout on a machine with FTP access.
+Builds a production release from the current working tree and pushes the
+built application files to cPanel over SSH. Run from this checkout on a
+machine with SSH access to the account.
 
 Optional config file: .env.deploy (gitignored), KEY=value lines:
-  FTP_SERVER                   FTP host, e.g. ftp.example.com (required)
-  FTP_USERNAME                 Full FTP account username (required)
-  FTP_PASSWORD                 FTP password (prompted when missing)
-  FTP_SERVER_DIR               Existing directory relative to the FTP login
-                               directory, default ./ (FTP login root)
-  FTP_SSL_VERIFY               yes or no, default yes (verify the FTPS certificate)
-  FTP_SSL_CA                   Optional PEM CA bundle for private/custom FTPS certificates
-  FTP_ALLOW_PLAIN              yes or no, default no (explicit unencrypted FTP opt-in)
-  FTP_ALLOW_UNVERIFIED_TARGET  yes or no, default no (mirror into non-empty non-LMS dir)
+  SSH_HOST                       SSH host, e.g. lms.example.com (required)
+  SSH_USER                       SSH account username (required)
+  SSH_PORT                       SSH port, default 22
+  SSH_KEY                        Private key path, default ~/.ssh/adin_lms_deploy
+  SSH_SERVER_DIR                 Existing application directory on the server,
+                                 relative to the SSH home directory, default .
+  SSH_ALLOW_UNVERIFIED_TARGET    yes or no, default no (allow non-empty non-LMS dir)
 
 Environment variables override values from .env.deploy.
-The remote target must already be the Adin LMS application root (or be empty).
-After the upload finishes, run the printed artisan commands from the application
-root on the server (cPanel Terminal or cron).
+Server-owned paths (.env*, storage/, database/portal/, SQLite DB, public/storage,
+public/hot, .well-known, cgi-bin) are never overwritten or deleted.
 USAGE
       exit 0
       ;;
@@ -61,7 +59,7 @@ load_env_file() {
     value="${line#*=}"
     value="${value%$'\r'}"
     case "$key" in
-      FTP_SERVER|FTP_USERNAME|FTP_PASSWORD|FTP_SERVER_DIR|FTP_SSL_VERIFY|FTP_SSL_CA|FTP_ALLOW_PLAIN|FTP_ALLOW_UNVERIFIED_TARGET)
+      SSH_HOST|SSH_USER|SSH_PORT|SSH_KEY|SSH_SERVER_DIR|SSH_ALLOW_UNVERIFIED_TARGET)
         ;;
       *)
         echo "Unknown or invalid setting in $file: $key" >&2
@@ -83,17 +81,15 @@ if [ -f "$ROOT_DIR/.env.deploy" ]; then
   load_env_file "$ROOT_DIR/.env.deploy"
 fi
 
-FTP_SERVER="${FTP_SERVER:-}"
-FTP_USERNAME="${FTP_USERNAME:-}"
-FTP_PASSWORD="${FTP_PASSWORD:-}"
-FTP_SERVER_DIR="${FTP_SERVER_DIR:-./}"
-FTP_SSL_VERIFY="${FTP_SSL_VERIFY:-yes}"
-FTP_SSL_CA="${FTP_SSL_CA:-}"
-FTP_ALLOW_PLAIN="${FTP_ALLOW_PLAIN:-no}"
-FTP_ALLOW_UNVERIFIED_TARGET="${FTP_ALLOW_UNVERIFIED_TARGET:-no}"
+SSH_HOST="${SSH_HOST:-}"
+SSH_USER="${SSH_USER:-}"
+SSH_PORT="${SSH_PORT:-22}"
+SSH_KEY="${SSH_KEY:-~/.ssh/adin_lms_deploy}"
+SSH_SERVER_DIR="${SSH_SERVER_DIR:-.}"
+SSH_ALLOW_UNVERIFIED_TARGET="${SSH_ALLOW_UNVERIFIED_TARGET:-no}"
 
 missing=0
-for var in FTP_SERVER FTP_USERNAME; do
+for var in SSH_HOST SSH_USER; do
   if [ -z "${!var:-}" ]; then
     echo "Missing required setting: $var (set it in .env.deploy or environment)" >&2
     missing=1
@@ -103,49 +99,57 @@ if [ "$missing" -ne 0 ]; then
   exit 1
 fi
 
-if [ -z "$FTP_PASSWORD" ]; then
-  if [ -t 0 ]; then
-    read -r -s -p "FTP password for $FTP_USERNAME@$FTP_SERVER: " FTP_PASSWORD
-    echo
-  else
-    echo "Missing required setting: FTP_PASSWORD (set it in .env.deploy or environment)" >&2
-    exit 1
-  fi
-fi
-
-for flag_var in FTP_SSL_VERIFY FTP_ALLOW_PLAIN FTP_ALLOW_UNVERIFIED_TARGET; do
-  case "${!flag_var}" in
-    yes|no) ;;
-    *)
-      echo "$flag_var must be yes or no" >&2
-      exit 1
-      ;;
-  esac
-done
-if [ -n "$FTP_SSL_CA" ]; then
-  case "$FTP_SSL_CA" in
-    /*) ;;
-    *) FTP_SSL_CA="$ROOT_DIR/$FTP_SSL_CA" ;;
-  esac
-  if [ ! -r "$FTP_SSL_CA" ]; then
-    echo "FTP_SSL_CA is not readable: $FTP_SSL_CA" >&2
-    exit 1
-  fi
-fi
-case "$FTP_SERVER" in
+case "$SSH_HOST" in
   -*|*[!A-Za-z0-9._:-]*)
-    echo "FTP_SERVER contains unsupported characters" >&2
+    echo "SSH_HOST contains unsupported characters" >&2
     exit 1
     ;;
 esac
-case "$FTP_SERVER_DIR" in
-  ''|*[!A-Za-z0-9._/-]*|*..*|/*)
-    echo "FTP_SERVER_DIR must be a relative path inside the FTP login directory" >&2
+case "$SSH_USER" in
+  -*|*[!A-Za-z0-9._-]*)
+    echo "SSH_USER contains unsupported characters" >&2
+    exit 1
+    ;;
+esac
+case "$SSH_PORT" in
+  ''|*[!0-9]*)
+    echo "SSH_PORT must be a number" >&2
+    exit 1
+    ;;
+esac
+if [ "$SSH_PORT" -lt 1 ] || [ "$SSH_PORT" -gt 65535 ]; then
+  echo "SSH_PORT must be between 1 and 65535" >&2
+  exit 1
+fi
+case "$SSH_SERVER_DIR" in
+  ''|-*|*[!A-Za-z0-9._/~-]*|*..*)
+    echo "SSH_SERVER_DIR must be a safe path without '..' or shell characters" >&2
+    exit 1
+    ;;
+esac
+case "$SSH_ALLOW_UNVERIFIED_TARGET" in
+  yes|no) ;;
+  *)
+    echo "SSH_ALLOW_UNVERIFIED_TARGET must be yes or no" >&2
     exit 1
     ;;
 esac
 
-for cmd in php composer node npm python3 tar mktemp; do
+case "$SSH_KEY" in
+  "~/"*)
+    SSH_KEY="$HOME/${SSH_KEY#\~/}"
+    ;;
+esac
+case "$SSH_KEY" in
+  /*) ;;
+  *) SSH_KEY="$ROOT_DIR/$SSH_KEY" ;;
+esac
+if [ ! -r "$SSH_KEY" ]; then
+  echo "SSH_KEY is not readable: $SSH_KEY" >&2
+  exit 1
+fi
+
+for cmd in php composer node npm tar mktemp ssh; do
   if ! command -v "$cmd" >/dev/null 2>&1; then
     echo "Missing required command: $cmd" >&2
     exit 1
@@ -164,7 +168,7 @@ if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
     DIRTY_NOTE=" (including uncommitted changes)"
   fi
 fi
-echo "Deploy target: $FTP_USERNAME@$FTP_SERVER:$FTP_SERVER_DIR"
+echo "Deploy target: $SSH_USER@$SSH_HOST:$SSH_SERVER_DIR (port $SSH_PORT)"
 echo "Source: revision $REVISION$DIRTY_NOTE"
 
 if [ "$ASSUME_YES" -ne 1 ]; then
@@ -183,9 +187,11 @@ if [ "$ASSUME_YES" -ne 1 ]; then
   fi
 fi
 
-STAGING_DIR="$(mktemp -d "${TMPDIR:-/tmp}/adin-deploy.XXXXXX")"
+WORK_DIR="$(mktemp -d "${TMPDIR:-/tmp}/adin-deploy.XXXXXX")"
+STAGING_DIR="$WORK_DIR/release"
+mkdir -p "$STAGING_DIR"
 cleanup() {
-  rm -rf "$STAGING_DIR"
+  rm -rf "$WORK_DIR"
 }
 trap cleanup EXIT
 
@@ -236,14 +242,12 @@ TAR_EXCLUDES=(
   --exclude='*.sql'
   --exclude='*.sql.gz'
 )
-if [ -n "$FTP_SSL_CA" ]; then
-  case "$FTP_SSL_CA" in
-    "$ROOT_DIR"/*)
-      ca_rel="${FTP_SSL_CA#"$ROOT_DIR"/}"
-      TAR_EXCLUDES+=("--exclude=$ca_rel")
-      ;;
-  esac
-fi
+case "$SSH_KEY" in
+  "$ROOT_DIR"/*)
+    ssh_key_rel="${SSH_KEY#"$ROOT_DIR"/}"
+    TAR_EXCLUDES+=("--exclude=$ssh_key_rel" "--exclude=${ssh_key_rel}.pub")
+    ;;
+esac
 
 echo "Copying working tree to a temporary build directory..."
 if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
@@ -264,6 +268,9 @@ composer install --no-interaction --no-dev --prefer-dist --optimize-autoloader
 echo "Installing npm dependencies and building frontend assets..."
 npm ci --no-audit --no-fund
 npm run build
+echo "Removing build-only Node dependencies..."
+rm -rf "$STAGING_DIR/node_modules"
+find "$STAGING_DIR/bootstrap/cache" -maxdepth 1 -type f -name '*.php' -delete
 
 for required in artisan vendor/autoload.php public/.htaccess public/build/manifest.json; do
   if [ ! -f "$required" ]; then
@@ -271,9 +278,9 @@ for required in artisan vendor/autoload.php public/.htaccess public/build/manife
     exit 1
   fi
 done
-for forbidden in .env storage database/database.sqlite public/storage; do
+for forbidden in .env storage database/database.sqlite database/portal public/storage public/hot .git node_modules; do
   if [ -e "$forbidden" ]; then
-    echo "Build verification failed: server-owned path present: $forbidden" >&2
+    echo "Build verification failed: server-owned or build-only path present: $forbidden" >&2
     exit 1
   fi
 done
@@ -282,323 +289,83 @@ if find . -maxdepth 1 -name '.env.*' -print -quit | grep -q .; then
   exit 1
 fi
 
-export FTP_SERVER FTP_USERNAME FTP_PASSWORD FTP_SERVER_DIR FTP_SSL_VERIFY FTP_SSL_CA FTP_ALLOW_PLAIN FTP_ALLOW_UNVERIFIED_TARGET
-echo "Uploading release to cPanel..."
-python3 - "$STAGING_DIR" <<'PY'
-import datetime
-import ftplib
-import os
-import ssl
-import stat
-import sys
+SSH_OPTIONS=(-p "$SSH_PORT" -i "$SSH_KEY" -o IdentitiesOnly=yes -o ConnectTimeout=20)
+SSH_TARGET="$SSH_USER@$SSH_HOST"
+echo "Connecting to $SSH_HOST over SSH..."
+remote_check="if ! cd '$SSH_SERVER_DIR' 2>/dev/null; then
+  echo SSH_TARGET_MISSING
+  exit 0
+fi
+echo \"SSH_TARGET_PATH:\$(pwd)\"
+if [ -f artisan ] && [ -f composer.json ]; then
+  echo SSH_TARGET_STATE:app
+elif [ -z \"\$(ls -A 2>/dev/null)\" ]; then
+  echo SSH_TARGET_STATE:empty
+else
+  echo SSH_TARGET_STATE:unknown
+fi"
+if ! remote_info="$(ssh "${SSH_OPTIONS[@]}" "$SSH_TARGET" "$remote_check")"; then
+  echo "SSH connection failed for $SSH_TARGET (port $SSH_PORT)." >&2
+  exit 1
+fi
+if printf '%s\n' "$remote_info" | grep -q '^SSH_TARGET_MISSING$'; then
+  echo "Remote directory does not exist on the server: $SSH_SERVER_DIR" >&2
+  exit 1
+fi
+remote_path="$(printf '%s\n' "$remote_info" | sed -n 's/^SSH_TARGET_PATH://p' | head -n 1)"
+target_state="$(printf '%s\n' "$remote_info" | sed -n 's/^SSH_TARGET_STATE://p' | head -n 1)"
+if [ "$target_state" = "unknown" ] && [ "$SSH_ALLOW_UNVERIFIED_TARGET" != "yes" ]; then
+  echo "Refusing to deploy: remote directory is neither empty nor an Adin LMS application root (artisan and composer.json were not found)." >&2
+  echo "Check SSH_SERVER_DIR, or set SSH_ALLOW_UNVERIFIED_TARGET=yes to override." >&2
+  exit 1
+fi
+if [ "$target_state" = "unknown" ]; then
+  echo "Warning: pushing into an unverified remote directory: ${remote_path:-$SSH_SERVER_DIR}" >&2
+elif [ "$target_state" = "empty" ]; then
+  echo "Remote target is empty; initialising release at ${remote_path:-$SSH_SERVER_DIR}."
+else
+  echo "Remote target looks like an existing LMS application root at ${remote_path:-$SSH_SERVER_DIR}."
+fi
 
-root = os.path.abspath(sys.argv[1])
-host = os.environ["FTP_SERVER"]
-user = os.environ["FTP_USERNAME"]
-password = os.environ["FTP_PASSWORD"]
-base = os.environ["FTP_SERVER_DIR"].strip()
-verify = os.environ["FTP_SSL_VERIFY"] == "yes"
-ca_file = os.environ.get("FTP_SSL_CA") or None
-allow_plain = os.environ["FTP_ALLOW_PLAIN"] == "yes"
-allow_unverified = os.environ["FTP_ALLOW_UNVERIFIED_TARGET"] == "yes"
-
-PROTECTED_DIRS = (
-    ".git",
-    "storage",
-    "database/portal",
-    "public/storage",
-    ".well-known",
-    "public/.well-known",
-    "cgi-bin",
+RSYNC_EXCLUDES=(
+  --exclude='.env'
+  --exclude='.env.*'
+  --exclude='/storage'
+  --exclude='/database/portal'
+  --exclude='/database/database.sqlite'
+  --exclude='/database/database.sqlite-*'
+  --exclude='/public/storage'
+  --exclude='/public/hot'
+  --exclude='/.well-known'
+  --exclude='/public/.well-known'
+  --exclude='/.ftpquota'
+  --exclude='/.user.ini'
+  --exclude='/cgi-bin'
+  --exclude='/.git'
+  --exclude='/node_modules'
+  --exclude='/bootstrap/cache/*.php'
 )
-PROTECTED_FILES = (
-    "database/database.sqlite",
-    "public/hot",
-)
-PROTECTED_BASENAMES = (
-    ".ftpquota",
-    ".user.ini",
-)
 
+remote_rsync=0
+if command -v rsync >/dev/null 2>&1; then
+  if ssh "${SSH_OPTIONS[@]}" "$SSH_TARGET" 'command -v rsync >/dev/null 2>&1'; then
+    remote_rsync=1
+  fi
+fi
 
-def protected(rel):
-    parts = rel.split("/")
-    for part in parts:
-        if part == ".env" or part.startswith(".env."):
-            return True
-    if parts[-1] in PROTECTED_BASENAMES:
-        return True
-    for directory in PROTECTED_DIRS:
-        if rel == directory or rel.startswith(directory + "/"):
-            return True
-    if rel in PROTECTED_FILES:
-        return True
-    return rel.startswith("database/database.sqlite-")
-
-
-def connect():
-    try:
-        context = ssl.create_default_context(cafile=ca_file)
-    except (ssl.SSLError, OSError) as exc:
-        raise SystemExit(f"Cannot load FTPS CA bundle {ca_file}: {exc}")
-    if not verify:
-        context.check_hostname = False
-        context.verify_mode = ssl.CERT_NONE
-    tls_failure = None
-    ftp = None
-    try:
-        ftp = ftplib.FTP_TLS(context=context, timeout=30)
-        ftp.connect(host, 21)
-        ftp.login(user, password)
-        ftp.prot_p()
-        ftp.set_pasv(True)
-        print(f"Connected to {host} over FTPS.", flush=True)
-        return ftp
-    except ssl.SSLCertVerificationError as exc:
-        raise SystemExit(
-            f"FTPS certificate verification failed: {exc}\n"
-            "Set FTP_SSL_CA to a PEM bundle containing the certificate authority for this "
-            "cPanel host, or connect using the hostname printed on its FTP certificate. "
-            "Use FTP_SSL_VERIFY=no only as a last resort for hosts you trust."
-        )
-    except (ftplib.Error, ssl.SSLError, OSError) as exc:
-        tls_failure = exc
-        if ftp is not None:
-            try:
-                ftp.close()
-            except OSError:
-                pass
-    if not allow_plain:
-        raise SystemExit(
-            f"FTPS connection failed: {tls_failure}\n"
-            "Credentials were not sent over an unencrypted channel. If this host does "
-            "not support FTPS, set FTP_ALLOW_PLAIN=yes to allow plain FTP (not recommended)."
-        )
-    try:
-        ftp = ftplib.FTP(timeout=30)
-        ftp.connect(host, 21)
-        ftp.login(user, password)
-        ftp.set_pasv(True)
-        print(
-            f"Warning: FTPS unavailable ({tls_failure}); uploading over plain FTP.",
-            file=sys.stderr,
-            flush=True,
-        )
-        return ftp
-    except (ftplib.Error, OSError) as exc:
-        raise SystemExit(f"FTP connection failed: {exc}")
-
-
-def enter_base(ftp, base):
-    parts = [part for part in base.replace("\\", "/").split("/") if part not in ("", ".")]
-    for part in parts:
-        try:
-            ftp.cwd(part)
-        except ftplib.error_perm as exc:
-            raise SystemExit(
-                f'Cannot enter existing FTP directory "{base}" from the login directory: {exc}'
-            )
-
-
-def parse_modify(value):
-    if not value or len(value) < 14:
-        return None
-    try:
-        parsed = datetime.datetime.strptime(value[:14], "%Y%m%d%H%M%S")
-    except ValueError:
-        return None
-    return parsed.replace(tzinfo=datetime.timezone.utc).timestamp()
-
-
-def parse_list_time(month, day, stamp):
-    now = datetime.datetime.now(datetime.timezone.utc)
-    try:
-        if ":" in stamp:
-            parsed = datetime.datetime.strptime(
-                f"{now.year} {month} {day} {stamp}", "%Y %b %d %H:%M"
-            ).replace(tzinfo=datetime.timezone.utc)
-            if parsed.timestamp() > now.timestamp() + 86400:
-                parsed = parsed.replace(year=parsed.year - 1)
-        else:
-            parsed = datetime.datetime.strptime(
-                f"{stamp} {month} {day}", "%Y %b %d"
-            ).replace(tzinfo=datetime.timezone.utc)
-    except ValueError:
-        return None
-    return parsed.timestamp()
-
-
-def scan_remote(ftp, path, files, dirs):
-    for name, facts in ftp.mlsd(path if path else "."):
-        if name in (".", ".."):
-            continue
-        rel = name if not path else f"{path}/{name}"
-        if protected(rel):
-            continue
-        kind = facts.get("type", "")
-        if kind == "dir":
-            dirs.add(rel)
-            scan_remote(ftp, rel, files, dirs)
-        elif kind == "file":
-            try:
-                size = int(facts.get("size", "-1"))
-            except ValueError:
-                size = -1
-            files[rel] = (size, parse_modify(facts.get("modify", "")))
-
-
-def scan_remote_list(ftp, path, files, dirs):
-    lines = []
-    ftp.retrlines(f"LIST {path}" if path else "LIST", lines.append)
-    for line in lines:
-        parts = line.split(None, 8)
-        if len(parts) < 9:
-            continue
-        perms = parts[0]
-        name = parts[8]
-        if " -> " in name:
-            name = name.split(" -> ", 1)[0]
-        if name in (".", ".."):
-            continue
-        rel = name if not path else f"{path}/{name}"
-        if protected(rel):
-            continue
-        if perms.startswith("d"):
-            dirs.add(rel)
-            scan_remote_list(ftp, rel, files, dirs)
-        elif perms.startswith("-"):
-            try:
-                size = int(parts[4])
-            except ValueError:
-                size = -1
-            files[rel] = (size, parse_list_time(parts[5], parts[6], parts[7]))
-
-
-def scan_local():
-    files = {}
-    dirs = set()
-    for dirpath, dirnames, filenames in os.walk(root):
-        rel_dir = os.path.relpath(dirpath, root).replace(os.sep, "/")
-        if rel_dir == ".":
-            rel_dir = ""
-        else:
-            dirs.add(rel_dir)
-        dirnames[:] = [
-            name
-            for name in sorted(dirnames)
-            if not protected(f"{rel_dir}/{name}" if rel_dir else name)
-        ]
-        for name in sorted(filenames):
-            rel = f"{rel_dir}/{name}" if rel_dir else name
-            if protected(rel):
-                continue
-            full = os.path.join(dirpath, name)
-            try:
-                info = os.lstat(full)
-            except OSError:
-                continue
-            if not stat.S_ISREG(info.st_mode):
-                continue
-            files[rel] = (full, info.st_size, info.st_mtime)
-    return files, dirs
-
-
-def remote_target_state(remote_files, remote_dirs):
-    if not remote_files and not remote_dirs:
-        return "empty"
-    if {"artisan", "composer.json"}.issubset(remote_files):
-        return "app"
-    return "unknown"
-
-
-def sync(ftp):
-    print("Scanning remote files...", flush=True)
-    remote_files = {}
-    remote_dirs = set()
-    try:
-        scan_remote(ftp, "", remote_files, remote_dirs)
-    except ftplib.error_perm:
-        remote_files.clear()
-        remote_dirs.clear()
-        print("MLSD unavailable; retrying with LIST.", flush=True)
-        try:
-            scan_remote_list(ftp, "", remote_files, remote_dirs)
-        except ftplib.error_perm as exc:
-            raise SystemExit(f"Remote directory listing failed: {exc}")
-    state = remote_target_state(remote_files, remote_dirs)
-    if state == "unknown" and not allow_unverified:
-        raise SystemExit(
-            "Refusing to mirror: remote directory is neither empty nor an Adin LMS "
-            "application root (artisan and composer.json were not found). Check "
-            "FTP_SERVER_DIR, or set FTP_ALLOW_UNVERIFIED_TARGET=yes to override."
-        )
-    if state == "unknown":
-        print("Warning: mirroring into an unverified remote directory.", flush=True)
-    elif state == "empty":
-        print("Remote target is empty; initialising release.", flush=True)
-    else:
-        print("Remote target looks like an existing LMS application root.", flush=True)
-
-    local_files, local_dirs = scan_local()
-    stale_files = sorted(set(remote_files) - set(local_files), reverse=True)
-    stale_dirs = sorted(
-        remote_dirs - local_dirs,
-        key=lambda p: (p.count("/"), p),
-        reverse=True,
-    )
-    if stale_files:
-        print(f"Remote files scheduled for deletion: {len(stale_files)}", flush=True)
-        for rel in stale_files[:10]:
-            print(f"  delete {rel}", flush=True)
-        if len(stale_files) > 10:
-            print(f"  ... and {len(stale_files) - 10} more", flush=True)
-
-    for directory in sorted(local_dirs, key=lambda p: (p.count("/"), p)):
-        if directory not in remote_dirs:
-            ftp.mkd(directory)
-            remote_dirs.add(directory)
-
-    uploaded = 0
-    skipped = 0
-    for rel in sorted(local_files):
-        full, size, mtime = local_files[rel]
-        remote = remote_files.get(rel)
-        if remote is not None:
-            remote_size, remote_mtime = remote
-            if remote_size == size and remote_mtime is not None and mtime <= remote_mtime + 2:
-                skipped += 1
-                continue
-        with open(full, "rb") as handle:
-            ftp.storbinary(f"STOR {rel}", handle, blocksize=64 * 1024)
-        uploaded += 1
-        if uploaded % 200 == 0:
-            print(f"  uploaded {uploaded} files...", flush=True)
-
-    deleted = 0
-    for rel in stale_files:
-        ftp.delete(rel)
-        deleted += 1
-    for directory in stale_dirs:
-        try:
-            ftp.rmd(directory)
-        except ftplib.error_perm:
-            pass
-    print(
-        f"Uploaded {uploaded} files, skipped {skipped} unchanged, deleted {deleted} stale files.",
-        flush=True,
-    )
-
-
-ftp = connect()
-try:
-    enter_base(ftp, base)
-    sync(ftp)
-finally:
-    try:
-        ftp.quit()
-    except Exception:
-        ftp.close()
-PY
+if [ "$remote_rsync" -eq 1 ]; then
+  printf -v SSH_RSH 'ssh -p %q -i %q -o IdentitiesOnly=yes -o ConnectTimeout=20' "$SSH_PORT" "$SSH_KEY"
+  echo "Pushing built files over SSH with rsync..."
+  rsync -az --delete --human-readable --info=progress2 \
+    -e "$SSH_RSH" \
+    "${RSYNC_EXCLUDES[@]}" \
+    "$STAGING_DIR/" \
+    "$SSH_TARGET:$SSH_SERVER_DIR/"
+else
+  echo "Remote rsync unavailable; streaming built files over SSH with tar..."
+  tar -C "$STAGING_DIR" -czf - . \
+    | ssh "${SSH_OPTIONS[@]}" "$SSH_TARGET" "cd '$SSH_SERVER_DIR' && tar -xzf -"
+fi
 
 echo
 echo "Deploy upload complete."

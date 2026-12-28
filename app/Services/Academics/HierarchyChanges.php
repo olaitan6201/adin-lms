@@ -16,7 +16,6 @@ use App\Models\Offering;
 use App\Models\Programme;
 use App\Models\Semester;
 use App\Models\StudentSession;
-use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -58,29 +57,6 @@ final class HierarchyChanges
                 'details' => ['before' => array_intersect_key($before, $data), 'after' => $data],
             ]);
         });
-    }
-
-    public function deleteDepartment(string $actor, Department $department): void
-    {
-        try {
-            DB::transaction(function () use ($actor, $department): void {
-                $before = $department->only(['code', 'name', 'faculty_id']);
-                $department->delete();
-                AuditLog::forceCreate([
-                    'actor_id' => $actor,
-                    'subject_key' => AuditLog::subject($department),
-                    'action' => OrganisationAuditAction::Removed,
-                    'occurred_at' => now(),
-                    'details' => ['before' => $before, 'after' => []],
-                ]);
-            });
-        } catch (QueryException $error) {
-            if (! str_starts_with((string) $error->getCode(), '23')) {
-                throw $error;
-            }
-
-            throw ValidationException::withMessages(['department' => 'This department is referenced by other records.']);
-        }
     }
 
     private function assertCanMove(DomainModel $model, array $before, array $data): void

@@ -2,9 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Enums\OrganisationAuditAction;
 use App\Models\AcademicSession;
-use App\Models\AuditLog;
 use App\Models\Department;
 use App\Models\Faculty;
 use App\Models\Programme;
@@ -22,7 +20,7 @@ class AcademicHierarchyTest extends TestCase
     public function test_hierarchy_integrity_and_session_positions(): void
     {
         $this->academicUser();
-        $base = '/academics/organisation';
+        $base = '/admin/structure/records';
         foreach (['Science', 'Arts'] as $name) {
             $this->post("$base/faculties", ['name' => $name, 'code' => $name])->assertSessionHasNoErrors();
             $this->post("$base/departments", [
@@ -39,8 +37,6 @@ class AcademicHierarchyTest extends TestCase
             ['department_id' => (string) Str::uuid7()] + $programme,
         )->assertSessionHasErrors('department_id');
         $this->post("$base/programmes", $programme)->assertSessionHasNoErrors();
-        $this->delete("/academics/departments/$department->id")->assertSessionHasErrors('department');
-        $this->assertTrue(Programme::sole()->department->is($department));
         $id = Programme::sole()->id;
         $corrected = ['department_id' => Department::whereKeyNot($department->id)->sole()->id, 'name' => 'Computing Sciences'] + $programme;
         $this->patch("$base/programmes/$id", $corrected)->assertSessionHasNoErrors();
@@ -66,50 +62,24 @@ class AcademicHierarchyTest extends TestCase
         $session = AcademicSession::factory()->create($dates);
         Semester::factory()->create(['session_id' => $session->id] + $dates);
 
-        $this->get('/academics')->assertInertia(fn (AssertableInertia $page) => $page
+        $this->get(route('admin.structure'))->assertInertia(fn (AssertableInertia $page) => $page
             ->where('sessions.0.starts_on', $dates['starts_on'])
             ->where('sessions.0.ends_on', $dates['ends_on'])
             ->where('semesters.0.starts_on', $dates['starts_on'])
             ->where('semesters.0.ends_on', $dates['ends_on']));
     }
 
-    public function test_a_removed_department_leaves_a_trail_and_a_refused_delete_leaves_none(): void
-    {
-        $actor = $this->academicUser();
-        $referenced = Department::factory()->create();
-        Programme::factory()->create(['department_id' => $referenced->id]);
-        $this->delete("/academics/departments/$referenced->id")->assertSessionHasErrors('department');
-        $this->assertDatabaseHas('departments', ['id' => $referenced->id]);
-        $this->assertDatabaseMissing('audit_logs', ['action' => 'organisation.removed']);
-
-        $lonely = Department::factory()->create(['code' => 'LON', 'name' => 'Lonely']);
-        $this->delete("/academics/departments/$lonely->id")->assertRedirectToRoute('academics.index');
-        $this->assertDatabaseMissing('departments', ['id' => $lonely->id]);
-        $audit = AuditLog::query()->where('subject_key', "departments:$lonely->id")
-            ->where('action', 'organisation.removed')->sole();
-        $this->assertSame($actor->id, $audit->actor_id);
-        $this->assertSame(
-            ['code' => 'LON', 'name' => 'Lonely', 'faculty_id' => $lonely->faculty_id],
-            $audit->details['before'],
-        );
-        $this->assertSame([], $audit->details['after']);
-        $this->assertSame(OrganisationAuditAction::Removed, $audit->organisationAction);
-    }
-
-    public function test_scoped_readers_cannot_open_another_department(): void
+    public function test_scoped_readers_are_refused_the_admin_structure_desk_and_writes(): void
     {
         $own = Department::factory()->create();
-        $other = Department::factory()->create();
         foreach (
             ['dean' => 'faculty:'.$own->faculty_id, 'head_of_department' => 'department:'.$own->id] as $role => $scope
         ) {
             $this->academicUser($role, $scope);
-            $this->get('/academics')->assertInertia(
-                fn (AssertableInertia $p) => $p->has('departments', 1)->where('departments.0.id', $own->id),
-            );
-            $this->get("/academics/departments/$other->id")->assertNotFound();
-            $this->post('/academics/organisation/faculties', [])->assertForbidden();
-            $this->patch("/academics/organisation/departments/$own->id", ['name' => 'Changed'])->assertForbidden();
+            $this->get(route('admin.structure'))->assertForbidden();
+            $this->get('/admin/curriculum')->assertForbidden();
+            $this->post('/admin/structure/records/faculties', [])->assertForbidden();
+            $this->patch("/admin/structure/records/departments/$own->id", ['name' => 'Changed'])->assertForbidden();
         }
     }
 }

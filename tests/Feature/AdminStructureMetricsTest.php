@@ -60,22 +60,15 @@ class AdminStructureMetricsTest extends TestCase
 
     #[TestWith(['dean', 'faculty'])]
     #[TestWith(['head_of_department', 'department'])]
-    public function test_scoped_viewers_keep_organisation_access_without_admin_metrics(string $role, string $scope): void
+    public function test_scoped_viewers_cannot_open_the_admin_structure_desk(string $role, string $scope): void
     {
         $department = Department::factory()->create();
-        $other = Department::factory()->create();
         $scopeId = $scope === 'faculty' ? $department->faculty_id : $department->id;
         $this->academicUser($role, "$scope:$scopeId");
 
         $this->get(route('admin.structure'))->assertForbidden();
-        $this->get(route('academics.department', $other))->assertNotFound();
-        $this->get(route('academics.index'))->assertInertia(fn (AssertableInertia $page) => $page
-            ->has('departments', 1)
-            ->where('departments.0.id', $department->id)
-            ->missing('faculties.0.dean_names')
-            ->missing('departments.0.hod_names')
-            ->missing('health')
-            ->missing('student_count_session'));
+        $this->get('/admin/curriculum')->assertForbidden();
+        $this->get('/admin/academic-core')->assertForbidden();
     }
 
     public function test_structure_counts_home_staff_and_programmes_once_regardless_of_approval_version_count(): void

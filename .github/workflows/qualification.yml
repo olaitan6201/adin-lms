@@ -31,13 +31,14 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: npm
-      - run: npm ci
-      - run: npm run lint
-      - run: npm run typecheck
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run lint
+      - run: pnpm run typecheck
 
   pint:
     runs-on: ubuntu-24.04
@@ -62,16 +63,17 @@ jobs:
           php-version: '8.4'
           extensions: pdo_sqlite, bcmath, dom, fileinfo, gd, intl, mbstring, xml, zip
           coverage: none
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: npm
+          cache: pnpm
       - run: composer install --no-interaction --prefer-dist
-      - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
       - name: Check isolated reading, offline and printable styles against their Tailwind sources
         run: node resources/static-renderers/build.mjs --check
-      - run: npm run test:e2e
+      - run: pnpm run test:e2e
 
   database:
     runs-on: ubuntu-24.04

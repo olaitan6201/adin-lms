@@ -43,8 +43,8 @@ override in item 3 below; read that item before selecting any QA role.
    requirement for a handover verdict. Do not produce three-valued
    qualification verdicts or qualification reports in `.agent-work/`.
    Instead, verify the change yourself with only the targeted checks it needs:
-   the focused PHPUnit files, `vendor/bin/pint --test`, `npm run typecheck`,
-   `npm run build` for a cross-stack change, and the delivered screen in the
+   the focused PHPUnit files, `vendor/bin/pint --test`, `pnpm run typecheck`,
+   `pnpm run build` for a cross-stack change, and the delivered screen in the
    browser. Check each [Engineering Bar](#engineering-bars) against the local
    task changes, inspecting whole affected files, controllers and contracts,
    not only edited lines. State plainly which checks ran and which did not.
@@ -81,9 +81,9 @@ override in item 3 below; read that item before selecting any QA role.
 
 Keep agent-only work (scratch files, implementation logs, test evidence and screenshots) under `.agent-work/`, which is gitignored. Keep deliverable code, tests and developer documentation in their normal project paths.
 
-See `README.md` for local setup. Run `php artisan test`, `vendor/bin/pint --test`, `npm run typecheck` and `npm run build` for a cross-stack change. Verify locking and production-specific migrations on PostgreSQL.
+See `README.md` for local setup. Run `php artisan test`, `vendor/bin/pint --test`, `pnpm run typecheck` and `pnpm run build` for a cross-stack change. Verify locking and production-specific migrations on PostgreSQL.
 
-Run `npm run lint` for frontend changes. It includes the TSX layout check (`npm run lint:components`); review component ownership separately.
+Run `pnpm run lint` for frontend changes. It includes the TSX layout check (`pnpm run lint:components`); review component ownership separately.
 
 ## Non-negotiables
 
@@ -141,7 +141,7 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 
 ## Frontend Bundling
 
-- If a frontend change doesn't show in the UI or you get a "Unable to locate file in Vite manifest" error, run `npm run build` or ask the user to run `npm run dev` or `composer run dev`.
+- If a frontend change doesn't show in the UI or you get a "Unable to locate file in Vite manifest" error, run `pnpm run build` or ask the user to run `pnpm run dev` or `composer run dev`.
 
 ## Documentation Files
 

@@ -19,7 +19,7 @@ Use the [Laravel Cloud documentation](https://cloud.laravel.com/docs/llms.txt) f
 
 ## Build and Deploy
 
-- A typical Laravel build command is `composer install --no-dev && npm run build`.
+- A typical Laravel build command is `composer install --no-dev && pnpm run build`.
 - Run optimization and cache-building commands during the build, not during deployment. A typical deploy command is `php artisan migrate --force`.
 - Build and deploy commands have a 15-minute timeout. Deploy commands run immediately before the release becomes live, and filesystem changes made by deploy commands are not persisted.
 - Do not add `php artisan queue:restart`, `php artisan horizon:terminate`, `php artisan optimize:clear`, or `php artisan storage:link` to deploy commands. Cloud handles worker restarts and process management; deploy filesystem changes are not persistent.

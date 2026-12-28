@@ -149,7 +149,7 @@ if [ ! -r "$SSH_KEY" ]; then
   exit 1
 fi
 
-for cmd in php composer node npm tar mktemp ssh; do
+for cmd in php composer node pnpm tar mktemp ssh; do
   if ! command -v "$cmd" >/dev/null 2>&1; then
     echo "Missing required command: $cmd" >&2
     exit 1
@@ -265,9 +265,9 @@ fi
 cd "$STAGING_DIR"
 echo "Installing production PHP dependencies..."
 composer install --no-interaction --no-dev --prefer-dist --optimize-autoloader
-echo "Installing npm dependencies and building frontend assets..."
-npm ci --no-audit --no-fund
-npm run build
+echo "Installing pnpm dependencies and building frontend assets..."
+pnpm install --frozen-lockfile
+pnpm run build
 echo "Removing build-only Node dependencies..."
 rm -rf "$STAGING_DIR/node_modules"
 find "$STAGING_DIR/bootstrap/cache" -maxdepth 1 -type f -name '*.php' -delete

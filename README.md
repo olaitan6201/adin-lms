@@ -14,7 +14,7 @@ For a first course, import the roster, allocate the lecturer, prepare an offerin
 
 ## Interface standard
 
-All portal roles use the stock shadcn/ui New York registry with Tailwind v4. Add controls with the project's pinned CLI (`npx --no-install shadcn add <component>`); compose them in feature modules, and reserve `resources/js/components/ui/` for the registry source. The main stylesheet contains the Tailwind entry point and theme tokens. Offline, isolated SCORM and print renderers use semantic markup and compiled utilities; check those assets with `node resources/static-renderers/build.mjs --check`.
+All portal roles use the stock shadcn/ui New York registry with Tailwind v4. Add controls with the project's pinned CLI (`pnpm exec shadcn add <component>`); compose them in feature modules, and reserve `resources/js/components/ui/` for the registry source. The main stylesheet contains the Tailwind entry point and theme tokens. Offline, isolated SCORM and print renderers use semantic markup and compiled utilities; check those assets with `node resources/static-renderers/build.mjs --check`.
 
 Prioritise improvements that complete a real teaching workflow in Adin. For example, a student should be able to download a readable copy of a published result; a department migrating materials should be able to tell which content the importer will preserve. Expand exchange formats against representative course files rather than adding a second LMS runtime.
 
@@ -28,7 +28,7 @@ operator. This appends evidence; it does not change the lesson or send a notice.
 Let the scheduled worker retry, or use `php artisan queue:retry <failed-job-uuid>`
 if its retries were exhausted. Do not guess a missing rule or time.
 
-Use PHP 8.4.1 or later in the PHP 8 series with Composer and PDO SQLite, and Node.js 24 with npm. PHP 8.4.1 is the minimum for the locked dependencies; use a current patch release for deployment. From a fresh checkout:
+Use PHP 8.4.1 or later in the PHP 8 series with Composer and PDO SQLite, and Node.js 24 with pnpm. PHP 8.4.1 is the minimum for the locked dependencies; use a current patch release for deployment. From a fresh checkout:
 
 ```sh
 composer install
@@ -37,12 +37,12 @@ cp .env.example .env
 php artisan key:generate
 touch database/database.sqlite
 php artisan migrate
-npm ci
-npm run build
+pnpm install --frozen-lockfile
+pnpm run build
 php artisan serve
 ```
 
-For frontend hot reload, also run `npm run dev` in another terminal. Select `pgsql`, `mysql` (MySQL 8.0.16+), or `sqlite` using `DB_CONNECTION` and the matching PDO driver. Use an empty database and configure host, port and credentials for server engines.
+For frontend hot reload, also run `pnpm run dev` in another terminal. Select `pgsql`, `mysql` (MySQL 8.0.16+), or `sqlite` using `DB_CONNECTION` and the matching PDO driver. Use an empty database and configure host, port and credentials for server engines.
 
 ## Database baseline
 
@@ -195,8 +195,8 @@ assignment. The example grade boundaries belong only to this demo scenario.
 
 ### Repeatable browser journey
 
-After `composer install` and `npm ci`, install a browser with
-`npx playwright install chromium`, then run `npm run test:e2e`. Alternatively,
+After `composer install` and `pnpm install --frozen-lockfile`, install a browser with
+`pnpm exec playwright install chromium`, then run `pnpm run test:e2e`. Alternatively,
 set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` to an installed Chrome executable.
 The runner builds the frontend, launches its own loopback-only Laravel server,
 migrates and seeds a new SQLite database, then verifies real assignment
@@ -288,8 +288,8 @@ check that lecturer access is revoked, then assign it again.
 ```sh
 php artisan test
 vendor/bin/pint --test
-npm run typecheck
-npm run build
+pnpm run typecheck
+pnpm run build
 ```
 
 See [AGENTS.md](AGENTS.md) for engineering rules and the location of the design artifacts.

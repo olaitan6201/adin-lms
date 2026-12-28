@@ -42,7 +42,7 @@
              .env line can never add a refusal to a suite that expects the view's own owners. -->
         <env name="PORTAL_GENERAL_STUDIES_DEPARTMENT" value=""/>
         <!-- Server-side rendering would post to the Vite dev server whenever `public/hot` exists, so a running
-             `npm run dev` on the machine would decide whether a page test can fake its HTTP calls. -->
+             `pnpm run dev` on the machine would decide whether a page test can fake its HTTP calls. -->
         <env name="INERTIA_SSR_ENABLED" value="false"/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>

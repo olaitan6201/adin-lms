@@ -48,7 +48,7 @@ class OfferingDeliveryTest extends TestCase
         ]);
         $url = "/student/courses/$course->id";
         $desk = "/courses/$course->id/learning";
-        $path = "/academics/delivery/$course->id";
+        $path = "/admin/delivery/$course->id";
         $this->actingAs($student)->get($url)->assertNotFound();
         $this->actingAs($student)->get("/student/courses/$sibling->id")->assertNotFound();
         $this->post("$path/publish")->assertForbidden();
@@ -102,7 +102,7 @@ class OfferingDeliveryTest extends TestCase
         Module::factory()->create(['offering_id' => $from->id, 'position' => 2, 'prerequisite_id' => $original->id]);
         $original->forceFill(['body' => '{{resource:'.$sourceMaterial->id.'}}'])->save();
         $from->forceFill(['activity_order' => [$original->id]])->save();
-        $path = "/academics/delivery/$into->id/copy";
+        $path = "/admin/delivery/$into->id/copy-structure";
         $this->post($path, ['source_id' => $from->id])->assertSessionHasNoErrors();
         $this->assertSame($from->id, $into->refresh()->copied_from);
         $copy = Module::where('offering_id', $into->id)->where('position', 1)->sole();

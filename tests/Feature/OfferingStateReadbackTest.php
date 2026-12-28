@@ -51,7 +51,7 @@ final class OfferingStateReadbackTest extends TestCase
     {
         $actor = $this->academicUser('super_admin');
         [$offering, $learner, $teacher] = $this->linkedDelivery();
-        $this->post("/academics/delivery/$offering->id/unpublish")->assertSessionHasNoErrors();
+        $this->post("/admin/delivery/$offering->id/unpublish")->assertSessionHasNoErrors();
 
         $this->assertSame(OfferingStatus::Unpublished, $offering->refresh()->status);
         $this->closedToLearner($learner, $offering);
@@ -71,7 +71,7 @@ final class OfferingStateReadbackTest extends TestCase
     {
         $actor = $this->academicUser('super_admin');
         [$offering, $learner, $teacher] = $this->linkedDelivery();
-        $this->post("/academics/delivery/$offering->id/archive")->assertSessionHasNoErrors();
+        $this->post("/admin/delivery/$offering->id/archive")->assertSessionHasNoErrors();
 
         $this->assertSame(OfferingStatus::Archived, $offering->refresh()->status);
         $this->closedToLearner($learner, $offering);

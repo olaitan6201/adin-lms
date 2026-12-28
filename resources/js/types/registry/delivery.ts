@@ -42,6 +42,8 @@ export interface AllocationMember {
 export interface DeliveryOffering {
     id: string;
     external: string | null;
+    curriculum_course_id: string | null;
+    semester_id: string | null;
     code: string | null;
     title: string | null;
     term: string | null;
@@ -61,9 +63,12 @@ export interface DeliveryOffering {
     approvedBy: string | null;
     approvedAt: string | null;
     allocated: boolean;
+    /** Where the desk posts a preparation decision, null for the states the lifecycle refuses it from. */
+    prepare: string | null;
     /** Where the desk posts a publication decision, null for the states the lifecycle refuses it from. */
     publish: string | null;
     unpublish: string | null;
+    archive: string | null;
     allocation: string;
     /** The content library desk for this offering. */
     content: string;

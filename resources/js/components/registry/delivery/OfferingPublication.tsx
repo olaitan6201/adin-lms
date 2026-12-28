@@ -2,7 +2,7 @@ import { Form } from '@inertiajs/react';
 import type { Desk } from '@/components/registry/Desk';
 import type { DeliveryOffering } from '@/types/registry/delivery';
 
-export type PublicationAction = 'publish' | 'unpublish';
+export type PublicationAction = 'publish' | 'unpublish' | 'archive';
 
 /** What the desk says about each direction of the decision before the operator confirms it. */
 const copy: Record<PublicationAction, {
@@ -22,6 +22,12 @@ const copy: Record<PublicationAction, {
         submit: 'Unpublish offering',
         pending: 'Unpublishing the offering…',
         note: (label) => `Unpublishing ${label} hides the course from every student, including those already enrolled. Existing enrolments, submissions and results are kept.`,
+    },
+    archive: {
+        heading: 'Archive this offering',
+        submit: 'Archive offering',
+        pending: 'Archiving the offering…',
+        note: (label) => `Archiving ${label} closes the offering permanently. Enrolments, submissions, results and teaching records are kept, and the offering can no longer be published.`,
     },
 };
 

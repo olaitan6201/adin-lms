@@ -42,13 +42,13 @@ trait BuildsLinkedDelivery
         $this->post(route('admin.delivery.allocations', $offering), [
             'lead_lecturer_id' => DB::table('lecturers')->where('staff_number', 'STF-00001')->value('id'),
         ])->assertSessionHasNoErrors();
-        $this->post("/academics/delivery/$offering->id/prepare", [
+        $this->post("/admin/delivery/$offering->id/prepare", [
             'curriculum_course_id' => $entry->id,
             'semester_id' => $offering->semester_id,
             'section' => $offering->section,
             'delivery_mode' => $offering->delivery_mode,
         ])->assertSessionHasNoErrors();
-        $this->post("/academics/delivery/$offering->id/publish")->assertSessionHasNoErrors();
+        $this->post("/admin/delivery/$offering->id/publish")->assertSessionHasNoErrors();
 
         return [$offering, $this->admitLinkedLearner(), $teacher];
     }
@@ -60,12 +60,12 @@ trait BuildsLinkedDelivery
     private function approveLinkedPlan(CurriculumCourse $entry): void
     {
         foreach (CurriculumCourse::where('curriculum_id', $entry->curriculum_id)->get() as $assigned) {
-            $path = "/academics/course-revisions/$assigned->course_revision_id";
+            $path = "/admin/academic-core/course-revisions/$assigned->course_revision_id";
             $this->post("$path/review", ['status' => 'draft'])->assertSessionHasNoErrors();
             $this->post("$path/approve", ['status' => 'reviewed'])->assertSessionHasNoErrors();
         }
 
-        $plan = "/academics/curriculum/$entry->curriculum_id";
+        $plan = "/admin/academic-core/curriculum/$entry->curriculum_id";
         $this->post("$plan/review", ['status' => 'draft'])->assertSessionHasNoErrors();
         $this->post("$plan/approve", ['status' => 'reviewed'])->assertSessionHasNoErrors();
     }

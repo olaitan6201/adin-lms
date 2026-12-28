@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Enums\PermissionCode;
 use App\Http\Requests\Admin\DeliveryRegisterRequest;
+use App\Http\Requests\Admin\PrepareOfferingRequest;
 use App\Models\Offering;
 use App\Services\Academics\OfferingLifecycle;
 use App\Services\Admin\DeliveryDeskPage;
@@ -70,6 +71,22 @@ final class DeliveryDeskController
      * taught, and the desk reports the outcome from the receipt this write flashes rather than from an
      * optimistic client message.
      */
+    public function prepare(
+        PrepareOfferingRequest $request,
+        Offering $offering,
+        ScopedAuthority $authority,
+        OfferingLifecycle $lifecycle,
+    ): RedirectResponse {
+        abort_unless($authority->institutionAllows($request->user(), PermissionCode::OfferingsManage), 403);
+        $lifecycle->change($offering, 'prepare', $request->validated(), $request->user());
+        $reference = $offering->external_offering_id ?? 'This offering';
+
+        return to_route('admin.delivery')->with(
+            'delivery_receipt',
+            $reference.' academic details were saved.',
+        );
+    }
+
     public function publish(
         Request $request,
         Offering $offering,
@@ -77,6 +94,15 @@ final class DeliveryDeskController
         OfferingLifecycle $lifecycle,
     ): RedirectResponse {
         return $this->transition($request, $offering, $authority, $lifecycle, 'publish');
+    }
+
+    public function archive(
+        Request $request,
+        Offering $offering,
+        ScopedAuthority $authority,
+        OfferingLifecycle $lifecycle,
+    ): RedirectResponse {
+        return $this->transition($request, $offering, $authority, $lifecycle, 'archive');
     }
 
     public function unpublish(
@@ -102,9 +128,11 @@ final class DeliveryDeskController
 
         return to_route('admin.delivery')->with(
             'delivery_receipt',
-            $action === 'publish'
-                ? $reference.' is published. Enrolled students can reach it now.'
-                : $reference.' is unpublished. Enrolments, submissions and results are kept.',
+            match ($action) {
+                'publish' => $reference.' is published. Enrolled students can reach it now.',
+                'archive' => $reference.' is archived. Enrolments, submissions and results are kept.',
+                default => $reference.' is unpublished. Enrolments, submissions and results are kept.',
+            },
         );
     }
 

@@ -92,6 +92,8 @@ export function DeliveryRegister({
                     offering={offering}
                     allocation={{ href: offering.allocation, lecturers: urls.lecturers }}
                     copy={{ href: copyStructureUrl(urls, offering.id), sources: copySourcesUrl(urls, offering.id) }}
+                    prepare={offering.prepare === null ? null : { href: offering.prepare, courses: urls.courses }}
+                    choices={choices}
                     decide={decide}
                 />
             ),

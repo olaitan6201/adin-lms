@@ -110,6 +110,8 @@ final class DeliveryOfferingRows
             ->map(fn (Offering $offering): array => [
                 'id' => $offering->id,
                 'external' => $offering->external_offering_id,
+                'curriculum_course_id' => $offering->curriculum_course_id,
+                'semester_id' => $offering->semester_id,
                 'code' => $offering->curriculumCourse?->course?->code,
                 'title' => $offering->curriculumCourse?->courseRevision?->title ?? $offering->curriculumCourse?->title,
                 'term' => $this->term($offering),
@@ -151,7 +153,7 @@ final class DeliveryOfferingRows
      * Where the desk posts a publication decision, listed only for the states the lifecycle admits it
      * from. A row cannot then offer a transition the server would refuse as unavailable.
      *
-     * @return array{publish: string|null, unpublish: string|null}
+     * @return array{prepare: string|null, publish: string|null, unpublish: string|null, archive: string|null}
      */
     private function publication(Offering $offering): array
     {
@@ -160,8 +162,10 @@ final class DeliveryOfferingRows
             : null;
 
         return [
+            'prepare' => $admissible(OfferingLifecycleAction::Prepare),
             'publish' => $admissible(OfferingLifecycleAction::Publish),
             'unpublish' => $admissible(OfferingLifecycleAction::Unpublish),
+            'archive' => $admissible(OfferingLifecycleAction::Archive),
         ];
     }
 

@@ -32,17 +32,17 @@ final class OfferingPublicationHandoffTest extends TestCase
         $entry = CurriculumCourse::where('course_id', $this->course('CSC101'))->sole();
         $data = ['curriculum_course_id' => $entry->id, 'semester_id' => $offering->semester_id,
             'section' => $offering->section, 'delivery_mode' => $offering->delivery_mode];
-        $path = "/academics/delivery/$offering->id";
+        $path = "/admin/delivery/$offering->id";
         $this->assertNull($offering->curriculum_course_id);
         $this->assertNull($entry->curriculum->approved_by);
         $this->post("$path/prepare", $data)->assertSessionHasErrors('curriculum_course_id');
 
         foreach (CurriculumCourse::where('curriculum_id', $entry->curriculum_id)->get() as $assigned) {
-            $revisionPath = "/academics/course-revisions/$assigned->course_revision_id";
+            $revisionPath = "/admin/academic-core/course-revisions/$assigned->course_revision_id";
             $this->post("$revisionPath/review", ['status' => 'draft'])->assertSessionHasNoErrors();
             $this->post("$revisionPath/approve", ['status' => 'reviewed'])->assertSessionHasNoErrors();
         }
-        $planPath = "/academics/curriculum/$entry->curriculum_id";
+        $planPath = "/admin/academic-core/curriculum/$entry->curriculum_id";
         $this->post("$planPath/review", ['status' => 'draft'])->assertSessionHasNoErrors();
         $this->post("$planPath/approve", ['status' => 'reviewed'])->assertSessionHasNoErrors();
         $later = $entry->courseRevision->replicate();
@@ -52,9 +52,6 @@ final class OfferingPublicationHandoffTest extends TestCase
         $entry->forceFill(['title' => null])->save();
         $this->get(route('admin.delivery.intake.courses', ['q' => 'Introduction']))->assertOk()
             ->assertJsonFragment(['value' => $entry->id, 'label' => 'CSC101 · Introduction to Computer Science I']);
-        $this->get(route('academics.delivery'))->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
-            ->has('entries', 3)->where('entries.0.id', $entry->id)
-            ->where('entries.0.title', 'Introduction to Computer Science I')->etc());
         $this->post("$path/publish")->assertSessionHasErrors('status');
         TeachingAllocation::factory()->create(['offering_id' => $offering->id]);
         $this->post("$path/publish")->assertSessionHasNoErrors();
@@ -110,12 +107,12 @@ final class OfferingPublicationHandoffTest extends TestCase
                 DB::table('course_revisions')->where('id', $entry->course_revision_id)->update($approval);
                 DB::table($table)->where('id', $id)->update([$column => $missing]);
                 $this->get(route('admin.delivery.intake.courses', ['q' => 'CSC101']))->assertOk()->assertJsonMissing(['value' => $entry->id]);
-                $this->post("/academics/delivery/$offering->id/prepare", [
+                $this->post("/admin/delivery/$offering->id/prepare", [
                     'curriculum_course_id' => $entry->id, 'semester_id' => $offering->semester_id,
                     'section' => 'A', 'delivery_mode' => 'online',
                 ])->assertSessionHasErrors('curriculum_course_id');
                 $offering->forceFill(['curriculum_course_id' => $entry->id])->save();
-                $this->post("/academics/delivery/$offering->id/publish")->assertSessionHasErrors('status');
+                $this->post("/admin/delivery/$offering->id/publish")->assertSessionHasErrors('status');
                 $this->assertSame('draft', $offering->refresh()->status->value);
             }
         }

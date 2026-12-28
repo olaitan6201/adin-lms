@@ -40,7 +40,7 @@ final class LearnerResultRecordTest extends TestCase
     public function an_unpublished_course_keeps_the_result_and_loses_the_register(): void
     {
         [$released, $learner, $offering, $officer] = $this->learnerWithResult();
-        $this->acting($officer)->post("/academics/delivery/$offering->id/unpublish")->assertSessionHasNoErrors();
+        $this->acting($officer)->post("/admin/delivery/$offering->id/unpublish")->assertSessionHasNoErrors();
         $this->assertSame(OfferingStatus::Unpublished, $offering->refresh()->status);
 
         $this->assertSame([], $this->register($learner));
@@ -52,7 +52,7 @@ final class LearnerResultRecordTest extends TestCase
     public function an_archived_course_keeps_the_result_and_refuses_the_player(): void
     {
         [$released, $learner, $offering, $officer] = $this->learnerWithResult();
-        $this->acting($officer)->post("/academics/delivery/$offering->id/archive")->assertSessionHasNoErrors();
+        $this->acting($officer)->post("/admin/delivery/$offering->id/archive")->assertSessionHasNoErrors();
         $this->assertSame(OfferingStatus::Archived, $offering->refresh()->status);
 
         $this->assertSame([], $this->register($learner));

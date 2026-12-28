@@ -80,8 +80,10 @@ Route::middleware(['auth', 'admin'])->group(function (): void {
                 Route::get('offerings', 'offerings')->middleware('throttle:60,1,admin')->name('.offerings');
                 Route::get('export', 'export')->middleware('throttle:20,1,admin')->name('.export');
                 Route::get('roster/template', 'template')->middleware('throttle:20,1,admin')->name('.roster.template');
+                Route::post('{offering}/prepare', 'prepare')->whereUuid('offering')->middleware('throttle:30,1,admin')->name('.prepare');
                 Route::post('{offering}/publish', 'publish')->whereUuid('offering')->middleware('throttle:30,1,admin')->name('.publish');
                 Route::post('{offering}/unpublish', 'unpublish')->whereUuid('offering')->middleware('throttle:30,1,admin')->name('.unpublish');
+                Route::post('{offering}/archive', 'archive')->whereUuid('offering')->middleware('throttle:30,1,admin')->name('.archive');
             });
             Route::prefix('content')->name('admin.content')->controller(ContentDeskController::class)->middleware('can:view-admin-content')->group(function (): void {
                 Route::get('{offering}', 'index')->whereUuid('offering')->name('');

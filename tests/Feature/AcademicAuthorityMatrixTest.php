@@ -5,13 +5,9 @@ namespace Tests\Feature;
 use App\Enums\PermissionCode;
 use App\Enums\RoleCode;
 use App\Enums\ScopeType;
-use App\Models\CourseOutcome;
 use App\Models\Curriculum;
-use App\Models\CurriculumCourse;
 use App\Models\Department;
 use App\Models\Offering;
-use App\Models\OutcomeMapping;
-use App\Models\ProgrammeOutcome;
 use App\Services\Authority\RoleCatalogue;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -103,8 +99,6 @@ final class AcademicAuthorityMatrixTest extends TestCase
     {
         $structure = [PermissionCode::AcademicsManage->value];
         $curriculum = [PermissionCode::CurriculumEdit->value, PermissionCode::CurriculumApprove->value, PermissionCode::ComplianceRead->value];
-        $edit = [PermissionCode::CurriculumEdit->value];
-        $map = [PermissionCode::ComplianceRead->value, PermissionCode::CurriculumApprove->value];
         $delivery = [PermissionCode::OfferingsManage->value];
         $oversight = [PermissionCode::RosterRead->value, PermissionCode::OperationsManage->value];
 
@@ -113,63 +107,33 @@ final class AcademicAuthorityMatrixTest extends TestCase
             self::door('GET', '/admin/people', [PermissionCode::AccountsManage->value]),
             self::door('GET', '/admin/curriculum', $curriculum),
             self::door('GET', '/admin/courses', $curriculum),
-            self::door('GET', '/academics/curriculum', $curriculum),
+            self::door('GET', '/admin/academic-core', $curriculum),
             self::door('GET', '/admin/uploads', array_merge($delivery, [PermissionCode::CurriculumEdit->value])),
             self::door('GET', '/admin/qa', [PermissionCode::ComplianceRead->value]),
             self::door('GET', '/admin/calendar', $oversight),
             self::door('GET', '/security/login-events', [PermissionCode::LoginEventsRead->value]),
             self::door('GET', '/admin/assignments', [PermissionCode::ExaminationsManage->value], workspace: false),
             self::door('GET', '/admin/delivery-links', $delivery, workspace: false),
-            self::door('GET', '/academics/delivery', $delivery, workspace: false),
+            self::door('GET', '/admin/delivery', $delivery),
             self::door('GET', '/admin/placements', [PermissionCode::PlacementApprove->value], workspace: false),
-            self::door('POST', '/academics/organisation/levels', $structure, open: 302, payload: ['label' => 'Matrix'], workspace: false),
-            self::door('POST', '/academics/curriculum/{version}/approve', [PermissionCode::CurriculumApprove->value], open: 302, payload: ['status' => 'reviewed'], workspace: false),
-            // The entry doors refuse on the record as well as the gate, so any status they answer proves only
-            // that the actor got past `can:edit-academic-core`; `CurriculumEditorGuardTest` pins the refusals.
-            self::door('POST', '/academics/curriculum/{version}/entries', $edit, open: 302, payload: ['title' => 'Matrix'], workspace: false),
-            self::door('PATCH', '/academics/curriculum/{version}/entries/{entry}', $edit, open: 302, payload: ['title' => 'Matrix'], workspace: false),
-            self::door('POST', '/academics/curriculum/{version}/entries/{entry}/prerequisites', $edit, open: 302, workspace: false),
-            self::door('POST', '/academics/curriculum/{version}/fork', $edit, open: 302, workspace: false),
-            // The statement doors answer behind the same gate as the entry doors and are refused by the same
-            // version rule; `{target}` is this version's programme outcome and `{learned}` its course outcome.
-            self::door('POST', '/academics/curriculum/{version}/programme-outcomes', $edit, open: 302, payload: ['statement' => 'Matrix promise.'], workspace: false),
-            self::door('PATCH', '/academics/curriculum/{version}/programme-outcomes/{target}', $edit, open: 302, payload: ['statement' => 'Matrix promise.'], workspace: false),
-            self::door('POST', '/academics/curriculum/{version}/entries/{entry}/course-outcomes', $edit, open: 302, payload: ['statement' => 'Matrix outcome.'], workspace: false),
-            self::door('PATCH', '/academics/curriculum/{version}/course-outcomes/{learned}', $edit, open: 302, payload: ['statement' => 'Matrix outcome.'], workspace: false),
-            // Likewise for the coverage map: `OutcomeMappingGuardTest` and `OutcomeMappingWritesTest` pin what
-            // these doors write, so the cell records only which roles clear `can:map-outcomes`.
-            self::door('POST', '/academics/curriculum/{version}/outcome-mappings', $map, open: 302, payload: ['course_outcome_id' => '{learned}', 'programme_outcome_id' => '{target}'], workspace: false),
-            self::door('PATCH', '/academics/curriculum/{version}/outcome-mappings/{mapping}', $map, open: 302, payload: ['course_outcome_id' => '{learned}', 'programme_outcome_id' => '{other}'], workspace: false),
-            self::door('DELETE', '/academics/curriculum/{version}/outcome-mappings/{mapping}', $map, open: 302, workspace: false),
+            self::door('POST', '/admin/structure/records/levels', $structure, open: 302, payload: ['label' => 'Matrix']),
+            self::door('POST', '/admin/academic-core/curriculum/{version}/approve', [PermissionCode::CurriculumApprove->value], open: 302, payload: ['status' => 'reviewed']),
+            self::door('POST', '/admin/delivery/{offering}/prepare', $delivery, open: 302),
+            self::door('POST', '/admin/delivery/{offering}/publish', $delivery, open: 302),
+            self::door('POST', '/admin/delivery/{offering}/unpublish', $delivery, open: 302),
+            self::door('POST', '/admin/delivery/{offering}/archive', $delivery, open: 302),
         ];
     }
 
-    /**
-     * The records the doors name, keyed by the placeholder each door spells. A role is handed its own version and
-     * its own link because the write doors really write: a delete the plan editor must not make would otherwise
-     * leave the next role staring at a 404.
-     *
-     * @return array<string, string>
-     */
+    /** @return array<string, string> */
     private function records(): array
     {
         $version = Curriculum::factory()->create(['status' => 'reviewed']);
-        $entry = CurriculumCourse::factory()->create(['curriculum_id' => $version->id]);
-        $learned = CourseOutcome::forceCreate([
-            'curriculum_course_id' => $entry->id,
-            'statement' => 'Matrix course outcome.',
-        ]);
-        $target = ProgrammeOutcome::forceCreate(['curriculum_id' => $version->id, 'statement' => 'Matrix promise.']);
-        $other = ProgrammeOutcome::forceCreate(['curriculum_id' => $version->id, 'statement' => 'Another promise.']);
-        $mapping = OutcomeMapping::forceCreate(['course_outcome_id' => $learned->id, 'programme_outcome_id' => $target->id]);
+        $offering = Offering::factory()->create();
 
         return [
             '{version}' => $version->id,
-            '{entry}' => $entry->id,
-            '{learned}' => $learned->id,
-            '{target}' => $target->id,
-            '{other}' => $other->id,
-            '{mapping}' => $mapping->id,
+            '{offering}' => $offering->id,
         ];
     }
 

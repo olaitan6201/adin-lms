@@ -15,6 +15,7 @@ export type Field = {
     lookup?: string;
     type?: string;
     initial?: string;
+    initialLabel?: string;
     optional?: boolean;
     disabled?: boolean;
     multiple?: boolean;

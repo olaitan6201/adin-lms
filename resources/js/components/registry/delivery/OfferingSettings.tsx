@@ -4,6 +4,9 @@ import { Action } from '@/components/ui/controls/Action';
 import { modeLabels, type DeliveryOffering } from '@/types/registry/delivery';
 import type { AllocationLink } from './OfferingInstructorAllocation';
 import { OfferingInstructorAllocation } from './OfferingInstructorAllocation';
+import type { IntakeChoices } from './intakeTypes';
+import type { PreparationLink } from './OfferingPreparation';
+import { OfferingPreparation } from './OfferingPreparation';
 import type { PublicationAction } from './OfferingPublication';
 import type { StructureCopyLink } from './OfferingStructureCopy';
 import { OfferingStructureCopy } from './OfferingStructureCopy';
@@ -12,11 +15,15 @@ export function OfferingSettings({
     offering,
     allocation,
     copy,
+    prepare,
+    choices,
     decide,
 }: {
     offering: DeliveryOffering;
     allocation: AllocationLink;
     copy: StructureCopyLink;
+    prepare: PreparationLink | null;
+    choices: IntakeChoices;
     decide: (offering: DeliveryOffering, action: PublicationAction) => void;
 }) {
     const label = offering.code ?? offering.external ?? 'Offering';
@@ -41,6 +48,14 @@ export function OfferingSettings({
                     ]}
                 />
             </Section>
+            {prepare !== null && (
+                <OfferingPreparation
+                    key={`preparation-${offering.id}`}
+                    offering={offering}
+                    link={prepare}
+                    choices={choices}
+                />
+            )}
             {/* The drawer body is built once per opening, so each section is keyed by the offering it
                 belongs to and its pickers start from that offering's saved team. */}
             <OfferingInstructorAllocation
@@ -103,6 +118,30 @@ export function OfferingSettings({
                         </Action>
                         <span className="text-[12px] text-ink-500">
                             Requires an authorised officer and re-runs the delivery lifecycle rules.
+                        </span>
+                    </div>
+                </Section>
+            )}
+            {offering.archive !== null && (
+                <Section
+                    summary="Closes the offering and keeps academic records"
+                    subtitle="Asks for confirmation, then closes the offering permanently"
+                    title="Archive this offering"
+                >
+                    <p className="text-[13px] leading-relaxed text-ink-600">
+                        Archiving closes the offering permanently. Enrolments, submissions, results and teaching
+                        records are kept, and the offering can no longer be published.
+                    </p>
+                    <div className="flex flex-wrap items-center gap-2">
+                        <Action
+                            size="sm"
+                            variant="danger"
+                            onClick={() => decide(offering, 'archive')}
+                        >
+                            {`Archive ${label}`}
+                        </Action>
+                        <span className="text-[12px] text-ink-500">
+                            Requires an authorised officer; the lifecycle rechecks the current state.
                         </span>
                     </div>
                 </Section>

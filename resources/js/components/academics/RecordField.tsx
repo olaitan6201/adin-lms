@@ -44,6 +44,8 @@ export function RecordField({ field, error }: {
                 hint={field.description}
                 error={error}
                 required={!field.optional}
+                initialValue={field.initial ?? ''}
+                initialLabel={field.initialLabel ?? ''}
             />
         );
     }

@@ -1,0 +1,220 @@
+name: Deploy to cPanel
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
+        with:
+          php-version: '8.4'
+          extensions: bcmath, dom, fileinfo, gd, intl, mbstring, xml, zip
+          coverage: none
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install production PHP dependencies
+        run: composer install --no-interaction --no-dev --prefer-dist --optimize-autoloader
+      - name: Build frontend assets
+        run: |
+          npm ci
+          npm run build
+      - name: Verify deployable build output
+        run: |
+          set -euo pipefail
+          test -f artisan
+          test -f vendor/autoload.php
+          test -f public/.htaccess
+          test -f public/build/manifest.json
+      - name: Package deploy bundle
+        run: |
+          set -euo pipefail
+          tar --sort=name -czf "$RUNNER_TEMP/deploy.tar.gz" \
+            --exclude='./.git' \
+            --exclude='./.github' \
+            --exclude='./.agents' \
+            --exclude='./.agent-work' \
+            --exclude='./.claude' \
+            --exclude='./.codex' \
+            --exclude='./.cursor' \
+            --exclude='./.factory' \
+            --exclude='./.qoder' \
+            --exclude='./.zed' \
+            --exclude='./.idea' \
+            --exclude='./.vscode' \
+            --exclude='./.mcp.json' \
+            --exclude='./.env' \
+            --exclude='./.env.*' \
+            --exclude='./AGENTS.md' \
+            --exclude='./CLAUDE.md' \
+            --exclude='./opencode.json' \
+            --exclude='./boost.json' \
+            --exclude='./docs' \
+            --exclude='./design-system' \
+            --exclude='./scripts' \
+            --exclude='./node_modules' \
+            --exclude='./tests' \
+            --exclude='./test-results' \
+            --exclude='./storage' \
+            --exclude='./database/database.sqlite' \
+            --exclude='./database/database.sqlite-*' \
+            --exclude='./database/portal' \
+            --exclude='./public/storage' \
+            --exclude='./public/hot' \
+            --exclude='./.phpunit.cache' \
+            --exclude='./.phpactor.json' \
+            --exclude='./.phpunit.result.cache' \
+            --exclude='./playwright*.config.ts' \
+            .
+          tar -tzf "$RUNNER_TEMP/deploy.tar.gz" | grep -qx './public/.htaccess'
+          tar -tzf "$RUNNER_TEMP/deploy.tar.gz" | grep -qx './vendor/autoload.php'
+          tar -tzf "$RUNNER_TEMP/deploy.tar.gz" | grep -qx './public/build/manifest.json'
+          if tar -tzf "$RUNNER_TEMP/deploy.tar.gz" | grep -Eq '^\./(\.env($|\.)|storage/|database/database\.sqlite|public/storage|\.claude/|\.agents/)'; then
+            echo "::error::Deploy bundle contains server-owned or agent-only files"
+            exit 1
+          fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: deploy-bundle
+          path: ${{ runner.temp }}/deploy.tar.gz
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    environment: production
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: deploy-bundle
+          path: ${{ runner.temp }}/bundle
+      - name: Extract deploy bundle
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/release"
+          tar -xzf "$RUNNER_TEMP/bundle/deploy.tar.gz" -C "$RUNNER_TEMP/release"
+          test -f "$RUNNER_TEMP/release/artisan"
+          test -f "$RUNNER_TEMP/release/vendor/autoload.php"
+          test -f "$RUNNER_TEMP/release/public/.htaccess"
+          test -f "$RUNNER_TEMP/release/public/build/manifest.json"
+          test ! -e "$RUNNER_TEMP/release/.env"
+          test ! -e "$RUNNER_TEMP/release/storage"
+          test ! -e "$RUNNER_TEMP/release/database/database.sqlite"
+          test ! -e "$RUNNER_TEMP/release/public/storage"
+      - name: Validate deployment configuration
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          FTP_SERVER_DIR: ${{ vars.FTP_SERVER_DIR || './' }}
+          FTP_SSL_VERIFY: ${{ vars.FTP_SSL_VERIFY || 'yes' }}
+        run: |
+          set -euo pipefail
+          missing=0
+          for name in FTP_SERVER FTP_USERNAME FTP_PASSWORD; do
+            if [ -z "${!name:-}" ]; then
+              echo "::error::Missing required deployment secret: $name"
+              missing=1
+            fi
+          done
+          if [ "$missing" -ne 0 ]; then
+            exit 1
+          fi
+          case "$FTP_SERVER" in
+            -*|*[!A-Za-z0-9._:-]*)
+              echo "::error::FTP_SERVER contains unsupported characters"
+              exit 1
+              ;;
+          esac
+          case "$FTP_SSL_VERIFY" in
+            yes|no) ;;
+            *)
+              echo "::error::FTP_SSL_VERIFY must be yes or no"
+              exit 1
+              ;;
+          esac
+          case "$FTP_SERVER_DIR" in
+            ''|*[!A-Za-z0-9._/-]*|*..*)
+              echo "::error::FTP_SERVER_DIR must be a simple relative or absolute path"
+              exit 1
+              ;;
+          esac
+      - name: Install lftp
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends lftp
+      - name: Upload application over FTP
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          LFTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          FTP_SERVER_DIR: ${{ vars.FTP_SERVER_DIR || './' }}
+          FTP_SSL_VERIFY: ${{ vars.FTP_SSL_VERIFY || 'yes' }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/release"
+          lftp -u "$FTP_USERNAME" --env-password "$FTP_SERVER" <<EOF
+          set cmd:fail-exit yes
+          set net:max-retries 3
+          set net:timeout 30
+          set net:reconnect-interval-base 5
+          set ftp:passive-mode yes
+          set ftp:ssl-allow yes
+          set ftp:ssl-protect-data yes
+          set ftp:ssl-force no
+          set ssl:verify-certificate $FTP_SSL_VERIFY
+          mirror --reverse --delete --verbose=1 --parallel=3 --no-perms \
+            --exclude-glob '.env' \
+            --exclude-glob '.env.*' \
+            --exclude-glob 'storage' \
+            --exclude-glob 'storage/*' \
+            --exclude-glob 'database/database.sqlite' \
+            --exclude-glob 'database/database.sqlite-*' \
+            --exclude-glob 'database/portal' \
+            --exclude-glob 'database/portal/*' \
+            --exclude-glob 'public/storage' \
+            --exclude-glob 'public/storage/*' \
+            --exclude-glob 'public/hot' \
+            --exclude-glob '.well-known' \
+            --exclude-glob '.well-known/*' \
+            --exclude-glob 'public/.well-known' \
+            --exclude-glob 'public/.well-known/*' \
+            --exclude-glob '.ftpquota' \
+            --exclude-glob '.user.ini' \
+            --exclude-glob 'cgi-bin' \
+            --exclude-glob 'cgi-bin/*' \
+            ./ "$FTP_SERVER_DIR"
+          bye
+          EOF
+      - name: Record post-deploy steps
+        run: |
+          {
+            echo "### Deploy uploaded"
+            echo ""
+            echo "Run these on the server (cPanel Terminal or cron) after the upload completes:"
+            echo '```sh'
+            echo 'php artisan migrate --force --no-interaction'
+            echo 'php artisan optimize --no-interaction'
+            echo 'php artisan queue:restart'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

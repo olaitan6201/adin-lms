@@ -121,7 +121,8 @@ return new class extends Migration
             return;
         }
 
-        $verb = DB::getDriverName() === 'mysql' ? 'DROP CHECK' : 'DROP CONSTRAINT';
+        $mysql = DB::getDriverName() === 'mysql' && ! DB::connection()->isMaria();
+        $verb = $mysql ? 'DROP CHECK' : 'DROP CONSTRAINT';
         DB::statement("ALTER TABLE {$table} {$verb} {$rule}");
     }
 };

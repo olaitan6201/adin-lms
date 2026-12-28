@@ -55,7 +55,7 @@ return new class extends Migration
             return;
         }
 
-        if (DB::getDriverName() === 'mysql') {
+        if ($this->usesDropCheck()) {
             DB::statement('ALTER TABLE exam_slots DROP CHECK '.self::CHECK);
 
             return;
@@ -130,6 +130,14 @@ return new class extends Migration
         }
 
         DB::statement('ALTER TABLE exam_slots ADD CONSTRAINT '.self::CHECK.' CHECK (draw_from_bank_id IS NOT NULL)');
+    }
+
+    /**
+     * MySQL removes a named CHECK with DROP CHECK; MariaDB and PostgreSQL use DROP CONSTRAINT.
+     */
+    private function usesDropCheck(): bool
+    {
+        return DB::getDriverName() === 'mysql' && ! DB::connection()->isMaria();
     }
 
     private function isSqlite(): bool

@@ -7,6 +7,8 @@ use Illuminate\Database\Eloquent\Builder;
 
 class AccountLookup
 {
+    private const CANONICAL_COLUMN = 'email_canonical';
+
     public function loginId(string $identifier): ?string
     {
         $accounts = $this->emailQuery($identifier)
@@ -24,9 +26,22 @@ class AccountLookup
         // User::$email mutator existed; SQLite and PostgreSQL compare exactly, and would report such a row as no
         // account at all — a person whose stored address carries a capital could neither sign in nor recover one.
         // Trimming matches the mutator, so one spelling of an address is one account on every engine.
-        // `2026_12_24_190000_index_canonical_account_email` indexes this exact expression, so the walk is a seek.
+        // `2026_12_24_190000_index_canonical_account_email` indexes this exact expression on MySQL,
+        // PostgreSQL and SQLite, and the generated column this query names on MariaDB.
+        if ($this->usesCanonicalColumn()) {
+            return User::query()->where(self::CANONICAL_COLUMN, User::canonicalEmail($email));
+        }
+
         $column = User::query()->getQuery()->getGrammar()->wrap('email');
 
         return User::query()->whereRaw('lower(trim('.$column.')) = ?', [User::canonicalEmail($email)]);
+    }
+
+    private function usesCanonicalColumn(): bool
+    {
+        $connection = User::query()->getConnection();
+        $driver = $connection->getDriverName();
+
+        return $driver === 'mariadb' || ($driver === 'mysql' && $connection->isMaria());
     }
 }

@@ -26,6 +26,9 @@ final class AdminOverviewTest extends InsightCase
             ->assertRedirectToRoute('admin.overview');
         $this->get(route('admin.overview'))->assertRedirectToRoute('security.challenge');
         $this->post(route('security.verify'), ['code' => (new Google2FA)->getCurrentOtp($secret)])
+            ->assertRedirectToRoute('security.backup-codes');
+        $this->get(route('security.backup-codes'))->assertOk();
+        $this->post(route('security.backup-codes'), ['acknowledged' => 1])
             ->assertRedirectToRoute('admin.overview');
         $this->get(route('home'))->assertRedirectToRoute('admin.overview');
         $this->assertSame('/admin/overview', $this->data(route('admin.overview'))['workspaceHome']);

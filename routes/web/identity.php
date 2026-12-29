@@ -4,6 +4,8 @@ use App\Http\Controllers\InvitationAcceptanceController;
 use App\Http\Controllers\PasswordRecoveryController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Security\ActiveSessionController;
+use App\Http\Controllers\Security\BackupCodeRegenerationController;
+use App\Http\Controllers\Security\BackupCodesController;
 use App\Http\Controllers\Security\ChallengeController;
 use App\Http\Controllers\Security\LoginHistoryController;
 use App\Http\Controllers\SessionController;
@@ -38,7 +40,14 @@ Route::middleware('auth')->group(function (): void {
         Route::prefix('challenge')->controller(ChallengeController::class)->group(function (): void {
             Route::get('/', 'show')->name('challenge');
             Route::post('/', 'verify')->name('verify');
+            Route::post('backup-code', 'verifyBackupCode')->name('challenge.backup-code');
         });
+
+        Route::prefix('backup-codes')->controller(BackupCodesController::class)->group(function (): void {
+            Route::get('/', 'show')->name('backup-codes');
+            Route::post('/', 'acknowledge')->name('backup-codes.acknowledge');
+        });
+        Route::post('backup-codes/regenerate', BackupCodeRegenerationController::class)->name('backup-codes.regenerate');
 
         Route::get('login-events', LoginHistoryController::class)->name('events');
 

@@ -11,6 +11,7 @@ use App\Models\GuardianAccess;
 use App\Models\Student;
 use App\Models\User;
 use App\Services\Authority\ChangeRoleGrant;
+use App\Services\Security\BackupCodes;
 use App\Services\Security\TotpEnrollment;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Seeder;
@@ -25,7 +26,7 @@ use PragmaRX\Google2FA\Google2FA;
  */
 class DemoAccountSeeder extends Seeder
 {
-    public function run(ChangeRoleGrant $grants, TotpEnrollment $enrollment, Google2FA $totp): void
+    public function run(ChangeRoleGrant $grants, TotpEnrollment $enrollment, BackupCodes $backups, Google2FA $totp): void
     {
         if (! app()->environment('local', 'testing')) {
             throw new LogicException('Demo accounts are restricted to local and test environments.');
@@ -53,24 +54,29 @@ class DemoAccountSeeder extends Seeder
             $grants->apply($user->id, $role, $scope, false);
 
             if ($role !== RoleCode::Guardian) {
-                $this->enroll($user, $enrollment, $totp);
+                $this->enroll($user, $enrollment, $backups, $totp);
             }
         }
 
         $this->linkGuardian();
     }
 
-    private function enroll(User $user, TotpEnrollment $enrollment, Google2FA $totp): void
+    private function enroll(User $user, TotpEnrollment $enrollment, BackupCodes $backups, Google2FA $totp): void
     {
         if (Credential::where('user_id', $user->id)->where('kind', 'totp')->exists()) {
+            if (! $backups->hasActive($user)) {
+                $this->withModelEvents(fn () => $backups->replaceActive($user));
+            }
+
             return;
         }
 
-        $secret = $this->withModelEvents(function () use ($user, $enrollment, $totp): string {
+        $secret = $this->withModelEvents(function () use ($user, $enrollment, $backups, $totp): string {
             $secret = $enrollment->issue($user);
             if (! $enrollment->verify($user, (string) $totp->getCurrentOtp($secret))) {
                 throw new LogicException("The demo authenticator for {$user->email} could not be enrolled.");
             }
+            $backups->replaceActive($user);
 
             return $secret;
         });

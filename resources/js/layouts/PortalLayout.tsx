@@ -20,7 +20,7 @@ export function PortalLayout({ children }: { children: ReactNode }) {
         }
     }, [path]);
 
-    if (component.startsWith('Auth/') || component === 'Security/Challenge') {
+    if (component.startsWith('Auth/') || component === 'Security/Challenge' || component === 'Security/BackupCodes') {
         return (
             <div className="portal-bare">
                 <ConnectionStatus />

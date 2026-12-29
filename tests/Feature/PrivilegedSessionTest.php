@@ -48,7 +48,8 @@ class PrivilegedSessionTest extends TestCase
             ->where('setup.secret', $secret));
         $this->get('/dashboard')->assertRedirect(route('security.challenge'));
         $code = $this->code($secret);
-        $this->post('/security/challenge', ['code' => $code])->assertSessionHasNoErrors()->assertRedirect(route('insights.dashboard'));
+        $this->post('/security/challenge', ['code' => $code])->assertSessionHasNoErrors()->assertRedirect(route('security.backup-codes'));
+        $this->post('/security/backup-codes', ['acknowledged' => 1])->assertSessionHasNoErrors()->assertRedirect(route('insights.dashboard'));
         $this->assertNull($factor->fresh()->expires_at);
         $this->get('/security/login-events')->assertInertia(fn (AssertableInertia $page) => $page
             ->component('Security/LoginHistory')->has('events.0', fn (AssertableInertia $row) => $row
@@ -62,8 +63,8 @@ class PrivilegedSessionTest extends TestCase
         $this->post('/security/challenge', ['code' => $code])->assertSessionHasErrors('code');
         $this->get('/dashboard')->assertRedirect(route('security.challenge'));
         $this->travel(60)->seconds();
-        $this->post('/security/challenge', ['code' => $this->code($secret)])->assertSessionHasNoErrors();
-        foreach (['password.failed', 'password.accepted', 'mfa.failed', 'mfa.enrolled', 'mfa.accepted'] as $outcome) {
+        $this->post('/security/challenge', ['code' => $this->code($secret)])->assertSessionHasNoErrors()->assertRedirect(route('insights.dashboard'));
+        foreach (['password.failed', 'password.accepted', 'mfa.failed', 'mfa.enrolled', 'mfa.accepted', 'mfa.backup_issued', 'mfa.backup_acknowledged'] as $outcome) {
             $this->assertDatabaseHas('login_events', ['user_id' => $user->id, 'outcome' => $outcome]);
         }
     }

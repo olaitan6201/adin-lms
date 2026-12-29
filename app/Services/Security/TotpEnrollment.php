@@ -59,9 +59,20 @@ class TotpEnrollment
         });
     }
 
+    public function isActive(User $user): bool
+    {
+        return $this->factor($user)->whereNull('expires_at')->exists();
+    }
+
     public function verify(User $user, #[\SensitiveParameter] string $code): bool
     {
-        return DB::transaction(function () use ($user, $code): bool {
+        return $this->verifyOutcome($user, $code) !== null;
+    }
+
+    public function verifyOutcome(User $user, #[\SensitiveParameter] string $code): ?AuthenticationOutcome
+    {
+        return DB::transaction(function () use ($user, $code): ?AuthenticationOutcome {
+            User::whereKey($user->id)->lockForUpdate()->firstOrFail();
             $factor = $this->factor($user)->lockForUpdate()->first();
             $pending = $factor && $factor->expires_at !== null && $factor->expires_at->isFuture();
             $active = $factor && $factor->expires_at === null;
@@ -78,13 +89,13 @@ class TotpEnrollment
                     $factor->protected_value = Crypt::encrypt(['secret' => $value['secret'], 'step' => $step]);
                     $factor->save();
 
-                    return true;
+                    return $outcome;
                 }
             }
 
             AuthEvents::record($user, AuthenticationOutcome::ChallengeFailed);
 
-            return false;
+            return null;
         });
     }
 

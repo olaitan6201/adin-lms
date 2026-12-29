@@ -2,6 +2,7 @@ import { Form, Head, Link } from '@inertiajs/react';
 import { PortalField, SubmitButton } from '@/components/forms/PortalForm';
 import { RecordHeading, RecordPanel } from '@/components/shared/records/WorkspaceRecord';
 import { ActiveSessions, type ActiveSessionRow } from './ActiveSessions';
+import { ProfileSecurity } from './ProfileSecurity';
 
 type ProfileProps = {
     sharedProgressUrl: string | null;
@@ -15,9 +16,21 @@ type ProfileProps = {
         full_name: string;
         email: string;
     };
+    security: {
+        authenticatorActive: boolean;
+        backupCodesRemaining: number;
+        canRegenerate: boolean;
+        newBackupCodes: string[] | null;
+    };
 };
 
-export default function Profile({ profile, sharedProgressUrl, guardianPermissionsUrl, activeSessions }: ProfileProps) {
+export default function Profile({
+    profile,
+    sharedProgressUrl,
+    guardianPermissionsUrl,
+    activeSessions,
+    security,
+}: ProfileProps) {
     return (
         <main className="space-y-6">
             <Head title="My profile" />
@@ -68,6 +81,14 @@ export default function Profile({ profile, sharedProgressUrl, guardianPermission
                     )}
                 </RecordPanel>
             </div>
+            {security.authenticatorActive && (
+                <ProfileSecurity
+                    authenticatorActive={security.authenticatorActive}
+                    backupCodesRemaining={security.backupCodesRemaining}
+                    canRegenerate={security.canRegenerate}
+                    newBackupCodes={security.newBackupCodes}
+                />
+            )}
             {activeSessions && (
                 <ActiveSessions
                     sessions={activeSessions.sessions}

@@ -16,6 +16,7 @@ use App\Models\Student;
 use App\Models\TeachingAllocation;
 use App\Models\User;
 use App\Services\Authority\ChangeRoleGrant;
+use App\Services\Security\BackupCodes;
 use App\Services\Security\TotpEnrollment;
 use PragmaRX\Google2FA\Google2FA;
 
@@ -30,6 +31,7 @@ function enrollFixtureAuthenticator(User $user): string
     if (! $enrollment->verify($user, $code)) {
         throw new LogicException('Could not enroll the disposable browser fixture.');
     }
+    app(BackupCodes::class)->replaceActive($user);
 
     return $secret;
 }

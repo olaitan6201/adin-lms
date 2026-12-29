@@ -29,7 +29,14 @@ class EnsureSessionSecurity
             return to_route('login');
         }
 
-        if (! $request->routeIs('security.challenge', 'security.verify', 'logout')
+        if (! $request->routeIs(
+            'security.challenge',
+            'security.verify',
+            'security.challenge.backup-code',
+            'security.backup-codes',
+            'security.backup-codes.acknowledge',
+            'logout',
+        )
             && $request->session()->get('security.mfa_user') !== $user->id && $this->authority->requiresMfa($user)) {
             return to_route('security.challenge');
         }

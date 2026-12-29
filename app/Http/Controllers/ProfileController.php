@@ -7,6 +7,9 @@ use App\Http\Requests\UpdateProfileRequest;
 use App\Http\Resources\ProfileResource;
 use App\Models\AuthSession;
 use App\Services\Authority\ScopedAuthority;
+use App\Services\Security\BackupCodeHandoff;
+use App\Services\Security\BackupCodes;
+use App\Services\Security\TotpEnrollment;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -14,8 +17,16 @@ use Inertia\Response;
 
 class ProfileController extends Controller
 {
-    public function edit(Request $request, ScopedAuthority $authority): Response
-    {
+    public function edit(
+        Request $request,
+        ScopedAuthority $authority,
+        TotpEnrollment $enrollment,
+        BackupCodes $backups,
+        BackupCodeHandoff $handoff,
+    ): Response {
+        $user = $request->user();
+        $authenticatorActive = $enrollment->isActive($user);
+
         return Inertia::render('Account/Profile', [
             'profile' => ProfileResource::make($request->user())->resolve($request),
             'sharedProgressUrl' => $authority->institutionAllows($request->user(), PermissionCode::ProgressReadApproved)
@@ -24,6 +35,12 @@ class ProfileController extends Controller
                 ? route('guardian.permissions.index', [], false) : null,
             'activeSessions' => $authority->institutionAllows($request->user(), PermissionCode::OperationsManage)
                 ? $this->activeSessionRegister() : null,
+            'security' => [
+                'authenticatorActive' => $authenticatorActive,
+                'backupCodesRemaining' => $backups->remaining($user),
+                'canRegenerate' => $authenticatorActive && $request->session()->get('security.mfa_user') === $user->id,
+                'newBackupCodes' => $handoff->pullRegenerated($request, $user),
+            ],
         ]);
     }
 

@@ -45,8 +45,11 @@ final class AuthenticatorOnboardingTest extends TestCase
 
         $this->post('/security/challenge', ['code' => $this->code($second)])
             ->assertSessionHasNoErrors()
+            ->assertRedirect(route('security.backup-codes'));
+        $this->post('/security/backup-codes', ['acknowledged' => 1])
+            ->assertSessionHasNoErrors()
             ->assertRedirect(route('insights.dashboard'));
-        $this->assertNull(Credential::where('user_id', $user->id)->sole()->expires_at);
+        $this->assertNull(Credential::where('user_id', $user->id)->where('kind', 'totp')->sole()->expires_at);
     }
 
     public function test_active_factor_challenge_exposes_no_setup_secret(): void
@@ -58,7 +61,8 @@ final class AuthenticatorOnboardingTest extends TestCase
         app(ChangeRoleGrant::class)->apply($user->id, 'ict_admin', 'institution', false);
         $this->post('/login', ['email' => $user->email, 'password' => 'password'])->assertRedirect();
         $secret = $this->setupSecret($user);
-        $this->post('/security/challenge', ['code' => $this->code($secret)])->assertSessionHasNoErrors();
+        $this->post('/security/challenge', ['code' => $this->code($secret)])->assertRedirect(route('security.backup-codes'));
+        $this->post('/security/backup-codes', ['acknowledged' => 1])->assertRedirect(route('insights.dashboard'));
         $this->post('/logout');
         $this->post('/login', ['email' => $user->email, 'password' => 'password'])->assertRedirect();
 

@@ -11,6 +11,11 @@ enum AuthenticationOutcome: string
     case AuthenticatorEnrolled = 'mfa.enrolled';
     case ChallengeAccepted = 'mfa.accepted';
     case ChallengeFailed = 'mfa.failed';
+    case BackupCodesIssued = 'mfa.backup_issued';
+    case BackupCodesAcknowledged = 'mfa.backup_acknowledged';
+    case BackupCodesRegenerated = 'mfa.backup_regenerated';
+    case BackupCodeAccepted = 'mfa.backup_used';
+    case BackupCodeRejected = 'mfa.backup_failed';
     case SessionExpired = 'session.expired';
     case SessionRevoked = 'session.revoked';
     case SignedOut = 'session.logout';

@@ -15,6 +15,8 @@ class CommunityNoticeMail extends Mailable
 
     public function content(): Content
     {
-        return new Content(text: 'mail.community-notice');
+        return new Content(html: 'mail.community-notice', text: 'mail.text.community-notice', with: [
+            'inboxUrl' => route('community.inbox'),
+        ]);
     }
 }

@@ -20,7 +20,7 @@ class StaffInvitation extends Mailable
 
     public function content(): Content
     {
-        return new Content(text: 'mail.staff-invitation', with: [
+        return new Content(html: 'mail.staff-invitation', text: 'mail.text.staff-invitation', with: [
             'fullName' => $this->invitation->full_name,
             'role' => ucfirst(str_replace('_', ' ', $this->invitation->role->value)),
             'acceptUrl' => $this->acceptUrl,

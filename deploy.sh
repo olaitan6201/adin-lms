@@ -367,6 +367,22 @@ else
     | ssh "${SSH_OPTIONS[@]}" "$SSH_TARGET" "cd '$SSH_SERVER_DIR' && tar -xzf -"
 fi
 
+remote_storage_dirs=(
+  storage
+  storage/framework
+  storage/framework/cache
+  storage/framework/cache/data
+  storage/framework/sessions
+  storage/framework/views
+  storage/app
+  storage/app/private
+  storage/app/public
+  storage/logs
+)
+echo "Ensuring Laravel storage directories exist on the server..."
+ssh "${SSH_OPTIONS[@]}" "$SSH_TARGET" \
+  "cd '$SSH_SERVER_DIR' && mkdir -p ${remote_storage_dirs[*]} && chmod ug+rwX ${remote_storage_dirs[*]}"
+
 echo
 echo "Deploy upload complete."
 echo "Run these from the application root on the server in cPanel Terminal (or cron):"

@@ -20,7 +20,7 @@ export function AuthenticatorSetupPanel({ setup }: { setup: AuthenticatorSetup }
             </p>
             <div className="grid gap-1">
                 <p className="text-xs font-semibold uppercase tracking-wide text-ink-500">Setup key</p>
-                <code className="break-all font-mono text-lg font-semibold tracking-[0.08em] text-ink-900">
+                <code className="font-mono text-lg font-semibold tracking-[0.08em] text-ink-900">
                     {setup.key}
                 </code>
             </div>

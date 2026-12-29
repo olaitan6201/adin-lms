@@ -14,10 +14,13 @@ use PragmaRX\Google2FA\Google2FA;
 
 class TotpEnrollment
 {
-    public function __construct(private Google2FA $totp) {}
+    public function __construct(
+        private Google2FA $totp,
+        private AuthenticatorQr $qr,
+    ) {}
 
     /**
-     * @return array{stage: AuthenticatorStage, setup: array{secret: string, key: string, uri: string, account: string, issuer: string}|null}
+     * @return array{stage: AuthenticatorStage, setup: array{secret: string, key: string, uri: string, qr_data_uri: string, account: string, issuer: string}|null}
      */
     public function prepare(User $user): array
     {
@@ -35,11 +38,13 @@ class TotpEnrollment
             }
 
             $issuer = (string) config('app.name');
+            $uri = (string) $this->totp->getQRCodeUrl($issuer, $user->email, $secret);
 
             return ['stage' => AuthenticatorStage::Setup, 'setup' => [
                 'secret' => $secret,
                 'key' => trim(chunk_split($secret, 4, ' ')),
-                'uri' => (string) $this->totp->getQRCodeUrl($issuer, $user->email, $secret),
+                'uri' => $uri,
+                'qr_data_uri' => $this->qr->dataUri($uri),
                 'account' => $user->email,
                 'issuer' => $issuer,
             ]];

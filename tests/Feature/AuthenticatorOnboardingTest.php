@@ -42,6 +42,12 @@ final class AuthenticatorOnboardingTest extends TestCase
         $this->assertSame(2, LoginEvent::where('user_id', $user->id)->where('outcome', 'mfa.issued')->count());
         $this->assertStringContainsString(' ', $this->setupKey($user));
         $this->assertStringStartsWith('otpauth://totp/', $this->setupUri($user));
+        $qr = $this->setupQrDataUri($user);
+        $this->assertStringStartsWith('data:image/svg+xml;base64,', $qr);
+        $svg = base64_decode(substr($qr, strlen('data:image/svg+xml;base64,')), true);
+        $this->assertIsString($svg);
+        $this->assertStringStartsWith('<svg ', $svg);
+        $this->assertStringContainsString('width="216"', $svg);
 
         $this->post('/security/challenge', ['code' => $this->code($second)])
             ->assertSessionHasNoErrors()
@@ -93,6 +99,11 @@ final class AuthenticatorOnboardingTest extends TestCase
     private function setupUri(User $user): string
     {
         return $this->get('/security/challenge')->assertOk()->viewData('page')['props']['setup']['uri'];
+    }
+
+    private function setupQrDataUri(User $user): string
+    {
+        return $this->get('/security/challenge')->assertOk()->viewData('page')['props']['setup']['qr_data_uri'];
     }
 
     private function code(string $secret): string

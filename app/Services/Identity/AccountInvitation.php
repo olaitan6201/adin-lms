@@ -63,6 +63,52 @@ class AccountInvitation
         return $invitation;
     }
 
+    public function reissue(string $actorId, Invitation $invitation): Invitation
+    {
+        $replacement = DB::transaction(function () use ($actorId, $invitation): Invitation {
+            $actor = User::lockForUpdate()->find($actorId);
+            $this->authorize($actor);
+            $current = Invitation::whereKey($invitation->id)->lockForUpdate()->first();
+            if (! $current || $current->status !== InvitationStatus::Pending) {
+                $message = $current?->status === InvitationStatus::Accepted
+                    ? 'This invitation was already accepted. The recipient can sign in directly.'
+                    : 'Only a pending or expired invitation can be resent.';
+                throw new DomainException($message);
+            }
+            $normalized = User::canonicalEmail($current->email);
+            if ($this->lookup->emailQuery($normalized)->exists()) {
+                throw new DomainException('An account already uses this email. The recipient can sign in directly.');
+            }
+            $pending = Invitation::where('email', $current->email)
+                ->where('status', InvitationStatus::Pending)
+                ->lockForUpdate()
+                ->get();
+            $replacement = Invitation::create([
+                'email' => $normalized,
+                'full_name' => $current->full_name,
+                'role' => $current->role,
+                'scope_key' => $current->scope_key,
+                'invited_by' => $actorId,
+                'expires_at' => now()->addDays(7),
+            ]);
+            foreach ($pending as $old) {
+                $old->status = InvitationStatus::Revoked;
+                $old->save();
+                $this->record($actorId, $old, 'account.invitation_revoked', ['replaced_by' => $replacement->id]);
+            }
+            $this->record($actorId, $replacement, 'account.invitation_reissued', [
+                'role' => $replacement->role->value,
+                'scope' => $replacement->scope_key,
+                'previous_invitation_id' => $current->id,
+            ]);
+
+            return $replacement;
+        }, 3);
+        SendStaffInvitation::dispatch($replacement->id);
+
+        return $replacement;
+    }
+
     public function accept(Invitation $invitation, #[\SensitiveParameter] string $password): User
     {
         return DB::transaction(function () use ($invitation, $password): User {

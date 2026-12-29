@@ -147,8 +147,19 @@ export type PeoplePager = {
     total: number;
 };
 
+export type PendingInvitation = {
+    id: string;
+    email: string;
+    full_name: string;
+    role: string;
+    status: 'pending' | 'expired';
+    expires_at: string;
+    resend_href: string;
+};
+
 export type PeopleProps = {
     accounts: AccountSummary[];
+    invitations: PendingInvitation[];
     q: string;
     filters: {
         status: string | null;

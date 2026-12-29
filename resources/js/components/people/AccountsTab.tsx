@@ -10,11 +10,13 @@ import { AccountDetailsDrawer } from './AccountDetailsDrawer';
 import { AccountFilters } from './AccountFilters';
 import { AccountRow } from './AccountRow';
 import { InviteForm } from './InviteForm';
+import { PendingInvitationsPanel } from './PendingInvitationsPanel';
 import { withQueryParam } from './withQueryParam';
-import type { AccessDetails, AccountSummary, PeoplePager, PeoplePermissions, RoleRegisterRow } from './types';
+import type { AccessDetails, AccountSummary, PendingInvitation, PeoplePager, PeoplePermissions, RoleRegisterRow } from './types';
 
 type Props = {
     accounts: AccountSummary[];
+    invitations: PendingInvitation[];
     q: string;
     filters: { status: string | null; role: string | null };
     pagination: PeoplePager;
@@ -50,6 +52,7 @@ function EmptyAccounts({ q, directoryHref, filtered }: {
 
 export function AccountsTab({
     accounts,
+    invitations,
     q,
     filters,
     pagination,
@@ -163,6 +166,7 @@ export function AccountsTab({
                     />
                 </Drawer>
             )}
+            <PendingInvitationsPanel invitations={invitations} />
         </RegistryPanel>
     );
 }

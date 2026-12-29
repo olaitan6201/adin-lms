@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\Authority\RoleMatrix;
 use App\Services\Authority\ScopedAuthority;
 use App\Services\Identity\AccountDirectory;
+use App\Services\Identity\InvitationDirectory;
 
 /**
  * The people directory's own read: the register, the student table, the reference doors and the authority the
@@ -25,6 +26,7 @@ final class PeopleDeskPage
         private readonly ScopedAuthority $authority,
         private readonly PeopleDeskReadModel $reads,
         private readonly AccountDirectoryPayloads $payloads,
+        private readonly InvitationDirectory $invitations,
     ) {}
 
     /**
@@ -43,6 +45,7 @@ final class PeopleDeskPage
 
         return [
             'accounts' => $this->payloads->accounts($accounts, $request, $inspectRoles),
+            'invitations' => $this->invitations->pending($search),
             'q' => $search,
             'filters' => ['status' => $facets['status']?->value, 'role' => $facets['role']?->value],
             'pagination' => $this->payloads->pager($accounts, fn (int $number): string => $this->page($trail, 'page', $number)),

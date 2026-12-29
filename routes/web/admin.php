@@ -156,6 +156,7 @@ Route::middleware(['auth', 'admin'])->group(function (): void {
     Route::prefix('accounts')->name('accounts.')->middleware('throttle:20,1,admin.accounts')->group(function (): void {
         Route::controller(AccountDirectoryController::class)->group(function (): void {
             Route::post('/', 'invite')->can('create', User::class)->middleware('throttle:20,1,admin')->name('invite');
+            Route::post('invitations/{invitation}/resend', 'resend')->whereUuid('invitation')->can('create', User::class)->name('invitations.resend');
             Route::patch('{account}', 'update')->whereUuid('account')->can('updateStatus', User::class)->name('status');
             Route::put('{account}', 'save')->whereUuid('account')->can('updateStatus', User::class)->name('record');
         });

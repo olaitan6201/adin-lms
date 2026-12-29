@@ -10,6 +10,7 @@ use App\Http\Requests\Admin\AccountSearchRequest;
 use App\Http\Requests\Admin\InviteAccountRequest;
 use App\Http\Requests\Admin\UpdateAccountRecordRequest;
 use App\Http\Requests\Admin\UpdateAccountStatusRequest;
+use App\Models\Invitation;
 use App\Models\RoleGrant;
 use App\Models\User;
 use App\Services\Admin\PeopleDeskPage;
@@ -20,6 +21,7 @@ use App\Services\Identity\AccountDirectoryExport;
 use App\Services\Identity\AccountInvitation;
 use DomainException;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -67,6 +69,18 @@ class AccountDirectoryController extends Controller
 
         return to_route('accounts.index', ['q' => $data['email']])
             ->with('status', "Invitation sent to {$data['email']}.");
+    }
+
+    public function resend(Request $request, Invitation $invitation, AccountInvitation $service): RedirectResponse
+    {
+        try {
+            $replacement = $service->reissue($request->user()->id, $invitation);
+        } catch (DomainException $error) {
+            throw ValidationException::withMessages(['invitation' => $error->getMessage()]);
+        }
+
+        return to_route('accounts.index', ['q' => $replacement->email])
+            ->with('status', "Invitation resent to {$replacement->email}.");
     }
 
     public function update(UpdateAccountStatusRequest $request, User $account, AccountAdministration $service): RedirectResponse

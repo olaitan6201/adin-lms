@@ -31,6 +31,7 @@ function focusStatusTrigger(accountId: string): boolean {
 
 export default function People({
     accounts,
+    invitations,
     q,
     filters,
     pagination,
@@ -77,6 +78,7 @@ export default function People({
             content: (
                 <AccountsTab
                     accounts={accounts}
+                    invitations={invitations}
                     q={q}
                     filters={filters}
                     pagination={pagination}

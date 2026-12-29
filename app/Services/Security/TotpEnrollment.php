@@ -3,6 +3,7 @@
 namespace App\Services\Security;
 
 use App\Enums\AuthenticationOutcome;
+use App\Enums\AuthenticatorStage;
 use App\Models\Credential;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -15,6 +16,36 @@ class TotpEnrollment
 {
     public function __construct(private Google2FA $totp) {}
 
+    /**
+     * @return array{stage: AuthenticatorStage, setup: array{secret: string, key: string, uri: string, account: string, issuer: string}|null}
+     */
+    public function prepare(User $user): array
+    {
+        return DB::transaction(function () use ($user): array {
+            User::whereKey($user->id)->lockForUpdate()->firstOrFail();
+            $factor = $this->factor($user)->lockForUpdate()->first();
+            if ($factor && $factor->expires_at === null) {
+                return ['stage' => AuthenticatorStage::Challenge, 'setup' => null];
+            }
+
+            if ($factor && $factor->expires_at->isFuture()) {
+                $secret = $this->decrypted($factor)['secret'];
+            } else {
+                $secret = $this->storePending($user, $factor);
+            }
+
+            $issuer = (string) config('app.name');
+
+            return ['stage' => AuthenticatorStage::Setup, 'setup' => [
+                'secret' => $secret,
+                'key' => trim(chunk_split($secret, 4, ' ')),
+                'uri' => (string) $this->totp->getQRCodeUrl($issuer, $user->email, $secret),
+                'account' => $user->email,
+                'issuer' => $issuer,
+            ]];
+        });
+    }
+
     public function issue(User $user): string
     {
         return DB::transaction(function () use ($user): string {
@@ -24,15 +55,7 @@ class TotpEnrollment
                 throw new LogicException('An active authenticator or pending enrollment already exists.');
             }
 
-            $secret = $this->totp->generateSecretKey();
-            $factor ??= new Credential;
-            $factor->forceFill([
-                'user_id' => $user->id, 'kind' => 'totp', 'expires_at' => now()->addMinutes(15),
-                'protected_value' => Crypt::encrypt(['secret' => $secret, 'step' => 0]),
-            ])->save();
-            AuthEvents::record($user, AuthenticationOutcome::AuthenticatorIssued);
-
-            return $secret;
+            return $this->storePending($user, $factor);
         });
     }
 
@@ -40,13 +63,15 @@ class TotpEnrollment
     {
         return DB::transaction(function () use ($user, $code): bool {
             $factor = $this->factor($user)->lockForUpdate()->first();
-            if ($factor && ! $factor->expires_at?->lte(now()) && preg_match('/\A[0-9]{6}\z/', $code)) {
-                $value = Crypt::decrypt($factor->protected_value);
+            $pending = $factor && $factor->expires_at !== null && $factor->expires_at->isFuture();
+            $active = $factor && $factor->expires_at === null;
+            if (($pending || $active) && preg_match('/\A[0-9]{6}\z/', $code)) {
+                $value = $this->decrypted($factor);
                 $step = $this->totp->verifyKeyNewer($value['secret'], $code, $value['step'], 1, intdiv(now()->timestamp, 30));
                 if (is_int($step)) {
-                    $outcome = $factor->expires_at === null
-                        ? AuthenticationOutcome::ChallengeAccepted
-                        : AuthenticationOutcome::AuthenticatorEnrolled;
+                    $outcome = $pending
+                        ? AuthenticationOutcome::AuthenticatorEnrolled
+                        : AuthenticationOutcome::ChallengeAccepted;
 
                     AuthEvents::record($user, $outcome);
                     $factor->expires_at = null;
@@ -61,6 +86,32 @@ class TotpEnrollment
 
             return false;
         });
+    }
+
+    private function storePending(User $user, ?Credential $factor): string
+    {
+        $secret = $this->totp->generateSecretKey();
+        $factor ??= new Credential;
+        $factor->forceFill([
+            'user_id' => $user->id,
+            'kind' => 'totp',
+            'expires_at' => now()->addMinutes(15),
+            'protected_value' => Crypt::encrypt(['secret' => $secret, 'step' => 0]),
+        ])->save();
+        AuthEvents::record($user, AuthenticationOutcome::AuthenticatorIssued);
+
+        return $secret;
+    }
+
+    /** @return array{secret: string, step: int} */
+    private function decrypted(Credential $factor): array
+    {
+        $value = Crypt::decrypt($factor->protected_value);
+        if (! is_array($value) || ! is_string($value['secret'] ?? null) || ! is_int($value['step'] ?? null)) {
+            throw new LogicException('The authenticator credential is malformed.');
+        }
+
+        return ['secret' => $value['secret'], 'step' => $value['step']];
     }
 
     private function factor(User $user): Builder

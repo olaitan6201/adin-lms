@@ -31,10 +31,21 @@ class PrivilegedSessionTest extends TestCase
         $this->post('/security/challenge', ['code' => '000000', 'secret' => 'client-supplied'])->assertSessionHasErrors('code');
         $this->assertDatabaseMissing('credentials', ['user_id' => $user->id, 'kind' => 'totp']);
 
-        $secret = app(TotpEnrollment::class)->issue($user);
+        $response = $this->get('/security/challenge')
+            ->assertOk()
+            ->assertHeader('Cache-Control', 'no-store, private')
+            ->assertHeader('Referrer-Policy', 'no-referrer');
+        $page = $response->viewData('page');
+        $this->assertSame('setup', $page['props']['stage']);
+        $secret = $page['props']['setup']['secret'];
+        $this->assertSame(trim(chunk_split($secret, 4, ' ')), $page['props']['setup']['key']);
+        $this->assertStringStartsWith('otpauth://totp/', $page['props']['setup']['uri']);
         $factor = Credential::where('user_id', $user->id)->sole();
         $this->assertStringNotContainsString($secret, $factor->protected_value);
-        $this->get('/security/challenge')->assertOk()->assertDontSee($secret);
+        $this->get('/security/challenge')->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('Security/Challenge')
+            ->where('stage', 'setup')
+            ->where('setup.secret', $secret));
         $this->get('/dashboard')->assertRedirect(route('security.challenge'));
         $code = $this->code($secret);
         $this->post('/security/challenge', ['code' => $code])->assertSessionHasNoErrors()->assertRedirect(route('insights.dashboard'));
@@ -42,6 +53,10 @@ class PrivilegedSessionTest extends TestCase
         $this->get('/security/login-events')->assertInertia(fn (AssertableInertia $page) => $page
             ->component('Security/LoginHistory')->has('events.0', fn (AssertableInertia $row) => $row
             ->hasAll('id', 'occurred_at', 'user_id', 'outcome')->where('account_name', $user->full_name)));
+        $this->get('/security/challenge')->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('Security/Challenge')
+            ->where('stage', 'challenge')
+            ->where('setup', null));
         $this->post('/logout');
         $this->login($user);
         $this->post('/security/challenge', ['code' => $code])->assertSessionHasErrors('code');

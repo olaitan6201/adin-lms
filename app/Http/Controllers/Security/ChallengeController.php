@@ -9,13 +9,21 @@ use App\Services\Security\TotpEnrollment;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
-use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response;
 
 class ChallengeController extends Controller
 {
-    public function show(): Response
+    public function show(Request $request, TotpEnrollment $enrollment): Response
     {
-        return Inertia::render('Security/Challenge');
+        $prepared = $enrollment->prepare($request->user());
+        $response = Inertia::render('Security/Challenge', [
+            'stage' => $prepared['stage']->value,
+            'setup' => $prepared['setup'],
+        ])->toResponse($request);
+        $response->headers->set('Cache-Control', 'private, no-store');
+        $response->headers->set('Referrer-Policy', 'no-referrer');
+
+        return $response;
     }
 
     public function verify(Request $request, TotpEnrollment $enrollment, WorkspaceLanding $landing, BruteForceGate $attempts): RedirectResponse

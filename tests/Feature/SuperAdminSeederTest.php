@@ -23,6 +23,7 @@ final class SuperAdminSeederTest extends TestCase
     {
         $this->seedInteractively('Root.Admin@Example.test', 'Root Administrator', 'correct-horse-battery')
             ->expectsOutputToContain('User UUID:')
+            ->expectsOutputToContain('Next, sign in at /login and set up your authenticator and backup codes.')
             ->assertSuccessful();
 
         $user = User::where('email', 'root.admin@example.test')->sole();

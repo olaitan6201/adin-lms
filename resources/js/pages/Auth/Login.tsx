@@ -101,7 +101,7 @@ export default function Login({ passwordReset, institutionSignIn }: LoginProps) 
             </section>
             <div className="auth-help">
                 <p>Need an account? Contact your university’s ICT office.</p>
-                <p>If your role requires an authenticator, you’ll set it up after signing in.</p>
+                <p>If your role requires an authenticator, you’ll set it up and save backup codes after signing in.</p>
             </div>
         </AccountTask>
     );

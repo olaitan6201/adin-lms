@@ -49,8 +49,7 @@ class SuperAdminSeeder extends Seeder
 
         $this->report("Super-admin created: {$user->email}");
         $this->report("User UUID: {$user->id}");
-        $this->report("Next, issue an authenticator: php artisan security:issue-authenticator {$user->id}");
-        $this->report('Deliver the secret privately, then sign in at /login.');
+        $this->report('Next, sign in at /login and set up your authenticator and backup codes.');
     }
 
     private function superAdminExists(): bool

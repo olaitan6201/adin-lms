@@ -220,10 +220,9 @@ editing the initial migration does not upgrade a database that already ran it.
   console. It seeds the role catalogue, prompts for the email address, full
   name and a password of at least 12 characters, prints the new user UUID, and
   grants institution-wide `super_admin` access. The seeder refuses to replace
-  an existing super-admin. Then issue the authenticator with
-  `php artisan security:issue-authenticator <user-uuid>` and deliver the setup
-  secret privately before signing in at `/login`. Never store the password or
-  setup secret in the repository, tickets or logs.
+  an existing super-admin. The account sets up its own authenticator and backup
+  codes on first sign-in at `/login`; no setup secret is issued by CLI. Never
+  store the password in the repository, tickets or logs.
 - Use a trusted operator console to bootstrap an institutional administrator:
   `php artisan authority:grant <user-uuid> institutional_admin institution`.
   Use `faculty:<uuid>` for a dean, `department:<uuid>` for a HoD and
@@ -234,10 +233,9 @@ editing the initial migration does not upgrade a database that already ran it.
   target account UUID. Configure mail and run `php artisan queue:work` for
   account setup and password recovery. The repository does not supply a
   production administrator account.
-- After verifying the staff member's identity, run
-  `php artisan security:issue-authenticator <user-uuid>` and deliver the
-  enrollment secret privately. Staff must complete the authenticator challenge
-  after password login. Do not copy secrets into tickets or agent logs.
+- Staff configure their own authenticator and save backup codes after password
+  login when prompted. No administrator issues or delivers setup secrets. Do
+  not copy passwords or recovery codes into tickets or agent logs.
 - Set `SESSION_LIFETIME` in minutes for idle expiry. To revoke access from
   all browsers use `php artisan security:revoke-sessions <user-uuid>`.
   Authorised ICT users can inspect authentication outcomes at `/security/login-events`.
@@ -286,7 +284,8 @@ Students can open **Academic history** from **My courses** to view their
 record, including withdrawals and released grades.
 
 The local `officer@demo.example.test` and `lecturer@demo.example.test`
-accounts require the authenticator setup described above. On the officer's
+accounts set up their own authenticator and backup codes on first sign-in as
+described above. On the officer's
 **My courses** page, choose **Manage lecturers**. Verify a staff member's
 account UUID against the institutional record before registration.
 To try an allocation change, remove `DEMO-L1` from `DEMO-CSC101-2026-1`,

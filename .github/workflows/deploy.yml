@@ -43,6 +43,8 @@ jobs:
           test -f vendor/autoload.php
           test -f public/.htaccess
           test -f public/build/manifest.json
+      - name: Clear generated bootstrap caches
+        run: find bootstrap/cache -maxdepth 1 -type f -name '*.php' -delete
       - name: Package deploy bundle
         run: |
           set -euo pipefail
@@ -164,6 +166,47 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends lftp
+      - name: Preserve server cPanel PHP handler
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          FTP_SERVER_DIR: ${{ vars.FTP_SERVER_DIR || './' }}
+          FTP_SSL_VERIFY: ${{ vars.FTP_SSL_VERIFY || 'yes' }}
+        run: |
+          set -euo pipefail
+          release_htaccess="$RUNNER_TEMP/release/public/.htaccess"
+          remote_htaccess="$RUNNER_TEMP/server-public.htaccess"
+          remote_path="${FTP_SERVER_DIR%/}/public/.htaccess"
+          rm -f "$remote_htaccess"
+          lftp -u "$FTP_USERNAME" --env-password "$FTP_SERVER" <<EOF
+          set cmd:fail-exit no
+          set net:max-retries 3
+          set net:timeout 30
+          set net:reconnect-interval-base 5
+          set ftp:passive-mode yes
+          set ftp:ssl-allow yes
+          set ftp:ssl-protect-data yes
+          set ftp:ssl-force no
+          set ssl:verify-certificate $FTP_SSL_VERIFY
+          get "$remote_path" -o "$remote_htaccess"
+          bye
+          EOF
+          if [ ! -s "$remote_htaccess" ]; then
+            echo "No existing server public/.htaccess found; uploading repository version."
+            exit 0
+          fi
+          cpanel_handler_block="$(awk '
+            /^# php -- BEGIN cPanel-generated handler/ { inside = 1 }
+            inside { print }
+            inside && /^# php -- END cPanel-generated handler/ { exit }
+          ' "$remote_htaccess")"
+          if [ -n "$cpanel_handler_block" ] && ! grep -q '^# php -- BEGIN cPanel-generated handler' "$release_htaccess"; then
+            printf '\n%s\n' "$cpanel_handler_block" >> "$release_htaccess"
+            echo "Preserved cPanel PHP handler block in public/.htaccess."
+          elif [ -z "$cpanel_handler_block" ]; then
+            echo "::warning::The server public/.htaccess has no cPanel-generated PHP handler block. Re-apply the domain PHP version in MultiPHP Manager once."
+          fi
       - name: Upload application over FTP
         env:
           FTP_SERVER: ${{ secrets.FTP_SERVER }}

@@ -5,6 +5,7 @@ namespace App\Services\Operations;
 use App\Enums\OperationsEvent;
 use App\Models\SystemConfiguration;
 use App\Models\User;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -19,14 +20,30 @@ final class InstitutionBranding
     /** @return array{institution:string,logoWhite:string,logoFull:string} */
     public function display(): array
     {
-        $settings = Schema::hasTable('system_configuration')
-            ? SystemConfiguration::where('key', self::SETTINGS)->first()?->value : null;
+        $settings = $this->settings();
         $logo = isset($settings['logo_id']) ? route('branding.logo', $settings['logo_id'], false) : null;
 
         return [
             'institution' => $settings['institution'] ?? config('branding.institution'),
             'logoWhite' => $logo ?? asset(config('branding.logo_white')),
             'logoFull' => $logo ?? asset(config('branding.logo_full')),
+        ];
+    }
+
+    /**
+     * @return array{institution:string,portal:string,logoBytes:string,logoName:string,palette:array<string,string>}
+     */
+    public function emailIdentity(): array
+    {
+        $settings = $this->settings();
+        $logo = $this->emailLogo($settings['logo_id'] ?? null);
+
+        return [
+            'institution' => $settings['institution'] ?? config('branding.institution'),
+            'portal' => (string) config('branding.portal'),
+            'logoBytes' => $logo['bytes'],
+            'logoName' => $logo['name'],
+            'palette' => $this->emailPalette(),
         ];
     }
 
@@ -57,6 +74,47 @@ final class InstitutionBranding
         $row = SystemConfiguration::where('key', self::LOGO)->whereKey($id)->firstOrFail();
 
         return base64_decode($row->value['png'], true);
+    }
+
+    /** @return array<string, mixed>|null */
+    private function settings(): ?array
+    {
+        return Schema::hasTable('system_configuration')
+            ? SystemConfiguration::where('key', self::SETTINGS)->first()?->value : null;
+    }
+
+    /** @return array{bytes:string,name:string} */
+    private function emailLogo(?string $logoId): array
+    {
+        if ($logoId !== null) {
+            try {
+                $bytes = $this->image($logoId);
+                if ($bytes !== '') {
+                    return ['bytes' => $bytes, 'name' => 'institution-logo.png'];
+                }
+            } catch (ModelNotFoundException) {
+                // Fall back to the configured PNG when stored branding is gone.
+            }
+        }
+
+        $path = public_path((string) config('branding.email_logo'));
+        if (is_file($path)) {
+            return ['bytes' => (string) file_get_contents($path), 'name' => basename($path)];
+        }
+
+        return ['bytes' => '', 'name' => 'institution-logo.png'];
+    }
+
+    /** @return array<string, string> */
+    private function emailPalette(): array
+    {
+        $palettes = config('branding.email_palettes', []);
+        $selected = config('branding.palette');
+        $palette = is_string($selected) && is_array($palettes[$selected] ?? null)
+            ? $palettes[$selected]
+            : ($palettes['forest'] ?? []);
+
+        return array_merge(config('branding.email_tokens', []), $palette);
     }
 
     private function normalize(UploadedFile $file): string

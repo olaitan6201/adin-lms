@@ -66,18 +66,16 @@ return [
     // value leaves every pathway published without a code unplaced. A line present but blank is no line.
     'general_track' => env('PORTAL_GENERAL_TRACK') ?: null,
 
-    // The unattended nightly load, which is an operator's decision rather than a consequence of having
-    // credentials. No window means no schedule at all: a DBA finishing a grant must not start dialling the
-    // portal at 00:00, and an installation that reads the feed by hand has nothing to apologise for.
+    // The recurring load, which is an operator's decision rather than a consequence of having credentials. No
+    // enabled flag means no schedule at all: a DBA finishing a grant must not start dialling the portal every six
+    // hours, and an installation that reads the feed by hand has nothing to apologise for.
     //
-    // `at` is a 24-hour clock time ("02:30"); a value that is not one is refused out loud, because a cron line
-    // built from prose never matches and a nightly feed that quietly stopped is the last thing anyone notices.
     // `actor` is the account the run files its reconciliation trail under — who authorised the load, not what it
     // may write. `registrar` is the account whose registrar authority the placement handover queues its reviews
     // under; the handover refuses to run without one, so leaving it blank means hydration alone rather than a
-    // task that fails every night. Both are checked by their command, not here.
+    // task that fails every six hours. Both are checked by their command, not here.
     'sync' => [
-        'at' => env('PORTAL_SYNC_AT') ?: null,
+        'enabled' => (bool) env('PORTAL_SYNC_ENABLED', false),
         'actor' => env('PORTAL_SYNC_ACTOR') ?: null,
         'registrar' => env('PORTAL_SYNC_REGISTRAR') ?: null,
     ],

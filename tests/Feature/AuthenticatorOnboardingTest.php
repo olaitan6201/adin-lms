@@ -41,13 +41,17 @@ final class AuthenticatorOnboardingTest extends TestCase
         $this->assertSame(1, Credential::where('user_id', $user->id)->where('kind', 'totp')->count());
         $this->assertSame(2, LoginEvent::where('user_id', $user->id)->where('outcome', 'mfa.issued')->count());
         $this->assertStringContainsString(' ', $this->setupKey($user));
-        $this->assertStringStartsWith('otpauth://totp/', $this->setupUri($user));
+        $issuer = rawurlencode((string) config('app.name'));
+        $this->assertSame(
+            'otpauth://totp/'.$issuer.':'.rawurlencode($user->email).'?secret='.$second.'&issuer='.$issuer,
+            $this->setupUri($user),
+        );
         $qr = $this->setupQrDataUri($user);
         $this->assertStringStartsWith('data:image/svg+xml;base64,', $qr);
         $svg = base64_decode(substr($qr, strlen('data:image/svg+xml;base64,')), true);
         $this->assertIsString($svg);
         $this->assertStringStartsWith('<svg ', $svg);
-        $this->assertStringContainsString('width="216"', $svg);
+        $this->assertStringContainsString('width="280"', $svg);
 
         $this->post('/security/challenge', ['code' => $this->code($second)])
             ->assertSessionHasNoErrors()

@@ -38,7 +38,7 @@ class TotpEnrollment
             }
 
             $issuer = (string) config('app.name');
-            $uri = (string) $this->totp->getQRCodeUrl($issuer, $user->email, $secret);
+            $uri = $this->provisioningUri($issuer, $user->email, $secret);
 
             return ['stage' => AuthenticatorStage::Setup, 'setup' => [
                 'secret' => $secret,
@@ -102,6 +102,14 @@ class TotpEnrollment
 
             return null;
         });
+    }
+
+    private function provisioningUri(string $issuer, string $account, string $secret): string
+    {
+        $encodedIssuer = rawurlencode($issuer);
+        $encodedAccount = rawurlencode($account);
+
+        return "otpauth://totp/{$encodedIssuer}:{$encodedAccount}?secret={$secret}&issuer={$encodedIssuer}";
     }
 
     private function storePending(User $user, ?Credential $factor): string

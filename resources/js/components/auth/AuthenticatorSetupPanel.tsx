@@ -45,13 +45,13 @@ export function AuthenticatorSetupPanel({ setup }: { setup: AuthenticatorSetup }
                     Open your authenticator app, scan this QR code, then enter the six-digit code it shows.
                 </p>
             </div>
-            <div className="justify-self-center rounded-xl border border-ink-200 bg-white p-2 shadow-sm">
+            <div className="w-full max-w-[298px] justify-self-center rounded-xl border border-ink-200 bg-white p-2 shadow-sm">
                 <img
                     src={setup.qr_data_uri}
                     alt={`QR code to add ${setup.account} to an authenticator app`}
-                    width={216}
-                    height={216}
-                    className="block size-[216px]"
+                    width={280}
+                    height={280}
+                    className="block h-auto w-full"
                 />
             </div>
             <div className="grid gap-2 rounded-lg border border-ink-200 bg-white p-4">

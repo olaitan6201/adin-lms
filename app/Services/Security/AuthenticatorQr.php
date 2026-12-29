@@ -14,7 +14,7 @@ final class AuthenticatorQr
     public function dataUri(string $payload): string
     {
         $renderer = new ImageRenderer(
-            new RendererStyle(216),
+            new RendererStyle(280, 4),
             new SvgImageBackEnd,
         );
         $writer = new Writer($renderer);

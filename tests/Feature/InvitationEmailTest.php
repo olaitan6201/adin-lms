@@ -51,9 +51,10 @@ final class InvitationEmailTest extends TestCase
         $this->post($emailedUrl, [
             'password' => 'a-long-password-12',
             'password_confirmation' => 'a-long-password-12',
-        ])->assertRedirect('/login');
+        ])->assertRedirect(route('security.challenge'));
 
         $account = User::query()->where('email', 'invited.head@example.test')->sole();
+        $this->assertAuthenticatedAs($account);
         $grant = RoleGrant::query()->where('user_id', $account->id)->sole();
         $this->assertSame('head_of_department', $grant->role->code->value);
         $this->assertSame('accepted', $invitation->fresh()->status->value);

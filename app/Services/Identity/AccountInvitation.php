@@ -85,7 +85,7 @@ class AccountInvitation
             $invitation->save();
             $this->record($user->id, $invitation, 'account.invitation_accepted', ['role' => $invitation->role->value]);
 
-            return $user;
+            return $user->refresh();
         }, 3);
     }
 

@@ -76,14 +76,15 @@ final class InvitationAcceptanceTest extends TestCase
             ->where('email', 'scoped.head@example.test')
             ->where('role', 'Head of department'));
 
-        $this->followingRedirects()->post($link, [
+        $this->post($link, [
             'password' => 'a-long-password-12',
             'password_confirmation' => 'a-long-password-12',
-        ])->assertOk()
-            ->assertInertia(fn (Assert $page) => $page->component('Auth/Login')->where('invitationAccepted', true));
+        ])->assertRedirect(route('security.challenge'));
 
         $account = User::query()->where('email', 'scoped.head@example.test')->sole();
         $this->assertSame('Scoped Head', $account->full_name);
+        $this->assertAuthenticatedAs($account);
+        $this->get(route('security.challenge'))->assertOk();
         $grant = RoleGrant::query()->where('user_id', $account->id)->sole();
         $this->assertSame('head_of_department', $grant->role->code->value);
         $invitation->refresh();
@@ -92,8 +93,34 @@ final class InvitationAcceptanceTest extends TestCase
         $this->assertDatabaseHas('audit_logs', ['subject_key' => "users:{$account->id}", 'action' => 'role.granted']);
         $this->assertDatabaseHas('audit_logs', ['subject_key' => "invitations:{$invitation->id}", 'action' => 'account.invitation_accepted']);
 
+        $this->app->make('auth')->guard()->logout();
         $this->post($link, ['password' => 'a-long-password-12', 'password_confirmation' => 'a-long-password-12'])
             ->assertSessionHasErrors('password');
+    }
+
+    public function test_acceptance_signs_in_a_non_mfa_role_and_routes_to_its_workspace(): void
+    {
+        Queue::fake();
+        $this->academicUser();
+        $this->post('/accounts', [
+            'full_name' => 'Invited Guardian',
+            'email' => 'guardian@example.test',
+            'role' => 'guardian',
+        ])->assertSessionHasNoErrors();
+        $invitation = Invitation::query()->where('email', 'guardian@example.test')->sole();
+        $this->app->make('auth')->guard()->logout();
+
+        $link = URL::temporarySignedRoute('invitations.accept', $invitation->expires_at, ['invitation' => $invitation->id]);
+        $this->get($link)->assertOk();
+        $this->post($link, [
+            'password' => 'a-long-password-12',
+            'password_confirmation' => 'a-long-password-12',
+        ])->assertRedirect(route('insights.dashboard'));
+
+        $account = User::query()->where('email', 'guardian@example.test')->sole();
+        $this->assertAuthenticatedAs($account);
+        $this->assertSame('guardian', RoleGrant::query()->where('user_id', $account->id)->sole()->role->code->value);
+        $this->assertSame('accepted', $invitation->fresh()->status->value);
     }
 
     public function test_an_expired_invitation_shows_the_invalid_page_and_refuses_acceptance(): void

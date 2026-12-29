@@ -215,6 +215,15 @@ editing the initial migration does not upgrade a database that already ran it.
 - Students can sign in with their matric number or email; lecturers can use
   their staff number or email. An account link does not itself grant course
   registration. `/profile` edits only the signed-in user's name.
+- On a fresh database, create the first super-admin with
+  `php artisan db:seed --class=SuperAdminSeeder` from an interactive operator
+  console. It seeds the role catalogue, prompts for the email address, full
+  name and a password of at least 12 characters, prints the new user UUID, and
+  grants institution-wide `super_admin` access. The seeder refuses to replace
+  an existing super-admin. Then issue the authenticator with
+  `php artisan security:issue-authenticator <user-uuid>` and deliver the setup
+  secret privately before signing in at `/login`. Never store the password or
+  setup secret in the repository, tickets or logs.
 - Use a trusted operator console to bootstrap an institutional administrator:
   `php artisan authority:grant <user-uuid> institutional_admin institution`.
   Use `faculty:<uuid>` for a dean, `department:<uuid>` for a HoD and

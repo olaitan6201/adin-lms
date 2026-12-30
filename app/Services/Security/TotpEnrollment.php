@@ -3,7 +3,7 @@
 namespace App\Services\Security;
 
 use App\Enums\AuthenticationOutcome;
-use App\Enums\AuthenticatorStage;
+use App\Enums\MfaChallengeStage;
 use App\Enums\MfaMethod;
 use App\Models\Credential;
 use App\Models\User;
@@ -21,15 +21,15 @@ class TotpEnrollment
     ) {}
 
     /**
-     * @return array{stage: AuthenticatorStage, setup: array{secret: string, key: string, uri: string, qr_data_uri: string, account: string, issuer: string}|null}
+     * @return array{stage: MfaChallengeStage, setup: array{secret: string, key: string, uri: string, qr_data_uri: string, account: string, issuer: string}|null}
      */
-    public function prepare(User $user): array
+    public function prepare(User $user, ?string $issuer = null): array
     {
-        return DB::transaction(function () use ($user): array {
+        return DB::transaction(function () use ($user, $issuer): array {
             User::whereKey($user->id)->lockForUpdate()->firstOrFail();
             $factor = $this->factor($user)->lockForUpdate()->first();
             if ($factor && $factor->expires_at === null) {
-                return ['stage' => AuthenticatorStage::Challenge, 'setup' => null];
+                return ['stage' => MfaChallengeStage::Challenge, 'setup' => null];
             }
 
             if ($factor && $factor->expires_at->isFuture()) {
@@ -38,16 +38,16 @@ class TotpEnrollment
                 $secret = $this->storePending($user, $factor);
             }
 
-            $issuer = (string) config('app.name');
-            $uri = $this->provisioningUri($issuer, $user->email, $secret);
+            $resolvedIssuer = $issuer !== null && trim($issuer) !== '' ? $issuer : (string) config('app.name');
+            $uri = $this->provisioningUri($resolvedIssuer, $user->email, $secret);
 
-            return ['stage' => AuthenticatorStage::Setup, 'setup' => [
+            return ['stage' => MfaChallengeStage::Setup, 'setup' => [
                 'secret' => $secret,
                 'key' => trim(chunk_split($secret, 4, ' ')),
                 'uri' => $uri,
                 'qr_data_uri' => $this->qr->dataUri($uri),
                 'account' => $user->email,
-                'issuer' => $issuer,
+                'issuer' => $resolvedIssuer,
             ]];
         });
     }

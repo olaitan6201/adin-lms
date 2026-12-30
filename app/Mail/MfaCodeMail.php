@@ -24,7 +24,7 @@ class MfaCodeMail extends Mailable
     {
         return new Content(html: 'mail.mfa-code', text: 'mail.text.mfa-code', with: [
             'code' => $this->code,
-            'expiresInMinutes' => EmailOtpEnrollment::TTL_MINUTES,
+            'expiresInMinutes' => EmailOtpEnrollment::ttlMinutes(),
             'expires' => $this->expiresAt->timezone(config('app.timezone'))->format('j F Y \a\t H:i T'),
         ]);
     }

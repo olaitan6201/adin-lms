@@ -21,6 +21,13 @@ final class EmailOtpEnrollment
 
     public function __construct(private EmailOtpThrottle $throttle) {}
 
+    public static function ttlMinutes(): int
+    {
+        $configured = (int) config('integrations.mfa.drivers.email.code_ttl_minutes', self::TTL_MINUTES);
+
+        return $configured > 0 ? $configured : self::TTL_MINUTES;
+    }
+
     /**
      * @return array{code: string, expires_at: Carbon}
      */
@@ -32,7 +39,7 @@ final class EmailOtpEnrollment
 
             $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
             $id = (string) Str::uuid7();
-            $expires = now()->addMinutes(self::TTL_MINUTES);
+            $expires = now()->addMinutes(self::ttlMinutes());
             Credential::forceCreate([
                 'id' => $id,
                 'user_id' => $user->id,

@@ -20,7 +20,7 @@ export default function BackupCodes({ codes, expiresAt, account }: BackupCodesPr
         <AccountTask
             context="Account security"
             title="Save your backup codes"
-            introduction="Store these single-use codes somewhere safe. They are shown once and let you recover access if your authenticator is unavailable."
+            introduction="Store these single-use codes somewhere safe. They are shown once and let you recover access if your authenticator app or email code is unavailable."
         >
             <Head title="Save your backup codes">
                 <meta name="referrer" content="no-referrer" />
@@ -76,7 +76,7 @@ export default function BackupCodes({ codes, expiresAt, account }: BackupCodesPr
             <div className="auth-help">
                 <p>
                     You must confirm that you saved these codes before entering the workspace. If the display expires,
-                    verify your authenticator again to issue a new set.
+                    verify your sign-in code again to issue a new set.
                 </p>
             </div>
             <Button asChild variant="outline" className="w-full">

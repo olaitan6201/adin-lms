@@ -1,14 +1,25 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Form, Head, Link, usePage } from '@inertiajs/react';
-import { PortalField, SubmitButton } from '@/components/forms/PortalForm';
+import { Head, Link, usePage } from '@inertiajs/react';
 import { AccountTask } from '@/components/auth/AccountTask';
-import { AuthenticatorSetupPanel, type AuthenticatorSetup } from '@/components/auth/AuthenticatorSetupPanel';
+import type { AuthenticatorSetup } from '@/components/auth/AuthenticatorSetupPanel';
+import { AuthenticatorChallengePanel } from '@/components/auth/AuthenticatorChallengePanel';
 import { BackupCodeChallengeForm } from '@/components/auth/BackupCodeChallengeForm';
+import { EmailChallengePanel, type EmailChallengeState } from '@/components/auth/EmailChallengePanel';
+import { MethodChoicePanel } from '@/components/auth/MethodChoicePanel';
+import {
+    backupToggleLabel,
+    pageCopy,
+    recoveryHelp,
+    type ChallengeStage,
+    type MfaMethod,
+} from '@/components/auth/challengeCopy';
 
 type ChallengeProps = {
-    stage: 'challenge' | 'setup';
+    stage: ChallengeStage;
+    method: MfaMethod | null;
     setup: AuthenticatorSetup | null;
+    email: EmailChallengeState | null;
     notice: string | null;
 };
 
@@ -16,17 +27,18 @@ type SharedErrors = {
     errors?: Record<string, string>;
 };
 
-export default function Challenge({ stage, setup, notice }: ChallengeProps) {
+export default function Challenge({ stage, method, setup, email, notice }: ChallengeProps) {
     const { errors } = usePage<SharedErrors>().props;
-    const isSetup = stage === 'setup' && setup !== null;
     const [useBackupCode, setUseBackupCode] = useState(Boolean(errors?.backup_code));
-    const showBackupCode = !isSetup && useBackupCode;
-    const title = isSetup ? 'Set up your authenticator' : showBackupCode ? 'Use a backup code' : 'Verify your sign-in';
-    const introduction = isSetup
-        ? 'Add this account to an authenticator app, then enter the six-digit code it shows to finish securing your sign-in.'
-        : showBackupCode
-          ? 'Enter one of the single-use backup codes you saved to recover access.'
-          : 'Open your authenticator app to finish signing in.';
+    const isChoose = stage === 'choose' || method === null;
+    const isSetup = stage === 'setup';
+    const showBackupCode = !isChoose && !isSetup && useBackupCode;
+    const { title, introduction } = pageCopy(stage, method, showBackupCode);
+    const panelStage = stage === 'setup' ? 'setup' : 'challenge';
+
+    function toggleBackupCode() {
+        setUseBackupCode((current) => !current);
+    }
 
     return (
         <AccountTask context="Account security" title={title} introduction={introduction}>
@@ -38,54 +50,46 @@ export default function Challenge({ stage, setup, notice }: ChallengeProps) {
                     {notice}
                 </p>
             )}
-            {isSetup && setup && <AuthenticatorSetupPanel setup={setup} />}
-            {showBackupCode ? (
-                <BackupCodeChallengeForm />
-            ) : (
-                <Form
-                    action="/security/challenge"
-                    method="post"
-                    resetOnError={['code']}
-                    className="grid gap-4"
-                >
-                    {({ errors: formErrors, processing }) => (
-                        <>
-                            <PortalField
-                                label={isSetup ? 'Six-digit confirmation code' : 'Authenticator code'}
-                                name="code"
-                                type="text"
-                                inputMode="numeric"
-                                pattern="[0-9]{6}"
-                                maxLength={6}
-                                required
-                                autoComplete="one-time-code"
-                                aria-describedby="code-help"
-                                error={formErrors.code}
-                            />
-                            <p id="code-help" className="-mt-3 text-xs leading-relaxed text-ink-500">
-                                Enter the current six-digit code from your authenticator app, including any leading
-                                zero.
-                            </p>
-                            <SubmitButton processing={processing}>
-                                {processing ? (isSetup ? 'Confirming…' : 'Verifying…') : isSetup ? 'Confirm code' : 'Verify code'}
-                            </SubmitButton>
-                        </>
-                    )}
-                </Form>
+            {isChoose && <MethodChoicePanel />}
+            {!isChoose && showBackupCode && <BackupCodeChallengeForm />}
+            {!isChoose && !showBackupCode && method === 'authenticator' && (
+                <AuthenticatorChallengePanel stage={panelStage} setup={setup} />
             )}
-            {!isSetup && (
+            {!isChoose && !showBackupCode && method === 'email' && email && (
+                <EmailChallengePanel
+                    key={`${email.resend_available_in}-${email.expires_at ?? 'none'}`}
+                    stage={panelStage}
+                    email={email}
+                    codeError={errors?.code}
+                    resendError={errors?.email_code}
+                />
+            )}
+            {!isChoose && !showBackupCode && method === 'email' && !email && (
+                <p className="auth-error" role="alert">
+                    We could not load your email code details. Reload this page or contact ICT for help.
+                </p>
+            )}
+            {!isChoose && !isSetup && method !== null && (
                 <Button
                     type="button"
                     variant="outline"
                     className="w-full"
-                    onClick={() => setUseBackupCode(!useBackupCode)}
+                    onClick={toggleBackupCode}
                 >
-                    {useBackupCode ? 'Use an authenticator code instead' : 'Use a backup code instead'}
+                    {backupToggleLabel(method, useBackupCode)}
                 </Button>
             )}
-            {!isSetup && (
+            {!isChoose && !isSetup && method !== null && (
                 <div className="auth-help">
-                    <p>If you no longer have access to your authenticator or backup codes, contact ICT for an assisted reset.</p>
+                    <p>{recoveryHelp(method)}</p>
+                </div>
+            )}
+            {isChoose && (
+                <div className="auth-help">
+                    <p>
+                        If you are unsure which option to choose, contact ICT before continuing. If you lose access
+                        to your chosen method or backup codes later, contact ICT for an assisted reset.
+                    </p>
                 </div>
             )}
             <Button asChild variant="outline" className="w-full">

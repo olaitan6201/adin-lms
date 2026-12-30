@@ -61,7 +61,7 @@ export function SecurityEventsCard({ security }: { security: SecurityContext }) 
     return (
         <RegistryPanel
             title="Security events"
-            subtitle="Failed password and authenticator checks, revoked sessions and expiries in the last 24 hours"
+            subtitle="Failed password and MFA code checks, revoked sessions and expiries in the last 24 hours"
             actions={
                 <Badge tone={security.windowCount > 0 ? 'amber' : 'slate'}>{security.windowCount} in 24 hours</Badge>
             }

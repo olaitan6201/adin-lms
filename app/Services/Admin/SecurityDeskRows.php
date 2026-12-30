@@ -14,6 +14,7 @@ final class SecurityDeskRows
     private const MONITORED = [
         AuthenticationOutcome::PasswordFailed,
         AuthenticationOutcome::ChallengeFailed,
+        AuthenticationOutcome::EmailCodeFailed,
         AuthenticationOutcome::SessionRevoked,
         AuthenticationOutcome::SessionExpired,
     ];
@@ -45,6 +46,7 @@ final class SecurityDeskRows
         return match ($outcome) {
             AuthenticationOutcome::PasswordFailed => 'Failed password check',
             AuthenticationOutcome::ChallengeFailed => 'Failed authenticator challenge',
+            AuthenticationOutcome::EmailCodeFailed => 'Failed email sign-in code',
             AuthenticationOutcome::SessionRevoked => 'Session revoked',
             default => 'Session expired',
         };
@@ -53,7 +55,9 @@ final class SecurityDeskRows
     private static function level(AuthenticationOutcome $outcome): string
     {
         return match ($outcome) {
-            AuthenticationOutcome::PasswordFailed, AuthenticationOutcome::ChallengeFailed => 'high',
+            AuthenticationOutcome::PasswordFailed,
+            AuthenticationOutcome::ChallengeFailed,
+            AuthenticationOutcome::EmailCodeFailed => 'high',
             AuthenticationOutcome::SessionRevoked => 'medium',
             default => 'info',
         };

@@ -8,6 +8,10 @@ const outcomeLabels = {
     'mfa.enrolled': 'Authenticator enrolled',
     'mfa.accepted': 'Authenticator code accepted',
     'mfa.failed': 'Authenticator code rejected',
+    'mfa.email_issued': 'Email code issued',
+    'mfa.email_enrolled': 'Email code enrolled',
+    'mfa.email_accepted': 'Email code accepted',
+    'mfa.email_failed': 'Email code rejected',
     'mfa.backup_issued': 'Backup codes issued',
     'mfa.backup_acknowledged': 'Backup codes confirmed',
     'mfa.backup_regenerated': 'Backup codes replaced',
@@ -39,7 +43,7 @@ export default function LoginHistory({ events, sessionsUrl, previous, next }: Lo
             <RecordHeading
                 area="Institutional security"
                 title="Sign-in history"
-                description="Review password checks, authenticator activity and session changes across accounts."
+                description="Review password checks, sign-in code activity and session changes across accounts."
                 actions={
                     sessionsUrl && (
                         <Link className="btn btn-outline" href={sessionsUrl}>

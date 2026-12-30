@@ -28,6 +28,7 @@ final class OperationsController
             'failedLogins' => LoginEvent::whereIn('outcome', [
                 AuthenticationOutcome::PasswordFailed,
                 AuthenticationOutcome::ChallengeFailed,
+                AuthenticationOutcome::EmailCodeFailed,
             ])->where('occurred_at', '>=', now()->subDay())->count(),
             'retentionDays' => $register->days(),
             'infrastructure' => $desk->snapshot(),

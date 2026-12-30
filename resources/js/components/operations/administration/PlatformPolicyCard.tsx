@@ -26,7 +26,7 @@ export function PlatformPolicyCard({ settings, routes }: { settings: DeskSetting
         {
             term: 'Require multi-factor authentication for privileged roles',
             value: settings.mfaRequiredForOperator ? 'Enforced' : 'Not required for your role',
-            description: 'Every account holding a staff or officer role must clear the authenticator challenge.',
+            description: 'Every account holding a staff or officer role must verify with their configured factor: an authenticator app or an emailed code.',
             badge: { label: settings.mfaRequiredForOperator ? 'On your session' : 'Student or guardian path', tone: settings.mfaRequiredForOperator ? 'emerald' : 'slate' },
         },
         {

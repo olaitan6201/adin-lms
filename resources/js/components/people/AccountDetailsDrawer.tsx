@@ -126,8 +126,8 @@ export function AccountDetailsDrawer({ account, permissions, self, details, idle
             </RegistryPanel>
             {details && <SessionsCard details={details} canRevoke={permissions.revoke_sessions} />}
             <Note tone="amber">
-                Privileged roles must enrol in multi-factor authentication. Password recovery resets
-                the secret and revokes every active session.
+                Privileged roles must enrol in multi-factor authentication. Password recovery revokes every active
+                session.
             </Note>
             {details && (
                 <Button

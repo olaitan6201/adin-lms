@@ -28,8 +28,14 @@ class PrivilegedSessionTest extends TestCase
         $this->login($user);
         $this->get('/dashboard')->assertRedirect(route('security.challenge'));
         $this->get('/security/login-events')->assertRedirect(route('security.challenge'));
-        $this->post('/security/challenge', ['code' => '000000', 'secret' => 'client-supplied'])->assertSessionHasErrors('code');
+        $this->post('/security/challenge', ['code' => '000000', 'secret' => 'client-supplied'])->assertForbidden();
         $this->assertDatabaseMissing('credentials', ['user_id' => $user->id, 'kind' => 'totp']);
+        $this->get('/security/challenge')->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('Security/Challenge')
+            ->where('stage', 'choose')
+            ->where('method', null)
+            ->where('setup', null));
+        $this->post('/security/challenge/method', ['method' => 'authenticator'])->assertRedirect(route('security.challenge'));
 
         $response = $this->get('/security/challenge')
             ->assertOk()
@@ -46,6 +52,10 @@ class PrivilegedSessionTest extends TestCase
             ->component('Security/Challenge')
             ->where('stage', 'setup')
             ->where('setup.secret', $secret));
+        $wrong = $this->code($secret) === '000000' ? '111111' : '000000';
+        $this->post('/security/challenge', ['code' => $wrong])->assertSessionHasErrors('code');
+        $this->assertNull($user->fresh()->mfa_method);
+        $this->assertNotNull($factor->fresh()->expires_at);
         $this->get('/dashboard')->assertRedirect(route('security.challenge'));
         $code = $this->code($secret);
         $this->post('/security/challenge', ['code' => $code])->assertSessionHasNoErrors()->assertRedirect(route('security.backup-codes'));

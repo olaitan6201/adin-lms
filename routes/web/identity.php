@@ -7,6 +7,8 @@ use App\Http\Controllers\Security\ActiveSessionController;
 use App\Http\Controllers\Security\BackupCodeRegenerationController;
 use App\Http\Controllers\Security\BackupCodesController;
 use App\Http\Controllers\Security\ChallengeController;
+use App\Http\Controllers\Security\ChallengeMethodController;
+use App\Http\Controllers\Security\EmailChallengeController;
 use App\Http\Controllers\Security\LoginHistoryController;
 use App\Http\Controllers\SessionController;
 use Illuminate\Support\Facades\Route;
@@ -37,10 +39,13 @@ Route::middleware('auth')->group(function (): void {
     });
 
     Route::prefix('security')->name('security.')->group(function (): void {
-        Route::prefix('challenge')->controller(ChallengeController::class)->group(function (): void {
-            Route::get('/', 'show')->name('challenge');
-            Route::post('/', 'verify')->name('verify');
-            Route::post('backup-code', 'verifyBackupCode')->name('challenge.backup-code');
+        Route::prefix('challenge')->group(function (): void {
+            Route::get('/', [ChallengeController::class, 'show'])->name('challenge');
+            Route::post('/', [ChallengeController::class, 'verify'])->name('verify');
+            Route::post('method', ChallengeMethodController::class)->name('challenge.method');
+            Route::post('email-code', [EmailChallengeController::class, 'verify'])->name('challenge.email.verify');
+            Route::post('email-code/send', [EmailChallengeController::class, 'send'])->name('challenge.email.send');
+            Route::post('backup-code', [ChallengeController::class, 'verifyBackupCode'])->name('challenge.backup-code');
         });
 
         Route::prefix('backup-codes')->controller(BackupCodesController::class)->group(function (): void {

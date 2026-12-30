@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\MfaMethod;
 use App\Models\AuditLog;
 use App\Models\Credential;
 use App\Models\LoginEvent;
@@ -36,11 +37,15 @@ final class BackupCodeRecoveryTest extends TestCase
             ->assertRedirect(route('security.challenge'));
         $this->assertDatabaseHas('login_events', ['user_id' => $user->id, 'outcome' => 'mfa.backup_used']);
         $this->assertSame(0, Credential::where('user_id', $user->id)->whereIn('kind', ['totp', 'backup_code'])->count());
+        $this->assertSame(MfaMethod::Authenticator, $user->fresh()->mfa_method);
 
         $page = $this->get('/security/challenge')->assertOk()->viewData('page');
         $this->assertSame('setup', $page['props']['stage']);
+        $this->assertSame('authenticator', $page['props']['method']);
         $this->assertNotSame($oldSecret, $page['props']['setup']['secret']);
-        $this->assertNotNull($page['props']['notice']);
+        $this->assertSame(MfaMethod::Authenticator->recoveryNotice(), $page['props']['notice']);
+        $this->post('/security/challenge/method', ['method' => 'email'])->assertForbidden();
+        $this->assertSame(MfaMethod::Authenticator, $user->fresh()->mfa_method);
         $newSecret = $page['props']['setup']['secret'];
         $this->get('/dashboard')->assertRedirect(route('security.challenge'));
         $this->post('/security/challenge/backup-code', ['backup_code' => $codes[1]])

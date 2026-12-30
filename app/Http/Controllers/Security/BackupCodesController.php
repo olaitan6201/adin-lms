@@ -50,7 +50,7 @@ class BackupCodesController extends Controller
         $handoff->forget($request);
         if ($pending === null || ! $backups->activatePending($user)) {
             return to_route('security.challenge')->withErrors([
-                'code' => 'Your backup code display expired. Verify your authenticator again to get new codes.',
+                'code' => 'Your backup code display expired. Verify your sign-in code again to get new codes.',
             ]);
         }
 

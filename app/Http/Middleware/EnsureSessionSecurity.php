@@ -32,6 +32,9 @@ class EnsureSessionSecurity
         if (! $request->routeIs(
             'security.challenge',
             'security.verify',
+            'security.challenge.method',
+            'security.challenge.email.verify',
+            'security.challenge.email.send',
             'security.challenge.backup-code',
             'security.backup-codes',
             'security.backup-codes.acknowledge',

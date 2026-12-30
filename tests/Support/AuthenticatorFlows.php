@@ -25,9 +25,20 @@ trait AuthenticatorFlows
             ->assertRedirect();
     }
 
+    private function submitMethod(string $method): void
+    {
+        $this->post('/security/challenge/method', ['method' => $method])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect(route('security.challenge'));
+    }
+
     private function setupSecret(): string
     {
         $page = $this->get('/security/challenge')->assertOk()->viewData('page');
+        if ($page['props']['stage'] === 'choose') {
+            $this->submitMethod('authenticator');
+            $page = $this->get('/security/challenge')->assertOk()->viewData('page');
+        }
         $this->assertSame('setup', $page['props']['stage']);
 
         return $page['props']['setup']['secret'];

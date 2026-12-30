@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\MfaMethod;
 use App\Models\Credential;
 use App\Models\LoginEvent;
 use App\Models\User;
@@ -60,6 +61,7 @@ final class AuthenticatorOnboardingTest extends TestCase
             ->assertSessionHasNoErrors()
             ->assertRedirect(route('insights.dashboard'));
         $this->assertNull(Credential::where('user_id', $user->id)->where('kind', 'totp')->sole()->expires_at);
+        $this->assertSame(MfaMethod::Authenticator, $user->fresh()->mfa_method);
     }
 
     public function test_active_factor_challenge_exposes_no_setup_secret(): void
@@ -82,6 +84,7 @@ final class AuthenticatorOnboardingTest extends TestCase
             ->assertHeader('Referrer-Policy', 'no-referrer')
             ->viewData('page');
         $this->assertSame('challenge', $page['props']['stage']);
+        $this->assertSame('authenticator', $page['props']['method']);
         $this->assertNull($page['props']['setup']);
         $this->assertStringNotContainsString($secret, json_encode($page['props'], JSON_THROW_ON_ERROR));
         $this->assertSame([], DB::table('audit_logs')->where('action', 'like', '%mfa%')->get()->all());
@@ -90,6 +93,12 @@ final class AuthenticatorOnboardingTest extends TestCase
     private function setupSecret(User $user): string
     {
         $page = $this->get('/security/challenge')->assertOk()->viewData('page');
+        if ($page['props']['stage'] === 'choose') {
+            $this->post('/security/challenge/method', ['method' => 'authenticator'])
+                ->assertSessionHasNoErrors()
+                ->assertRedirect(route('security.challenge'));
+            $page = $this->get('/security/challenge')->assertOk()->viewData('page');
+        }
         $this->assertSame('setup', $page['props']['stage']);
 
         return $page['props']['setup']['secret'];

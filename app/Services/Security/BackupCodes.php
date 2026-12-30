@@ -79,8 +79,7 @@ final class BackupCodes
 
                 return false;
             }
-            Credential::where('user_id', $user->id)->where('kind', 'backup_code')->delete();
-            Credential::where('user_id', $user->id)->where('kind', 'totp')->delete();
+            Credential::where('user_id', $user->id)->whereIn('kind', ['backup_code', 'totp', 'email_code'])->delete();
             AuthEvents::record($user, AuthenticationOutcome::BackupCodeAccepted);
 
             return true;

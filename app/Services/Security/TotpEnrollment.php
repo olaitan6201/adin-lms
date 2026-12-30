@@ -4,6 +4,7 @@ namespace App\Services\Security;
 
 use App\Enums\AuthenticationOutcome;
 use App\Enums\AuthenticatorStage;
+use App\Enums\MfaMethod;
 use App\Models\Credential;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -77,7 +78,10 @@ class TotpEnrollment
     public function verifyOutcome(User $user, #[\SensitiveParameter] string $code): ?AuthenticationOutcome
     {
         return DB::transaction(function () use ($user, $code): ?AuthenticationOutcome {
-            User::whereKey($user->id)->lockForUpdate()->firstOrFail();
+            $locked = User::whereKey($user->id)->lockForUpdate()->firstOrFail();
+            if ($locked->mfa_method === MfaMethod::Email) {
+                return null;
+            }
             $factor = $this->factor($user)->lockForUpdate()->first();
             $pending = $factor && $factor->expires_at !== null && $factor->expires_at->isFuture();
             $active = $factor && $factor->expires_at === null;
@@ -88,6 +92,10 @@ class TotpEnrollment
                     $outcome = $pending
                         ? AuthenticationOutcome::AuthenticatorEnrolled
                         : AuthenticationOutcome::ChallengeAccepted;
+                    User::whereKey($user->id)->whereNull('mfa_method')
+                        ->update(['mfa_method' => MfaMethod::Authenticator->value]);
+                    $user->forceFill(['mfa_method' => MfaMethod::Authenticator])
+                        ->syncOriginalAttribute('mfa_method');
 
                     AuthEvents::record($user, $outcome);
                     $factor->expires_at = null;

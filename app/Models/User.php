@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\AccountStatus;
+use App\Enums\MfaMethod;
 use App\Notifications\AccountResetLink;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -74,6 +75,7 @@ class User extends Authenticatable
         return [
             'auth_version' => 'integer',
             'email_verified_at' => 'datetime',
+            'mfa_method' => MfaMethod::class,
             'password_hash' => 'hashed',
             'status' => AccountStatus::class,
         ];

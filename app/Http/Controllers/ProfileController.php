@@ -26,6 +26,7 @@ class ProfileController extends Controller
     ): Response {
         $user = $request->user();
         $authenticatorActive = $enrollment->isActive($user);
+        $mfaActive = $user->mfa_method !== null;
 
         return Inertia::render('Account/Profile', [
             'profile' => ProfileResource::make($request->user())->resolve($request),
@@ -37,8 +38,10 @@ class ProfileController extends Controller
                 ? $this->activeSessionRegister() : null,
             'security' => [
                 'authenticatorActive' => $authenticatorActive,
+                'mfaMethod' => $user->mfa_method?->value,
+                'mfaActive' => $mfaActive,
                 'backupCodesRemaining' => $backups->remaining($user),
-                'canRegenerate' => $authenticatorActive && $request->session()->get('security.mfa_user') === $user->id,
+                'canRegenerate' => $mfaActive && $request->session()->get('security.mfa_user') === $user->id,
                 'newBackupCodes' => $handoff->pullRegenerated($request, $user),
             ],
         ]);

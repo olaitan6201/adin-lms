@@ -17,7 +17,8 @@ type ProfileProps = {
         email: string;
     };
     security: {
-        authenticatorActive: boolean;
+        mfaMethod: 'authenticator' | 'email' | null;
+        mfaActive: boolean;
         backupCodesRemaining: number;
         canRegenerate: boolean;
         newBackupCodes: string[] | null;
@@ -81,9 +82,9 @@ export default function Profile({
                     )}
                 </RecordPanel>
             </div>
-            {security.authenticatorActive && (
+            {security.mfaActive && (
                 <ProfileSecurity
-                    authenticatorActive={security.authenticatorActive}
+                    mfaMethod={security.mfaMethod}
                     backupCodesRemaining={security.backupCodesRemaining}
                     canRegenerate={security.canRegenerate}
                     newBackupCodes={security.newBackupCodes}

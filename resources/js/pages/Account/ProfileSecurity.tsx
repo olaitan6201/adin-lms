@@ -2,27 +2,50 @@ import { Form } from '@inertiajs/react';
 import { RecordPanel } from '@/components/shared/records/WorkspaceRecord';
 import { SubmitButton } from '@/components/forms/PortalForm';
 
+type MfaMethod = 'authenticator' | 'email';
+
 export type ProfileSecurityProps = {
-    authenticatorActive: boolean;
+    mfaMethod: MfaMethod | null;
     backupCodesRemaining: number;
     canRegenerate: boolean;
     newBackupCodes: string[] | null;
 };
 
+const methodLabels: Record<MfaMethod, string> = {
+    authenticator: 'Authenticator app',
+    email: 'Email code',
+};
+
+function methodDescription(method: MfaMethod): string {
+    if (method === 'email') {
+        return 'Manage the backup codes used to recover access if your email inbox is unavailable.';
+    }
+
+    return 'Manage the backup codes used to recover access if your authenticator app is unavailable.';
+}
+
+function verificationCopy(method: MfaMethod): string {
+    if (method === 'email') {
+        return 'Verify with an emailed code in this session before replacing your backup codes.';
+    }
+
+    return 'Verify with your authenticator in this session before replacing your backup codes.';
+}
+
 export function ProfileSecurity({
-    authenticatorActive,
+    mfaMethod,
     backupCodesRemaining,
     canRegenerate,
     newBackupCodes,
 }: ProfileSecurityProps) {
-    if (!authenticatorActive) {
+    if (mfaMethod === null) {
         return null;
     }
+
+    const methodLabel = methodLabels[mfaMethod];
+
     return (
-        <RecordPanel
-            title="Sign-in security"
-            description="Manage the backup codes used to recover access if your authenticator is unavailable."
-        >
+        <RecordPanel title="Sign-in security" description={methodDescription(mfaMethod)}>
             {newBackupCodes && (
                 <section
                     className="grid gap-2 rounded-lg border border-ink-200 bg-ink-100 p-4"
@@ -47,6 +70,9 @@ export function ProfileSecurity({
                 </section>
             )}
             <p className="text-sm text-ink-600">
+                Sign-in method: <strong>{methodLabel}</strong>.
+            </p>
+            <p className="text-sm text-ink-600">
                 Backup codes available: <strong>{backupCodesRemaining} of 10</strong>.
             </p>
             {canRegenerate ? (
@@ -65,7 +91,7 @@ export function ProfileSecurity({
                 </Form>
             ) : (
                 <p className="text-sm leading-relaxed text-ink-600">
-                    Verify with your authenticator in this session before replacing your backup codes.
+                    {verificationCopy(mfaMethod)}
                 </p>
             )}
         </RecordPanel>

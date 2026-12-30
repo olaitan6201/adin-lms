@@ -26,6 +26,8 @@ final class BackupCodeProfileTest extends TestCase
         $page = $this->get('/profile')->assertOk()->viewData('page');
         $this->assertSame('Account/Profile', $page['component']);
         $this->assertTrue($page['props']['security']['authenticatorActive']);
+        $this->assertSame('authenticator', $page['props']['security']['mfaMethod']);
+        $this->assertTrue($page['props']['security']['mfaActive']);
         $this->assertSame(10, $page['props']['security']['backupCodesRemaining']);
         $this->assertTrue($page['props']['security']['canRegenerate']);
         $this->assertNull($page['props']['security']['newBackupCodes']);

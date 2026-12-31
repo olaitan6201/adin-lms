@@ -5,7 +5,9 @@ namespace App\Http\Controllers;
 use App\Enums\AccountStatus;
 use App\Http\Middleware\EnsureActiveAccount;
 use App\Http\Requests\LoginRequest;
+use App\Models\User;
 use App\Services\Identity\AccountLookup;
+use App\Services\Identity\StudentCutover;
 use App\Services\Identity\WorkspaceLanding;
 use App\Services\Integrations\PortalRegistration;
 use App\Services\Security\BruteForceGate;
@@ -32,18 +34,24 @@ class SessionController extends Controller
         ]);
     }
 
-    public function store(LoginRequest $request, AccountLookup $lookup, WorkspaceLanding $landing, BruteForceGate $attempts): RedirectResponse
-    {
+    public function store(
+        LoginRequest $request,
+        AccountLookup $lookup,
+        WorkspaceLanding $landing,
+        BruteForceGate $attempts,
+        StudentCutover $cutover,
+    ): RedirectResponse {
         $email = (string) $request->validated('email');
         $doors = BruteForceGate::doors($email, (string) $request->ip());
         $attempts->ensureFree('email', 'sign-in', ...$doors);
 
+        $cutover->ensureConfigured();
         $id = $lookup->loginId($email);
-        if (! Auth::attempt([
+        if (! Auth::attemptWhen([
             'id' => $id,
             'status' => AccountStatus::Active->value,
             'password' => $request->validated('password'),
-        ])) {
+        ], fn (User $user): bool => ! $cutover->requiresPortal($user))) {
             $attempts->strike(...$doors);
 
             throw ValidationException::withMessages(['email' => __('auth.failed')]);

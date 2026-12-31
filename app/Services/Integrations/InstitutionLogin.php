@@ -3,12 +3,13 @@
 namespace App\Services\Integrations;
 
 use App\Models\User;
+use App\Services\Identity\StudentCutover;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
 final class InstitutionLogin
 {
-    public function __construct(private OidcExchange $exchange) {}
+    public function __construct(private OidcExchange $exchange, private StudentCutover $cutover) {}
 
     private function registration(): array
     {
@@ -38,7 +39,7 @@ final class InstitutionLogin
             && ($row['subject'] ?? null) === $identity->subject);
         abort_unless($matches->count() === 1 && Str::isUuid($matches->first()['user_id'] ?? ''), 403);
         $user = User::whereKey($matches->first()['user_id'])->where('status', 'active')->first();
-        abort_unless($user, 403);
+        abort_unless($user && ! $this->cutover->requiresPortal($user), 403);
 
         return $user;
     }

@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Enums\AuthenticationOutcome;
+use App\Services\Identity\StudentCutover;
 use App\Services\Integrations\PortalSession;
 use App\Services\Security\AuthEvents;
 use App\Services\Security\WebSessions;
@@ -14,7 +15,11 @@ use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 final class EnsurePortalEligibility
 {
-    public function __construct(private PortalSession $portal, private WebSessions $sessions) {}
+    public function __construct(
+        private PortalSession $portal,
+        private WebSessions $sessions,
+        private StudentCutover $cutover,
+    ) {}
 
     public function handle(Request $request, Closure $next): Response
     {
@@ -24,7 +29,7 @@ final class EnsurePortalEligibility
         }
 
         $portal = str_starts_with((string) $request->session()->get('security.token'), 'portal:');
-        if (! $portal && ! $request->session()->exists(PortalSession::KEY)) {
+        if (! $portal && ! $request->session()->exists(PortalSession::KEY) && ! $this->cutover->requiresPortal($user)) {
             return $next($request);
         }
 

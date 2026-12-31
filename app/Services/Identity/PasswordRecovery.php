@@ -2,6 +2,7 @@
 
 namespace App\Services\Identity;
 
+use App\Enums\AccountStatus;
 use App\Models\User;
 use App\Services\Security\WebSessions;
 use Illuminate\Auth\Events\PasswordReset;
@@ -12,7 +13,10 @@ use Illuminate\Support\Str;
 
 class PasswordRecovery
 {
-    public function __construct(private readonly AccountLookup $lookup) {}
+    public function __construct(
+        private readonly AccountLookup $lookup,
+        private readonly StudentCutover $cutover,
+    ) {}
 
     public function send(string $email): void
     {
@@ -40,8 +44,12 @@ class PasswordRecovery
     /** @return array{id: ?string, status: string} */
     private function credentials(string $email): array
     {
-        $ids = $this->lookup->emailQuery($email)->orderBy('id')->limit(2)->lockForUpdate()->pluck('id');
+        $users = $this->lookup->emailQuery($email)->orderBy('id')->limit(2)->lockForUpdate()->get(['id']);
+        $user = $users->count() === 1 ? $users->first() : null;
 
-        return ['id' => $ids->count() === 1 ? $ids->first() : null, 'status' => 'active'];
+        return [
+            'id' => $user && ! $this->cutover->requiresPortal($user) ? $user->getKey() : null,
+            'status' => AccountStatus::Active->value,
+        ];
     }
 }

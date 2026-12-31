@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Integrations;
 
+use App\Models\Student;
 use App\Models\User;
 use Database\Seeders\AuthoritySeeder;
 use Firebase\JWT\JWT;
@@ -91,6 +92,15 @@ final class InstitutionLoginTest extends TestCase
         $this->get($url)->assertForbidden();
         $this->get($url)->assertForbidden();
         Http::assertSentCount(1);
+        $this->assertGuest();
+        $this->assertDatabaseCount('auth_sessions', 0);
+    }
+
+    public function test_generic_oidc_cannot_replace_the_required_portal_even_when_portal_is_disabled(): void
+    {
+        Student::factory()->create(['user_id' => $this->account->id]);
+        config(['student-sso.enabled' => false, 'student-sso.cutover_user_ids' => [$this->account->id]]);
+        $this->get($this->simulate())->assertForbidden();
         $this->assertGuest();
         $this->assertDatabaseCount('auth_sessions', 0);
     }

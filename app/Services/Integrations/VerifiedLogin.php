@@ -9,5 +9,6 @@ final readonly class VerifiedLogin
         public string $subject,
         public int $expiresAt,
         #[\SensitiveParameter] public ?string $accessToken = null,
+        public ?string $destination = null,
     ) {}
 }

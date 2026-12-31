@@ -21,6 +21,7 @@ final class OidcExchange
             'registration' => hash('sha256', serialize($registration)),
             'verifier' => $verifier,
             'nonce' => $nonce,
+            'destination' => $this->studentDestination($request),
         ]);
 
         return $registration['authorization'].'?'.http_build_query([
@@ -93,6 +94,22 @@ final class OidcExchange
             && is_int($lifetime) && $lifetime > 0 && $response->json('refresh_token') === null
             && is_string($access) && preg_match('/\A[!-~]{1,16384}\z/', $access), 403);
 
-        return new VerifiedLogin($claims->iss, $claims->sub, min($now + $lifetime, $claims->exp, $now + 900), $access);
+        return new VerifiedLogin(
+            $claims->iss, $claims->sub, min($now + $lifetime, $claims->exp, $now + 900), $access, $ticket['destination'] ?? null,
+        );
+    }
+
+    private function studentDestination(Request $request): ?string
+    {
+        $intended = $request->session()->get('url.intended');
+        $origin = config('app.url');
+        if (! is_string($intended) || ! is_string($origin) || ! str_starts_with($intended, $origin.'/student/')) {
+            return null;
+        }
+
+        $path = substr($intended, strlen($origin));
+
+        return preg_match('~^/student/(?:overview|courses(?:/[a-f0-9-]{36})?|assignments|exams|results|downloads|communication)$~D', $path)
+            ? $path : null;
     }
 }

@@ -2,9 +2,22 @@
 
 namespace App\Services\Integrations;
 
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
+
 final class PortalRegistration
 {
     private const SERVER_SESSIONS = ['database', 'file', 'native', 'redis', 'memcached', 'dynamodb', 'apc', 'array'];
+
+    public function configured(): bool
+    {
+        try {
+            $this->settings();
+
+            return true;
+        } catch (HttpExceptionInterface) {
+            return false;
+        }
+    }
 
     /**
      * @return array{issuer: string, client: string, authorization: string, token: string, userinfo: string, jwks_uri: string, callback: string}
@@ -22,6 +35,8 @@ final class PortalRegistration
         abort_unless(is_string($secret) && preg_match('/\A[!-~]+\z/', $secret), 503);
         abort_unless(in_array(config('session.driver'), self::SERVER_SESSIONS, true), 503);
         abort_if($this->originIdentity($issuer) === $this->originIdentity($lms), 503);
+        abort_unless(blank(config('session.domain')) && config('session.http_only') === true, 503);
+        abort_if(! app()->environment('local', 'testing') && config('session.secure') !== true, 503);
 
         return [
             'issuer' => $issuer,

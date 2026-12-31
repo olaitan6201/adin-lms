@@ -5,8 +5,10 @@ namespace App\Services\Security;
 use App\Enums\AuthenticationOutcome;
 use App\Models\AuthSession;
 use App\Models\User;
+use App\Services\Integrations\PortalSession;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -26,12 +28,20 @@ class WebSessions
     public function start(Request $request, User $user): void
     {
         $token = Str::random(64);
+        if ($request->attributes->has(PortalSession::DEADLINE)) {
+            $token = 'portal:'.$token;
+        }
         AuthSession::forceCreate([
             'user_id' => $user->id, 'token_digest' => hash('sha256', $token),
-            'last_seen' => now(), 'expires_at' => now()->addMinutes(self::idleMinutes($user)),
+            'last_seen' => now(), 'expires_at' => $this->expiry($request, $user),
         ]);
         $request->session()->forget('security.mfa_user');
         $request->session()->put('security.token', $token);
+    }
+
+    public function current(Request $request, User $user): bool
+    {
+        return $this->matching($request, $user)->whereNull('revoked_at')->where('expires_at', '>', now())->exists();
     }
 
     public function touch(Request $request, User $user): bool
@@ -51,7 +61,7 @@ class WebSessions
             }
 
             $session->last_seen = now();
-            $session->expires_at = now()->addMinutes(self::idleMinutes($user));
+            $session->expires_at = $this->expiry($request, $user);
             $session->save();
 
             return true;
@@ -61,6 +71,14 @@ class WebSessions
     public function end(Request $request, User $user): void
     {
         $this->matching($request, $user)->whereNull('revoked_at')->update(['revoked_at' => now()]);
+    }
+
+    private function expiry(Request $request, User $user): Carbon
+    {
+        $idle = now()->addMinutes(self::idleMinutes($user));
+        $deadline = $request->attributes->get(PortalSession::DEADLINE);
+
+        return is_int($deadline) && $deadline < $idle->timestamp ? $idle->setTimestamp($deadline) : $idle;
     }
 
     private function matching(Request $request, User $user): Builder

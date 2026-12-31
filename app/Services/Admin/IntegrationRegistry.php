@@ -3,6 +3,7 @@
 namespace App\Services\Admin;
 
 use App\Enums\CoursePackageFormat;
+use App\Services\Integrations\PortalRegistration;
 use App\Services\Portal\PortalFeedHandshake;
 use Carbon\CarbonImmutable;
 
@@ -16,7 +17,7 @@ use Carbon\CarbonImmutable;
  */
 final class IntegrationRegistry
 {
-    public function __construct(private readonly PortalFeedHandshake $handshake) {}
+    public function __construct(private readonly PortalFeedHandshake $handshake, private readonly PortalRegistration $portal) {}
 
     /** @return array<int, array<string, string>> */
     public function connections(): array
@@ -164,6 +165,9 @@ final class IntegrationRegistry
 
     private function oidcConfigured(mixed $oidc): bool
     {
+        if (config('student-sso.enabled') === true) {
+            return $this->portal->configured();
+        }
         if (! is_array($oidc) || $oidc === [] || ! is_string(config('integrations.oidc_secret')) || config('integrations.oidc_secret') === '') {
             return false;
         }

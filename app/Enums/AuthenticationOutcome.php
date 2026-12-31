@@ -7,6 +7,10 @@ enum AuthenticationOutcome: string
     case PasswordFailed = 'password.failed';
     case PasswordAccepted = 'password.accepted';
     case InstitutionAccepted = 'oidc.accepted';
+    case PortalRedirect = 'auth.sso_redirect';
+    case PortalDenied = 'oidc.denied';
+    case PortalUnavailable = 'oidc.unavailable';
+    case PortalRevoked = 'oidc.revoked';
     case AuthenticatorIssued = 'mfa.issued';
     case AuthenticatorEnrolled = 'mfa.enrolled';
     case ChallengeAccepted = 'mfa.accepted';

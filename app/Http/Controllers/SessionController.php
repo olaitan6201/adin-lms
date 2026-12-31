@@ -7,6 +7,7 @@ use App\Http\Middleware\EnsureActiveAccount;
 use App\Http\Requests\LoginRequest;
 use App\Services\Identity\AccountLookup;
 use App\Services\Identity\WorkspaceLanding;
+use App\Services\Integrations\PortalRegistration;
 use App\Services\Security\BruteForceGate;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -17,11 +18,15 @@ use Inertia\Response;
 
 class SessionController extends Controller
 {
-    public function create(Request $request): Response
+    public function create(Request $request, PortalRegistration $portal): Response
     {
+        $configured = config('student-sso.enabled') === true
+            ? $portal->configured()
+            : filled(config('integrations.oidc')) && filled(config('integrations.oidc_secret'));
+
         return Inertia::render('Auth/Login', [
             'passwordReset' => $request->session()->get('password_reset', false),
-            'institutionSignIn' => filled(config('integrations.oidc')) && filled(config('integrations.oidc_secret'))
+            'institutionSignIn' => $configured
                 ? route('integrations.oidc.login', absolute: false)
                 : null,
         ]);

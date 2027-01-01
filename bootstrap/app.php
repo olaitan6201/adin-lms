@@ -4,6 +4,7 @@ use App\Http\Middleware\ClearHistoryAtSessionBoundary;
 use App\Http\Middleware\EnsureActiveAccount;
 use App\Http\Middleware\EnsureAdminAccess;
 use App\Http\Middleware\EnsureLecturerAccess;
+use App\Http\Middleware\EnsurePortalEligibility;
 use App\Http\Middleware\EnsureSebSession;
 use App\Http\Middleware\EnsureSessionSecurity;
 use App\Http\Middleware\EnsureStudentAccess;
@@ -51,6 +52,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             ClearHistoryAtSessionBoundary::class,
             EnsureActiveAccount::class,
+            EnsurePortalEligibility::class,
             EnsureSessionSecurity::class,
             Inertia\Middleware::class,
         ]);

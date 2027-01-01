@@ -37,6 +37,13 @@
         <env name="PORTAL_USERNAME" value=""/>
         <env name="PORTAL_PASSWORD" value=""/>
         <env name="PORTAL_MEDIA_HOST" value=""/>
+        <!-- Portal tests opt into synthetic registrations and cohorts per test. -->
+        <env name="EPORTAL_SSO_ENABLED" value="false" force="true"/>
+        <env name="EPORTAL_SSO_ISSUER" value="" force="true"/>
+        <env name="EPORTAL_SSO_CLIENT_ID" value="" force="true"/>
+        <env name="EPORTAL_SSO_CLIENT_SECRET" value="" force="true"/>
+        <env name="EPORTAL_SSO_MAPPINGS_JSON" value="[]" force="true"/>
+        <env name="EPORTAL_SSO_CUTOVER_USER_IDS_JSON" value="[]" force="true"/>
         <!-- Which record carries the shared general studies units is an installation's decision, and a developer
              who has hydrated a real campus names theirs here. Tests that want it set say so on the config, so a
              .env line can never add a refusal to a suite that expects the view's own owners. -->

@@ -93,12 +93,19 @@ final class PortalAccessTest extends TestCase
         $this->assertGuest();
     }
 
-    public function test_disabling_the_registration_revokes_existing_sessions(): void
+    public function test_reenabling_registration_does_not_revive_a_session_revoked_during_rollback(): void
     {
+        $session = AuthSession::sole();
         config(['student-sso.enabled' => false]);
-        $this->get(route('profile.edit'))->assertRedirectToRoute('login');
-        Http::assertSentCount(4);
+        $this->get(route('profile.edit'))->assertRedirectToRoute('login')->assertSessionMissing(PortalSession::KEY);
         $this->assertGuest();
+        $this->assertNotNull($session->fresh()->revoked_at);
+
+        config(['student-sso.enabled' => true]);
+        $this->get(route('profile.edit'))->assertRedirectToRoute('login');
+        $this->assertGuest();
+        $this->assertDatabaseMissing('auth_sessions', ['user_id' => $this->student->user_id, 'revoked_at' => null]);
+        Http::assertSentCount(4);
     }
 
     public function test_locally_revoked_session_never_calls_the_provider_again(): void

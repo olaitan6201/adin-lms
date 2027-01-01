@@ -7,6 +7,7 @@ use App\Models\Lecturer;
 use App\Models\Student;
 use App\Services\Integrations\PortalStudent;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Factory;
 use Illuminate\Support\Facades\Http;
 use Tests\Support\PortalMappingRehearsal;
 use Tests\TestCase;
@@ -90,6 +91,18 @@ final class PortalReconciliationTest extends TestCase
         $this->post('/login', ['email' => $student->user->email, 'password' => 'password'])->assertSessionHasErrors('email');
         $this->assertGuest();
         $this->assertSame(0, AuthSession::whereNull('revoked_at')->count());
+
+        // The first fake captures the previous authorization's nonce and challenge.
+        Http::swap((new Factory)->preventStrayRequests());
+        $this->get($this->callbackUrl())->assertRedirectToRoute('student.overview');
+        $this->assertAuthenticatedAs($student->user);
+        $this->get(route('profile.edit'))->assertOk();
+
+        $this->assertNotNull($original->fresh()->revoked_at);
+        $this->assertDatabaseCount('auth_sessions', 2);
+        $this->assertDatabaseHas('auth_sessions', ['user_id' => $student->user_id, 'revoked_at' => null]);
+        $this->assertDatabaseCount('students', 1);
+        $this->assertDatabaseCount('users', 1);
     }
 
     /** @return list<array{issuer: string, subject: string, student_code: string, user_id: string}> */
